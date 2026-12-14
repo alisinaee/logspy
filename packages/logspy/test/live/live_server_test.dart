@@ -1,4 +1,4 @@
-// Talks to a real PageSpy/LOGSPY server. Skipped unless LOGSPY_E2E_SERVER is
+// Talks to a real LOGSPY server. Skipped unless LOGSPY_E2E_SERVER is
 // set, for example:
 //   LOGSPY_E2E_SERVER=localhost:6752 flutter test test/live
 @Tags(['live'])

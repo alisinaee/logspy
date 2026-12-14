@@ -12,13 +12,13 @@ How this file is kept (see [docs/versioning.md](docs/versioning.md)):
 
 No breaking changes yet.
 
-## From the PageSpy browser SDK (Flutter web only) to LOGSPY
+## From a JavaScript web-page debugger (Flutter web only) to LOGSPY
 
-If your Flutter web app loads the PageSpy browser SDK (`<server>/page-spy/index.min.js`), LOGSPY replaces it and also covers Android, iOS and desktop:
+If your Flutter web app loads a JavaScript debugger script in the page, LOGSPY replaces it and also covers Android, iOS and desktop:
 
-1. Remove the code that adds the PageSpy `<script>` tags, and any helper scripts you serve with it from `web/`.
+1. Remove the code that adds the debugger's `<script>` tags, and any helper scripts you serve with it from `web/`.
 2. `flutter pub add logspy` and `dart run logspy:setup`.
 3. Wrap `main` in `LogSpy.run` and add `LogSpy.overlay` as the `MaterialApp.builder`.
-4. Replace the build flags that switched PageSpy on with `LOGSPY_ENABLED=true`, `LOGSPY_SERVER` and, if you group devices, `LOGSPY_PROJECT`. See [docs/configuration.md](docs/configuration.md).
+4. Replace the build flags that switched the old debugger on with `LOGSPY_ENABLED=true`, `LOGSPY_SERVER` and, if you group devices, `LOGSPY_PROJECT`. See [docs/configuration.md](docs/configuration.md).
 
-The server and panel stay the same.
+Run the LOGSPY server (see [docs/getting-started.md](docs/getting-started.md)) in place of the old one.

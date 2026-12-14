@@ -38,9 +38,6 @@ jobs:
         with:
           channel: stable
           cache: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - if: matrix.target == 'android'
         uses: actions/setup-java@v4
         with:
@@ -49,13 +46,27 @@ jobs:
       - if: matrix.target == 'linux'
         run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libcurl4-openssl-dev xvfb
 
-      - name: Start the PageSpy server
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/backend/go.mod
+          cache-dependency-path: server/backend/go.sum
+
+      - name: Build the LOGSPY server
+        shell: bash
+        working-directory: server/backend
+        run: |
+          mkdir -p dist && printf '<!doctype html><title>LOGSPY</title>' > dist/index.html
+          EXE=""
+          if [ "$RUNNER_OS" = "Windows" ]; then EXE=".exe"; fi
+          go build -o "$RUNNER_TEMP/logspy/logspy-server$EXE" .
+
+      - name: Start the LOGSPY server
         shell: bash
         run: |
-          dir="$RUNNER_TEMP/page-spy"
-          mkdir -p "$dir"
-          cd "$dir"
-          nohup npx -y @huolala-tech/page-spy-api@2.4.10 > "$dir/server.log" 2>&1 &
+          EXE=""
+          if [ "$RUNNER_OS" = "Windows" ]; then EXE=".exe"; fi
+          cd "$RUNNER_TEMP/logspy"
+          nohup ./logspy-server$EXE > server.log 2>&1 &
           for i in $(seq 1 45); do
             if curl -sf http://localhost:6752/api/v1/room/list > /dev/null; then
               echo "Server is up after about $((i * 2)) s"
@@ -64,7 +75,7 @@ jobs:
             sleep 2
           done
           echo "Server did not start within 90 s. Log:"
-          cat "$dir/server.log"
+          cat server.log
           exit 1
 
       - run: flutter pub get
@@ -130,5 +141,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: server-log-${{ matrix.target }}
-          path: ${{ runner.temp }}/page-spy/server.log
+          path: ${{ runner.temp }}/logspy/server.log
           if-no-files-found: ignore

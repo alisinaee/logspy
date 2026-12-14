@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0d12" />
+    <title>LOGSPY live demo: see inside your Flutter app</title>
+    <meta name="description" content="Try LOGSPY in your browser. Use a test phone and watch logs, network calls, errors, routes and storage show up live in the panel." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <a href="#devices" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand-strong focus:px-4 focus:py-3 focus:text-white">Skip to devices</a>
+
+    <header class="sticky top-0 z-40 border-b border-line bg-page/85 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <a class="wordmark" href="./" aria-label="LOGSPY home">
+          <img src="./mark.svg" alt="" width="32" height="32" class="h-8 w-8" />
+          <span>LOG<span>SPY</span></span>
+        </a>
+        <nav aria-label="Main" class="-mr-2 flex items-center sm:mr-0">
+          <a class="nav-link" href="https://github.com/alisinaee/logspy" target="_blank" rel="noopener">GitHub</a>
+          <a class="nav-link" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">pub.dev</a>
+          <a class="nav-link" href="https://github.com/alisinaee/logspy#readme" target="_blank" rel="noopener">Docs</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="relative overflow-hidden">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="relative mx-auto max-w-6xl px-4 pb-16 pt-16 sm:px-6 sm:pt-24">
+          <div class="mx-auto max-w-3xl text-center">
+            <p class="rise pill-live mx-auto w-fit"><i aria-hidden="true"></i>Live demo, no install</p>
+            <h1 class="rise rise-2 mt-6 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-6xl">
+              See inside your Flutter app, live.
+            </h1>
+            <p class="rise rise-3 mx-auto mt-5 max-w-xl text-pretty text-lg text-muted">
+              Add one package. Logs, network calls, errors, routes and storage stream to your browser as they happen.
+            </p>
+            <div class="rise rise-3 mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+              <a class="btn btn-primary" href="#devices">
+                Try the live demo
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+              </a>
+              <a class="btn" href="panel/#/room-list" target="_blank" rel="noopener">
+                Open the panel
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- Hero picture: logs arriving in the panel -->
+          <div class="mx-auto mt-16 hidden max-w-4xl sm:block" aria-hidden="true">
+            <div class="card relative overflow-hidden">
+              <div class="flex items-center gap-3 border-b border-line bg-raised/60 px-4 py-3">
+                <span class="flex gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-[#2b3242]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#2b3242]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#2b3242]"></i></span>
+                <span class="rounded-md bg-page px-3 py-1 font-mono text-xs text-muted">panel / Pixel 8 / Console</span>
+                <span class="ml-auto flex gap-1 text-xs text-muted">
+                  <span class="rounded-md bg-brand/15 px-2.5 py-1 text-brand-soft">Console</span>
+                  <span class="px-2.5 py-1">Network</span>
+                  <span class="px-2.5 py-1">Errors</span>
+                  <span class="px-2.5 py-1">Routes</span>
+                </span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-[1fr_14rem]">
+                <div class="space-y-px overflow-hidden p-3 font-mono text-[13px] leading-6">
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.1s"><span class="text-muted">10:42:01</span><span class="w-10 text-sky-300">INFO</span><span>App started, build 1.4.2</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.25s"><span class="text-muted">10:42:03</span><span class="w-10 text-emerald-300">GET</span><span>/api/products <span class="text-emerald-300">200</span> <span class="text-muted">142 ms</span></span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.4s"><span class="text-muted">10:42:05</span><span class="w-10 text-sky-300">NAV</span><span>push /product/42</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.55s"><span class="text-muted">10:42:09</span><span class="w-10 text-amber-300">WARN</span><span>Image cache is 82% full</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md bg-red-500/10 px-2" style="animation-delay:.7s"><span class="text-muted">10:42:11</span><span class="w-10 text-red-300">ERR</span><span class="text-red-200">RangeError: index out of range</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.85s"><span class="text-muted">10:42:12</span><span class="w-10 text-emerald-300">POST</span><span>/api/cart <span class="text-emerald-300">201</span> <span class="text-muted">96 ms</span></span></div>
+                </div>
+                <div class="hidden border-l border-line bg-page/40 p-4 md:block">
+                  <div class="mx-auto h-full min-h-44 w-28 rounded-[22px] border border-[#3a4152] bg-card p-1.5 shadow-soft">
+                    <div class="relative h-full rounded-2xl bg-page p-2">
+                      <span class="absolute left-1/2 top-1.5 h-1.5 w-8 -translate-x-1/2 rounded-full bg-black"></span>
+                      <div class="mt-5 space-y-1.5">
+                        <div class="h-2 w-3/4 rounded bg-raised"></div>
+                        <div class="h-8 rounded-lg bg-brand/25"></div>
+                        <div class="h-8 rounded-lg bg-raised"></div>
+                        <div class="h-8 rounded-lg bg-raised"></div>
+                      </div>
+                      <span class="absolute bottom-3 right-3 grid h-7 w-7 place-items-center rounded-full bg-brand-strong shadow-soft"><span class="h-2.5 w-2.5 rounded-full border-2 border-white"></span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Devices -->
+      <section id="devices" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <div class="max-w-2xl">
+          <p class="eyebrow">Step 1</p>
+          <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Choose a device</h2>
+          <p class="mt-3 text-lg text-muted">Use a test phone right here, next to the panel. Or run the app full screen in its own tab.</p>
+        </div>
+
+        <div class="mt-10 grid gap-5 md:grid-cols-3">
+          <a class="card device-card" href="play.html?device=iphone">
+            <div class="device-stage" aria-hidden="true">
+              <svg width="120" height="170" viewBox="0 0 120 170" fill="none">
+                <rect x="1" y="14" width="118" height="190" rx="26" fill="#1a1e28" stroke="#3a4152" stroke-width="2"/>
+                <rect x="8" y="21" width="104" height="176" rx="19" fill="#0b0d12"/>
+                <rect x="43" y="27" width="34" height="9" rx="4.5" fill="#000"/>
+                <rect x="16" y="48" width="60" height="7" rx="3.5" fill="#2b3242"/>
+                <rect x="16" y="64" width="88" height="30" rx="8" fill="#8B5CF6" opacity=".35"/>
+                <rect x="16" y="102" width="88" height="22" rx="8" fill="#181c25"/>
+                <rect x="16" y="130" width="88" height="22" rx="8" fill="#181c25"/>
+                <circle cx="92" cy="152" r="10" fill="#7C3AED"/>
+                <circle cx="92" cy="152" r="4" fill="none" stroke="#fff" stroke-width="2"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-xl font-semibold text-white">iPhone</h3>
+              <p class="mt-1 text-muted">A 390 by 844 screen with a Dynamic Island. Opens next to the panel.</p>
+            </div>
+            <span class="mt-auto inline-flex min-h-11 items-center gap-2 font-semibold text-brand-soft">Open iPhone <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </a>
+
+          <a class="card device-card" href="play.html?device=android">
+            <div class="device-stage" aria-hidden="true">
+              <svg width="120" height="170" viewBox="0 0 120 170" fill="none">
+                <rect x="3" y="14" width="114" height="190" rx="18" fill="#1a1e28" stroke="#3a4152" stroke-width="2"/>
+                <rect x="9" y="20" width="102" height="178" rx="12" fill="#0b0d12"/>
+                <circle cx="60" cy="29" r="3.5" fill="#000" stroke="#2b3242"/>
+                <rect x="16" y="46" width="60" height="7" rx="3.5" fill="#2b3242"/>
+                <rect x="16" y="62" width="88" height="30" rx="8" fill="#8B5CF6" opacity=".35"/>
+                <rect x="16" y="100" width="88" height="22" rx="8" fill="#181c25"/>
+                <rect x="16" y="128" width="88" height="22" rx="8" fill="#181c25"/>
+                <circle cx="92" cy="152" r="10" fill="#7C3AED"/>
+                <circle cx="92" cy="152" r="4" fill="none" stroke="#fff" stroke-width="2"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-xl font-semibold text-white">Android</h3>
+              <p class="mt-1 text-muted">A 412 by 915 screen with a punch-hole camera. Opens next to the panel.</p>
+            </div>
+            <span class="mt-auto inline-flex min-h-11 items-center gap-2 font-semibold text-brand-soft">Open Android <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </a>
+
+          <a class="card device-card" href="app/?device=pwa" target="_blank" rel="noopener">
+            <div class="device-stage" aria-hidden="true">
+              <svg width="210" height="170" viewBox="0 0 210 170" fill="none">
+                <rect x="1" y="30" width="208" height="150" rx="14" fill="#1a1e28" stroke="#3a4152" stroke-width="2"/>
+                <rect x="8" y="37" width="194" height="136" rx="8" fill="#0b0d12"/>
+                <rect x="8" y="37" width="194" height="14" rx="8" fill="#181c25"/>
+                <circle cx="18" cy="44" r="2.5" fill="#2b3242"/><circle cx="26" cy="44" r="2.5" fill="#2b3242"/><circle cx="34" cy="44" r="2.5" fill="#2b3242"/>
+                <rect x="20" y="62" width="70" height="7" rx="3.5" fill="#2b3242"/>
+                <rect x="20" y="78" width="170" height="26" rx="8" fill="#8B5CF6" opacity=".35"/>
+                <rect x="20" y="112" width="80" height="22" rx="8" fill="#181c25"/>
+                <rect x="110" y="112" width="80" height="22" rx="8" fill="#181c25"/>
+                <rect x="20" y="142" width="170" height="22" rx="8" fill="#181c25"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-xl font-semibold text-white">PWA, full screen</h3>
+              <p class="mt-1 text-muted">The app on the whole tab, like an installed app. Then open the panel in another tab.</p>
+            </div>
+            <span class="mt-auto inline-flex min-h-11 items-center gap-2 font-semibold text-brand-soft">Open in a new tab <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+          </a>
+        </div>
+      </section>
+
+      <!-- What you will see -->
+      <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <div class="max-w-2xl">
+          <p class="eyebrow">Step 2</p>
+          <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">What you will see</h2>
+          <p class="mt-3 text-lg text-muted">Use the device. Each tap shows up in the panel within a moment.</p>
+        </div>
+
+        <ul class="mt-10 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Console</h3>
+            <p class="mt-1 text-sm text-muted">Every print and log line, with stack traces.</p>
+          </li>
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Network</h3>
+            <p class="mt-1 text-sm text-muted">Each request with headers, bodies and timing.</p>
+          </li>
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Errors</h3>
+            <p class="mt-1 text-sm text-muted">Flutter and async errors, caught as they happen.</p>
+          </li>
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Routes</h3>
+            <p class="mt-1 text-sm text-muted">Each push, pop and replace on a timeline.</p>
+          </li>
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Storage</h3>
+            <p class="mt-1 text-sm text-muted">Saved app values, readable live.</p>
+          </li>
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v2M14.5 3v2M9.5 19v2M14.5 19v2M3 9.5h2M3 14.5h2M19 9.5h2M19 14.5h2"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">System</h3>
+            <p class="mt-1 text-sm text-muted">Device, OS, app version and screen.</p>
+          </li>
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5v-7Z"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Recordings</h3>
+            <p class="mt-1 text-sm text-muted">Save a session and replay it later.</p>
+          </li>
+          <li class="card p-5">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v3M8 6.5h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3Z"/><circle cx="9.25" cy="12" r="1" fill="currentColor"/><circle cx="14.75" cy="12" r="1" fill="currentColor"/><path d="M3 11.5v2M21 11.5v2"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">AI agents (MCP)</h3>
+            <p class="mt-1 text-sm text-muted">Let an AI agent read a device with logspy_mcp.</p>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Install -->
+      <section id="install" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <div class="max-w-2xl">
+          <p class="eyebrow">Step 3</p>
+          <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Add it to your app</h2>
+          <p class="mt-3 text-lg text-muted">Two commands and three lines of code.</p>
+        </div>
+
+        <div class="mt-10 grid gap-5 lg:grid-cols-5">
+          <div class="card min-w-0 overflow-hidden lg:col-span-2">
+            <div class="flex items-center justify-between gap-3 border-b border-line bg-raised/50 py-2 pl-4 pr-2">
+              <span class="flex items-center gap-2 text-sm font-semibold text-white"><span class="step-num">1</span>Add the package</span>
+              <button type="button" class="copy-btn" data-copy-target="code-pub"><span data-label>Copy</span></button>
+            </div>
+            <pre class="code m-0 p-4" tabindex="0" aria-label="Terminal commands"><code id="code-pub"><span class="c"># add the package</span>
+flutter pub add logspy
+<span class="c"># set up the platform files</span>
+dart run logspy:setup
+<span class="c"># run with LOGSPY on</span>
+flutter run --dart-define=LOGSPY_ENABLED=true</code></pre>
+          </div>
+
+          <div class="card min-w-0 overflow-hidden lg:col-span-3">
+            <div class="flex items-center justify-between gap-3 border-b border-line bg-raised/50 py-2 pl-4 pr-2">
+              <span class="flex items-center gap-2 text-sm font-semibold text-white"><span class="step-num">2</span>Wire it in</span>
+              <button type="button" class="copy-btn" data-copy-target="code-dart"><span data-label>Copy</span></button>
+            </div>
+            <pre class="code m-0 p-4" tabindex="0" aria-label="Dart code"><code id="code-dart"><span class="k">import</span> <span class="s">'package:logspy/logspy.dart'</span>;
+
+<span class="k">void</span> <span class="f">main</span>() =&gt; LogSpy.<span class="f">run</span>(() =&gt; <span class="f">runApp</span>(<span class="k">const</span> MyApp()));
+
+<span class="c">// In MyApp:</span>
+<span class="f">MaterialApp</span>(
+  builder: LogSpy.overlay,                        <span class="c">// floating button and viewer</span>
+  navigatorObservers: [LogSpy.navigatorObserver], <span class="c">// navigation timeline</span>
+  <span class="c">// ...</span>
+);</code></pre>
+          </div>
+        </div>
+
+        <p class="mt-5 text-sm text-muted">
+          LOGSPY is off until you turn it on. Run with
+          <code class="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[0.8125rem] text-brand-soft">--dart-define=LOGSPY_ENABLED=true</code>.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-2">
+          <span class="mr-1 text-sm text-muted">Packages</span>
+          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">logspy</a>
+          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy_dio" target="_blank" rel="noopener">logspy_dio</a>
+          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy_talker" target="_blank" rel="noopener">logspy_talker</a>
+          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy_mcp" target="_blank" rel="noopener">logspy_mcp</a>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" id="copy-status"></p>
+      </section>
+    </main>
+
+    <footer class="border-t border-line">
+      <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
+        <div class="flex items-center gap-3 text-sm text-muted">
+          <img src="./mark.svg" alt="" width="24" height="24" class="h-6 w-6" />
+          <span>LOGSPY is MIT licensed.</span>
+        </div>
+        <nav aria-label="Footer" class="-mx-3 flex items-center">
+          <a class="nav-link" href="https://github.com/alisinaee/logspy" target="_blank" rel="noopener">GitHub</a>
+          <a class="nav-link" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">pub.dev</a>
+          <a class="nav-link" href="https://github.com/alisinaee/logspy/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

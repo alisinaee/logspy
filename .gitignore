@@ -11,3 +11,7 @@ coverage/
 .flutter-plugins
 .flutter-plugins-dependencies
 **/doc/api/
+server/node_modules/
+server/dist/
+server/dist-demo/
+server/backend/dist/

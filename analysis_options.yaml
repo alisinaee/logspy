@@ -9,6 +9,7 @@ analyzer:
   exclude:
     - "**/*.g.dart"
     - "example/build/**"
+    - "server/**"
 
 linter:
   rules:

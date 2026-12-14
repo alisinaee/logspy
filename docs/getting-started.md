@@ -7,10 +7,10 @@ This page takes a Flutter app from nothing to live logs in the LOGSPY panel. It 
 The server relays messages between the app and the panel in your browser. It also stores recordings that devices upload. Run it on a machine the phone can reach. Your laptop is fine.
 
 ```bash
-docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/huolalatech/page-spy-web:latest
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
 ```
 
-This is the stock PageSpy server, and it shows everything LOGSPY sends. A LOGSPY server image with Flutter device icons, a System tab and app storage will follow. The port is `6752`.
+The LOGSPY server shows everything LOGSPY sends, with Flutter device icons, a System tab and app storage. To build it yourself, see [the server folder](https://github.com/alisinaee/logspy/tree/main/server). The port is `6752`.
 
 Open `http://localhost:6752` on the server machine. You should see the panel with an empty device list.
 

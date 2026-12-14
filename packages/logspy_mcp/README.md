@@ -1,6 +1,6 @@
 # logspy_mcp
 
-An MCP server that lets AI agents (Claude Code, Codex, Cursor) read live data from devices connected to your LOGSPY server (a stock PageSpy server works too): console lines, errors, network calls, navigation steps, system details and uploaded recordings.
+An MCP server that lets AI agents (Claude Code, Codex, Cursor) read live data from devices connected to your LOGSPY server: console lines, errors, network calls, navigation steps, system details and uploaded recordings.
 
 It is read-only. It joins a device's room as a debugger, listens, and never sends `debug` or anything else that changes the device.
 

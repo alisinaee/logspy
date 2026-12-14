@@ -1,0 +1,11 @@
+.eslintrc.js
+*.config.[j|t]s
+index.html
+node_modules/
+dist/
+build/
+coverage/
+*.min.js
+# plain JS helpers with their own self-test
+src/utils/log-format.js
+src/utils/route-trace.js

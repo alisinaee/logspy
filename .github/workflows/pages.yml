@@ -1,11 +1,6 @@
-# Demo: builds the example app for the web and deploys it to GitHub Pages.
-#
-# The demo runs LOGSPY in the browser. The floating button and the on-device
-# viewer work at once, with no server needed.
-#
-# If a visitor runs a PageSpy server on localhost:6752
-# (`docker run -d -p 6752:6752 ghcr.io/huolalatech/page-spy-web:latest`),
-# the demo connects to it, and the panel at http://localhost:6752 shows it live.
+# Demo: builds the landing page, playground, Flutter example and LOGSPY panel
+# (wired together via the in-browser relay) and deploys them to GitHub Pages.
+# No server is required.
 
 name: Demo
 
@@ -13,6 +8,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'demo/**'
+      - 'server/**'
       - 'example/**'
       - 'packages/logspy/**'
       - 'packages/logspy_dio/**'
@@ -38,16 +35,36 @@ jobs:
         with:
           channel: stable
           cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: |
+            server/yarn.lock
+            demo/yarn.lock
       - run: flutter pub get
       - working-directory: example
         run: >
-          flutter build web --release --base-href /logspy/
+          flutter build web --release --base-href /logspy/app/
           --dart-define=LOGSPY_ENABLED=true
-          --dart-define=LOGSPY_SERVER=localhost:6752
-          --dart-define=LOGSPY_TITLE="LOGSPY demo"
+          --dart-define=LOGSPY_SERVER=relay.logspy.demo
+      - working-directory: server
+        run: yarn install --frozen-lockfile && yarn build:demo
+      - working-directory: demo
+        run: yarn install --frozen-lockfile && yarn build
+      - name: Assemble the site
+        run: |
+          rm -rf _site && mkdir -p _site
+          cp -R demo/dist/. _site/
+          cp -R example/build/web _site/app
+          cp -R server/dist-demo _site/panel
+          test -f _site/relay.js
+          perl -0pi -e 's#(<script src="flutter_bootstrap\.js")#<script src="../relay.js"></script>\n  $1#' _site/app/index.html
+          grep -q '../relay.js' _site/app/index.html
+          touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: example/build/web
+          path: _site
 
   deploy:
     needs: build

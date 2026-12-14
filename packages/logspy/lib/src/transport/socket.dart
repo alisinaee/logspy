@@ -43,7 +43,7 @@ class LogSpyPanelRequest {
 /// Opens a WebSocket. Replaceable in tests.
 typedef LogSpyChannelFactory = WebSocketChannel Function(Uri uri);
 
-/// The device side of the PageSpy socket protocol: room, join, heartbeat,
+/// The device side of the LOGSPY socket protocol: room, join, heartbeat,
 /// retry, and a message history the panel can ask for again.
 ///
 /// Every failure stays inside this class. Nothing here throws to callers.

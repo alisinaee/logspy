@@ -19,7 +19,7 @@ enum LogSpyLevel {
   /// Something failed.
   error;
 
-  /// The level name the PageSpy panel expects in `logType`.
+  /// The level name the LOGSPY panel expects in `logType`.
   String get wireName => name;
 }
 
