@@ -1,0 +1,31 @@
+# logspy_dio
+
+Dio interceptor for [LOGSPY](https://github.com/alisinaee/logspy). Every Dio
+request shows up in the LOGSPY panel and the on-device viewer, with headers,
+bodies, status and timing.
+
+## Install
+
+```sh
+flutter pub add logspy logspy_dio
+```
+
+## Use
+
+```dart
+import 'package:logspy_dio/logspy_dio.dart';
+
+dio.interceptors.add(LogSpyDioInterceptor());
+```
+
+## Rules
+
+- Add it last, after your other interceptors, so it records the request as it
+  leaves your app.
+- It only reads. It never changes, resolves or rejects a request or response.
+- When LOGSPY is off it does nothing.
+- It works next to `talker_dio_logger`, retry and auth interceptors. Each retry
+  attempt is its own row.
+- Sensitive headers such as `Authorization` are redacted by LOGSPY.
+
+See the main README for setup: https://github.com/alisinaee/logspy

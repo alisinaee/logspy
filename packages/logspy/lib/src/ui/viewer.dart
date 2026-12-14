@@ -1,0 +1,566 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../capture/storage.dart';
+import '../core/config.dart';
+import '../model/entries.dart';
+import 'console_tab.dart';
+import 'export.dart';
+import 'network_detail.dart';
+import 'network_tab.dart';
+import 'other_tabs.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+/// The viewer's tabs.
+enum ViewerTab {
+  /// Console lines.
+  console('Console'),
+
+  /// Requests.
+  network('Network'),
+
+  /// Navigation.
+  routes('Routes'),
+
+  /// Errors.
+  errors('Errors'),
+
+  /// SharedPreferences.
+  storage('Storage'),
+
+  /// Device facts and LOGSPY messages.
+  system('System');
+
+  const ViewerTab(this.label);
+
+  /// Shown on the tab.
+  final String label;
+}
+
+/// The on-device log viewer. Full screen on phones, a centred panel on wide
+/// screens.
+class LogSpyViewer extends StatefulWidget {
+  /// Creates the viewer.
+  const LogSpyViewer({super.key});
+
+  @override
+  State<LogSpyViewer> createState() => _LogSpyViewerState();
+}
+
+class _LogSpyViewerState extends State<LogSpyViewer> {
+  ViewerTab _tab = ViewerTab.console;
+  final TextEditingController _search = TextEditingController();
+  LogSpyLevel? _level;
+  NetFilter _net = NetFilter.all;
+  bool _selecting = false;
+  final Set<String> _selected = {};
+  List<MapEntry<String, String>>? _storage;
+  bool _storageLoading = false;
+  String? _storageError;
+  bool _disposed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadStorage());
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _search.dispose();
+    super.dispose();
+  }
+
+  String get _query => _search.text.trim().toLowerCase();
+
+  Future<void> _loadStorage() async {
+    final runtime = LogSpyScope.of(context).runtime;
+    if (!runtime.config.capture.storage) return;
+    setState(() {
+      _storageLoading = true;
+      _storageError = null;
+    });
+    try {
+      final data = await readStorage();
+      final raw = data['data'];
+      final items = <MapEntry<String, String>>[
+        if (raw is List)
+          for (final row in raw)
+            if (row is Map) MapEntry('${row['name']}', '${row['value']}'),
+      ];
+      if (_disposed) return;
+      setState(() {
+        _storage = items;
+        _storageLoading = false;
+      });
+    } catch (error) {
+      if (_disposed) return;
+      setState(() {
+        _storageLoading = false;
+        _storageError = plainError(error);
+      });
+    }
+  }
+
+  bool _matches(Iterable<String?> fields) {
+    final q = _query;
+    if (q.isEmpty) return true;
+    return fields.any((f) => f != null && f.toLowerCase().contains(q));
+  }
+
+  // Lists below are oldest first, the order exports use. The views reverse.
+  List<LogSpyLogEntry> _consoleItems(Iterable<LogSpyLogEntry> all) => [
+        for (final e in all)
+          if ((_level == null || e.level == _level) && _matches([e.text, e.tag, e.level.name])) e,
+      ];
+
+  List<LogSpyLogEntry> _errorItems(Iterable<LogSpyLogEntry> all) => [
+        for (final e in all)
+          if (_matches([e.text, e.stackTrace, e.tag])) e,
+      ];
+
+  List<LogSpyNetworkEntry> _networkItems(
+          Iterable<LogSpyNetworkEntry> all, bool Function(LogSpyNetworkEntry) shows) =>
+      [
+        for (final e in all)
+          if (shows(e) &&
+              switch (_net) {
+                NetFilter.all => true,
+                NetFilter.failed => e.isFailed,
+                NetFilter.pending => !e.isDone,
+              } &&
+              _matches([e.url.toString(), e.method, statusLabel(e), '${e.status}']))
+            e,
+      ];
+
+  List<LogSpyRouteEntry> _routeItems(Iterable<LogSpyRouteEntry> all) => [
+        for (final e in all)
+          if (_matches([e.name, e.address, e.operation, e.kind])) e,
+      ];
+
+  List<MapEntry<String, String>> _storageItems() => [
+        for (final e in _storage ?? const <MapEntry<String, String>>[])
+          if (_matches([e.key, e.value])) e,
+      ];
+
+  String _tabText() {
+    final runtime = context.runtime;
+    final store = runtime.store;
+    switch (_tab) {
+      case ViewerTab.console:
+        return consoleText(runtime, _consoleItems(store.logs));
+      case ViewerTab.network:
+        return networkText(runtime, _networkItems(store.requests, store.showsRequest));
+      case ViewerTab.routes:
+        return routesText(runtime, _routeItems(store.routes));
+      case ViewerTab.errors:
+        return consoleText(runtime, _errorItems(store.errors));
+      case ViewerTab.storage:
+        return storageText(_storageItems());
+      case ViewerTab.system:
+        final facts = systemText(runtime);
+        final messages = diagnosticsText(runtime);
+        return [
+          if (facts.isNotEmpty) facts,
+          if (messages.isNotEmpty) 'LOGSPY messages:\n$messages',
+        ].join('\n\n');
+    }
+  }
+
+  void _copyTab() {
+    final text = _tabText();
+    if (text.isEmpty) {
+      context.ui.toast('Nothing to copy yet.');
+      return;
+    }
+    unawaited(copyText(context, text, 'Copied ${_tab.label.toLowerCase()}'));
+  }
+
+  void _downloadTab() {
+    final text = _tabText();
+    if (text.isEmpty) {
+      context.ui.toast('Nothing to download yet.');
+      return;
+    }
+    unawaited(exportToDevice(context.ui, text));
+  }
+
+  void _downloadAll() => unawaited(
+      exportToDevice(context.ui, fullExport(context.runtime, storage: _storage ?? const [])));
+
+  void _clear() {
+    context.runtime.store.clear();
+    setState(() {
+      _selecting = false;
+      _selected.clear();
+    });
+    context.ui.toast('Logs cleared');
+  }
+
+  void _copySelected() {
+    final runtime = context.runtime;
+    final picked = runtime.store.logs.where((e) => _selected.contains(e.id));
+    final text = consoleText(runtime, picked);
+    setState(() {
+      _selecting = false;
+      _selected.clear();
+    });
+    if (text.isEmpty) return;
+    unawaited(copyText(context, text, 'Copied selected lines'));
+  }
+
+  void _toggle(String id) {
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+      if (_selected.isEmpty) _selecting = false;
+    });
+  }
+
+  void _selectTab(ViewerTab tab) {
+    setState(() {
+      _tab = tab;
+      _selecting = false;
+      _selected.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.lt;
+    final runtime = context.runtime;
+    final ui = context.ui;
+    final mq = MediaQuery.of(context);
+    final wide = mq.size.width >= 720;
+    final inner = ListenableBuilder(
+      listenable: Listenable.merge([runtime.store, runtime.diagnostics, ui]),
+      builder: (context, _) => _body(context),
+    );
+    final panel = Material(
+      color: t.background,
+      clipBehavior: Clip.antiAlias,
+      shape: wide
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: hairline(t))
+          : null,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: wide ? 0 : mq.padding.top,
+          left: wide ? 0 : mq.padding.left,
+          right: wide ? 0 : mq.padding.right,
+          bottom: wide ? 0 : mq.viewInsets.bottom,
+        ),
+        child: inner,
+      ),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: wide ? ui.closeViewer : () {},
+      child: wide
+          ? ColoredBox(
+              color: t.background.withValues(alpha: 0.72),
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(24, mq.padding.top + 24, 24, mq.padding.bottom + 24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: GestureDetector(
+                        behavior: HitTestBehavior.opaque, onTap: () {}, child: panel),
+                  ),
+                ),
+              ),
+            )
+          : panel,
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final t = context.lt;
+    final runtime = context.runtime;
+    final ui = context.ui;
+    final store = runtime.store;
+
+    final detailId = ui.detailId;
+    if (detailId != null) {
+      final match = store.requests.where((r) => r.id == detailId);
+      if (match.isNotEmpty) {
+        return NetworkDetail(
+          entry: match.first,
+          onBack: () => ui.showDetail(null),
+          onClose: ui.closeViewer,
+        );
+      }
+    }
+
+    final consoleItems = _consoleItems(store.logs);
+    final errorItems = _errorItems(store.errors);
+    final networkItems = _networkItems(store.requests, store.showsRequest);
+    final routeItems = _routeItems(store.routes);
+    final storageItems = _storageItems();
+
+    final counts = <ViewerTab, int?>{
+      ViewerTab.console: store.logs.length,
+      ViewerTab.network: store.requests.where(store.showsRequest).length,
+      ViewerTab.routes: store.routes.length,
+      ViewerTab.errors: store.errors.length,
+      ViewerTab.storage: _storage?.length,
+      ViewerTab.system: null,
+    };
+
+    final searching = _query.isNotEmpty;
+    final Widget content;
+    switch (_tab) {
+      case ViewerTab.console:
+        content = ConsoleList(
+          entries: consoleItems.reversed.toList(),
+          emptyText: searching || _level != null
+              ? 'Nothing matches. Clear the search or the level filter.'
+              : 'No console lines yet. print, debugPrint and LogSpy.log output appears here.',
+          selecting: _selecting,
+          selected: _selected,
+          onStartSelect: (id) => setState(() {
+            _selecting = true;
+            _selected.add(id);
+          }),
+          onToggleSelect: _toggle,
+        );
+      case ViewerTab.network:
+        content = NetworkList(
+          entries: networkItems.reversed.toList(),
+          emptyText: searching || _net != NetFilter.all
+              ? 'No requests match. Clear the search or the filter.'
+              : 'No requests yet. Requests appear here as the app makes them.',
+          onOpen: (e) => ui.showDetail(e.id),
+        );
+      case ViewerTab.routes:
+        content = RoutesList(entries: routeItems.reversed.toList());
+      case ViewerTab.errors:
+        content = ConsoleList(
+          entries: errorItems.reversed.toList(),
+          expanded: true,
+          emptyText: searching
+              ? 'No errors match your search.'
+              : 'No errors yet. Crashes and error logs appear here.',
+        );
+      case ViewerTab.storage:
+        content = StorageList(
+          items: _storage == null ? null : storageItems,
+          loading: _storageLoading,
+          error: _storageError,
+          enabled: runtime.config.capture.storage,
+          onRefresh: () => unawaited(_loadStorage()),
+        );
+      case ViewerTab.system:
+        content = SystemList(query: _query);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _topBar(t, ui),
+        _tabBar(t, counts),
+        _toolbar(t),
+        Expanded(child: content),
+      ],
+    );
+  }
+
+  Widget _topBar(LogSpyTheme t, LogSpyUi ui) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+        child: Row(
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'LOGSPY',
+                style: TextStyle(
+                    color: t.accentText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(color: t.foreground, fontSize: 14),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search',
+                  hintStyle: TextStyle(color: t.mutedForeground),
+                  isDense: true,
+                  filled: true,
+                  fillColor: t.muted,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  prefixIcon: Icon(Icons.search, size: 20, color: t.mutedForeground),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          tooltip: 'Clear search',
+                          onPressed: () => setState(_search.clear),
+                        ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            IconButton(icon: const Icon(Icons.close), tooltip: 'Close', onPressed: ui.closeViewer),
+          ],
+        ),
+      );
+
+  Widget _tabBar(LogSpyTheme t, Map<ViewerTab, int?> counts) => Container(
+        decoration: BoxDecoration(border: Border(bottom: hairline(t))),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: [
+              for (final tab in ViewerTab.values)
+                Semantics(
+                  button: true,
+                  selected: tab == _tab,
+                  child: InkWell(
+                    onTap: () => _selectTab(tab),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                              color: tab == _tab ? t.accentText : Colors.transparent, width: 2.5),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            tab.label,
+                            style: TextStyle(
+                              color: tab == _tab ? t.foreground : t.mutedForeground,
+                              fontSize: 14,
+                              fontWeight: tab == _tab ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                          if (counts[tab] != null) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              '${counts[tab]}',
+                              style: TextStyle(
+                                color: tab == ViewerTab.errors && (counts[tab] ?? 0) > 0
+                                    ? t.destructive
+                                    : t.mutedForeground,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _toolbar(LogSpyTheme t) {
+    if (_selecting) {
+      return Container(
+        decoration: BoxDecoration(border: Border(bottom: hairline(t))),
+        padding: const EdgeInsets.only(left: 14, right: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${_selected.length} selected',
+                style: TextStyle(color: t.foreground, fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.copy, size: 18),
+              label: const Text('Copy'),
+              onPressed: _copySelected,
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Cancel selection',
+              onPressed: () => setState(() {
+                _selecting = false;
+                _selected.clear();
+              }),
+            ),
+          ],
+        ),
+      );
+    }
+    final chips = <Widget>[
+      if (_tab == ViewerTab.console) ...[
+        LsChip(label: 'All', selected: _level == null, onTap: () => setState(() => _level = null)),
+        for (final level in LogSpyLevel.values)
+          LsChip(
+            label: level.name,
+            selected: _level == level,
+            color: levelColor(t, level),
+            onTap: () => setState(() => _level = _level == level ? null : level),
+          ),
+      ],
+      if (_tab == ViewerTab.network)
+        for (final f in NetFilter.values)
+          LsChip(
+            label: switch (f) {
+              NetFilter.all => 'All',
+              NetFilter.failed => 'Failed',
+              NetFilter.pending => 'Pending',
+            },
+            selected: _net == f,
+            onTap: () => setState(() => _net = f),
+          ),
+    ];
+    final clearable = _tab == ViewerTab.console ||
+        _tab == ViewerTab.network ||
+        _tab == ViewerTab.routes ||
+        _tab == ViewerTab.errors;
+    return Container(
+      decoration: BoxDecoration(border: Border(bottom: hairline(t))),
+      padding: const EdgeInsets.only(left: 10, right: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final c in chips)
+                    Padding(padding: const EdgeInsets.only(right: 6), child: c),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+              icon: const Icon(Icons.copy_all_outlined), tooltip: 'Copy all', onPressed: _copyTab),
+          IconButton(
+            icon: const Icon(Icons.file_download_outlined),
+            tooltip: 'Download this tab',
+            onPressed: _downloadTab,
+          ),
+          IconButton(
+              icon: const Icon(Icons.archive_outlined),
+              tooltip: 'Download all',
+              onPressed: _downloadAll),
+          if (clearable)
+            IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Clear', onPressed: _clear),
+        ],
+      ),
+    );
+  }
+}

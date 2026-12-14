@@ -1,0 +1,160 @@
+# Configuration
+
+LOGSPY is configured by build flags, which turn it on and point it at a server, and by an optional `LogSpyConfig` in code. This page lists every setting with its default.
+
+## Build flags
+
+Pass them with `--dart-define`. They are read at compile time.
+
+| Flag | Default | Meaning |
+| ---- | ------- | ------- |
+| `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
+| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`, no scheme. Required. |
+| `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
+| `LOGSPY_SSL` | auto | `true` for `https` and `wss`. Auto: on for a web page served over `https`, off elsewhere. |
+| `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
+| `LOGSPY_TITLE` | none | Label in the panel's device list. Default: the app name. |
+
+LOGSPY is on only when `LOGSPY_ENABLED` is `true` **and** `LOGSPY_SERVER` is not empty. Anything else leaves it off.
+
+```bash
+flutter run \
+  --dart-define=LOGSPY_ENABLED=true \
+  --dart-define=LOGSPY_SERVER=192.168.1.20:6752 \
+  --dart-define=LOGSPY_PROJECT=checkout-app \
+  --dart-define=LOGSPY_TITLE="QA Pixel 8"
+```
+
+### Keep the flags in a file
+
+Make a file such as `logspy.json`. Do not commit a real `LOGSPY_SECRET`.
+
+```json
+{
+  "LOGSPY_ENABLED": true,
+  "LOGSPY_SERVER": "192.168.1.20:6752",
+  "LOGSPY_PROJECT": "checkout-app",
+  "LOGSPY_SSL": false,
+  "LOGSPY_TITLE": "QA build"
+}
+```
+
+```bash
+flutter run --dart-define-from-file=logspy.json
+```
+
+Use the file for debug, QA and internal builds. Do not pass it to store builds. See [Security](security.md).
+
+## In code
+
+`LogSpy.run` reads the flags itself. Pass a `config` to add the settings that have no flag:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:logspy/logspy.dart';
+
+void main() => LogSpy.run(
+      () => runApp(const MyApp()),
+      config: LogSpyConfig.fromEnvironment(
+        timeZone: LogSpyTimeZone.utc,
+        theme: LogSpyTheme.dark(accent: const Color(0xFF0EA5E9)),
+        capture: const LogSpyCapture(
+          ignoreUrls: ['/health'],
+          redactHeaders: {...LogSpyCapture.defaultRedactedHeaders, 'x-session'},
+        ),
+      ),
+    );
+```
+
+`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme` and `capture`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
+
+### `LogSpyConfig`
+
+| Field | Default | Meaning |
+| ----- | ------- | ------- |
+| `enabled` | from `LOGSPY_ENABLED` | Master switch. When false LOGSPY adds no hooks, socket or widgets. |
+| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed. |
+| `project` | `default` | Groups devices in the panel's room list. |
+| `ssl` | `null` (auto) | `https` and `wss`. When `null`: true on a web page served over `https`, false elsewhere. |
+| `secret` | `null` | Room secret. |
+| `title` | `null` | Label in the device list. When `null`, LOGSPY uses the app name, and `Flutter app` until the app name is known. |
+| `timeZone` | `LogSpyTimeZone.local` | Time zone for times on the device. |
+| `theme` | LOGSPY dark | Colours of the on-device UI. |
+| `capture` | `LogSpyCapture()` | What to record. |
+| `showFloatingButton` | `true` | Hide the floating button and open the viewer yourself with `LogSpy.openViewer()`. |
+
+`canConnect` is `true` when `enabled` is true and `server` is not blank.
+
+### `LogSpyCapture`
+
+| Field | Default | Meaning |
+| ----- | ------- | ------- |
+| `print` | `true` | Capture `print`. Needs `LogSpy.run` or `LogSpy.zoneSpecification`. |
+| `debugPrint` | `true` | Capture `debugPrint`, which the framework also uses. |
+| `errors` | `true` | Capture `FlutterError.onError` and `PlatformDispatcher.onError`. |
+| `network` | `true` | Capture network calls made through LOGSPY's wrappers and add-ons. |
+| `ioHttpClient` | `true` | On native platforms, also capture every `dart:io` `HttpClient` (`package:http`, Dio's default adapter, `Image.network`). No effect on web. Needs `network`. |
+| `routes` | `true` | Record navigation from the navigator observer. |
+| `storage` | `true` | Answer the panel's storage requests with `SharedPreferences` values. |
+| `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, lower case. |
+| `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
+| `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
+
+`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Write the names in lower case. Header names in requests are matched without regard to case. Redacted values are sent as `<redacted>`.
+
+## Time zones
+
+`timeZone` changes the times that LOGSPY prints on the device: in the viewer, in exported file names and in recordings. The panel shows its own times.
+
+| Value | Meaning |
+| ----- | ------- |
+| `LogSpyTimeZone.local` | The device's time zone. The default. |
+| `LogSpyTimeZone.utc` | UTC. |
+| `LogSpyTimeZone.fixed(offset, label)` | Any fixed offset, for example `LogSpyTimeZone.fixed(Duration(hours: 5, minutes: 30), 'IST')`. |
+
+A fixed zone does not follow daylight saving. Use `local` if you need that.
+
+## Theme
+
+The on-device UI has its own dark theme and needs nothing from your app's theme. Change the accent colour:
+
+```dart
+theme: LogSpyTheme.dark(accent: const Color(0xFF0EA5E9)),
+```
+
+`LogSpyTheme.dark` takes an optional `accent` and an optional `accentText`. When you give only `accent`, the text accent is a lighter mix of it.
+
+## Runtime API
+
+```dart
+LogSpy.log('Checkout', level: LogSpyLevel.info, data: cart.toJson(), tag: 'cart');
+LogSpy.isEnabled;     // is LOGSPY running?
+LogSpy.connection;    // ValueListenable<LogSpyConnection>
+LogSpy.debugLink;     // the panel link for this device, or null
+LogSpy.openViewer();  // open the on-device viewer
+LogSpy.pause();       // stop recording, for example on a card screen
+LogSpy.resume();
+LogSpy.version;       // the LOGSPY version
+```
+
+| Member | Notes |
+| ------ | ----- |
+| `LogSpy.run(body, {config})` | Runs `body` with LOGSPY. When LOGSPY is off it only calls `body`. |
+| `LogSpy.init({config})` | Starts LOGSPY without running anything, for apps with their own zone. |
+| `LogSpy.zoneSpecification` | Zone specification that captures `print`. `null` when off. |
+| `LogSpy.overlay` | `MaterialApp.builder`: floating button and viewer. |
+| `LogSpy.wrapBuilder(builder)` | Puts the overlay on top of an existing builder. |
+| `LogSpy.navigatorObserver` | Observer for the root navigator. |
+| `LogSpy.createNavigatorObserver()` | A new observer for each nested navigator. |
+| `LogSpy.log(message, {level, data, tag, stackTrace})` | Sends a line. `data` can be any value. Maps and lists expand in the panel. |
+| `LogSpy.isEnabled` | Whether LOGSPY is running. |
+| `LogSpy.connection` | `LogSpyConnection.off`, `connecting`, `online` or `offline`. |
+| `LogSpy.debugLink` | The panel link, once the room exists. |
+| `LogSpy.openViewer()` | Needs `LogSpy.overlay` in the widget tree. |
+| `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart recording. |
+
+`LogSpyLevel` has `debug`, `log`, `info`, `warn` and `error`.
+
+When LOGSPY is off, every member does nothing and costs nothing.
+
+`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. It does not remove what was already recorded.

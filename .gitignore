@@ -1,0 +1,13 @@
+.dart_tool/
+.packages
+build/
+pubspec_overrides.yaml
+*.iml
+.idea/
+.vscode/*
+!.vscode/settings.json
+coverage/
+.DS_Store
+.flutter-plugins
+.flutter-plugins-dependencies
+**/doc/api/

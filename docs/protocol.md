@@ -1,0 +1,187 @@
+# Wire protocol
+
+LOGSPY speaks the PageSpy protocol, version 1.x of the server API. This page is a readable summary for people who want to write another client, for example for a different language. It describes what the Dart device client sends and what it answers. The server does not change.
+
+The protocol was read from the PageSpy browser SDK and the `page-spy-api` server (v1.11.0). If the server version changes, check this page again.
+
+`{api}` below is the server address without a scheme, such as `192.168.1.20:6752`. With TLS the schemes are `https://` and `wss://`. Otherwise they are `http://` and `ws://`.
+
+## 1. Create a room
+
+```text
+POST {http}{api}/api/v1/room/create?name={deviceName}&group={project}&title={title}
+```
+
+Body, as JSON text:
+
+```json
+{ "useSecret": false, "secret": "" }
+```
+
+The answer holds `data.address` and `data.name`. The `address` is the room id used to join. Treat any answer without an address as a failure and retry.
+
+`name` is the device name, in the format in [section 6](#6-device-name).
+
+## 2. Join the room
+
+```text
+GET {ws}{api}/api/v1/ws/room/join
+    ?address={address}
+    &name=client:{randomId}
+    &userId=Client
+    &forceCreate=true
+    &useSecret={true|false}
+    &secret={secret}
+```
+
+`randomId` is a short random base-36 string (LOGSPY uses 11 characters). `forceCreate=true` makes the server create the room again with the same id when it forgot it, for example after a restart.
+
+The server's address is `{api}`. A path prefix is allowed, such as `host/logspy`, because LOGSPY builds every URL as `{scheme}://{api}/api/v1/...`.
+
+## 3. Envelope
+
+Every frame is one JSON text message:
+
+```json
+{ "type": "string", "content": "any" }
+```
+
+### Device to server
+
+| `type` | `content` | When |
+| ------ | --------- | ---- |
+| `ping` | `null` | 5 s after connecting and 5 s after each incoming frame |
+| `updateRoomInfo` | `{ info: { name, group, tags: { title, name, group } } }` | Right after connecting |
+| `broadcast` | `{ data: Message }` | Each console, network, system or storage event |
+| `message` | `{ data: Message, from: selfConnection, to: debuggerConnection }` | A reply to a panel request, and the history flush |
+
+A `Message` is:
+
+```json
+{ "role": "client", "type": "console", "data": { "id": "k3j2h1g0f9d", "...": "payload" } }
+```
+
+`data.id` is a random id added before the payload. When the payload has its own `id` (a network request), the payload's id wins. Replies to `atom-detail-*` and `atom-getter-*` have no `id`.
+
+### Server to device
+
+| `type` | `content` | The device does |
+| ------ | --------- | --------------- |
+| `connect` | `{ selfConnection, roomConnections[] }` | Saves `selfConnection`. The debugger is the entry whose `userId` is `Debugger`. If it is already there, sends `client-info`. |
+| `join` | `{ connection }` | When `connection.userId` is `Debugger`: saves it and sends `client-info`. |
+| `leave` | `{ connection }` | When `userId` is `Debugger`: forgets it. |
+| `message` | `{ data: Message, from, to }` | Acts only when `to.address` is its own address and `data.type` is a request type from [section 7](#7-requests-the-device-answers). |
+| `pong` | | Nothing. Any incoming frame counts as a sign of life. |
+| `close`, `error` | | Goes offline and retries. |
+
+Frames that are not JSON text, or have no `type`, are ignored.
+
+## 4. Heartbeat and retry
+
+- Send `ping` 5 s after the last frame (sent or received). If no frame arrives within another 5 s, go offline.
+- Retry after 2 s. Multiply the wait by 1.5 on each failure, up to 30 s. Reset the wait after a good connection.
+- A mobile app retries at once when it returns to the foreground.
+- If creating the room failed, create a new room on the next try. If only the socket failed, keep the room id.
+
+## 5. History flush
+
+The device keeps the last 5,000 broadcast messages. When the panel opens a device it sends the request `debugger-online`, with `data.latestId` set to the id of the last message it has. The device then sends every kept message after that id as `message` frames addressed to the panel. If the id is unknown, it sends the whole buffer.
+
+This is why you see what happened before you opened the device. Messages that are only valid for one moment, such as `client-info`, are broadcast with "do not keep" so they do not fill the buffer.
+
+## 6. Device name
+
+The panel reads the OS and the client type from the room name:
+
+```text
+{os}/{osVersion} logspy/{version}
+```
+
+- `os` is `android`, `ios`, `macos`, `windows` or `linux`. On the web it comes from the browser's user agent.
+- `osVersion` is the OS version. LOGSPY writes `0` when it does not know it.
+- `version` is the LOGSPY version with any pre-release part, for example `1.0.0-beta.1`.
+
+Example: `android/14 logspy/1.0.0-beta.1`.
+
+## 7. Requests the device answers
+
+The panel sends these as `message` frames addressed to the device.
+
+| Request `type` | Answer |
+| -------------- | ------ |
+| `debugger-online` | The history flush ([section 5](#5-history-flush)). `data.latestId` names the last message the panel already has. |
+| `refresh`, `data: "system"` | A `system` message. |
+| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture. |
+| `atom-detail` | The children of an expandable value, as `atom-detail-{id}`. |
+| `atom-getter` | A `null` atom as `atom-getter-{id}`. LOGSPY has no getters. |
+| `debug` | Not supported. The device answers with one `warn` console line saying so. |
+| `database-pagination` | Not supported. No answer. |
+
+Types that start with `atom-detail-` or `atom-getter-` are also accepted as requests. Any other type is ignored.
+
+## 8. Messages the device sends
+
+| `type` | Payload | Notes |
+| ------ | ------- | ----- |
+| `client-info` | `{ sdk: "logspy", isDevTools: false, ua: deviceName, plugins: string[] }` | Sent when the debugger joins, not kept in the history. `plugins` has `ConsolePlugin`, `NetworkPlugin`, `SystemPlugin` and `StoragePlugin`. Network and storage appear only when captured. |
+| `system` | `{ system: { ua, platform, details }, features: {} }` | `details` groups device, OS, app and screen facts. |
+| `console` | `{ logType, logs: Atom[], time, url }` | `logType` is `log`, `info`, `warn`, `error` or `debug`. `time` is milliseconds since the epoch. `url` is the current route. Console messages also carry an `id`. |
+| `network` | One `RequestItem` for each state change | See below. |
+| `storage` | `{ type: "AppStorage", action: "get", data: [{ name, value }] }` | SharedPreferences values, sorted by key. Keys that start with `logspy.` are left out. |
+
+### Navigation
+
+Route changes are sent as a `console` message with `logType: "debug"` and one string atom. The string is a marker, joined by the character U+001F:
+
+```text
+[ROUTE] <operation> <kind> <name> <address> <empty> <time in ms>
+```
+
+`operation` is `push`, `pop`, `replace` or `remove`. `kind` is `page`, `dialog` or `sheet`. The panel's Routing tab reads these markers.
+
+### Network
+
+`RequestItem` has the same fields as the JS SDK:
+
+- `id`, `method`, `url`, `requestType`
+- `requestHeader`, `requestPayload`, `postData`, `withCredentials`
+- `status`, `statusText`, `readyState`
+- `response`, `responseReason`, `responseType`, `responseHeader`
+- `startTime`, `endTime`, `costTime`, `lastEventId`
+
+Rules:
+
+- Headers are `[name, value]` pairs. Secret header values are replaced by `<redacted>` before sending.
+- `readyState` goes 1 (opened), 2 (headers received), 4 (done).
+- A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
+- The same `id` is sent again for each state change. The panel updates the row.
+
+## 9. Atoms
+
+A console line carries a list of atoms. Each atom has an `id` and a `type`.
+
+| Value | Atom |
+| ----- | ---- |
+| `null` | `{ type: "null", value: null }` |
+| `bool` | `{ type: "boolean", value }` |
+| `int`, `double` | `{ type: "number", value }`. `NaN` and infinity are sent as strings. |
+| `BigInt` | `{ type: "bigint", value: "123n" }` |
+| `String`, enum | `{ type: "string", value }` |
+| `Error`, `Exception` | `{ type: "error", value: "text and stack" }` |
+| Map, Iterable, or an object with `toJson` | `{ type: "atom", __atomId: id, value: preview }` |
+| Anything else | `{ type: "string", value: toString() }` |
+
+An expandable atom is sent as a one-line preview such as `{a: 1, b: "x", …}` or `(3) [1, 2, 3]`. The device keeps the value. When the user expands it, the panel sends `atom-detail` with the atom id, and the device answers with the children, each one an atom. A map or list shows up to 500 children. The device remembers the last 5,000 expandable values. After that, the answer is an empty object.
+
+## 10. Recordings
+
+Recordings do not use the socket. See [Recordings](recordings.md) for `POST /api/v1/log/upload`.
+
+## A minimal client
+
+1. `POST` room create. Read `data.address`.
+2. Open the WebSocket. Wait for `connect`. Save `selfConnection`.
+3. Send `updateRoomInfo`.
+4. `ping` every 5 s of silence. Go offline after 10 s of nothing.
+5. Broadcast `console` messages. Keep the last few thousand.
+6. On `join` of a `Debugger`, send `client-info`. On `debugger-online`, flush your buffer.

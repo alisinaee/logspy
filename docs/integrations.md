@@ -1,0 +1,184 @@
+# Integrations
+
+LOGSPY watches. It never changes a request, a response or a log line, and every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
+
+## Dio
+
+```bash
+flutter pub add logspy_dio
+```
+
+```dart
+import 'package:logspy_dio/logspy_dio.dart';
+
+dio.interceptors.add(LogSpyDioInterceptor()); // add it last
+```
+
+- Add it after your other interceptors, so it records the request as it leaves your app.
+- It only reads. It always calls `handler.next`. It never resolves or rejects a call and never adds a header.
+- Each retry attempt is its own row.
+- It works next to `talker_dio_logger`, retry, auth and cache interceptors.
+- When LOGSPY is off it does nothing.
+- On Android, iOS and desktop it marks the request as "will go through `dart:io`", so the `HttpClient` capture does not record it a second time. On web there is no such step.
+
+Dio adapters that do not use `dart:io` (for example `native_dio_adapter` or `cupertino_http`) are covered by the interceptor alone.
+
+## `package:http`
+
+```dart
+import 'package:logspy/logspy.dart';
+
+final client = LogSpyHttpClient(http.Client());
+```
+
+`LogSpyHttpClient` wraps any `http.Client`. Pass nothing to wrap a new `http.Client()`.
+
+On native platforms, plain `http` calls are recorded anyway through `HttpClient`. The wrapper adds the web platform, and request bodies on every platform. A request is never recorded twice.
+
+## Talker
+
+```bash
+flutter pub add logspy_talker
+```
+
+```dart
+import 'package:logspy_talker/logspy_talker.dart';
+
+final talker = Talker();
+LogSpyTalker.attach(talker);
+```
+
+- LOGSPY listens to `talker.stream`. Talker allows only one `TalkerObserver`, and LOGSPY does not take that place, so your own observer keeps working.
+- Calling `attach` twice on the same Talker returns the same link. `link.detach()` stops forwarding.
+- Levels: critical and error become `error`, warning becomes `warn`, info becomes `info`, debug and verbose become `debug`. The Talker title becomes the tag.
+- Talker also prints every line. LOGSPY drops that printed copy so each line shows once.
+
+### Riverpod and Bloc
+
+Logs from `talker_riverpod_logger` and `talker_bloc_logger` go through the same Talker, so they arrive the same way. Attach the Talker once and pass it to those loggers as usual.
+
+## Sentry
+
+`LogSpy.run` goes outermost. Sentry goes inside:
+
+```dart
+void main() => LogSpy.run(() async {
+      await SentryFlutter.init(
+        (options) => options.dsn = '...',
+        appRunner: () => runApp(const MyApp()),
+      );
+    });
+```
+
+On Android, iOS and desktop both receive every error. `LogSpy.debugLink` is useful as a Sentry tag or in a bug report. It is `null` until the device has connected, so read it when the report is created, not at start-up.
+
+On the web, Flutter has no `PlatformDispatcher.onError`, and Sentry catches uncaught async errors only when it starts in the root zone. With LOGSPY outermost, hand those errors to Sentry with `onError`:
+
+```dart
+void main() => LogSpy.run(
+      () => SentryFlutter.init((o) => o.dsn = '...', appRunner: () => runApp(const MyApp())),
+      onError: (error, stack) => Sentry.captureException(error, stackTrace: stack),
+    );
+```
+
+`onError` works like the second argument of `runZonedGuarded`, with LOGSPY on or off.
+
+## Crashlytics
+
+Crashlytics often replaces `FlutterError.onError` without calling the old handler:
+
+```dart
+FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+```
+
+LOGSPY checks its hooks after the first frame and again five seconds later. If a hook is gone, LOGSPY wraps the new handler so both run, and writes a warning to the System tab's message list. Errors thrown before the first frame, after the replacement, are not seen. To avoid that gap, chain the handler yourself:
+
+```dart
+final previous = FlutterError.onError;
+FlutterError.onError = (details) {
+  previous?.call(details);
+  FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+};
+```
+
+Start the reporter before `runApp`, inside `LogSpy.run`.
+
+## Your own `runZonedGuarded`
+
+Use `init` and merge LOGSPY's zone specification. LOGSPY only reads `print` in that zone.
+
+```dart
+void main() {
+  LogSpy.init();
+  runZonedGuarded(
+    () => runApp(const MyApp()),
+    (error, stack) => myReporter(error, stack),
+    zoneSpecification: LogSpy.zoneSpecification,
+  );
+}
+```
+
+`LogSpy.zoneSpecification` is `null` when LOGSPY is off, which is what `runZonedGuarded` expects. If `main` calls `WidgetsFlutterBinding.ensureInitialized()`, call it inside the zone, together with `runApp`, as you would without LOGSPY.
+
+## Routers and builders
+
+| Case | Code |
+| ---- | ---- |
+| `MaterialApp` | `navigatorObservers: [LogSpy.navigatorObserver]` |
+| go_router | `GoRouter(observers: [LogSpy.navigatorObserver], ...)` |
+| auto_route | `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])` |
+| Nested navigators | One observer per navigator: `LogSpy.createNavigatorObserver()` |
+| Existing `builder` | `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))` |
+
+`LogSpy.navigatorObserver` is one shared object and a `NavigatorObserver` can serve only one navigator. Use `createNavigatorObserver()` for each extra navigator.
+
+`MaterialApp.router` takes the builder too: `builder: LogSpy.overlay`.
+
+Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove.
+
+## How LOGSPY stays out of the way
+
+### Who goes outermost
+
+`LogSpy.run` goes outside `SentryFlutter.init`, outside any `runZonedGuarded`, and outside the app's own start-up. It adds a zone that only watches `print`. Everything else you start inside it behaves as before.
+
+### LOGSPY never calls `ensureInitialized`
+
+`WidgetsFlutterBinding.ensureInitialized()` creates the binding in the current zone. If a library creates it in one zone and `runApp` runs in another, Flutter prints a zone mismatch warning. Sentry on the web is the best-known case.
+
+The zone matters for `print` too. Flutter runs taps, timers from the framework and other events in the zone where the binding was created. If `main` calls `ensureInitialized()` before `LogSpy.run`, those callbacks run outside LOGSPY's zone and their `print()` calls are not captured. Call it inside `LogSpy.run` instead. `debugPrint`, `LogSpy.log` and Talker do not depend on the zone.
+
+LOGSPY never creates the binding. It installs the error and `print` hooks at once, then waits, up to 60 seconds, until your app creates the binding, and only then starts the connection and asks the device for its details. If your app never calls `runApp`, LOGSPY stays idle and writes one warning.
+
+### Every hook chains
+
+| Hook | What LOGSPY does |
+| ---- | ---------------- |
+| `FlutterError.onError` | Records the error, then calls the earlier handler. |
+| `PlatformDispatcher.onError` | Records the error, then returns what the earlier handler returned, or `false` when there was none. App behaviour does not change. |
+| `debugPrint` | Wraps it and calls the earlier `debugPrint`. |
+| `print` | Zone handler that calls the parent's `print`. |
+| `HttpOverrides` (native) | Wraps the earlier override. |
+
+LOGSPY's own failures stay inside LOGSPY. A server that is down, a socket error or a value that cannot be encoded is caught, retried and shown only in the viewer's System tab. It does not reach `FlutterError`, Sentry or Crashlytics.
+
+### Hook re-check
+
+Another package may replace a hook after LOGSPY. After the first frame, and again five seconds later, LOGSPY looks at `FlutterError.onError`, `PlatformDispatcher.onError` and `debugPrint`. If one is no longer LOGSPY's, it wraps the new handler and records a warning in its own messages.
+
+### Deduplication of printed text
+
+One log line can reach LOGSPY by more than one road.
+
+- `debugPrint` output also ends up in `print`. LOGSPY remembers each `debugPrint` line for 10 seconds and drops the `print` copy.
+- Talker prints each entry and also sends it on its stream. LOGSPY drops the printed copy that matches a line it already got from the stream, within 2 seconds.
+- Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first.
+- Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry.
+
+### One row per request
+
+On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
+
+### Read-only
+
+The Dio interceptor, the `http` wrapper, the Talker link and the MCP server never change what they watch. See [Security](security.md).

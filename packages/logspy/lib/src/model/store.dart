@@ -1,0 +1,220 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/config.dart';
+import 'entries.dart';
+
+/// On-device settings, changed from the LOGSPY settings sheet and kept
+/// between launches.
+@immutable
+class LogSpySettings {
+  /// Creates settings.
+  const LogSpySettings({
+    this.keepLogs = true,
+    this.levels = const {
+      LogSpyLevel.debug,
+      LogSpyLevel.log,
+      LogSpyLevel.info,
+      LogSpyLevel.warn,
+      LogSpyLevel.error,
+    },
+    this.networkKinds = const {
+      LogSpyNetworkKind.api,
+      LogSpyNetworkKind.image,
+      LogSpyNetworkKind.media,
+      LogSpyNetworkKind.other,
+    },
+    this.mutedTags = const {},
+  });
+
+  /// Keep logs on the device for the viewer and recordings. The panel still
+  /// gets everything while connected.
+  final bool keepLogs;
+
+  /// Console levels kept on the device.
+  final Set<LogSpyLevel> levels;
+
+  /// Request kinds kept on the device.
+  final Set<LogSpyNetworkKind> networkKinds;
+
+  /// Tags whose lines are not kept on the device.
+  final Set<String> mutedTags;
+
+  /// A copy with some fields replaced.
+  LogSpySettings copyWith({
+    bool? keepLogs,
+    Set<LogSpyLevel>? levels,
+    Set<LogSpyNetworkKind>? networkKinds,
+    Set<String>? mutedTags,
+  }) =>
+      LogSpySettings(
+        keepLogs: keepLogs ?? this.keepLogs,
+        levels: levels ?? this.levels,
+        networkKinds: networkKinds ?? this.networkKinds,
+        mutedTags: mutedTags ?? this.mutedTags,
+      );
+
+  Map<String, Object?> _toJson() => {
+        'keepLogs': keepLogs,
+        'levels': [for (final l in levels) l.name],
+        'networkKinds': [for (final k in networkKinds) k.name],
+        'mutedTags': mutedTags.toList(),
+      };
+
+  static LogSpySettings _fromJson(Object? json) {
+    if (json is! Map) return const LogSpySettings();
+    Set<T> pick<T extends Enum>(Object? list, List<T> values, Set<T> fallback) {
+      if (list is! List) return fallback;
+      final names = list.whereType<String>().toSet();
+      return {
+        for (final v in values)
+          if (names.contains(v.name)) v
+      };
+    }
+
+    const d = LogSpySettings();
+    return LogSpySettings(
+      keepLogs: json['keepLogs'] != false,
+      levels: pick(json['levels'], LogSpyLevel.values, d.levels),
+      networkKinds: pick(json['networkKinds'], LogSpyNetworkKind.values, d.networkKinds),
+      mutedTags: json['mutedTags'] is List
+          ? (json['mutedTags'] as List).whereType<String>().toSet()
+          : const {},
+    );
+  }
+}
+
+/// Everything the on-device viewer shows. Lists are capped; the oldest
+/// entries drop first. Listeners are notified at most every 150 ms.
+class LogSpyStore extends ChangeNotifier {
+  /// Most console lines kept.
+  static const int maxLogs = 2000;
+
+  /// Most requests kept.
+  static const int maxRequests = 1000;
+
+  /// Most route steps kept.
+  static const int maxRoutes = 500;
+
+  static const String _settingsKey = 'logspy.settings.v1';
+
+  final ListQueue<LogSpyLogEntry> _logs = ListQueue();
+  final ListQueue<LogSpyNetworkEntry> _requests = ListQueue();
+  final Map<String, LogSpyNetworkEntry> _requestsById = {};
+  final ListQueue<LogSpyRouteEntry> _routes = ListQueue();
+  LogSpySettings _settings = const LogSpySettings();
+  Timer? _notifyTimer;
+  bool _disposed = false;
+
+  /// Console lines, oldest first.
+  List<LogSpyLogEntry> get logs => List.unmodifiable(_logs);
+
+  /// Errors only, oldest first.
+  List<LogSpyLogEntry> get errors => List.unmodifiable(_logs.where((e) => e.isError));
+
+  /// Requests, oldest first.
+  List<LogSpyNetworkEntry> get requests => List.unmodifiable(_requests);
+
+  /// Navigation steps, oldest first.
+  List<LogSpyRouteEntry> get routes => List.unmodifiable(_routes);
+
+  /// Current settings.
+  LogSpySettings get settings => _settings;
+
+  /// Loads settings saved on the device. Fails quietly.
+  Future<void> loadSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_settingsKey);
+      if (raw != null) _settings = LogSpySettings._fromJson(jsonDecode(raw));
+      _schedule();
+    } catch (_) {}
+  }
+
+  /// Changes and saves settings.
+  Future<void> updateSettings(LogSpySettings settings) async {
+    _settings = settings;
+    _schedule();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_settingsKey, jsonEncode(settings._toJson()));
+    } catch (_) {}
+  }
+
+  /// Whether [entry] passes the device settings.
+  bool keeps(LogSpyLogEntry entry) =>
+      _settings.keepLogs &&
+      _settings.levels.contains(entry.level) &&
+      (entry.tag == null || !_settings.mutedTags.contains(entry.tag));
+
+  /// Adds a console line if the settings allow it.
+  void addLog(LogSpyLogEntry entry) {
+    if (!keeps(entry)) return;
+    _logs.add(entry);
+    while (_logs.length > maxLogs) {
+      _logs.removeFirst();
+    }
+    _schedule();
+  }
+
+  /// Adds or updates a request.
+  void upsertRequest(LogSpyNetworkEntry entry) {
+    if (!_settings.keepLogs) return;
+    if (!_requestsById.containsKey(entry.id)) {
+      _requestsById[entry.id] = entry;
+      _requests.add(entry);
+      while (_requests.length > maxRequests) {
+        _requestsById.remove(_requests.removeFirst().id);
+      }
+    }
+    _schedule();
+  }
+
+  /// Hides requests whose kind the settings exclude.
+  bool showsRequest(LogSpyNetworkEntry entry) =>
+      !entry.isDone || _settings.networkKinds.contains(entry.kind);
+
+  /// Adds a navigation step.
+  void addRoute(LogSpyRouteEntry entry) {
+    if (!_settings.keepLogs) return;
+    _routes.add(entry);
+    while (_routes.length > maxRoutes) {
+      _routes.removeFirst();
+    }
+    _schedule();
+  }
+
+  /// Empties every list.
+  void clear() {
+    _logs.clear();
+    _requests.clear();
+    _requestsById.clear();
+    _routes.clear();
+    _schedule(now: true);
+  }
+
+  void _schedule({bool now = false}) {
+    if (_disposed) return;
+    if (now) {
+      _notifyTimer?.cancel();
+      _notifyTimer = null;
+      notifyListeners();
+      return;
+    }
+    _notifyTimer ??= Timer(const Duration(milliseconds: 150), () {
+      _notifyTimer = null;
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _notifyTimer?.cancel();
+    super.dispose();
+  }
+}

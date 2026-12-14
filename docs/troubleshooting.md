@@ -1,0 +1,192 @@
+# Troubleshooting
+
+Start with `dart run logspy:doctor --server <host:port>`. This page lists each common problem with the line `doctor` prints for it, and the fix.
+
+## Read the doctor output
+
+```bash
+dart run logspy:doctor --server 192.168.1.20:6752
+```
+
+Options: `--server host:port` (or the `LOGSPY_SERVER` environment variable), `--ssl`, `--project-dir <folder>`, `--origin <url>` (the web origin to test CORS with; default `http://localhost:8080`).
+
+A good run looks like this:
+
+```text
+✓ Server address: 192.168.1.20:6752
+✓ Server answers at http://192.168.1.20:6752/api/v1/room/list
+✓ WebSocket connects and the server sends "connect"
+✓ CORS allows http://localhost:8080
+✓ Platform files and project setup are in place
+✓ logspy 1.0.0-beta.1 is installed
+
+All checks passed.
+```
+
+Each failure prints `✗`, then an indented `Fix:` line. The last line says `N check(s) failed.` The exit code is `0` when all checks pass, `1` when any fails, and `64` for bad arguments.
+
+`doctor` checks the server, your platform files and your lock file. It cannot see the build flags of a running app. When every line passes and nothing arrives, check the flags first.
+
+## Nothing in the panel
+
+Both flags must be set: `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`. Then do a **full restart**. Flags are read at compile time, so hot reload and hot restart do not apply them.
+
+`doctor` shows no failure for a missing flag. To confirm, call `LogSpy.isEnabled` in your app, or open the on-device viewer: with LOGSPY off there is no floating button.
+
+If the app runs but the System tab, in the viewer, says:
+
+```text
+Flutter never started (no runApp within 60 s). LOGSPY stays idle.
+```
+
+the app never reached `runApp` in 60 seconds. Check that `main` really starts the app.
+
+## Phone cannot reach the server
+
+`doctor` prints:
+
+```text
+✗ Server did not answer /api/v1/room/list with JSON success within 5 s
+  Fix: start the LOGSPY server, check host and port, and use --ssl only if the server speaks https
+```
+
+- Use the computer's LAN address, not `localhost`. See [Getting started](getting-started.md#find-your-computers-lan-ip).
+- On the Android emulator use `10.0.2.2`.
+- The phone and computer need the same Wi-Fi, without "client isolation".
+- Check the container: `docker ps` shows `logspy` and `0.0.0.0:6752->6752/tcp`.
+- Open `http://<ip>:6752/api/v1/room/list` in the phone's browser. You should see JSON.
+
+If you passed no server:
+
+```text
+✗ No server address given
+  Fix: pass --server host:port or set LOGSPY_SERVER, for example 192.168.1.4:6752
+```
+
+and for a bad one:
+
+```text
+✗ Server address is not valid
+  Fix: pass --server host:port or set LOGSPY_SERVER, for example 192.168.1.4:6752
+```
+
+## The socket does not connect
+
+```text
+✗ WebSocket check failed: <reason>
+  Fix: make sure the server allows WebSocket upgrades on /api/v1/ws and any proxy forwards them
+```
+
+`<reason>` is one of `room/create answered <status>`, `room/create did not return data.address`, `no "connect" frame within 5 s`, `the socket closed before a "connect" frame`, or the name of the error. Behind nginx or another proxy, forward the `Upgrade` and `Connection` headers.
+
+In the app, the System tab ends with LOGSPY's own messages. Look for `Could not connect to <server>: ...`, `Socket closed by the server` or `No answer from the server for 10 s`. LOGSPY retries every 2 s, then 3 s, 4.5 s and so on, up to 30 s. It retries at once when the app returns to the foreground.
+
+## Android: cleartext not permitted
+
+`doctor` prints:
+
+```text
+✗ Platform files or project setup are missing:
+    + android/app/src/debug/AndroidManifest.xml: add usesCleartextTraffic="true" (debug builds only)
+  Fix: run dart run logspy:setup
+```
+
+Run `dart run logspy:setup`. It allows plain `http` in debug and profile builds only. The line starts with `create file with` when the manifest does not exist yet. Another possible line is `android/app/src/main/AndroidManifest.xml: add INTERNET permission`.
+
+## iOS: nothing on a real device
+
+```text
+✗ Platform files or project setup are missing:
+    + ios/Runner/Info.plist: add NSLocalNetworkUsageDescription
+  Fix: run dart run logspy:setup
+```
+
+`setup` adds the usage text. Then allow **Local Network** for the app in Settings, Privacy. If you pass a named host, `setup` also adds `ios/Runner/Info.plist: add NSExceptionDomains > <host> (allow plain http)`. See [Platforms](platforms.md#ios).
+
+## macOS: connection refused at once
+
+```text
+✗ Platform files or project setup are missing:
+    + macos/Runner/DebugProfile.entitlements: add com.apple.security.network.client
+  Fix: run dart run logspy:setup
+```
+
+The sandbox needs `com.apple.security.network.client`. `setup` adds it to both entitlement files. Do a full rebuild.
+
+## Web: mixed content
+
+An `https` page cannot talk to a plain `http` server. `doctor` shows the same room-list failure as above when it tries `http` against an `https` server:
+
+```text
+✗ Server did not answer /api/v1/room/list with JSON success within 5 s
+```
+
+Run `doctor` again with `--ssl`. In the app, set `LOGSPY_SSL=true` and put TLS on the server. For a web page served over `https`, LOGSPY already chooses `https` and `wss` when `LOGSPY_SSL` is not set.
+
+## Web: CORS error
+
+```text
+✗ CORS check failed: no Access-Control-Allow-Origin header
+  Fix: for LOGSPY on web, make the server send Access-Control-Allow-Origin: * (or http://localhost:8080)
+```
+
+When the header exists but does not match, the first line reads `CORS check failed: Access-Control-Allow-Origin is "<value>"`. Test your own page with `--origin`:
+
+```bash
+dart run logspy:doctor --server 192.168.1.20:6752 --origin https://your-page.example
+```
+
+## Platform files or project setup are missing
+
+This is the summary line for every platform and project item. The indented lines say what is missing. For the project, they look like this:
+
+```text
+    ! pubspec.yaml does not list logspy. Run: flutter pub add logspy
+    ! lib/main.dart does not start LOGSPY. Add these lines:
+```
+
+`doctor` looks for `LogSpy.run` or `LogSpy.init` in `lib/main.dart`. If you start LOGSPY from another file, this line fails even though everything works. Ignore it, or call `LogSpy.run` in `main.dart`.
+
+When the folder is wrong:
+
+```text
+✗ Folder not found: <dir>
+  Fix: run this in your Flutter app folder or pass --project-dir
+```
+
+## logspy is not installed
+
+```text
+✗ logspy is not in pubspec.lock
+  Fix: run flutter pub add logspy, then flutter pub get
+```
+
+`doctor` looks for `pubspec.lock` in the project folder and up to seven folders above it.
+
+## Requests are missing
+
+`doctor` has no line for this. Check:
+
+- Requests to the LOGSPY server itself are skipped, and so is any URL that contains a string in `ignoreUrls`.
+- On the web there is no `dart:io` capture. Use Dio with `logspy_dio`, or wrap your client in `LogSpyHttpClient`.
+- Add `LogSpyDioInterceptor` **last**.
+- `LogSpy.pause()` stops capture until `LogSpy.resume()`.
+- A server address with a path, such as `host/prefix`, is accepted by the app but `doctor` and the own-traffic filter use only the host and port.
+
+## Every Talker line twice
+
+Attach once with `LogSpyTalker.attach(talker)`, and do not print Talker logs yourself in a second way. LOGSPY drops Talker's printed copy only when the same line also arrives through the stream.
+
+## Errors stop arriving after a crash reporter starts
+
+A crash reporter replaced `FlutterError.onError` or `PlatformDispatcher.onError`. LOGSPY re-checks after the first frame and again five seconds later, and writes this to the System tab:
+
+```text
+FlutterError.onError was replaced after LOGSPY started (for example by Crashlytics). LOGSPY wrapped the new handler so both still run.
+```
+
+Start the reporter before `runApp`, inside `LogSpy.run`, or chain the old handler yourself. See [Integrations](integrations.md#crashlytics).
+
+## Still stuck
+
+Open the viewer's System tab and read LOGSPY's own messages at the end. They say what it tried and what failed. Then open an issue with the `doctor` output and those messages.

@@ -1,0 +1,395 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dart_mcp/server.dart';
+import 'package:dart_mcp/stdio.dart';
+import 'package:logspy_mcp/logspy_mcp.dart';
+import 'package:test/test.dart';
+
+import 'fake_server.dart';
+
+const addr = 'room-abc123';
+
+void main() {
+  late FakeServer fake;
+  late LogspyApi api;
+  late SessionManager sessions;
+  late LogspyTools tools;
+
+  Future<void> boot({
+    String? serverPassword,
+    String? clientPassword,
+    Duration idle = const Duration(minutes: 10),
+  }) async {
+    fake = await FakeServer.start(password: serverPassword);
+    api = LogspyApi(server: fake.server, password: clientPassword);
+    sessions = SessionManager(api, idleTimeout: idle);
+    tools = LogspyTools(api, sessions);
+  }
+
+  Future<void> shutdown() async {
+    await sessions.dispose();
+    api.close();
+    await fake.stop();
+  }
+
+  group('without auth', () {
+    setUp(boot);
+    tearDown(shutdown);
+
+    test('list_devices', () async {
+      final out = await tools.listDevices({});
+      expect(out, contains('address: $addr'));
+      expect(out, contains('project: shop'));
+      expect(out, contains('title: Home page'));
+      expect(out, contains('device: Pixel 8'));
+      expect(out, contains('os: android 14'));
+      expect(out, contains('sdk: logspy 1.0.0-beta.1'));
+      expect(out, contains('debugger connected: true'));
+      expect(
+        await tools.listDevices({'project': 'other'}),
+        contains('No devices'),
+      );
+    });
+
+    test('os and sdk from browser user agent', () {
+      const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)';
+      expect(LogspyTools.osOf(ua), 'ios');
+      expect(LogspyTools.sdkOf(ua), 'browser');
+    });
+
+    test('join sends only debugger-online and refresh', () async {
+      await tools.readConsole({'address': addr});
+      final sent =
+          fake.received
+              .where((f) => f['type'] == 'message')
+              .map((f) => ((f['content'] as Map)['data'] as Map))
+              .toList();
+      expect(sent.map((d) => d['type']), [
+        'debugger-online',
+        'refresh',
+        'refresh',
+      ]);
+      expect(sent.map((d) => d['data']).skip(1), ['system', 'AppStorage']);
+      expect(sent.first['data'], {'latestId': ''});
+      expect(
+        fake.received.any(
+          (f) =>
+              (f['content'] is Map) &&
+              ((f['content'] as Map)['data'] is Map) &&
+              ((f['content'] as Map)['data'] as Map)['type'] == 'debug',
+        ),
+        isFalse,
+      );
+      expect(fake.lastSocketQuery, contains('userId=Debugger'));
+    });
+
+    test('read_console with filters and limit', () async {
+      final all = await tools.readConsole({'address': addr});
+      expect(all, contains('LOG hello 42'));
+      expect(all, contains('WARN Object {a: 1}'));
+      expect(all.indexOf('hello'), lessThan(all.indexOf('boom')));
+      final errs = await tools.readConsole({'address': addr, 'level': 'error'});
+      expect(errs, contains('boom TypeError: x is null'));
+      expect(errs, isNot(contains('hello')));
+      final found = await tools.readConsole({
+        'address': addr,
+        'search': 'HELLO',
+      });
+      expect(found, contains('hello'));
+      final one = await tools.readConsole({'address': addr, 'limit': 1});
+      expect(one, contains('Showing 1 of 4'));
+      expect(
+        () => tools.readConsole({'address': addr, 'level': 'loud'}),
+        throwsA(isA<LogspyException>()),
+      );
+    });
+
+    test('read_errors has stacks', () async {
+      final out = await tools.readErrors({'address': addr});
+      expect(out, contains('at main (app.dart:1)'));
+      expect(out, contains('route: /home'));
+    });
+
+    test('read_network and get_request', () async {
+      final all = await tools.readNetwork({'address': addr});
+      expect(
+        all,
+        contains(
+          'GET 500 250ms https://api.test/items?page=1 '
+          'FAILED (id: n1)',
+        ),
+      );
+      expect(all, contains('POST 200 80ms https://api.test/login (id: n2)'));
+      expect('n1'.allMatches(all).length, 1, reason: 'latest state per id');
+      final failed = await tools.readNetwork({
+        'address': addr,
+        'failed_only': true,
+      });
+      expect(failed, contains('n1'));
+      expect(failed, isNot(contains('n2')));
+      expect(
+        await tools.readNetwork({'address': addr, 'search': 'login'}),
+        isNot(contains('n1')),
+      );
+
+      final detail = await tools.getRequest({'address': addr, 'id': 'n1'});
+      expect(detail, contains('status: 500 Server Error'));
+      expect(detail, contains('Accept: application/json'));
+      expect(detail, contains('{"error":"db down"}'));
+      expect(detail, contains("curl -X GET 'https://api.test/items?page=1'"));
+
+      final post = await tools.getRequest({'address': addr, 'id': 'n2'});
+      expect(post, contains('truncated'));
+      expect(post, contains(r"""--data-raw '{"user":"o'\''neil"}'"""));
+      expect(post.length, lessThan(25000));
+
+      expect(
+        () => tools.getRequest({'address': addr, 'id': 'zzz'}),
+        throwsA(isA<LogspyException>()),
+      );
+    });
+
+    test('read_routes', () async {
+      final out = await tools.readRoutes({'address': addr});
+      expect(out, contains('push page "Home" /home json: http://x/j.json'));
+    });
+
+    test('read_system', () async {
+      final out = await tools.readSystem({'address': addr});
+      expect(out, contains('device.model: Pixel 8'));
+      expect(out, contains('os: android 14'));
+      expect(out, contains('theme: dark'));
+    });
+
+    test('live broadcast lands in the cache', () async {
+      await tools.readConsole({'address': addr});
+      fake.broadcast(
+        FakeServer.consoleMsg('c9', 'info', [
+          FakeServer.atom('late line'),
+        ], offset: 9000),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(await tools.readConsole({'address': addr}), contains('late line'));
+      expect(sessions.openCount, 1);
+    });
+
+    test('unknown device is a readable error', () async {
+      await expectLater(
+        tools.readConsole({'address': 'nope'}),
+        throwsA(
+          isA<LogspyException>().having(
+            (e) => e.message,
+            'message',
+            contains('list_devices'),
+          ),
+        ),
+      );
+    });
+
+    test('address prefix and #suffix resolve', () async {
+      expect(
+        await tools.readSystem({'address': 'room-abc#x'}),
+        contains('os: android 14'),
+      );
+    });
+
+    test('offline device says so', () async {
+      fake.deviceOnline = false;
+      final out = await tools.readConsole({'address': addr});
+      expect(out, contains('No matching'));
+      expect(out, contains('offline'));
+    });
+
+    test('list_recordings', () async {
+      final out = await tools.listRecordings({});
+      expect(out, contains('fileId: file-1'));
+      expect(out, contains('title: Checkout bug'));
+      expect(out, contains('note: repro steps'));
+      expect(out, contains('device: Pixel 8'));
+    });
+
+    test('get_recording decodes compressed and plain items', () async {
+      final out = await tools.getRecording({'file_id': 'file-1'});
+      expect(out, contains('title: Checkout bug'));
+      expect(out, contains('console: 2 line(s), 1 error(s)'));
+      expect(out, contains('network: 1 request(s), 1 failed'));
+      expect(out, contains('ERROR compressed failure'));
+      expect(out, contains('INFO plain line'));
+      expect(out, contains('404'));
+      final consoleOnly = await tools.getRecording({
+        'file_id': 'file-1',
+        'types': ['console'],
+      });
+      expect(consoleOnly, isNot(contains('## Network')));
+      await expectLater(
+        tools.getRecording({'file_id': 'missing'}),
+        throwsA(isA<LogspyException>()),
+      );
+    });
+
+    test('runTool maps failures to tool errors', () async {
+      final res = await runTool(tools.readConsole, {'address': 'nope'});
+      expect(res.isError, isTrue);
+      final bad = await runTool((_) => throw StateError('x'), {});
+      expect(bad.isError, isTrue);
+    });
+  });
+
+  group('recording decode', () {
+    test('plain, compressed and broken data', () {
+      final packed = latin1.decode(
+        zlib.encode(utf8.encode(jsonEncode({'a': 'é'}))),
+      );
+      expect(decodeItemData(packed), {'a': 'é'});
+      expect(decodeItemData({'b': 1}), {'b': 1});
+      expect(decodeItemData('not zlib'), isNull);
+      expect(() => decodeRecording({'x': 1}), throwsA(isA<LogspyException>()));
+    });
+  });
+
+  group('formatting', () {
+    test('atoms and route marker', () {
+      expect(renderAtom({'type': 'null', 'value': null}), 'null');
+      expect(renderAtom({'type': 'boolean', 'value': true}), 'true');
+      expect(renderAtom({'type': 'atom', 'value': 'Array(3)'}), 'Array(3)');
+      final step = RouteStep.parse(
+        '[ROUTE]\u001fpop\u001fdialog\u001fSheet\u001f/a\u001f\u001f1700',
+      );
+      expect(step?.operation, 'pop');
+      expect(step?.name, 'Sheet');
+      expect(step?.timeMs, 1700);
+      expect(RouteStep.parse('plain'), isNull);
+    });
+  });
+
+  group('with password', () {
+    test('logs in and sends the token', () async {
+      await boot(serverPassword: 'pw', clientPassword: 'pw');
+      addTearDown(shutdown);
+      expect(await tools.listDevices({}), contains(addr));
+      await tools.readSystem({'address': addr});
+      expect(fake.lastSocketAuth, 'Bearer ${FakeServer.token}');
+      expect(fake.requestLog, contains('POST /api/v1/auth/verify'));
+    });
+
+    test('missing password explains the flag', () async {
+      await boot(serverPassword: 'pw');
+      addTearDown(shutdown);
+      await expectLater(
+        tools.listDevices({}),
+        throwsA(
+          isA<LogspyException>().having(
+            (e) => e.message,
+            'message',
+            contains('--password'),
+          ),
+        ),
+      );
+    });
+
+    test('wrong password is rejected', () async {
+      await boot(serverPassword: 'pw', clientPassword: 'nope');
+      addTearDown(shutdown);
+      await expectLater(
+        tools.listDevices({}),
+        throwsA(
+          isA<LogspyException>().having(
+            (e) => e.message,
+            'message',
+            contains('rejected'),
+          ),
+        ),
+      );
+    });
+
+    test('password is harmless when the server has none', () async {
+      await boot(clientPassword: 'pw');
+      addTearDown(shutdown);
+      expect(await tools.listDevices({}), contains(addr));
+    });
+  });
+
+  test('idle sessions close', () async {
+    await boot(idle: const Duration(milliseconds: 300));
+    addTearDown(shutdown);
+    await tools.readConsole({'address': addr});
+    expect(sessions.openCount, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    expect(sessions.openCount, 0);
+  });
+
+  test('unreachable server is a readable error', () async {
+    final dead = LogspyApi(server: 'localhost:1');
+    final t = LogspyTools(dead, SessionManager(dead));
+    addTearDown(() => t.sessions.dispose());
+    await expectLater(
+      t.listDevices({}),
+      throwsA(
+        isA<LogspyException>().having(
+          (e) => e.message,
+          'message',
+          contains('Cannot reach'),
+        ),
+      ),
+    );
+  });
+
+  test('MCP server lists tools and answers a call over a channel', () async {
+    await boot();
+    addTearDown(shutdown);
+    final toServer = StreamController<List<int>>();
+    final fromServer = StreamController<List<int>>();
+    final server = LogspyMcpServer(
+      stdioChannel(input: toServer.stream, output: fromServer.sink),
+      tools,
+    );
+    addTearDown(server.shutdown);
+    final replies = StreamIterator(
+      fromServer.stream.transform(utf8.decoder).transform(const LineSplitter()),
+    );
+    void send(Map req) => toServer.add(utf8.encode('${jsonEncode(req)}\n'));
+    Future<Map> ask(Map req) async {
+      send(req);
+      await replies.moveNext();
+      return jsonDecode(replies.current) as Map;
+    }
+
+    final init = await ask({
+      'jsonrpc': '2.0',
+      'id': 1,
+      'method': 'initialize',
+      'params': {
+        'protocolVersion': ProtocolVersion.latestSupported.versionString,
+        'capabilities': {},
+        'clientInfo': {'name': 't', 'version': '1'},
+      },
+    });
+    expect((init['result'] as Map)['serverInfo'], isNotNull);
+    send({'jsonrpc': '2.0', 'method': 'notifications/initialized'});
+    final list = await ask({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'});
+    final names = [
+      for (final t in (list['result'] as Map)['tools'] as List)
+        (t as Map)['name'],
+    ];
+    expect(names, [
+      'list_devices',
+      'read_console',
+      'read_errors',
+      'read_network',
+      'get_request',
+      'read_routes',
+      'read_system',
+      'list_recordings',
+      'get_recording',
+    ]);
+    final call = await ask({
+      'jsonrpc': '2.0',
+      'id': 3,
+      'method': 'tools/call',
+      'params': {'name': 'list_devices', 'arguments': {}},
+    });
+    expect(jsonEncode(call['result']), contains(addr));
+  });
+}
