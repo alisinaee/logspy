@@ -1,6 +1,6 @@
 ---
 name: logspy-setup
-description: Adds LOGSPY remote debugging to a Flutter app - dependencies, main.dart, platform files, Dio, http, Talker and Sentry wiring - and checks that logs reach the LOGSPY panel. Use when someone asks to add LOGSPY, remote logging, a remote console or network inspector, or PageSpy to a Flutter app.
+description: Adds LOGSPY remote debugging to a Flutter app - dependencies, main.dart, platform files, Dio, http, Talker and Sentry wiring - and checks that logs reach the LOGSPY panel. Use when someone asks to add LOGSPY, remote logging, a remote console or network inspector, or a remote debugger to a Flutter app.
 ---
 
 # Add LOGSPY to a Flutter app
@@ -119,5 +119,5 @@ Then report: files changed, which integrations were wired, the run command, and
 the panel address `http://<host:port>`. If no server runs yet, suggest:
 
 ```bash
-docker run -d -p 6752:6752 --name logspy ghcr.io/huolalatech/page-spy-web:latest
+docker run -d -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
 ```

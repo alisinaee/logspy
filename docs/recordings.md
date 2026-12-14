@@ -52,7 +52,7 @@ The last item of an upload is a `meta` item with the device name, title, current
 
 The device sends one `POST /api/v1/log/upload` as `multipart/form-data`. The query holds `project`, `title`, `deviceId`, `userAgent`, `logTitle` and `remark`. The file field is named `log` and the file is named `<time in ms>.json`. The request times out after 60 seconds.
 
-The file is a JSON array of items `{ type, timestamp, data }`. This is the shape the PageSpy DataHarbor plugin stores, so the panel's recording viewer reads it unchanged.
+The file is a JSON array of items `{ type, timestamp, data }`. This is the panel's recording format, so the panel's recording viewer reads it unchanged.
 
 ### Compression
 

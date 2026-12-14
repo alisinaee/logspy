@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0d12" />
+    <title>LOGSPY playground: use a phone, watch the panel</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script type="module" src="./src/play.ts"></script>
+  </head>
+  <body class="play" data-tab="device">
+    <header class="flex items-center justify-between gap-3 px-3 py-2 sm:px-4">
+      <a class="nav-link -ml-1 gap-2 pr-3 text-fg" href="./">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span>Back<span class="hidden sm:inline"> to the demo</span></span>
+      </a>
+
+      <div class="seg tabs" role="tablist" aria-label="Show device or panel">
+        <button type="button" role="tab" id="tab-device" aria-controls="pane-device" aria-selected="true" data-tab="device">Device</button>
+        <button type="button" role="tab" id="tab-panel" aria-controls="pane-panel" aria-selected="false" data-tab="panel" tabindex="-1">Panel</button>
+      </div>
+
+      <div class="hidden sm:block"><a class="wordmark" href="./" aria-label="LOGSPY home">
+        <img src="./mark.svg" alt="" width="28" height="28" class="h-7 w-7" />
+        <span>LOG<span>SPY</span></span>
+      </a></div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane-device" id="pane-device" aria-label="Test device">
+        <div class="device-bar">
+          <div class="seg" role="radiogroup" aria-label="Device" id="device-seg">
+            <button type="button" role="radio" aria-checked="true" data-device="iphone">iPhone</button>
+            <button type="button" role="radio" aria-checked="false" data-device="android" tabindex="-1">Android</button>
+          </div>
+          <a class="btn !min-h-11 !px-3.5 !text-sm" id="open-device" href="app/?device=iphone" target="_blank" rel="noopener">
+            Open in new tab
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          </a>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="phone-box" data-device="iphone">
+            <div class="phone" id="phone" data-device="iphone">
+              <span class="btn-side" aria-hidden="true" style="left:-3px;top:150px;width:3px;height:32px"></span>
+              <span class="btn-side" aria-hidden="true" style="left:-3px;top:210px;width:3px;height:58px"></span>
+              <span class="btn-side" aria-hidden="true" style="right:-3px;top:230px;width:3px;height:88px"></span>
+              <div class="screen">
+                <span class="island" aria-hidden="true"></span>
+                <span class="punch" aria-hidden="true"></span>
+                <iframe id="device-frame" title="Test device running the demo app" src="app/?device=iphone" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane-panel" id="pane-panel" aria-label="LOGSPY panel">
+        <div class="flex items-center justify-between gap-3 border-b border-line py-1 pl-4 pr-2">
+          <h1 class="m-0 text-sm font-semibold text-white">LOGSPY panel</h1>
+          <a class="nav-link gap-2 !text-fg" href="panel/#/room-list" target="_blank" rel="noopener">
+            Open panel in new tab
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          </a>
+        </div>
+        <div class="guide" id="guide" role="note" aria-label="How to use the playground">
+          <ol>
+            <li><span class="step-num" aria-hidden="true">1</span>Tap a button in the phone</li>
+            <li><span class="step-num" aria-hidden="true">2</span>Pick the device in the panel</li>
+            <li><span class="step-num" aria-hidden="true">3</span>Open Console, Network, Errors&hellip;</li>
+          </ol>
+          <button type="button" class="icon-btn" id="guide-close" aria-label="Dismiss the guide">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <iframe id="panel-frame" title="LOGSPY panel" src="panel/#/room-list" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      </section>
+    </main>
+  </body>
+</html>

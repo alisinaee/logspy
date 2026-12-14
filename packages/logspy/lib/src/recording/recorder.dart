@@ -10,8 +10,8 @@ import '../platform/platform.dart' as platform;
 /// Keeps console, network, storage and system messages for a manual
 /// recording, and uploads them to the server's recordings API with a note.
 ///
-/// Items use the shape the PageSpy DataHarbor plugin stores, so the panel's
-/// recording viewer reads them unchanged.
+/// Items use the panel's recording format, so the panel's recording viewer
+/// reads them unchanged.
 class LogSpyRecorder extends ChangeNotifier {
   /// Creates a recorder for [runtime].
   LogSpyRecorder(this.runtime);

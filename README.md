@@ -25,14 +25,12 @@
 </p>
 
 <p align="center">
-  The floating button and viewer work in the browser right away. With a local server running (<code>docker run -d -p 6752:6752 ghcr.io/huolalatech/page-spy-web:latest</code>) the panel at <a href="http://localhost:6752">http://localhost:6752</a> shows it live.
+  Pick a phone, tap around, and watch every log, request and error arrive in the panel.
 </p>
 
 > **Beta.** LOGSPY is in public beta (`1.0.0-beta.N`). The API can still change between betas; every change is listed in the [changelog](https://github.com/alisinaee/logspy/blob/main/packages/logspy/CHANGELOG.md) and [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md). See [Versioning](#versioning).
 
 A tester's phone shows a red screen. With LOGSPY you open a link on your laptop and see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens. No cable, no `adb logcat`, no "can you send me a screenshot".
-
-LOGSPY speaks the open [PageSpy](https://github.com/HuolalaTech/page-spy-web) protocol, so it works with the PageSpy server and panel you may already run for web apps.
 
 ## Contents
 
@@ -50,7 +48,7 @@ LOGSPY speaks the open [PageSpy](https://github.com/HuolalaTech/page-spy-web) pr
 - [Versioning](#versioning)
 - [Troubleshooting](#troubleshooting)
 - [Repository map](#repository-map)
-- [Contributing, credits and license](#contributing-credits-and-license)
+- [Contributing and license](#contributing-and-license)
 
 ## Features
 
@@ -96,10 +94,10 @@ All packages share one version number and are released together.
 **1. Run a server** on a machine the phone can reach (your laptop is fine):
 
 ```bash
-docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/huolalatech/page-spy-web:latest
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
 ```
 
-This is the stock PageSpy server, and it shows everything LOGSPY sends. A LOGSPY server image with Flutter device icons, a System tab and app storage will follow.
+The LOGSPY server shows everything LOGSPY sends, with Flutter device icons, a System tab and app storage. To build it yourself, see [the server folder](https://github.com/alisinaee/logspy/tree/main/server).
 
 **2. Add the package** and let it set up the platform files:
 
@@ -446,10 +444,8 @@ logspy/
 └── llms.txt, llms-full.txt  docs for models
 ```
 
-## Contributing, credits and license
+## Contributing and license
 
 Issues and pull requests are welcome; start with [CONTRIBUTING.md](https://github.com/alisinaee/logspy/blob/main/CONTRIBUTING.md).
-
-LOGSPY uses the protocol, server and panel of [PageSpy](https://github.com/HuolalaTech/page-spy-web) by HuolalaTech (MIT).
 
 MIT © 2026-present Ali Sinaee. See [LICENSE](https://github.com/alisinaee/logspy/blob/main/LICENSE).

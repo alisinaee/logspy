@@ -10,7 +10,7 @@ class LogspyException implements Exception {
   String toString() => message;
 }
 
-/// HTTP client for the page-spy-api server (room list, recordings, login).
+/// HTTP client for the LOGSPY server (room list, recordings, login).
 class LogspyApi {
   LogspyApi({
     required String server,

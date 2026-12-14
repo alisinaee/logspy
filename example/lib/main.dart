@@ -29,6 +29,19 @@ final dio = Dio(BaseOptions(baseUrl: 'https://jsonplaceholder.typicode.com'))
 
 final client = LogSpyHttpClient(http.Client());
 
+/// The web demo opens the app as `?device=iphone`, `android` or `pwa`; each
+/// shows up in the panel under its own title. Elsewhere the dart-defines rule.
+LogSpyConfig? demoConfig() {
+  if (!kIsWeb) return null;
+  final title = switch (Uri.base.queryParameters['device']) {
+    'iphone' => 'iPhone demo',
+    'android' => 'Android demo',
+    'pwa' => 'PWA demo',
+    _ => null,
+  };
+  return title == null ? null : LogSpyConfig.fromEnvironment().copyWith(title: title);
+}
+
 // LogSpy.run goes outermost. Sentry, Crashlytics and your own zone go inside.
 void main() => LogSpy.run(
   () async {
@@ -38,6 +51,7 @@ void main() => LogSpy.run(
       appRunner: () => runApp(const ExampleApp()),
     );
   },
+  config: demoConfig(),
   // Flutter web has no PlatformDispatcher.onError: hand uncaught async errors
   // to Sentry here. Native platforms need nothing.
   onError: kIsWeb ? (error, stack) => Sentry.captureException(error, stackTrace: stack) : null,

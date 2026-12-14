@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-/// A tiny page-spy-api stand-in: room list, debugger WebSocket, recordings.
+/// A tiny LOGSPY server stand-in: room list, debugger WebSocket, recordings.
 class FakeServer {
   FakeServer._(this._http, {this.password});
 

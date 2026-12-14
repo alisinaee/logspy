@@ -13,8 +13,7 @@ const _rawBase = 'https://raw.githubusercontent.com/alisinaee/logspy/main';
 const _pubBase = 'https://pub.dev/packages';
 
 const _summary = 'Remote debugging for Flutter: console, errors, network calls '
-    'and navigation from any device, live in your browser. Speaks the PageSpy '
-    'protocol.';
+    'and navigation from any device, live in your browser.';
 
 const _packages = <(String, String)>[
   ('logspy', 'The SDK. Console, errors, network, navigation, viewer, recordings.'),
