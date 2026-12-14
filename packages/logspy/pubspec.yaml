@@ -13,6 +13,14 @@ topics:
   - devtools
   - remote-debugging
 
+screenshots:
+  - description: The on-device viewer Console tab with levels, data and errors.
+    path: screenshots/viewer-console.webp
+  - description: The viewer Network tab with 200, 404 and 201 requests.
+    path: screenshots/viewer-network.webp
+  - description: The same logs live in the web panel on a laptop.
+    path: screenshots/panel-console.webp
+
 platforms:
   android:
   ios:
