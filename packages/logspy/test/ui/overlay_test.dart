@@ -243,4 +243,29 @@ void main() {
     expect(search.right - search.left, lessThan(720));
     await _finish(tester);
   });
+
+  testWidgets('narrow phone toolbar separates filter chips from action buttons', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final runtime = _runtime();
+    await tester.pumpWidget(_app(runtime));
+    await _openViewer(tester, runtime);
+
+    final chipWidgets = [find.text('All'), find.text('info'), find.text('error')];
+    final actionButtons = [
+      find.byTooltip('Copy all'),
+      find.byTooltip('Download this tab'),
+      find.byTooltip('Download all'),
+      find.byTooltip('Clear'),
+    ];
+    for (final chip in chipWidgets) {
+      final chipRect = tester.getRect(chip);
+      for (final btn in actionButtons) {
+        final btnRect = tester.getRect(btn);
+        expect(chipRect.overlaps(btnRect), isFalse, reason: '$chip must not overlap $btn');
+      }
+    }
+    await _finish(tester);
+  });
 }

@@ -29,6 +29,10 @@ void main() {
     // Join as the panel before acting, so live frames arrive too.
     final panel = await _Panel.join(address);
 
+    // Switch to the Lab tab where the raw SDK capture triggers live.
+    await tester.tap(find.text('Lab'));
+    await tester.pumpAndSettle();
+
     Future<void> tap(String label) async {
       await tester.scrollUntilVisible(find.text(label), 200);
       await tester.tap(find.text(label));

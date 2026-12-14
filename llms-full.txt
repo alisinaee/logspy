@@ -19,11 +19,15 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/demo.gif" alt="Tapping buttons in the example app, then opening the LOGSPY viewer to see the console and a network request" width="360">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/demo.gif" alt="The LOGSPY playground showing the Shop mini-app inside an iPhone frame next to the live panel and on-device viewer" width="720">
 </p>
 
 <p align="center">
   <b><a href="https://alisinaee.github.io/logspy/">Try the live demo</a></b>
+  &nbsp;&middot;&nbsp;
+  <b><a href="https://alisinaee.github.io/logspy/play.html?device=iphone&tour=1">Guided feature tour</a></b>
+  &nbsp;&middot;&nbsp;
+  <b><a href="https://alisinaee.github.io/logspy/docs/">Documentation</a></b>
 </p>
 
 <p align="center">

@@ -10,10 +10,14 @@ on:
     paths:
       - 'demo/**'
       - 'server/**'
+      - 'docs/**'
       - 'example/**'
       - 'packages/logspy/**'
       - 'packages/logspy_dio/**'
       - 'packages/logspy_talker/**'
+      - 'packages/logspy_mcp/README.md'
+      - 'MIGRATION.md'
+      - 'README.md'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
