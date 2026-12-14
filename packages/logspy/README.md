@@ -84,10 +84,10 @@ All packages share one version number and are released together.
 **1. Run a server** on a machine the phone can reach (your laptop is fine):
 
 ```bash
-docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/huolalatech/page-spy-web:latest
 ```
 
-The stock PageSpy server works too: `ghcr.io/huolalatech/page-spy-web:latest`. The LOGSPY image adds device icons, a System tab and app storage for Flutter devices.
+This is the stock PageSpy server, and it shows everything LOGSPY sends. A LOGSPY server image with Flutter device icons, a System tab and app storage will follow.
 
 **2. Add the package** and let it set up the platform files:
 
