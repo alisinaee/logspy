@@ -355,14 +355,14 @@ body.play {
   height: calc(var(--sh) * 1px);
   border-radius: var(--sr);
   overflow: hidden;
-  background: #fff;
+  background: var(--color-page);
 }
 .phone iframe {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--color-page);
 }
 .phone .btn-side {
   position: absolute;
