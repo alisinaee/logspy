@@ -38,12 +38,14 @@ void main() {
     await tap('print and debugPrint');
     await tap('LogSpy.log with data');
     await tap('Talker logs');
+    // Tap in list order: scrollUntilVisible only scrolls down, so on a short
+    // screen a button above the viewport would never be found.
+    await tap('Dio GET and 404');
+    await tap('http POST');
     await tap('Flutter error');
     // LOGSPY passes Flutter errors on to the previous handler, here the test
     // framework's, so the deliberate error arrives there too. Take it.
     expect(tester.takeException(), isNotNull, reason: 'the error still reaches the old handler');
-    await tap('Dio GET and 404');
-    await tap('http POST');
     await tap('Open page');
     await tester.pumpAndSettle();
     await tester.pageBack();

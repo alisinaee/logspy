@@ -1,0 +1,60 @@
+# Demo: builds the example app for the web and deploys it to GitHub Pages.
+#
+# The demo runs LOGSPY in the browser. The floating button and the on-device
+# viewer work at once, with no server needed.
+#
+# If a visitor runs a PageSpy server on localhost:6752
+# (`docker run -d -p 6752:6752 ghcr.io/huolalatech/page-spy-web:latest`),
+# the demo connects to it, and the panel at http://localhost:6752 shows it live.
+
+name: Demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'example/**'
+      - 'packages/logspy/**'
+      - 'packages/logspy_dio/**'
+      - 'packages/logspy_talker/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - working-directory: example
+        run: >
+          flutter build web --release --base-href /logspy/
+          --dart-define=LOGSPY_ENABLED=true
+          --dart-define=LOGSPY_SERVER=localhost:6752
+          --dart-define=LOGSPY_TITLE="LOGSPY demo"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: example/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
