@@ -1,0 +1,38 @@
+name: Release
+
+# Push a tag like v1.0.0-beta.2 to publish every LOGSPY package with that
+# version. Each package must first be published once by hand and then set to
+# "Automated publishing" on its pub.dev admin page with tag pattern
+# v{{version}} and environment pub.dev. The pub.dev environment in GitHub
+# should require a reviewer, so nothing goes out without the owner's approval.
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pub.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Tag matches the package versions
+        run: |
+          dart run tool/version.dart check
+          expected="v$(grep '^version:' packages/logspy/pubspec.yaml | awk '{print $2}')"
+          test "$expected" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match $expected"; exit 1; }
+      - name: Publish core first, then add-ons
+        run: |
+          for pkg in logspy logspy_dio logspy_talker logspy_mcp; do
+            (cd packages/$pkg && dart pub publish --force)
+          done

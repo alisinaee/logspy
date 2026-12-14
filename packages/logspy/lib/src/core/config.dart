@@ -1,0 +1,240 @@
+import 'package:flutter/widgets.dart';
+
+import '../ui/theme.dart';
+
+/// How serious a log line is. Matches the panel's console levels.
+enum LogSpyLevel {
+  /// Fine detail, hidden by default in most views.
+  debug,
+
+  /// Normal output, the level of `print` and `debugPrint`.
+  log,
+
+  /// Useful facts about what the app is doing.
+  info,
+
+  /// Something looks wrong but the app goes on.
+  warn,
+
+  /// Something failed.
+  error;
+
+  /// The level name the PageSpy panel expects in `logType`.
+  String get wireName => name;
+}
+
+/// The time zone LOGSPY uses for times shown on the device.
+///
+/// The panel always shows its own times; this only affects the on-device
+/// viewer, file names and recordings.
+@immutable
+class LogSpyTimeZone {
+  /// A fixed offset from UTC, with a short label such as `UTC+2`.
+  const LogSpyTimeZone.fixed(this.offset, this.label) : _local = false;
+
+  const LogSpyTimeZone._local()
+      : offset = Duration.zero,
+        label = '',
+        _local = true;
+
+  /// The device's own time zone. The default.
+  static const LogSpyTimeZone local = LogSpyTimeZone._local();
+
+  /// UTC.
+  static const LogSpyTimeZone utc = LogSpyTimeZone.fixed(Duration.zero, 'UTC');
+
+  /// Offset from UTC for fixed zones. Unused for [local].
+  final Duration offset;
+
+  /// Short label shown after times. Empty for [local].
+  final String label;
+
+  final bool _local;
+
+  /// Whether this is the device's own zone.
+  bool get isLocal => _local;
+
+  /// [time] moved into this zone. The result's `isUtc` flag is meaningless
+  /// for fixed zones; read its fields only.
+  DateTime convert(DateTime time) => _local ? time.toLocal() : time.toUtc().add(offset);
+}
+
+/// What LOGSPY records.
+@immutable
+class LogSpyCapture {
+  /// Creates capture settings. Every switch is on by default.
+  const LogSpyCapture({
+    this.print = true,
+    this.debugPrint = true,
+    this.errors = true,
+    this.network = true,
+    this.ioHttpClient = true,
+    this.routes = true,
+    this.storage = true,
+    this.redactHeaders = defaultRedactedHeaders,
+    this.maxBodyBytes = 2 * 1024 * 1024,
+    this.ignoreUrls = const [],
+  });
+
+  /// Headers whose values are replaced by `<redacted>` before leaving the
+  /// device. Names are compared case-insensitively.
+  static const Set<String> defaultRedactedHeaders = {
+    'authorization',
+    'proxy-authorization',
+    'cookie',
+    'set-cookie',
+    'x-api-key',
+    'x-auth-token',
+    'x-access-token',
+  };
+
+  /// Capture `print` calls. Needs [LogSpy.run] or [LogSpy.zoneSpecification].
+  final bool print;
+
+  /// Capture `debugPrint`, which the Flutter framework also uses.
+  final bool debugPrint;
+
+  /// Capture `FlutterError.onError` and `PlatformDispatcher.onError`.
+  final bool errors;
+
+  /// Capture network calls made through LOGSPY's wrappers and add-ons.
+  final bool network;
+
+  /// On Android, iOS and desktop, also capture every `dart:io` `HttpClient`
+  /// through `HttpOverrides`. This covers `package:http`, Dio's default
+  /// adapter and `Image.network`. Has no effect on web.
+  final bool ioHttpClient;
+
+  /// Record navigation from [LogSpy.navigatorObserver].
+  final bool routes;
+
+  /// Answer the panel's storage requests with SharedPreferences values.
+  final bool storage;
+
+  /// Header names to redact, lower case.
+  final Set<String> redactHeaders;
+
+  /// Request and response bodies larger than this are not sent.
+  final int maxBodyBytes;
+
+  /// Requests whose URL contains any of these strings are ignored.
+  final List<String> ignoreUrls;
+}
+
+/// Everything LOGSPY needs to connect.
+///
+/// Most apps use [LogSpyConfig.fromEnvironment], which reads `--dart-define`
+/// flags, so turning LOGSPY on is a build flag rather than a code change.
+@immutable
+class LogSpyConfig {
+  /// Creates a config. [server] is `host[:port]` without a scheme.
+  const LogSpyConfig({
+    required this.enabled,
+    required this.server,
+    this.project = 'default',
+    this.ssl,
+    this.secret,
+    this.title,
+    this.timeZone = LogSpyTimeZone.local,
+    this.theme,
+    this.capture = const LogSpyCapture(),
+    this.showFloatingButton = true,
+  });
+
+  /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
+  /// `LOGSPY_SECRET` and `LOGSPY_TITLE` from `--dart-define`.
+  ///
+  /// LOGSPY stays off unless `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` is set.
+  factory LogSpyConfig.fromEnvironment({
+    LogSpyTimeZone timeZone = LogSpyTimeZone.local,
+    LogSpyTheme? theme,
+    LogSpyCapture capture = const LogSpyCapture(),
+  }) {
+    const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
+    const server = String.fromEnvironment('LOGSPY_SERVER');
+    const project = String.fromEnvironment('LOGSPY_PROJECT');
+    const ssl = String.fromEnvironment('LOGSPY_SSL');
+    const secret = String.fromEnvironment('LOGSPY_SECRET');
+    const title = String.fromEnvironment('LOGSPY_TITLE');
+    return LogSpyConfig(
+      enabled: enabled && server != '',
+      server: server,
+      project: project == '' ? 'default' : project,
+      ssl: ssl == '' ? null : ssl == 'true',
+      secret: secret == '' ? null : secret,
+      title: title == '' ? null : title,
+      timeZone: timeZone,
+      theme: theme,
+      capture: capture,
+    );
+  }
+
+  /// A config that keeps LOGSPY off.
+  static const LogSpyConfig disabled = LogSpyConfig(enabled: false, server: '');
+
+  /// Master switch. When false LOGSPY adds no hooks, socket or widgets.
+  final bool enabled;
+
+  /// Server address, `host[:port][/path]`, no scheme, for example
+  /// `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy` for a
+  /// server behind a path prefix.
+  final String server;
+
+  /// Groups devices in the panel's room list.
+  final String project;
+
+  /// Use `https`/`wss`. When null: true on a web page served over https,
+  /// false elsewhere.
+  final bool? ssl;
+
+  /// Room secret. When set, the panel asks for it before opening the device.
+  final String? secret;
+
+  /// Label in the panel's room list. Defaults to the app name.
+  final String? title;
+
+  /// Time zone for times shown on the device.
+  final LogSpyTimeZone timeZone;
+
+  /// Colours for the on-device UI. Defaults to the LOGSPY dark theme.
+  final LogSpyTheme? theme;
+
+  /// What to record.
+  final LogSpyCapture capture;
+
+  /// Show the draggable LOGSPY button from [LogSpy.overlay].
+  final bool showFloatingButton;
+
+  /// Whether this config can connect.
+  bool get canConnect => enabled && server.trim().isNotEmpty;
+
+  /// A copy with some fields replaced.
+  LogSpyConfig copyWith({
+    bool? enabled,
+    String? server,
+    String? project,
+    bool? ssl,
+    String? secret,
+    String? title,
+    LogSpyTimeZone? timeZone,
+    LogSpyTheme? theme,
+    LogSpyCapture? capture,
+    bool? showFloatingButton,
+  }) {
+    return LogSpyConfig(
+      enabled: enabled ?? this.enabled,
+      server: server ?? this.server,
+      project: project ?? this.project,
+      ssl: ssl ?? this.ssl,
+      secret: secret ?? this.secret,
+      title: title ?? this.title,
+      timeZone: timeZone ?? this.timeZone,
+      theme: theme ?? this.theme,
+      capture: capture ?? this.capture,
+      showFloatingButton: showFloatingButton ?? this.showFloatingButton,
+    );
+  }
+}
+
+/// Signature of [MaterialApp.builder] and [WidgetsApp.builder].
+typedef LogSpyBuilder = Widget Function(BuildContext context, Widget? child);

@@ -1,0 +1,57 @@
+name: logspy_workspace
+publish_to: none
+repository: https://github.com/alisinaee/logspy
+
+environment:
+  sdk: ^3.6.0
+
+workspace:
+  - packages/logspy
+  - packages/logspy_dio
+  - packages/logspy_talker
+  - packages/logspy_mcp
+  - example
+
+dev_dependencies:
+  melos: '>=7.0.0 <9.0.0'
+
+melos:
+  repository: https://github.com/alisinaee/logspy
+  scripts:
+    analyze:
+      description: Analyze every package. Infos fail the build.
+      exec: dart analyze --fatal-infos .
+    format:
+      description: Check formatting.
+      exec: dart format --set-exit-if-changed .
+    format:fix:
+      description: Format every package.
+      exec: dart format .
+    test:flutter:
+      description: Run Flutter package tests.
+      exec: flutter test
+      packageFilters:
+        flutter: true
+        dirExists: test
+    test:dart:
+      description: Run pure Dart package tests.
+      exec: dart test
+      packageFilters:
+        flutter: false
+        dirExists: test
+    test:web:
+      description: Run core tests in Chrome.
+      exec: flutter test --platform chrome
+      packageFilters:
+        scope: logspy
+    publish-dry-run:
+      description: Dry-run publish for every public package.
+      exec: dart pub publish --dry-run
+      packageFilters:
+        noPrivate: true
+    version:check:
+      description: Fail when package versions or version.dart drift apart.
+      run: dart run tool/version.dart check
+    version:set:
+      description: "Set one version on every package, e.g. melos run version:set -- 1.0.0-beta.2"
+      run: dart run tool/version.dart set

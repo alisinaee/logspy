@@ -1,0 +1,35 @@
+name: logspy_example
+description: LOGSPY example app for all six platforms, with Dio, http, Talker and Sentry wired in.
+publish_to: none
+version: 1.0.0+1
+
+resolution: workspace
+
+environment:
+  sdk: ^3.7.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  dio: '>=5.4.0 <6.0.0'
+  flutter:
+    sdk: flutter
+  http: '>=1.2.0 <2.0.0'
+  logspy: ^1.0.0-beta.1
+  logspy_dio: ^1.0.0-beta.1
+  logspy_talker: ^1.0.0-beta.1
+  sentry_flutter: '>=8.0.0 <11.0.0'
+  talker: '>=4.0.0 <6.0.0'
+  talker_dio_logger: '>=4.0.0 <6.0.0'
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  config:
+    # sentry_flutter 10 ships for iOS and macOS through Swift Package Manager only.
+    enable-swift-package-manager: true

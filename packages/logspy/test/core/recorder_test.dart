@@ -1,0 +1,211 @@
+@TestOn('vm')
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:logspy/src/core/config.dart';
+import 'package:logspy/src/core/runtime.dart';
+import 'package:logspy/src/recording/recorder.dart';
+
+const LogSpyConfig _config =
+    LogSpyConfig(enabled: true, server: 'srv:1', project: 'proj', title: 'My App');
+
+/// The recorder builds `http.Client()` itself, so tests swap the client with
+/// `http.runWithClient`.
+Future<T> _withClient<T>(Future<T> Function() body, MockClient client) =>
+    http.runWithClient(body, () => client);
+
+Object? _unpack(Object? data) {
+  if (data is String) {
+    return jsonDecode(utf8.decode(zlib.decode(data.codeUnits)));
+  }
+  return data;
+}
+
+/// Pulls the JSON of the `log` file part out of a multipart body.
+List<Map<String, Object?>> _items(http.Request request) {
+  final body = utf8.decode(request.bodyBytes);
+  final match =
+      RegExp(r'name="log"; filename="[^"]+"\r\n(?:[^\r\n]+\r\n)*\r\n(.*)\r\n--', dotAll: true)
+          .firstMatch(body);
+  expect(match, isNotNull, reason: body);
+  return (jsonDecode(match!.group(1)!) as List).cast<Map<String, Object?>>();
+}
+
+void main() {
+  late LogSpyRuntime runtime;
+  late LogSpyRecorder recorder;
+
+  setUp(() {
+    runtime = LogSpyRuntime.forTest(_config);
+    recorder = runtime.recorder;
+  });
+  tearDown(LogSpyRuntime.reset);
+
+  group('buffer', () {
+    test('add counts items and notifies', () {
+      var notified = 0;
+      recorder.addListener(() => notified++);
+      recorder.add('console', {'a': 1});
+      recorder.add('network', {'b': 2});
+      expect(recorder.length, 2);
+      expect(notified, 2);
+      expect(recorder.hasUploadable, isTrue);
+    });
+
+    test('system items alone are not uploadable', () {
+      recorder.add('system', {'os': 'x'});
+      expect(recorder.length, 1);
+      expect(recorder.hasUploadable, isFalse);
+    });
+
+    test('caps at maxItems, dropping the oldest', () {
+      for (var i = 0; i < LogSpyRecorder.maxItems + 10; i++) {
+        recorder.add('console', {'n': i});
+      }
+      expect(recorder.length, LogSpyRecorder.maxItems);
+    });
+
+    test('caps total characters but always keeps the newest item', () {
+      final big = 'x' * 25000000;
+      recorder.add('console', {'s': big});
+      recorder.add('console', {'s': big});
+      expect(recorder.length, 1);
+    });
+
+    test('clear empties and restarts the clock', () async {
+      recorder.add('console', {'a': 1});
+      final before = recorder.since;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      recorder.clear();
+      expect(recorder.length, 0);
+      expect(recorder.since.isAfter(before), isTrue);
+    });
+
+    test('data that cannot be encoded is stringified, not lost', () {
+      recorder.add('console', {'o': Object()});
+      expect(recorder.length, 1);
+    });
+  });
+
+  group('upload', () {
+    test('refuses a blank note and a missing recording', () async {
+      recorder.add('console', {'a': 1});
+      for (final note in ['', '   ', '\n\t']) {
+        await expectLater(recorder.upload(title: 't', note: note), throwsA(isA<ArgumentError>()),
+            reason: '"$note"');
+      }
+      recorder.clear();
+      await expectLater(recorder.upload(title: 't', note: 'n'), throwsA(isA<StateError>()));
+      recorder.add('system', {'os': 'x'});
+      await expectLater(recorder.upload(title: 't', note: 'n'), throwsA(isA<StateError>()));
+    });
+
+    test('posts a multipart log file whose last item is meta', () async {
+      runtime.currentRoute = '/home';
+      recorder.add('console', {
+        'id': 'c1',
+        'logs': ['hi']
+      });
+      recorder.add('network', {'id': 'n1', 'url': 'https://x.test'});
+      late http.Request seen;
+      final count = await _withClient(
+        () => recorder.upload(title: 'Crash on login', note: 'Happens after update'),
+        MockClient((request) async {
+          seen = request;
+          return http.Response(jsonEncode({'success': true}), 200);
+        }),
+      );
+      expect(count, 2);
+      expect(seen.method, 'POST');
+      expect(seen.url.path, '/api/v1/log/upload');
+      expect(seen.url.queryParameters['project'], 'proj');
+      expect(seen.url.queryParameters['title'], 'My App');
+      expect(seen.url.queryParameters['logTitle'], 'Crash on login');
+      expect(seen.url.queryParameters['remark'], 'Happens after update');
+      expect(seen.url.queryParameters['userAgent'], contains('logspy/'));
+      expect(seen.headers['content-type'], startsWith('multipart/form-data'));
+
+      final items = _items(seen);
+      expect(items, hasLength(3));
+      expect([for (final i in items) i['type']], ['console', 'network', 'meta']);
+      expect(_unpack(items[0]['data']), {
+        'id': 'c1',
+        'logs': ['hi']
+      });
+      final meta = _unpack(items.last['data'])! as Map<String, Object?>;
+      expect(meta['logTitle'], 'Crash on login');
+      expect(meta['remark'], 'Happens after update');
+      expect(meta['title'], 'My App');
+      expect(meta['url'], '/home');
+      expect(meta['ua'], contains('logspy/'));
+      expect(meta['endTime'] as int, greaterThanOrEqualTo(meta['startTime']! as int));
+    });
+
+    test('a successful upload keeps the buffer so the user can upload again', () async {
+      // The doc says it keeps the buffer on failure; success behaviour is
+      // pinned here so a change is noticed.
+      recorder.add('console', {'a': 1});
+      await _withClient(
+        () => recorder.upload(title: 't', note: 'n'),
+        MockClient((_) async => http.Response('{}', 200)),
+      );
+      expect(recorder.length, 1);
+    });
+
+    test('keeps the buffer when the server fails', () async {
+      recorder.add('console', {'a': 1});
+      await expectLater(
+        _withClient(
+          () => recorder.upload(title: 't', note: 'n'),
+          MockClient((_) async => http.Response('x', 502)),
+        ),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('502'))),
+      );
+      expect(recorder.length, 1);
+      expect(recorder.hasUploadable, isTrue);
+    });
+
+    test('success false in the body is a failure with the message', () async {
+      recorder.add('console', {'a': 1});
+      await expectLater(
+        _withClient(
+          () => recorder.upload(title: 't', note: 'n'),
+          MockClient((_) async =>
+              http.Response(jsonEncode({'success': false, 'message': 'disk full'}), 200)),
+        ),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('disk full'))),
+      );
+      expect(recorder.length, 1);
+    });
+
+    test('a network error propagates and keeps the buffer', () async {
+      recorder.add('console', {'a': 1});
+      await expectLater(
+        _withClient(
+          () => recorder.upload(title: 't', note: 'n'),
+          MockClient((_) async => throw http.ClientException('offline')),
+        ),
+        throwsA(isA<http.ClientException>()),
+      );
+      expect(recorder.length, 1);
+    });
+
+    test('the injected client is the only one used (no real network)', () async {
+      recorder.add('console', {'a': 1});
+      var calls = 0;
+      await _withClient(
+        () => recorder.upload(title: 't', note: 'n'),
+        MockClient((_) async {
+          calls++;
+          return http.Response('{}', 200);
+        }),
+      );
+      expect(calls, 1);
+    });
+  });
+}

@@ -1,0 +1,325 @@
+@TestOn('vm')
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logspy/src/cli/plist_edit.dart';
+import 'package:logspy/src/cli/setup.dart';
+
+import 'fixtures.dart';
+
+Future<(int, String)> setup(Directory dir, List<String> args,
+    {bool terminal = true, String? answer, Map<String, String>? env}) async {
+  final out = StringBuffer();
+  final code = await runSetup(
+    args,
+    out: out,
+    projectDir: dir.path,
+    environment: env ?? const {},
+    hasTerminal: terminal,
+    readLine: () => answer,
+  );
+  return (code, out.toString());
+}
+
+/// True when [updated] is [original] with whole lines added and nothing else.
+bool onlyInsertions(String original, String updated) {
+  final o = original.split('\n');
+  final u = updated.split('\n');
+  var i = 0;
+  for (final line in u) {
+    if (i < o.length && line == o[i]) i++;
+  }
+  return i == o.length;
+}
+
+void main() {
+  late Directory dir;
+  tearDown(() {
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  });
+
+  test('--check reports missing items, exits 1 and writes nothing', () async {
+    dir = makeProject();
+    final before = snapshot(dir);
+    final (code, out) = await setup(dir, ['--check']);
+    expect(code, 1);
+    expect(out, contains('+ android/app/src/main/AndroidManifest.xml: add INTERNET permission'));
+    expect(out, contains('usesCleartextTraffic="true" (debug builds only)'));
+    expect(out, contains('add NSLocalNetworkUsageDescription'));
+    expect(out, contains('add com.apple.security.network.client'));
+    expect(out, contains('flutter pub add logspy'));
+    expect(out, contains("import 'package:logspy/logspy.dart';"));
+    expect(out, contains('LogSpy.run(() => runApp(const MyApp()));'));
+    expect(out, contains('served over https'));
+    expect(
+        out,
+        contains(
+            'flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=<host:port>'));
+    expect(snapshot(dir), before);
+  });
+
+  test('--yes applies edits, a second run changes nothing', () async {
+    dir = makeProject(withLogspy: true);
+    final original = snapshot(dir);
+    final (code, out) = await setup(dir, ['--yes', '--server', '192.168.1.4:6752']);
+    expect(code, 0);
+    expect(out, contains('updated android/app/src/main/AndroidManifest.xml'));
+    expect(out, contains('LOGSPY_SERVER=192.168.1.4:6752'));
+
+    final main = read(dir, 'android/app/src/main/AndroidManifest.xml');
+    expect(
+        main,
+        contains(
+            '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application'));
+    final debug = read(dir, 'android/app/src/debug/AndroidManifest.xml');
+    expect(debug, contains('    <application android:usesCleartextTraffic="true"/>\n</manifest>'));
+    expect(read(dir, 'android/app/src/profile/AndroidManifest.xml'),
+        contains('usesCleartextTraffic="true"'));
+    final ios = read(dir, 'ios/Runner/Info.plist');
+    expect(
+        ios,
+        contains(
+            '\t<key>NSLocalNetworkUsageDescription</key>\n\t<string>Connects to the LOGSPY debug server on your network.</string>\n'));
+    expect(
+        ios,
+        contains(
+            '\t<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsLocalNetworking</key>\n\t\t<true/>\n\t</dict>\n'));
+    expect(read(dir, 'macos/Runner/DebugProfile.entitlements'),
+        contains('\t<key>com.apple.security.network.client</key>\n\t<true/>\n'));
+    expect(read(dir, 'macos/Runner/Release.entitlements'),
+        contains('com.apple.security.network.client'));
+    expect(read(dir, 'macos/Runner/Info.plist'), contains('NSAllowsLocalNetworking'));
+    expect(read(dir, 'macos/Runner/Info.plist'), isNot(contains('NSLocalNetworkUsageDescription')));
+
+    // Existing content and indentation are kept: only whole lines were added.
+    original.forEach((path, text) {
+      expect(onlyInsertions(text, File(path).readAsStringSync()), isTrue, reason: path);
+    });
+
+    final afterFirst = snapshot(dir);
+    final (code2, out2) = await setup(dir, ['--yes', '--server', '192.168.1.4:6752']);
+    expect(code2, 0);
+    expect(out2, contains('Nothing to change.'));
+    expect(snapshot(dir), afterFirst);
+    final (code3, out3) = await setup(dir, ['--check']);
+    expect(code3, 0);
+    expect(out3, isNot(contains('+ ')));
+    expect(out3, contains('Everything is in place.'));
+  });
+
+  test('the main manifest never gets cleartext', () async {
+    dir = makeProject(withLogspy: true);
+    await setup(dir, ['--yes']);
+    final main = read(dir, 'android/app/src/main/AndroidManifest.xml');
+    // The only mention is the comment that was already in the fixture.
+    expect('usesCleartextTraffic'.allMatches(main).length, 1);
+    expect(main, contains('<!-- <application android:usesCleartextTraffic'));
+  });
+
+  test('warns when the main manifest already allows cleartext', () async {
+    dir = makeProject(withLogspy: true);
+    final f = File('${dir.path}/android/app/src/main/AndroidManifest.xml');
+    f.writeAsStringSync(mainManifest.replaceFirst(
+        '<application\n', '<application\n        android:usesCleartextTraffic="true"\n'));
+    final (_, out) = await setup(dir, ['--check']);
+    expect(
+        out, contains('! android/app/src/main/AndroidManifest.xml: usesCleartextTraffic is true'));
+  });
+
+  test('creates missing debug and profile manifests in the standard shape', () async {
+    dir = makeProject(withLogspy: true, platforms: ['android'], debugManifests: false);
+    final (_, out) = await setup(dir, ['--check']);
+    expect(out, contains('create file with usesCleartextTraffic'));
+    await setup(dir, ['--yes']);
+    final debug = read(dir, 'android/app/src/debug/AndroidManifest.xml');
+    expect(debug, startsWith('<manifest xmlns:android='));
+    expect(debug, contains('<uses-permission android:name="android.permission.INTERNET"/>'));
+    expect(debug, contains('    <application android:usesCleartextTraffic="true"/>'));
+    expect(File('${dir.path}/android/app/src/profile/AndroidManifest.xml').existsSync(), isTrue);
+  });
+
+  test('sets the attribute on an existing application element', () async {
+    dir = makeProject(withLogspy: true, platforms: ['android']);
+    File('${dir.path}/android/app/src/debug/AndroidManifest.xml')
+        .writeAsStringSync('<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <application android:label="x"/>\n'
+            '</manifest>\n');
+    await setup(dir, ['--yes']);
+    expect(read(dir, 'android/app/src/debug/AndroidManifest.xml'),
+        contains('<application android:usesCleartextTraffic="true" android:label="x"/>'));
+  });
+
+  group('main.dart order', () {
+    test('warns when ensureInitialized runs before LogSpy.run', () async {
+      final dir = makeProject(withLogspy: true);
+      File('${dir.path}/lib/main.dart').writeAsStringSync('''
+import 'package:flutter/widgets.dart';
+import 'package:logspy/logspy.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  LogSpy.run(() => runApp(const Placeholder()));
+}
+''');
+      final (_, out) = await setup(dir, ['--check']);
+      expect(out, contains('calls ensureInitialized() before LogSpy.run'));
+    });
+
+    test('no warning when ensureInitialized is inside LogSpy.run', () async {
+      final dir = makeProject(withLogspy: true);
+      File('${dir.path}/lib/main.dart').writeAsStringSync('''
+import 'package:flutter/widgets.dart';
+import 'package:logspy/logspy.dart';
+
+void main() => LogSpy.run(() {
+      WidgetsFlutterBinding.ensureInitialized();
+      runApp(const Placeholder());
+    });
+''');
+      final (_, out) = await setup(dir, ['--check']);
+      expect(out, isNot(contains('ensureInitialized')));
+    });
+  });
+
+  group('iOS exception domain', () {
+    Future<String> plistFor(String server, [List<String> extra = const []]) async {
+      dir = makeProject(withLogspy: true, platforms: ['ios']);
+      await setup(dir, ['--yes', '--server', server, ...extra]);
+      return read(dir, 'ios/Runner/Info.plist');
+    }
+
+    test('added for a named http host', () async {
+      final plist = await plistFor('debug.example.com:6752');
+      expect(plist, contains('<key>NSExceptionDomains</key>'));
+      expect(plist, contains('<key>debug.example.com</key>'));
+      expect(plist, contains('<key>NSExceptionAllowsInsecureHTTPLoads</key>'));
+      // Valid and nested under NSAppTransportSecurity.
+      final root = parsePlist(plist);
+      final ats = dictValue(plist, root.find('NSAppTransportSecurity')!)!;
+      expect(ats.find('NSAllowsLocalNetworking'), isNotNull);
+      final domains = dictValue(plist, ats.find('NSExceptionDomains')!)!;
+      final host = dictValue(plist, domains.find('debug.example.com')!)!;
+      expect(host.find('NSExceptionAllowsInsecureHTTPLoads'), isNotNull);
+    });
+
+    test('prints a note that Info.plist is shared by release builds', () async {
+      dir = makeProject(withLogspy: true, platforms: ['ios']);
+      final (_, out) = await setup(dir, ['--check', '--server', 'debug.example.com']);
+      expect(out, contains('shared by release builds'));
+    });
+
+    test('not added for an IP address', () async {
+      expect(await plistFor('192.168.1.4:6752'), isNot(contains('NSExceptionDomains')));
+    });
+
+    test('not added for an IPv6 address', () async {
+      expect(await plistFor('[fe80::1]:6752'), isNot(contains('NSExceptionDomains')));
+    });
+
+    test('not added for a .local host', () async {
+      expect(await plistFor('my-mac.local:6752'), isNot(contains('NSExceptionDomains')));
+    });
+
+    test('not added with --ssl', () async {
+      expect(await plistFor('debug.example.com', ['--ssl']), isNot(contains('NSExceptionDomains')));
+    });
+
+    test('not added without --server', () async {
+      dir = makeProject(withLogspy: true, platforms: ['ios']);
+      await setup(dir, ['--yes']);
+      expect(read(dir, 'ios/Runner/Info.plist'), isNot(contains('NSExceptionDomains')));
+    });
+
+    test('LOGSPY_SERVER is used when --server is missing', () async {
+      dir = makeProject(withLogspy: true, platforms: ['ios']);
+      await setup(dir, ['--yes'], env: {'LOGSPY_SERVER': 'debug.example.com:1'});
+      expect(read(dir, 'ios/Runner/Info.plist'), contains('debug.example.com'));
+    });
+
+    test('the second run changes nothing', () async {
+      final first = await plistFor('debug.example.com:6752');
+      await setup(dir, ['--yes', '--server', 'debug.example.com:6752']);
+      expect(read(dir, 'ios/Runner/Info.plist'), first);
+    });
+  });
+
+  test('plist edits keep an existing ATS dict and its siblings', () async {
+    dir = makeProject(withLogspy: true, platforms: ['ios']);
+    final f = File('${dir.path}/ios/Runner/Info.plist');
+    f.writeAsStringSync(iosInfoPlist.replaceFirst('\t<key>CFBundleName</key>',
+        '\t<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsArbitraryLoads</key>\n\t\t<false/>\n\t\t<key>NSAllowsLocalNetworking</key>\n\t\t<false/>\n\t</dict>\n\t<key>CFBundleName</key>'));
+    await setup(dir, ['--yes']);
+    final plist = f.readAsStringSync();
+    expect(plist, contains('<key>NSAllowsArbitraryLoads</key>\n\t\t<false/>'));
+    expect(plist, contains('<key>NSAllowsLocalNetworking</key>\n\t\t<true/>'));
+    expect('NSAllowsLocalNetworking'.allMatches(plist).length, 1);
+  });
+
+  test('plist edits keep CRLF line endings and space indentation', () async {
+    dir = makeProject(withLogspy: true, platforms: ['ios']);
+    final spaced = iosInfoPlist.replaceAll('\t', '    ').replaceAll('\n', '\r\n');
+    final f = File('${dir.path}/ios/Runner/Info.plist')..writeAsStringSync(spaced);
+    await setup(dir, ['--yes']);
+    final plist = f.readAsStringSync();
+    expect(plist, contains('    <key>NSLocalNetworkUsageDescription</key>\r\n    <string>'));
+    expect(plist.replaceAll('\r\n', '').contains('\n'), isFalse);
+    expect(plist, isNot(contains('\t')));
+  });
+
+  test('an existing usage description is left alone', () async {
+    dir = makeProject(withLogspy: true, platforms: ['ios']);
+    final f = File('${dir.path}/ios/Runner/Info.plist');
+    f.writeAsStringSync(iosInfoPlist.replaceFirst('\t<key>CFBundleName</key>',
+        '\t<key>NSLocalNetworkUsageDescription</key>\n\t<string>Mine</string>\n\t<key>CFBundleName</key>'));
+    await setup(dir, ['--yes']);
+    final plist = f.readAsStringSync();
+    expect(plist, contains('<string>Mine</string>'));
+    expect('NSLocalNetworkUsageDescription'.allMatches(plist).length, 1);
+  });
+
+  test('without a terminal and without --yes it behaves like --check', () async {
+    dir = makeProject(withLogspy: true);
+    final before = snapshot(dir);
+    final (code, out) = await setup(dir, [], terminal: false);
+    expect(code, 1);
+    expect(out, contains('dart run logspy:setup --yes'));
+    expect(snapshot(dir), before);
+  });
+
+  test('asks before applying', () async {
+    dir = makeProject(withLogspy: true);
+    final before = snapshot(dir);
+    final (no, outNo) = await setup(dir, [], answer: 'n');
+    expect(no, 1);
+    expect(outNo, contains('Apply these changes? [y/N]'));
+    expect(snapshot(dir), before);
+    final (yes, _) = await setup(dir, [], answer: 'y');
+    expect(yes, 0);
+    expect(snapshot(dir), isNot(before));
+  });
+
+  test('only existing platform folders are planned', () async {
+    dir = makeProject(withLogspy: true, platforms: ['android']);
+    final (_, out) = await setup(dir, ['--check']);
+    expect(out, contains('Android'));
+    expect(out, isNot(contains('iOS')));
+    expect(out, isNot(contains('macOS')));
+  });
+
+  test('the project check passes for a ready project', () async {
+    dir = makeProject(withLogspy: true, platforms: []);
+    final (code, out) = await setup(dir, ['--check']);
+    expect(code, 0);
+    expect(out, contains('✓ pubspec.yaml lists logspy'));
+    expect(out, contains('✓ lib/main.dart starts LOGSPY'));
+  });
+
+  test('rejects a bad server address', () async {
+    dir = makeProject(withLogspy: true);
+    final (code, out) = await setup(dir, ['--check', '--server', 'host:abc']);
+    expect(code, 64);
+    expect(out, contains('Not a valid server address'));
+  });
+}

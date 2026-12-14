@@ -1,0 +1,122 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logspy/logspy.dart';
+import 'package:logspy/src/core/runtime.dart';
+import 'package:logspy_dio/logspy_dio.dart';
+
+class _FakeAdapter implements HttpClientAdapter {
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final path = options.uri.path;
+    if (path == '/fail') {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'no network',
+      );
+    }
+    final ok = path == '/ok';
+    return ResponseBody.fromString(
+      ok ? jsonEncode({'hello': 'world'}) : jsonEncode({'error': 'missing'}),
+      ok ? 200 : 404,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+  }
+}
+
+class _Spy extends Interceptor {
+  Object? seenData;
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    seenData = options.data;
+    handler.next(options);
+  }
+}
+
+Dio _dio([List<Interceptor> after = const []]) {
+  final dio = Dio(BaseOptions(baseUrl: 'http://example.test'));
+  dio.httpClientAdapter = _FakeAdapter();
+  dio.interceptors.add(LogSpyDioInterceptor());
+  dio.interceptors.addAll(after);
+  return dio;
+}
+
+LogSpyRuntime _on() => LogSpyRuntime.forTest(
+      const LogSpyConfig(enabled: true, server: 'localhost:1'),
+      activate: true,
+    );
+
+void main() {
+  tearDown(LogSpyRuntime.reset);
+
+  test('LOGSPY off: requests succeed and nothing is recorded', () async {
+    final res = await _dio().get<dynamic>('/ok');
+    expect(res.statusCode, 200);
+    expect(res.data, {'hello': 'world'});
+  });
+
+  test('records a 200 JSON response once', () async {
+    final runtime = _on();
+    final res = await _dio().post<dynamic>('/ok', data: {'a': 1});
+    expect(res.data, {'hello': 'world'});
+    expect(runtime.store.requests, hasLength(1));
+    final e = runtime.store.requests.single;
+    expect(e.method, 'POST');
+    expect(e.status, 200);
+    expect(e.responseBody, contains('hello'));
+    expect(e.requestBody, contains('"a"'));
+  });
+
+  test('records a 404 as a response and rejects to the caller', () async {
+    final runtime = _on();
+    await expectLater(
+      _dio().get<dynamic>('/missing'),
+      throwsA(isA<DioException>()),
+    );
+    final e = runtime.store.requests.single;
+    expect(e.status, 404);
+    expect(e.responseBody, contains('missing'));
+  });
+
+  test('redacts the Authorization header', () async {
+    final runtime = _on();
+    await _dio().get<dynamic>(
+      '/ok',
+      options: Options(headers: {'Authorization': 'Bearer secret'}),
+    );
+    final headers = runtime.store.requests.single.requestHeaders;
+    final auth = headers.firstWhere(
+      (h) => h.key.toLowerCase() == 'authorization',
+    );
+    expect(auth.value, '<redacted>');
+  });
+
+  test('a later interceptor sees the original request data', () async {
+    _on();
+    final spy = _Spy();
+    await _dio([spy]).post<dynamic>('/ok', data: {'a': 1});
+    expect(spy.seenData, {'a': 1});
+  });
+
+  test('connection error records a failed row and reaches the caller', () async {
+    final runtime = _on();
+    await expectLater(
+      _dio().get<dynamic>('/fail'),
+      throwsA(isA<DioException>()),
+    );
+    final e = runtime.store.requests.single;
+    expect(e.error, isNotNull);
+    expect(e.isDone, isTrue);
+  });
+}

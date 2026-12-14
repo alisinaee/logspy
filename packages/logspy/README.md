@@ -1,0 +1,431 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/logspy-wordmark.svg" alt="LOGSPY" width="320">
+</p>
+
+<p align="center">
+  <b>Remote debugging for Flutter.</b><br>
+  Console, errors, network calls and navigation from any device, live in your browser.
+</p>
+
+<p align="center">
+  <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?include_prereleases&label=pub&color=8B5CF6" alt="pub version"></a>
+  <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/points/logspy" alt="pub points"></a>
+  <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/likes/logspy" alt="pub likes"></a>
+  <a href="https://github.com/alisinaee/logspy/actions/workflows/ci.yml"><img src="https://github.com/alisinaee/logspy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/platforms-android%20%7C%20ios%20%7C%20web%20%7C%20macos%20%7C%20windows%20%7C%20linux-blue" alt="platforms">
+  <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
+> **Beta.** LOGSPY is in public beta (`1.0.0-beta.N`). The API can still change between betas; every change is listed in the [changelog](https://github.com/alisinaee/logspy/blob/main/packages/logspy/CHANGELOG.md) and [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md). See [Versioning](#versioning).
+
+A tester's phone shows a red screen. With LOGSPY you open a link on your laptop and see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens. No cable, no `adb logcat`, no "can you send me a screenshot".
+
+LOGSPY speaks the open [PageSpy](https://github.com/HuolalaTech/page-spy-web) protocol, so it works with the PageSpy server and panel you may already run for web apps.
+
+## Contents
+
+- [Features](#features)
+- [Platforms](#platforms)
+- [Packages](#packages)
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Platform setup](#platform-setup)
+- [Works with Dio, Talker, Sentry and friends](#works-with-dio-talker-sentry-and-friends)
+- [Configuration](#configuration)
+- [On-device viewer](#on-device-viewer)
+- [AI agents](#ai-agents)
+- [Security and privacy](#security-and-privacy)
+- [Versioning](#versioning)
+- [Troubleshooting](#troubleshooting)
+- [Repository map](#repository-map)
+- [Contributing, credits and license](#contributing-credits-and-license)
+
+## Features
+
+- **Console and errors.** `print`, `debugPrint`, `LogSpy.log`, Flutter errors and uncaught async errors, with stack traces. Maps and lists expand in the panel.
+- **Network.** Every request from Dio, `package:http`, `HttpClient` and `Image.network`: headers, bodies, timing, status. Copy any request as cURL.
+- **Navigation.** Every push, pop and replace, including dialogs and bottom sheets, on a timeline.
+- **Storage and system.** `SharedPreferences` values, device, OS, app version and screen.
+- **On-device viewer.** A floating button opens the same logs on the phone itself, with search, filters, copy and export.
+- **Recordings.** Upload a session with a note; anyone on the team can replay it in the panel later.
+
+And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
+
+## Platforms
+
+|                        | Android | iOS | Web | macOS | Windows | Linux |
+| ---------------------- | :-----: | :-: | :-: | :---: | :-----: | :---: |
+| Console and errors     |    ✓    |  ✓  |  ✓  |   ✓   |    ✓    |   ✓   |
+| Dio and `http`         |    ✓    |  ✓  |  ✓  |   ✓   |    ✓    |   ✓   |
+| `HttpClient`, images¹  |    ✓    |  ✓  |  –  |   ✓   |    ✓    |   ✓   |
+| Navigation             |    ✓    |  ✓  |  ✓  |   ✓   |    ✓    |   ✓   |
+| Storage and system     |    ✓    |  ✓  |  ✓  |   ✓   |    ✓    |   ✓   |
+| On-device viewer       |    ✓    |  ✓  |  ✓  |   ✓   |    ✓    |   ✓   |
+| Recordings²            |    ✓    |  ✓  |  ✓  |   ✓   |    ✓    |   ✓   |
+
+¹ On the web there is no `dart:io`; requests made through Dio or `LogSpyHttpClient` are still recorded.
+² Recordings are compressed on native platforms and sent as plain JSON on the web.
+
+The panel's element inspector and code runner are not available: Flutter draws to a canvas and Dart does not evaluate code at runtime.
+
+## Packages
+
+| Package | Version | What it is |
+| ------- | ------- | ---------- |
+| [`logspy`](https://pub.dev/packages/logspy) | [![pub](https://img.shields.io/pub/v/logspy?include_prereleases)](https://pub.dev/packages/logspy) | The SDK. Console, errors, network, navigation, viewer, recordings. |
+| [`logspy_dio`](https://pub.dev/packages/logspy_dio) | [![pub](https://img.shields.io/pub/v/logspy_dio?include_prereleases)](https://pub.dev/packages/logspy_dio) | A read-only Dio interceptor. |
+| [`logspy_talker`](https://pub.dev/packages/logspy_talker) | [![pub](https://img.shields.io/pub/v/logspy_talker?include_prereleases)](https://pub.dev/packages/logspy_talker) | Sends Talker logs to LOGSPY, keeps your Talker setup as is. |
+| [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | [![pub](https://img.shields.io/pub/v/logspy_mcp?include_prereleases)](https://pub.dev/packages/logspy_mcp) | An MCP server so AI agents can read a running app's logs. |
+
+All packages share one version number and are released together.
+
+## Quick start
+
+**1. Run a server** on a machine the phone can reach (your laptop is fine):
+
+```bash
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
+```
+
+The stock PageSpy server works too: `ghcr.io/huolalatech/page-spy-web:latest`. The LOGSPY image adds device icons, a System tab and app storage for Flutter devices.
+
+**2. Add the package** and let it set up the platform files:
+
+```bash
+flutter pub add logspy
+dart run logspy:setup
+```
+
+`setup` shows each change and asks before writing. See [Platform setup](#platform-setup).
+
+**3. Wire it in** with three lines:
+
+```dart
+import 'package:logspy/logspy.dart';
+
+void main() => LogSpy.run(() => runApp(const MyApp()));
+
+// In MyApp:
+MaterialApp(
+  builder: LogSpy.overlay,                        // floating button and viewer
+  navigatorObservers: [LogSpy.navigatorObserver], // navigation timeline
+  // ...
+);
+```
+
+**4. Run with LOGSPY on.** Use your computer's LAN address, not `localhost`, on a phone:
+
+```bash
+flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
+```
+
+**5. Open the panel** at `http://192.168.1.20:6752`, pick your device, and watch the logs arrive. Tap the floating button on the device for a direct link.
+
+Without the two flags LOGSPY is off: no hooks, no socket, no button. Your release builds stay exactly as they were.
+
+> If `main` calls `WidgetsFlutterBinding.ensureInitialized()`, call it **inside** `LogSpy.run`. Taps and other events run in the zone where the binding was created, so `print()` calls from them are captured only when that zone is LOGSPY's. `debugPrint`, `LogSpy.log` and Talker are captured either way.
+
+> Check everything at once with `dart run logspy:doctor --server 192.168.1.20:6752`.
+
+## How it works
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/architecture.svg" alt="App with LOGSPY connects to the server over a WebSocket; the panel and logspy_mcp join the same room" width="760">
+</p>
+
+`LogSpy.run` adds light hooks: a zone `print` handler, a wrapper around `debugPrint`, chained `FlutterError.onError` and `PlatformDispatcher.onError` handlers, and `HttpOverrides` on native platforms. Each hook calls whatever was there before it, so other tools keep working.
+
+The app creates a room on the server and joins it over a WebSocket. Messages are kept in a buffer until someone opens the device in the panel, so you also see what happened before you looked. The panel and the `logspy_mcp` agent bridge join the same room as debuggers. Recordings are uploaded to the server and can be opened from the panel's Recordings page.
+
+## Platform setup
+
+`dart run logspy:setup` makes these changes. It shows them first, asks before writing, and changes nothing on a second run. `--check` only reports, `--yes` skips the question.
+
+| Platform | What changes |
+| -------- | ------------ |
+| Android | `INTERNET` permission in the main manifest. Plain `http` to your server allowed in **debug and profile** manifests only. |
+| iOS | `NSLocalNetworkUsageDescription` and `NSAllowsLocalNetworking` in `Info.plist`. A per-host exception only for a named host over `http`. |
+| macOS | `com.apple.security.network.client` in both entitlement files, and the same `Info.plist` keys as iOS. |
+| Web | Nothing. If the app is served over `https`, the server must use `https` too. |
+| Windows, Linux | Nothing. |
+
+<details>
+<summary>Android by hand</summary>
+
+`android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<uses-permission android:name="android.permission.INTERNET"/>
+```
+
+`android/app/src/debug/AndroidManifest.xml` and `android/app/src/profile/AndroidManifest.xml`:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:usesCleartextTraffic="true"/>
+</manifest>
+```
+
+</details>
+
+<details>
+<summary>iOS and macOS by hand</summary>
+
+`ios/Runner/Info.plist` (and `macos/Runner/Info.plist`):
+
+```xml
+<key>NSLocalNetworkUsageDescription</key>
+<string>Connects to the LOGSPY debug server on your network.</string>
+<key>NSAppTransportSecurity</key>
+<dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+</dict>
+```
+
+`macos/Runner/DebugProfile.entitlements` and `macos/Runner/Release.entitlements`:
+
+```xml
+<key>com.apple.security.network.client</key>
+<true/>
+```
+
+</details>
+
+## Works with Dio, Talker, Sentry and friends
+
+LOGSPY only watches. It never changes a request, a response or a log line, and every hook passes everything on to the handler that was there before.
+
+### Dio
+
+```bash
+flutter pub add logspy_dio
+```
+
+```dart
+dio.interceptors.add(LogSpyDioInterceptor()); // add it last
+```
+
+Added last, it sees the request as your other interceptors left it. Retries show as separate rows.
+
+### `package:http`
+
+```dart
+final client = LogSpyHttpClient(http.Client());
+```
+
+On native platforms plain `http` calls are recorded anyway through `HttpClient`; the wrapper adds the web, and request bodies on every platform. A request is never recorded twice.
+
+### Talker
+
+```bash
+flutter pub add logspy_talker
+```
+
+```dart
+final talker = Talker();
+LogSpyTalker.attach(talker);
+```
+
+LOGSPY listens to `talker.stream`, so your own `TalkerObserver` stays in place. Talker's printed copy of each line is dropped, so every line shows once. Riverpod and Bloc logs that go through `talker_riverpod_logger` or `talker_bloc_logger` arrive the same way.
+
+### Sentry
+
+Put `LogSpy.run` outermost and Sentry inside:
+
+```dart
+void main() => LogSpy.run(() async {
+      await SentryFlutter.init(
+        (options) => options.dsn = '...',
+        appRunner: () => runApp(const MyApp()),
+      );
+    });
+```
+
+LOGSPY never calls `WidgetsFlutterBinding.ensureInitialized()` itself, so it causes no zone mismatch. On Android, iOS and desktop, errors reach both. `LogSpy.debugLink` is handy as a Sentry tag.
+
+On the web, Flutter has no `PlatformDispatcher.onError`, and Sentry catches uncaught async errors only when it starts in the root zone. With LOGSPY outermost, hand those errors to Sentry with `onError`:
+
+```dart
+void main() => LogSpy.run(
+      () => SentryFlutter.init((o) => o.dsn = '...', appRunner: () => runApp(const MyApp())),
+      onError: (error, stack) => Sentry.captureException(error, stackTrace: stack),
+    );
+```
+
+`onError` works like the second argument of `runZonedGuarded`, with LOGSPY on or off.
+
+### Crashlytics
+
+Crashlytics replaces `FlutterError.onError` without calling the previous handler. LOGSPY checks its hooks after the first frame and again five seconds later, and wraps the new handler so both receive every error.
+
+### Your own zone
+
+If the app already runs in `runZonedGuarded`, use `init` and merge the zone specification:
+
+```dart
+void main() {
+  LogSpy.init();
+  runZonedGuarded(
+    () => runApp(const MyApp()),
+    (error, stack) => myReporter(error, stack),
+    zoneSpecification: LogSpy.zoneSpecification,
+  );
+}
+```
+
+### Routers and builders
+
+- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`.
+- **auto_route:** `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])`.
+- **Nested navigators:** one observer per navigator: `LogSpy.createNavigatorObserver()`.
+- **An existing `builder`:** `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))`.
+
+## Configuration
+
+### Build flags
+
+| Flag | Default | Meaning |
+| ---- | ------- | ------- |
+| `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
+| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. No scheme. Required. |
+| `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
+| `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on for web pages served over `https`. |
+| `LOGSPY_SECRET` | – | The panel asks for it before opening the device. |
+| `LOGSPY_TITLE` | – | Label in the panel's device list. |
+
+Keep them in a file and pass `--dart-define-from-file=logspy.json`.
+
+### In code
+
+```dart
+LogSpy.run(
+  () => runApp(const MyApp()),
+  config: LogSpyConfig.fromEnvironment(
+    timeZone: LogSpyTimeZone.utc,
+    capture: const LogSpyCapture(
+      ignoreUrls: ['/health'],
+      redactHeaders: {...LogSpyCapture.defaultRedactedHeaders, 'x-session'},
+    ),
+  ),
+);
+```
+
+| `LogSpyConfig` field | Default | Meaning |
+| -------------------- | ------- | ------- |
+| `enabled`, `server`, `project`, `ssl`, `secret`, `title` | from flags | As above. |
+| `timeZone` | `LogSpyTimeZone.local` | Times on the device. `utc` or `LogSpyTimeZone.fixed(offset, label)`. |
+| `theme` | LOGSPY dark | `LogSpyTheme.dark(accent: ...)` for the on-device UI. |
+| `capture` | everything | See below. |
+| `showFloatingButton` | `true` | Hide it and open the viewer with `LogSpy.openViewer()`. |
+
+| `LogSpyCapture` field | Default | Meaning |
+| --------------------- | ------- | ------- |
+| `print`, `debugPrint`, `errors`, `network`, `routes`, `storage` | `true` | Turn each source off. |
+| `ioHttpClient` | `true` | Record `HttpClient` on native platforms. |
+| `redactHeaders` | auth, cookie and API key headers | Shown as `<redacted>`. |
+| `maxBodyBytes` | 2 MB | Larger bodies are not kept. |
+| `ignoreUrls` | none | Requests whose URL contains any of these are skipped. |
+
+### At runtime
+
+```dart
+LogSpy.log('Checkout', level: LogSpyLevel.info, data: cart.toJson(), tag: 'cart');
+LogSpy.isEnabled;     // is LOGSPY on?
+LogSpy.connection;    // ValueListenable<LogSpyConnection>
+LogSpy.debugLink;     // the panel link for this device
+LogSpy.openViewer();  // open the on-device viewer
+LogSpy.pause();       // stop recording, for example on a card screen
+LogSpy.resume();
+```
+
+## On-device viewer
+
+The floating button shows the connection state and the error count. Drag it to either edge. Tap it to copy the panel link, open the viewer, change what is kept, or upload a recording.
+
+The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It uses its own dark theme and needs nothing from your app's theme.
+
+## AI agents
+
+LOGSPY is built so coding agents can set it up and read what your app is doing.
+
+- **Skills.** Two [Agent Skills](https://github.com/alisinaee/logspy/tree/main/skills): `logspy-setup` adds LOGSPY to an app, `logspy-debug` reads a running app's errors and failed requests. Install with `npx skills add alisinaee/logspy`, or copy the folders into `.claude/skills/`, `.codex/skills/` or `.cursor/skills/`.
+- **MCP.** [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) gives Claude Code, Codex and Cursor read-only tools such as `list_devices`, `read_errors`, `read_network` and `get_request`:
+
+  ```bash
+  dart pub global activate logspy_mcp
+  claude mcp add logspy -- logspy_mcp --server 192.168.1.20:6752
+  ```
+
+- **Docs for models.** [`llms.txt`](https://github.com/alisinaee/logspy/blob/main/llms.txt) indexes the docs, and [`llms-full.txt`](https://github.com/alisinaee/logspy/blob/main/llms-full.txt) has all of them in one file.
+
+## Security and privacy
+
+- **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Bodies are not redacted: use `ignoreUrls` or `LogSpy.pause()` around sensitive calls.
+- **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
+- **Keep the server private.** Run it on your network or VPN, or behind the panel password. Use `LOGSPY_SECRET` to lock single devices.
+
+## Versioning
+
+LOGSPY follows [semantic versioning](https://semver.org) with pre-releases, the way Sentry and Dio do:
+
+- `1.0.0-beta.N`: public beta. Breaking changes are allowed between betas and are always listed in `MIGRATION.md`.
+- `1.0.0-rc.N`: release candidates. Only fixes.
+- `1.0.0`: stable. No breaking changes until `2.0.0`.
+
+All packages (`logspy`, `logspy_dio`, `logspy_talker`, `logspy_mcp`) share one version, like Talker's packages. Use the same version for all of them. To get betas, write the full version: `logspy: ^1.0.0-beta.1`.
+
+## Troubleshooting
+
+Start with `dart run logspy:doctor --server <host:port>`. It checks the server, the WebSocket, CORS for web and your platform files.
+
+| Problem | Fix |
+| ------- | --- |
+| Nothing in the panel | Both flags set? `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`, then a full restart (not hot reload). |
+| Phone cannot reach the server | Use the computer's LAN address, not `localhost`. On the Android emulator use `10.0.2.2`. Same Wi-Fi, no client isolation. |
+| Android: cleartext not permitted | Run `dart run logspy:setup`; it allows plain `http` in debug and profile builds. |
+| iOS: nothing on a real device | Allow "Local Network" for the app in Settings → Privacy. `setup` adds the usage text. |
+| macOS: connection refused at once | The sandbox needs `com.apple.security.network.client`; `setup` adds it. |
+| Web: mixed content | An `https` page needs an `https` server: `LOGSPY_SSL=true` and TLS on the server. |
+| Web: CORS error | The server must allow your page's origin. `doctor --origin` checks it. |
+| Requests missing | Requests to the LOGSPY server itself and `ignoreUrls` are skipped. On the web, use Dio with `logspy_dio` or `LogSpyHttpClient`. |
+| Every Talker line twice | Attach once with `LogSpyTalker.attach(talker)`; do not also print Talker logs yourself. |
+| Errors stop arriving after a crash reporter starts | LOGSPY re-checks hooks after the first frame. Start the reporter before `runApp`, inside `LogSpy.run`. |
+
+Still stuck? The viewer's System tab ends with LOGSPY's own messages, which say what it tried and what failed.
+
+## Repository map
+
+```text
+logspy/
+├── packages/
+│   ├── logspy/              the SDK
+│   │   ├── bin/             setup and doctor commands
+│   │   └── lib/src/
+│   │       ├── core/        LogSpy, config, runtime
+│   │       ├── transport/   room, socket, heartbeat, history
+│   │       ├── capture/     console, errors, network, routes, storage, system
+│   │       ├── protocol/    messages and atoms
+│   │       ├── format/      ANSI and box lines, redaction, cURL
+│   │       ├── recording/   recording buffer and upload
+│   │       ├── ui/          floating button and viewer
+│   │       └── platform/    native and web parts
+│   ├── logspy_dio/          Dio interceptor
+│   ├── logspy_talker/       Talker bridge
+│   └── logspy_mcp/          MCP server for agents
+├── example/                 one app, six platforms, with Dio, http, Talker and Sentry
+├── docs/                    guides and diagrams
+├── skills/                  Agent Skills: logspy-setup, logspy-debug
+├── tool/                    version sync and token generation
+└── llms.txt, llms-full.txt  docs for models
+```
+
+## Contributing, credits and license
+
+Issues and pull requests are welcome; start with [CONTRIBUTING.md](https://github.com/alisinaee/logspy/blob/main/CONTRIBUTING.md).
+
+LOGSPY uses the protocol, server and panel of [PageSpy](https://github.com/HuolalaTech/page-spy-web) by HuolalaTech (MIT).
+
+MIT © 2026-present Ali Sinaee. See [LICENSE](https://github.com/alisinaee/logspy/blob/main/LICENSE).

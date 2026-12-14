@@ -1,0 +1,35 @@
+name: Bug report
+description: Something in LOGSPY does not work as described.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: LOGSPY version
+      description: From pubspec.lock, for example 1.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options: [Android, iOS, Web, macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `dart run logspy:doctor`
+      render: text
+  - type: textarea
+    id: flutter
+    attributes:
+      label: Output of `flutter --version`
+      render: text

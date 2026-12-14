@@ -1,0 +1,67 @@
+/// For packages that feed LOGSPY, such as `logspy_dio` and `logspy_talker`.
+///
+/// App code does not need this library.
+library;
+
+import 'src/capture/network/recorder.dart';
+import 'src/core/config.dart';
+import 'src/core/runtime.dart';
+import 'src/model/entries.dart';
+
+export 'src/capture/network/recorder.dart' show LogSpyNetworkCall;
+export 'src/core/config.dart' show LogSpyLevel;
+
+/// Entry points for add-on packages. Every member is safe to call when
+/// LOGSPY is off; it then does nothing.
+abstract final class LogSpyIntegration {
+  /// Whether LOGSPY is running.
+  static bool get isActive => LogSpyRuntime.instance != null;
+
+  /// Starts recording a request. Returns null when LOGSPY is off or the
+  /// request should not be recorded.
+  ///
+  /// Set [claimIo] when the request will go through `dart:io` afterwards
+  /// (Dio's default adapter, `IOClient`), so the `dart:io` capture does not
+  /// record it a second time.
+  static LogSpyNetworkCall? startRequest({
+    required String method,
+    required Uri url,
+    required String source,
+    Iterable<MapEntry<String, String>> headers = const [],
+    Object? body,
+    bool claimIo = false,
+  }) {
+    final NetworkRecorder? recorder = LogSpyRuntime.instance?.network;
+    return recorder?.start(
+      method: method,
+      url: url,
+      source: source,
+      headers: headers,
+      body: body,
+      claimIo: claimIo,
+    );
+  }
+
+  /// Sends a log line from an add-on. [printedCopy] is the text the source
+  /// also printed to the console; LOGSPY drops that printed copy so the line
+  /// shows once.
+  static void log({
+    required LogSpyLevel level,
+    required List<Object?> parts,
+    String? tag,
+    StackTrace? stackTrace,
+    String? printedCopy,
+    bool fromTalker = false,
+  }) {
+    final runtime = LogSpyRuntime.instance;
+    if (runtime == null) return;
+    if (printedCopy != null) runtime.console.suppress(printedCopy);
+    runtime.emitLog(
+      level: level,
+      parts: parts,
+      source: fromTalker ? LogSpySource.talker : LogSpySource.integration,
+      tag: tag,
+      stackTrace: stackTrace?.toString(),
+    );
+  }
+}

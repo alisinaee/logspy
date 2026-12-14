@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" role="img" aria-label="LOGSPY architecture: the app connects to the server; the panel and logspy_mcp read from it">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#A78BFA"/>
+    </marker>
+    <style>
+      .t{font-family:Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#F4F4F5}
+      .s{font-family:Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#A1A1AA;font-size:12px}
+      .h{font-size:15px;font-weight:700}
+      .box{fill:#17151F;stroke:#2E2A40;stroke-width:1.5}
+      .acc{fill:#1E1830;stroke:#7C3AED;stroke-width:1.5}
+      .chip{fill:#26213A}
+      .line{stroke:#A78BFA;stroke-width:2;fill:none}
+      .dash{stroke:#71717A;stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+    </style>
+  </defs>
+  <rect width="760" height="330" rx="20" fill="#0D0C12"/>
+
+  <!-- App -->
+  <rect class="box" x="24" y="36" width="250" height="258" rx="14"/>
+  <text class="t h" x="44" y="64">Your Flutter app</text>
+  <text class="s" x="44" y="82">Android · iOS · web · desktop</text>
+  <rect class="acc" x="40" y="98" width="218" height="180" rx="10"/>
+  <text class="t" x="56" y="122" font-size="14" font-weight="700">LOGSPY</text>
+  <g class="s">
+    <rect class="chip" x="56" y="134" width="88" height="24" rx="6"/><text x="66" y="150">console</text>
+    <rect class="chip" x="152" y="134" width="92" height="24" rx="6"/><text x="162" y="150">errors</text>
+    <rect class="chip" x="56" y="164" width="88" height="24" rx="6"/><text x="66" y="180">network</text>
+    <rect class="chip" x="152" y="164" width="92" height="24" rx="6"/><text x="162" y="180">routes</text>
+    <rect class="chip" x="56" y="194" width="88" height="24" rx="6"/><text x="66" y="210">storage</text>
+    <rect class="chip" x="152" y="194" width="92" height="24" rx="6"/><text x="162" y="210">system</text>
+  </g>
+  <text class="s" x="56" y="244">Dio · http · Talker add-ons</text>
+  <text class="s" x="56" y="262">on-device viewer</text>
+
+  <!-- Server -->
+  <rect class="box" x="346" y="104" width="148" height="122" rx="14"/>
+  <text class="t h" x="364" y="134">Server</text>
+  <text class="s" x="364" y="154">rooms and buffer</text>
+  <text class="s" x="364" y="172">recordings</text>
+  <text class="s" x="364" y="200">Docker, port 6752</text>
+
+  <!-- Panel and agents -->
+  <rect class="box" x="548" y="40" width="188" height="110" rx="14"/>
+  <text class="t h" x="568" y="70">Panel</text>
+  <text class="s" x="568" y="90">in your browser</text>
+  <text class="s" x="568" y="110">live console, network,</text>
+  <text class="s" x="568" y="128">recordings replay</text>
+
+  <rect class="box" x="548" y="182" width="188" height="110" rx="14"/>
+  <text class="t h" x="568" y="212">logspy_mcp</text>
+  <text class="s" x="568" y="232">read-only MCP tools</text>
+  <text class="s" x="568" y="250">Claude Code, Codex,</text>
+  <text class="s" x="568" y="268">Cursor</text>
+
+  <!-- Lines -->
+  <path class="line" d="M258 150 H342" marker-end="url(#a)"/>
+  <text class="s" x="268" y="140">WebSocket</text>
+  <path class="dash" d="M258 236 C305 236 305 214 342 214" marker-end="url(#a)"/>
+  <text class="s" x="280" y="258">upload</text>
+  <path class="line" d="M494 150 C520 150 520 95 544 95" marker-end="url(#a)"/>
+  <path class="line" d="M494 182 C520 182 520 237 544 237" marker-end="url(#a)"/>
+</svg>

@@ -1,0 +1,123 @@
+---
+name: logspy-setup
+description: Adds LOGSPY remote debugging to a Flutter app - dependencies, main.dart, platform files, Dio, http, Talker and Sentry wiring - and checks that logs reach the LOGSPY panel. Use when someone asks to add LOGSPY, remote logging, a remote console or network inspector, or PageSpy to a Flutter app.
+---
+
+# Add LOGSPY to a Flutter app
+
+LOGSPY sends a Flutter app's console, errors, network calls and navigation to a
+LOGSPY server, where a browser panel shows them live. It is off unless
+the build sets `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`.
+
+Work in the app's folder (the one with `pubspec.yaml` and `lib/main.dart`).
+
+## 1. Look first
+
+Read `pubspec.yaml` and `lib/main.dart`. Note which of these the app uses:
+
+- `dio`, `http`, `talker` / `talker_flutter`, `sentry_flutter`, `firebase_crashlytics`
+- a router: `go_router`, `auto_route`, or plain `MaterialApp(routes:)`
+- `runZonedGuarded` in `main`
+- an existing `MaterialApp.builder`
+
+## 2. Add the packages
+
+```bash
+flutter pub add logspy
+flutter pub add logspy_dio      # only if the app uses dio
+flutter pub add logspy_talker   # only if the app uses talker
+```
+
+All LOGSPY packages share one version. During the beta, `flutter pub add` picks
+the beta automatically because no stable version exists yet.
+
+## 3. Wrap `main`
+
+`LogSpy.run` goes outermost. Sentry, Crashlytics setup and the app's own work go
+inside it.
+
+```dart
+import 'package:logspy/logspy.dart';
+
+void main() => LogSpy.run(() async {
+      // existing main body, unchanged, for example:
+      await SentryFlutter.init((o) => o.dsn = '...', appRunner: () => runApp(const MyApp()));
+    });
+```
+
+If `main` uses `runZonedGuarded`, keep it and use `init` instead:
+
+```dart
+void main() {
+  LogSpy.init();
+  runZonedGuarded(() => runApp(const MyApp()), onError, zoneSpecification: LogSpy.zoneSpecification);
+}
+```
+
+Do not add `WidgetsFlutterBinding.ensureInitialized()` for LOGSPY; it does not need it.
+If `main` already calls it, move that call inside the `LogSpy.run` body, so
+`print()` calls from taps run in LOGSPY's zone and are captured.
+
+If the app runs on the web and uses Sentry, add
+`onError: kIsWeb ? (e, s) => Sentry.captureException(e, stackTrace: s) : null`
+to `LogSpy.run`: Flutter web has no `PlatformDispatcher.onError`, so Sentry
+would otherwise miss uncaught async errors.
+
+## 4. Add the overlay and navigator observer
+
+```dart
+MaterialApp(
+  builder: LogSpy.overlay,                        // or LogSpy.wrapBuilder(existingBuilder)
+  navigatorObservers: [LogSpy.navigatorObserver], // keep existing observers too
+)
+```
+
+- go_router: `GoRouter(observers: [LogSpy.navigatorObserver], ...)`
+- auto_route: `router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])`
+- Each extra navigator needs its own `LogSpy.createNavigatorObserver()`.
+
+## 5. Wire the integrations
+
+- Dio: `dio.interceptors.add(LogSpyDioInterceptor());` after all other interceptors.
+- http: wrap the client where it is created: `LogSpyHttpClient(http.Client())`.
+- Talker: `LogSpyTalker.attach(talker);` once, right after the `Talker` is created. Keep the app's `TalkerObserver`.
+- Sentry and Crashlytics: nothing to add; order from step 3 is enough.
+
+Never remove or reorder the app's own interceptors, observers or error handlers.
+
+## 6. Platform files
+
+```bash
+dart run logspy:setup --yes
+```
+
+It adds the Android `INTERNET` permission, cleartext `http` for debug/profile
+builds only, the iOS/macOS local-network keys and the macOS network entitlement.
+It changes nothing that is already right.
+
+## 7. Run configuration
+
+Add the flags to the launch config the team uses (for example
+`.vscode/launch.json` `toolArgs`, or a `logspy.json` used with
+`--dart-define-from-file`). Never add them to release or store builds.
+
+```bash
+flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=<lan-ip>:6752
+```
+
+On a phone use the computer's LAN address, not `localhost`. The Android emulator
+reaches the host at `10.0.2.2`.
+
+## 8. Check
+
+```bash
+dart run logspy:doctor --server <host:port>
+flutter analyze
+```
+
+Then report: files changed, which integrations were wired, the run command, and
+the panel address `http://<host:port>`. If no server runs yet, suggest:
+
+```bash
+docker run -d -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
+```

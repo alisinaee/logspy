@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Analyze and test (stable)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Versions agree
+        run: dart run tool/version.dart check
+      - name: llms.txt is up to date
+        run: dart run tool/gen_llms.dart --check
+      - name: Format
+        run: dart run melos run format
+      - name: Analyze
+        run: dart run melos run analyze
+      - name: Flutter tests
+        run: dart run melos run test:flutter
+      - name: Dart tests
+        run: dart run melos run test:dart
+      - name: Core tests in Chrome
+        run: dart run melos run test:web
+      - name: Publish dry run
+        run: dart run melos run publish-dry-run
+
+  lowest:
+    name: Core on the lowest supported Flutter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.27.x
+          cache: true
+      - name: Resolve the core package alone
+        working-directory: packages/logspy
+        run: |
+          sed -i '/^resolution: workspace/d' pubspec.yaml
+          flutter pub get
+      # Lint sets differ between Flutter versions; here only errors count.
+      - working-directory: packages/logspy
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+      - working-directory: packages/logspy
+        run: flutter test
+
+  build:
+    name: Build example (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux }
+          - { os: ubuntu-latest, target: web }
+          - { os: ubuntu-latest, target: apk }
+          - { os: macos-latest, target: ios }
+          - { os: macos-latest, target: macos }
+          - { os: windows-latest, target: windows }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev
+      - if: matrix.target == 'apk'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: flutter pub get
+      - working-directory: example
+        shell: bash
+        run: |
+          case "${{ matrix.target }}" in
+            ios) flutter build ios --debug --no-codesign ;;
+            apk) flutter build apk --debug ;;
+            *) flutter build ${{ matrix.target }} --debug ;;
+          esac

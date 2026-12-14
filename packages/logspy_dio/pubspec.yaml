@@ -1,0 +1,39 @@
+name: logspy_dio
+description: >-
+  Dio interceptor for LOGSPY. Shows every Dio request in the LOGSPY panel and
+  on-device viewer. Read-only, works next to other interceptors.
+version: 1.0.0-beta.1
+repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_dio
+issue_tracker: https://github.com/alisinaee/logspy/issues
+documentation: https://github.com/alisinaee/logspy/tree/main/docs
+topics:
+  - dio
+  - logging
+  - debugging
+  - network
+  - remote-debugging
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  dio: '>=5.4.0 <6.0.0'
+  flutter:
+    sdk: flutter
+  logspy: ^1.0.0-beta.1
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter

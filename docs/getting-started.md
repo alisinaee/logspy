@@ -1,0 +1,131 @@
+# Getting started
+
+This page takes a Flutter app from nothing to live logs in the LOGSPY panel. It needs a server, the package, three lines of code and two run flags.
+
+## 1. Run a server
+
+The server relays messages between the app and the panel in your browser. It also stores recordings that devices upload. Run it on a machine the phone can reach. Your laptop is fine.
+
+```bash
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
+```
+
+The stock PageSpy server also works:
+
+```bash
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/huolalatech/page-spy-web:latest
+```
+
+The LOGSPY image adds device icons, a System tab and app storage for Flutter devices. The port is `6752` in both images.
+
+Open `http://localhost:6752` on the server machine. You should see the panel with an empty device list.
+
+## 2. Add the package
+
+```bash
+flutter pub add logspy
+```
+
+While LOGSPY is in beta, `flutter pub add` picks the newest beta because no stable version exists yet. If you edit `pubspec.yaml` by hand, write the full version:
+
+```yaml
+dependencies:
+  logspy: ^1.0.0-beta.1
+```
+
+## 3. Let setup fix the platform files
+
+```bash
+dart run logspy:setup --server 192.168.1.20:6752
+```
+
+It prints what it found for each platform, asks `Apply these changes? [y/N]`, and writes only after you answer `y`. A second run changes nothing.
+
+| Option | Meaning |
+| ------ | ------- |
+| `--server host:port` | Your server. Also read from the `LOGSPY_SERVER` environment variable. Needed only for the iOS exception and the final `Run:` line. |
+| `--ssl` | The server speaks `https` and `wss`. |
+| `--yes`, `-y` | Apply without asking. |
+| `--check` | Report only. Exit code 1 if anything is missing. Good for CI. |
+| `--project-dir <folder>` | The Flutter app folder. Default: the current folder. |
+
+Exit codes: `0` all good, `1` something is missing or you answered no, `64` bad arguments. With no terminal and no `--yes`, setup writes nothing and tells you so.
+
+See [Platforms](platforms.md) for what each change does.
+
+## 4. Add three lines
+
+```dart
+import 'package:logspy/logspy.dart';
+
+void main() => LogSpy.run(() => runApp(const MyApp()));
+
+// In MyApp:
+MaterialApp(
+  builder: LogSpy.overlay,                        // floating button and viewer
+  navigatorObservers: [LogSpy.navigatorObserver], // navigation timeline
+  // ...
+);
+```
+
+Your app already uses `runZonedGuarded`, a `builder`, go_router or Sentry? See [Integrations](integrations.md).
+
+## 5. Run with LOGSPY on
+
+```bash
+flutter run \
+  --dart-define=LOGSPY_ENABLED=true \
+  --dart-define=LOGSPY_SERVER=192.168.1.20:6752
+```
+
+Without both flags LOGSPY is off. It adds no hooks, opens no socket and shows no button.
+
+`LOGSPY_SERVER` is `host[:port]`, or `host[:port]/path` for a server behind a reverse-proxy path. Do not add `http://`.
+
+### Which address to use
+
+| Where the app runs | Server address |
+| ------------------ | -------------- |
+| Real phone or tablet | Your computer's LAN IP, for example `192.168.1.20:6752`. Never `localhost`. |
+| Android emulator | `10.0.2.2:6752` (the emulator's name for your computer). |
+| iOS simulator | `localhost:6752` (the simulator shares your computer's network). |
+| macOS, Windows or Linux desktop app on the server machine | `localhost:6752`. |
+| Web app on the server machine | `localhost:6752`. |
+
+### Find your computer's LAN IP
+
+macOS (Wi-Fi is usually `en0`; try `en1` if it prints nothing):
+
+```bash
+ipconfig getifaddr en0
+```
+
+Windows (PowerShell or Command Prompt). Look for `IPv4 Address` under your Wi-Fi or Ethernet adapter:
+
+```bash
+ipconfig
+```
+
+Linux:
+
+```bash
+hostname -I
+```
+
+The phone and the computer must be on the same network. Guest Wi-Fi with "client isolation" blocks the connection.
+
+## 6. Open the panel
+
+Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs, errors and requests appear as they happen. Messages sent before you opened the device are flushed to the panel as soon as you open it.
+
+On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device.
+
+## 7. Check everything
+
+```bash
+dart run logspy:doctor --server 192.168.1.20:6752
+```
+
+It checks the server, the WebSocket, CORS (for web) and your platform files, and prints a `Fix:` line for each failure. See [Troubleshooting](troubleshooting.md).
+
+Next: [Platforms](platforms.md), [Configuration](configuration.md).

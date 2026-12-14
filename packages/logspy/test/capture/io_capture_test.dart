@@ -1,0 +1,529 @@
+@TestOn('vm')
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logspy/src/capture/network/io_capture.dart';
+import 'package:logspy/src/core/config.dart';
+import 'package:logspy/src/core/runtime.dart';
+
+LogSpyConfig _config({LogSpyCapture capture = const LogSpyCapture()}) =>
+    LogSpyConfig(enabled: true, server: 'srv:6752', capture: capture);
+
+class _RecordedRequest {
+  _RecordedRequest(this.method, this.path, this.headers, this.body);
+  final String method;
+  final String path;
+  final HttpHeaders headers;
+  final List<int> body;
+}
+
+/// A tiny local server that behaves like an API.
+class _TestServer {
+  _TestServer._(this.server);
+
+  final HttpServer server;
+  final List<_RecordedRequest> seen = [];
+
+  static Future<_TestServer> start() async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final s = _TestServer._(server);
+    server.listen(s._handle);
+    return s;
+  }
+
+  Uri url(String path) => Uri.parse('http://127.0.0.1:${server.port}$path');
+
+  Future<void> _handle(HttpRequest request) async {
+    final body = await request.fold<List<int>>([], (a, b) => a..addAll(b));
+    seen.add(_RecordedRequest(request.method, request.uri.path, request.headers, body));
+    final response = request.response;
+    switch (request.uri.path) {
+      case '/text':
+        response.headers.contentType = ContentType.text;
+        response.write('hello text');
+      case '/json':
+        response.headers.contentType = ContentType.json;
+        response.add(body.isEmpty ? utf8.encode('{"empty":true}') : body);
+      case '/binary':
+        response.headers.contentType = ContentType.binary;
+        response.add(List<int>.generate(300, (i) => i % 256));
+      case '/stream':
+        response.headers.contentType = ContentType.text;
+        response.bufferOutput = false;
+        for (final part in ['alpha;', 'beta;', 'gamma']) {
+          response.write(part);
+          await response.flush();
+          await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+      case '/big':
+        response.headers.contentType = ContentType.text;
+        response.write('z' * 5000);
+      default:
+        response.statusCode = HttpStatus.notFound;
+        response.headers.contentType = ContentType.text;
+        response.write('nothing here');
+    }
+    await response.close();
+  }
+
+  Future<void> close() => server.close(force: true);
+}
+
+class _Result {
+  _Result(this.status, this.bytes);
+  final int status;
+  final List<int> bytes;
+  String get text => utf8.decode(bytes);
+}
+
+Future<_Result> _fetch(
+  HttpClient client,
+  String method,
+  Uri url, {
+  List<int>? body,
+  Map<String, String> headers = const {},
+  String? contentType,
+}) async {
+  final request = await client.openUrl(method, url);
+  headers.forEach(request.headers.set);
+  if (contentType != null) {
+    request.headers.set(HttpHeaders.contentTypeHeader, contentType);
+  }
+  if (body != null) request.add(body);
+  final response = await request.close();
+  final bytes = await response.fold<List<int>>([], (a, b) => a..addAll(b));
+  return _Result(response.statusCode, bytes);
+}
+
+Future<void> _settle() async {
+  await Future<void>.delayed(const Duration(milliseconds: 20));
+}
+
+void main() {
+  late LogSpyRuntime runtime;
+  late _TestServer server;
+  late HttpOverrides? originalOverrides;
+
+  setUp(() async {
+    originalOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    runtime = LogSpyRuntime.forTest(_config(), activate: true);
+    server = await _TestServer.start();
+  });
+
+  tearDown(() async {
+    uninstallIoHttpCapture();
+    HttpOverrides.global = originalOverrides;
+    await server.close();
+    LogSpyRuntime.reset();
+  });
+
+  void install() => installIoHttpCapture(runtime);
+
+  group('recording', () {
+    test('GET text: one row, caller bytes unchanged', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final result = await _fetch(client, 'GET', server.url('/text?q=1'));
+      await _settle();
+
+      expect(result.status, 200);
+      expect(result.text, 'hello text');
+      expect(runtime.store.requests, hasLength(1));
+      final row = runtime.store.requests.single;
+      expect(row.method, 'GET');
+      expect(row.url.path, '/text');
+      expect(row.url.query, 'q=1');
+      expect(row.source, 'io');
+      expect(row.status, 200);
+      expect(row.statusText, 'OK');
+      expect(row.readyState, 4);
+      expect(row.responseBody, 'hello text');
+      expect(row.contentType, startsWith('text/plain'));
+      expect(row.isFailed, isFalse);
+      expect(row.duration, isNotNull);
+    });
+
+    test('POST json: request body and response both recorded', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      const payload = '{"name":"Zoë","n":[1,2,3]}';
+      final result = await _fetch(
+        client,
+        'POST',
+        server.url('/json'),
+        body: utf8.encode(payload),
+        contentType: 'application/json; charset=utf-8',
+      );
+      await _settle();
+      expect(result.text, payload);
+      expect(utf8.decode(server.seen.single.body), payload);
+      final row = runtime.store.requests.single;
+      expect(row.method, 'POST');
+      expect(row.requestBody, payload);
+      expect(row.responseBody, payload);
+      expect(row.status, 200);
+    });
+
+    test('request.write and writeln are recorded as the body', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final request = await client.postUrl(server.url('/json'));
+      request.headers.contentType = ContentType.json;
+      request.write('{"a":');
+      request.writeln('1}');
+      final response = await request.close();
+      await response.drain<void>();
+      await _settle();
+      expect(runtime.store.requests.single.requestBody, '{"a":1}\n');
+      expect(utf8.decode(server.seen.single.body), '{"a":1}\n');
+    });
+
+    test('a streamed request body (addStream) is recorded and delivered', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final request = await client.postUrl(server.url('/json'));
+      request.headers.contentType = ContentType.json;
+      await request.addStream(Stream.fromIterable([utf8.encode('{"s":'), utf8.encode('2}')]));
+      final response = await request.close();
+      await response.drain<void>();
+      await _settle();
+      expect(utf8.decode(server.seen.single.body), '{"s":2}');
+      expect(runtime.store.requests.single.requestBody, '{"s":2}');
+    });
+
+    test('404 is recorded as a failed row and the caller sees the body', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final result = await _fetch(client, 'GET', server.url('/nope'));
+      await _settle();
+      expect(result.status, 404);
+      expect(result.text, 'nothing here');
+      final row = runtime.store.requests.single;
+      expect(row.status, 404);
+      expect(row.statusText, 'Not Found');
+      expect(row.isFailed, isTrue);
+      expect(row.responseBody, 'nothing here');
+    });
+
+    test('a streamed response arrives in several chunks and is recorded whole', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final request = await client.getUrl(server.url('/stream'));
+      final response = await request.close();
+      final chunks = <List<int>>[];
+      await for (final chunk in response) {
+        chunks.add(chunk);
+      }
+      await _settle();
+      expect(utf8.decode(chunks.expand((c) => c).toList()), 'alpha;beta;gamma');
+      expect(chunks.length, greaterThan(1));
+      final row = runtime.store.requests.single;
+      expect(row.readyState, 4);
+      expect(row.responseBody, 'alpha;beta;gamma');
+    });
+
+    test('binary responses are noted by size and reach the caller byte for byte', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final result = await _fetch(client, 'GET', server.url('/binary'));
+      await _settle();
+      expect(result.bytes, List<int>.generate(300, (i) => i % 256));
+      expect(runtime.store.requests.single.responseBody, '(binary, 300 B)');
+    });
+
+    test('secret request headers are redacted in the row but sent for real', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await _fetch(
+        client,
+        'GET',
+        server.url('/text'),
+        headers: {'Authorization': 'Bearer real-token', 'X-Plain': 'visible'},
+      );
+      await _settle();
+      expect(server.seen.single.headers.value('authorization'), 'Bearer real-token');
+      final row = runtime.store.requests.single;
+      final values = {for (final h in row.requestHeaders) h.key.toLowerCase(): h.value};
+      expect(values['authorization'], '<redacted>');
+      expect(values['x-plain'], 'visible');
+    });
+
+    test('a response over maxBodyBytes is not kept but is delivered in full', () async {
+      runtime = LogSpyRuntime.forTest(
+        _config(capture: const LogSpyCapture(maxBodyBytes: 1000)),
+        activate: true,
+      );
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final result = await _fetch(client, 'GET', server.url('/big'));
+      await _settle();
+      expect(result.text, 'z' * 5000);
+      final row = runtime.store.requests.single;
+      expect(row.responseBody, '');
+      expect(row.responseReason, 'Exceed maximum limit');
+    });
+
+    test('a request body over maxBodyBytes is described, not kept', () async {
+      runtime = LogSpyRuntime.forTest(
+        _config(capture: const LogSpyCapture(maxBodyBytes: 2048)),
+        activate: true,
+      );
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await _fetch(client, 'POST', server.url('/json'),
+          body: List.filled(4096, 65), contentType: 'text/plain');
+      await _settle();
+      expect(server.seen.single.body, hasLength(4096));
+      expect(runtime.store.requests.single.requestBody, '(body over the 2 KB limit)');
+    });
+
+    test('the convenience methods all go through the capture', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final url = server.url('/text');
+      for (final open in <Future<HttpClientRequest> Function()>[
+        () => client.getUrl(url),
+        () => client.headUrl(url),
+        () => client.deleteUrl(url),
+        () => client.putUrl(url),
+        () => client.patchUrl(url),
+        () => client.get('127.0.0.1', server.server.port, '/text'),
+        () => client.open('GET', '127.0.0.1', server.server.port, '/text'),
+      ]) {
+        final response = await (await open()).close();
+        await response.drain<void>();
+      }
+      await _settle();
+      expect([
+        for (final r in runtime.store.requests) r.method
+      ], [
+        'GET',
+        'HEAD',
+        'DELETE',
+        'PUT',
+        'PATCH',
+        'GET',
+        'GET',
+      ]);
+    });
+  });
+
+  group('failures', () {
+    test('connection refused reaches the caller unchanged', () async {
+      final closed = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final port = closed.port;
+      await closed.close(force: true);
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await expectLater(
+        _fetch(client, 'GET', Uri.parse('http://127.0.0.1:$port/x')),
+        throwsA(isA<SocketException>()),
+      );
+    });
+
+    test(
+      'connection refused is recorded as a failed row',
+      () async {
+        final closed = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        final port = closed.port;
+        await closed.close(force: true);
+        install();
+        final client = HttpClient();
+        addTearDown(() => client.close(force: true));
+        await _fetch(client, 'GET', Uri.parse('http://127.0.0.1:$port/x'))
+            .catchError((Object _) => _Result(0, []));
+        await _settle();
+        expect(runtime.store.requests, hasLength(1));
+        expect(runtime.store.requests.single.isFailed, isTrue);
+        expect(runtime.store.requests.single.error, contains('Connection refused'));
+      },
+    );
+
+    test('the server closing mid-response fails the row', () async {
+      final raw = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(raw.close);
+      raw.listen((socket) async {
+        await socket.first;
+        socket.write(
+            'HTTP/1.1 200 OK\r\ncontent-length: 100\r\ncontent-type: text/plain\r\n\r\nshort');
+        await socket.flush();
+        await socket.close();
+      });
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await expectLater(
+        _fetch(client, 'GET', Uri.parse('http://127.0.0.1:${raw.port}/cut')),
+        throwsA(isA<HttpException>()),
+      );
+      await _settle();
+      final row = runtime.store.requests.single;
+      expect(row.isDone, isTrue);
+      expect(row.isFailed, isTrue);
+      expect(row.error, isNotNull);
+    });
+  });
+
+  group('what is not recorded', () {
+    test('requests a higher level client already claimed', () async {
+      install();
+      final url = server.url('/text');
+      runtime.network.claim('GET', url);
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await _fetch(client, 'GET', url);
+      await _settle();
+      expect(runtime.store.requests, isEmpty);
+      // The claim is used up; the next request is recorded.
+      await _fetch(client, 'GET', url);
+      await _settle();
+      expect(runtime.store.requests, hasLength(1));
+    });
+
+    test('ignored urls', () async {
+      runtime = LogSpyRuntime.forTest(
+        _config(capture: const LogSpyCapture(ignoreUrls: ['/text'])),
+        activate: true,
+      );
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final result = await _fetch(client, 'GET', server.url('/text'));
+      await _settle();
+      expect(result.text, 'hello text');
+      expect(runtime.store.requests, isEmpty);
+    });
+
+    test('LOGSPY\'s own server', () async {
+      runtime = LogSpyRuntime.forTest(
+        LogSpyConfig(enabled: true, server: '127.0.0.1:${server.server.port}'),
+        activate: true,
+      );
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await _fetch(client, 'GET', server.url('/text'));
+      await _settle();
+      expect(runtime.store.requests, isEmpty);
+    });
+
+    test('while paused', () async {
+      install();
+      runtime.paused = true;
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final result = await _fetch(client, 'GET', server.url('/text'));
+      await _settle();
+      expect(result.text, 'hello text');
+      expect(runtime.store.requests, isEmpty);
+    });
+
+    test('everything when network capture is off', () async {
+      runtime = LogSpyRuntime.forTest(
+        _config(capture: const LogSpyCapture(network: false)),
+        activate: true,
+      );
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      await _fetch(client, 'GET', server.url('/text'));
+      await _settle();
+      expect(runtime.store.requests, isEmpty);
+    });
+  });
+
+  group('overrides', () {
+    test('install sets HttpOverrides.global and uninstall restores null', () {
+      expect(HttpOverrides.current, isNull);
+      install();
+      expect(HttpOverrides.current, isNotNull);
+      uninstallIoHttpCapture();
+      expect(HttpOverrides.current, isNull);
+    });
+
+    test('a previous HttpOverrides is still asked for the client and the proxy', () async {
+      final previous = _CountingOverrides();
+      HttpOverrides.global = previous;
+      install();
+      expect(identical(HttpOverrides.current, previous), isFalse);
+
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      expect(previous.createCalls, 1);
+
+      final result = await _fetch(client, 'GET', server.url('/text'));
+      expect(result.text, 'hello text');
+      expect(runtime.store.requests, hasLength(1));
+      expect(previous.proxyCalls, greaterThan(0));
+      expect(previous.proxyUrls.single.path, '/text');
+
+      uninstallIoHttpCapture();
+      expect(identical(HttpOverrides.current, previous), isTrue);
+    });
+
+    test('uninstall does not clobber an override installed after LOGSPY', () {
+      install();
+      final later = _CountingOverrides();
+      HttpOverrides.global = later;
+      uninstallIoHttpCapture();
+      expect(identical(HttpOverrides.current, later), isTrue);
+    });
+
+    test('uninstall without install is harmless', () {
+      expect(uninstallIoHttpCapture, returnsNormally);
+      expect(HttpOverrides.current, isNull);
+    });
+
+    test('the wrapped client forwards its settings', () {
+      install();
+      final client = HttpClient()
+        ..autoUncompress = false
+        ..idleTimeout = const Duration(seconds: 3)
+        ..connectionTimeout = const Duration(seconds: 4)
+        ..userAgent = 'logspy-test'
+        ..maxConnectionsPerHost = 2;
+      addTearDown(() => client.close(force: true));
+      expect(client.autoUncompress, isFalse);
+      expect(client.idleTimeout, const Duration(seconds: 3));
+      expect(client.connectionTimeout, const Duration(seconds: 4));
+      expect(client.userAgent, 'logspy-test');
+      expect(client.maxConnectionsPerHost, 2);
+    });
+  });
+}
+
+class _CountingOverrides extends HttpOverrides {
+  int createCalls = 0;
+  int proxyCalls = 0;
+  final List<Uri> proxyUrls = [];
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    createCalls++;
+    return super.createHttpClient(context);
+  }
+
+  @override
+  String findProxyFromEnvironment(Uri url, Map<String, String>? environment) {
+    proxyCalls++;
+    proxyUrls.add(url);
+    return 'DIRECT';
+  }
+}
