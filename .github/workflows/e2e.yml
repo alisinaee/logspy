@@ -1,0 +1,134 @@
+name: Live tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: Live test (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux, os: ubuntu-latest }
+          - { target: windows, os: windows-latest }
+          - { target: macos, os: macos-latest }
+          - { target: ios, os: macos-latest }
+          - { target: android, os: ubuntu-latest }
+    env:
+      DEFINES: >-
+        --dart-define=LOGSPY_ENABLED=true
+        --dart-define=LOGSPY_SERVER=${{ matrix.target == 'android' && '10.0.2.2:6752' || 'localhost:6752' }}
+        --dart-define=LOGSPY_PROJECT=logspy-e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: matrix.target == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev xvfb
+
+      - name: Start the PageSpy server
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/page-spy"
+          mkdir -p "$dir"
+          cd "$dir"
+          nohup npx -y @huolala-tech/page-spy-api@2.4.10 > "$dir/server.log" 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -sf http://localhost:6752/api/v1/room/list > /dev/null; then
+              echo "Server is up after about $((i * 2)) s"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Server did not start within 90 s. Log:"
+          cat "$dir/server.log"
+          exit 1
+
+      - run: flutter pub get
+
+      - name: Boot an iOS simulator
+        if: matrix.target == 'ios'
+        shell: bash
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          for runtime, devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
+              for d in devices:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit("no iPhone simulator available")
+          ')
+          echo "Using simulator $udid"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+
+      - name: Live test (linux)
+        if: matrix.target == 'linux'
+        working-directory: example
+        run: xvfb-run -a flutter test integration_test/live_test.dart -d linux $DEFINES
+
+      - name: Live test (windows)
+        if: matrix.target == 'windows'
+        working-directory: example
+        shell: bash
+        run: flutter test integration_test/live_test.dart -d windows $DEFINES
+
+      - name: Live test (macos)
+        if: matrix.target == 'macos'
+        working-directory: example
+        run: flutter test integration_test/live_test.dart -d macos $DEFINES
+
+      - name: Live test (ios)
+        if: matrix.target == 'ios'
+        working-directory: example
+        run: flutter test integration_test/live_test.dart -d "$SIM_UDID" $DEFINES
+
+      - name: Enable KVM
+        if: matrix.target == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Live test (android)
+        if: matrix.target == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: cd example && flutter test integration_test/live_test.dart -d emulator-5554 --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=10.0.2.2:6752 --dart-define=LOGSPY_PROJECT=logspy-e2e
+
+      - name: Upload the server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-log-${{ matrix.target }}
+          path: ${{ runner.temp }}/page-spy/server.log
+          if-no-files-found: ignore

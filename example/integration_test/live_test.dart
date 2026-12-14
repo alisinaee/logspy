@@ -39,6 +39,9 @@ void main() {
     await tap('LogSpy.log with data');
     await tap('Talker logs');
     await tap('Flutter error');
+    // LOGSPY passes Flutter errors on to the previous handler, here the test
+    // framework's, so the deliberate error arrives there too. Take it.
+    expect(tester.takeException(), isNotNull, reason: 'the error still reaches the old handler');
     await tap('Dio GET and 404');
     await tap('http POST');
     await tap('Open page');
