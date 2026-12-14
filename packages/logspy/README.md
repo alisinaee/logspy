@@ -16,6 +16,18 @@
   <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/demo.gif" alt="Tapping buttons in the example app, then opening the LOGSPY viewer to see the console and a network request" width="360">
+</p>
+
+<p align="center">
+  <b><a href="https://alisinaee.github.io/logspy/">Try the live demo</a></b>
+</p>
+
+<p align="center">
+  The floating button and viewer work in the browser right away. With a local server running (<code>docker run -d -p 6752:6752 ghcr.io/huolalatech/page-spy-web:latest</code>) the panel at <a href="http://localhost:6752">http://localhost:6752</a> shows it live.
+</p>
+
 > **Beta.** LOGSPY is in public beta (`1.0.0-beta.N`). The API can still change between betas; every change is listed in the [changelog](https://github.com/alisinaee/logspy/blob/main/packages/logspy/CHANGELOG.md) and [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md). See [Versioning](#versioning).
 
 A tester's phone shows a red screen. With LOGSPY you open a link on your laptop and see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens. No cable, no `adb logcat`, no "can you send me a screenshot".
@@ -120,6 +132,10 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
 ```
 
 **5. Open the panel** at `http://192.168.1.20:6752`, pick your device, and watch the logs arrive. Tap the floating button on the device for a direct link.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-console.png" alt="The web panel showing a device's console with logs, warnings and errors" width="720">
+</p>
 
 Without the two flags LOGSPY is off: no hooks, no socket, no button. Your release builds stay exactly as they were.
 
@@ -345,6 +361,14 @@ LogSpy.resume();
 The floating button shows the connection state and the error count. Drag it to either edge. Tap it to copy the panel link, open the viewer, change what is kept, or upload a recording.
 
 The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It uses its own dark theme and needs nothing from your app's theme.
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-console.png" alt="Console tab" width="240"><br><sub>Console</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-network.png" alt="Network tab with 200, 404 and 201 rows" width="240"><br><sub>Network</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-request.png" alt="Request detail with the authorization header redacted" width="240"><br><sub>Request detail</sub></td>
+  </tr>
+</table>
 
 ## AI agents
 
