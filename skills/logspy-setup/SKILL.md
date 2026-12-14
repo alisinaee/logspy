@@ -119,5 +119,5 @@ Then report: files changed, which integrations were wired, the run command, and
 the panel address `http://<host:port>`. If no server runs yet, suggest:
 
 ```bash
-docker run -d -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
+docker run -d -p 6752:6752 --name logspy ghcr.io/huolalatech/page-spy-web:latest
 ```
