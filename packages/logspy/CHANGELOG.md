@@ -18,3 +18,4 @@ First public beta.
 - `dart run logspy:setup` edits Android, iOS and macOS files; `dart run logspy:doctor` checks the server, WebSocket, CORS and platform files.
 - `package:logspy/integration.dart` for add-ons such as `logspy_dio` and `logspy_talker`.
 - Android, iOS, web, macOS, Windows and Linux.
+- LOGSPY still imports `package:flutter/material.dart` so it works on Flutter 3.27 and later; the move to `material_ui` will come with a later minimum-version bump.

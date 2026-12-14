@@ -142,7 +142,10 @@ abstract final class LogSpy {
       LogSpyRuntime.instance?.socket.state ?? _off;
 
   /// Opens the on-device viewer. Needs [overlay] in the widget tree.
-  static void openViewer() => LogSpyRuntime.instance?.openViewerRequests.value++;
+  static void openViewer() {
+    final requests = LogSpyRuntime.instance?.openViewerRequests;
+    if (requests != null) requests.value++;
+  }
 
   /// The panel link for this device, once connected. Handy for bug reports
   /// and Sentry tags.

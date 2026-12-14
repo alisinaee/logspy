@@ -5,6 +5,7 @@
 //
 // The full example app is at https://github.com/alisinaee/logspy/tree/main/example
 // ignore_for_file: public_member_api_docs
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:logspy/logspy.dart';
 
