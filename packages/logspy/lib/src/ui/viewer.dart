@@ -531,22 +531,9 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         _tab == ViewerTab.network ||
         _tab == ViewerTab.routes ||
         _tab == ViewerTab.errors;
-    return Container(
-      decoration: BoxDecoration(border: Border(bottom: hairline(t))),
-      padding: const EdgeInsets.only(left: 10, right: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final c in chips)
-                    Padding(padding: const EdgeInsets.only(right: 6), child: c),
-                ],
-              ),
-            ),
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final actions = <Widget>[
           IconButton(
               icon: const Icon(Icons.copy_all_outlined), tooltip: 'Copy all', onPressed: _copyTab),
           IconButton(
@@ -560,8 +547,75 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
               onPressed: _downloadAll),
           if (clearable)
             IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Clear', onPressed: _clear),
-        ],
-      ),
+        ];
+        if (chips.isNotEmpty && constraints.maxWidth < 560) {
+          return Container(
+            decoration: BoxDecoration(border: Border(bottom: hairline(t))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < chips.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(right: i == chips.length - 1 ? 0 : 6),
+                          child: chips[i],
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 4, 2),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Actions',
+                        style: TextStyle(
+                          color: t.mutedForeground,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      ...actions,
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return Container(
+          decoration: BoxDecoration(border: Border(bottom: hairline(t))),
+          padding: const EdgeInsets.only(left: 10, right: 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final c in chips)
+                        Padding(padding: const EdgeInsets.only(right: 6), child: c),
+                    ],
+                  ),
+                ),
+              ),
+              if (chips.isNotEmpty)
+                Container(
+                  width: 1,
+                  height: 22,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: t.border.withValues(alpha: 0.45),
+                ),
+              ...actions,
+            ],
+          ),
+        );
+      },
     );
   }
 }

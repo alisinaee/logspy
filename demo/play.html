@@ -21,10 +21,17 @@
         <button type="button" role="tab" id="tab-panel" aria-controls="pane-panel" aria-selected="false" data-tab="panel" tabindex="-1">Panel</button>
       </div>
 
-      <div class="hidden sm:block"><a class="wordmark" href="./" aria-label="LOGSPY home">
-        <img src="./mark.svg" alt="" width="28" height="28" class="h-7 w-7" />
-        <span>LOG<span>SPY</span></span>
-      </a></div>
+      <div class="flex items-center gap-2">
+        <a class="nav-link" href="./docs/">Docs</a>
+        <button type="button" class="tour-toggle-btn" id="tour-toggle" aria-expanded="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8z"/></svg>
+          <span>Tour</span>
+        </button>
+        <div class="hidden sm:block"><a class="wordmark" href="./" aria-label="LOGSPY home">
+          <img src="./mark.svg" alt="" width="28" height="28" class="h-7 w-7" />
+          <span>LOG<span>SPY</span></span>
+        </a></div>
+      </div>
     </header>
 
     <main class="workspace">
@@ -63,6 +70,30 @@
             Open panel in new tab
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
           </a>
+        </div>
+        <div class="tour-bar" id="tour-bar" hidden aria-label="Guided feature tour">
+          <div class="tour-head">
+            <div class="flex items-center gap-2">
+              <span class="tour-pkg-pill" id="tour-pkg">logspy</span>
+              <span class="text-xs font-semibold text-muted" id="tour-counter">1 / 8</span>
+              <strong class="text-sm text-white" id="tour-title">Console &amp; structured logs</strong>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="tour-nav-btn" id="tour-prev">Prev</button>
+              <button type="button" class="tour-nav-btn is-primary" id="tour-next">Next</button>
+              <button type="button" class="icon-btn !h-8 !w-8" id="tour-close" aria-label="Close guided tour">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="tour-hint" id="tour-hint"></p>
+          <div class="tour-foot">
+            <div class="tour-pills" id="tour-pills" role="tablist" aria-label="Tour steps"></div>
+            <div class="tour-snippet-wrap">
+              <code class="tour-snippet" id="tour-code"></code>
+              <button type="button" class="copy-btn !min-h-7 !px-2.5 !text-xs" id="tour-copy">Copy</button>
+            </div>
+          </div>
         </div>
         <div class="guide" id="guide" role="note" aria-label="How to use the playground">
           <ol>
