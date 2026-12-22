@@ -345,16 +345,12 @@ void main() {
       expect((await h.call(['run', addr, 'Nothing'])).code, 2);
     });
 
-    test(
-      'a device that does not answer is 3',
-      () async {
-        h.fake.silent = true;
-        final r = await h.call(['track', 'on', addr]);
-        expect(r.code, 3);
-        expect(r.err, contains('did not answer within 5 s'));
-      },
-      timeout: const Timeout(Duration(seconds: 20)),
-    );
+    test('a device that does not answer is 3', () async {
+      h.fake.silent = true;
+      final r = await h.call(['track', 'on', addr]);
+      expect(r.code, 3);
+      expect(r.err, contains('did not answer within 5 s'));
+    });
 
     test('an older or offline device cannot be controlled', () async {
       h.fake.tags.remove('tracking');
