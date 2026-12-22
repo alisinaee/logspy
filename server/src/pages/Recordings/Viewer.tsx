@@ -297,7 +297,7 @@ const Viewer = () => {
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {device && <code className="truncate font-mono">{device}</code>}
             {recording && (
-              <span className="shrink-0 font-mono">
+              <span className="min-w-0 truncate font-mono">
                 {formatAbsolute(recording.startTime)}
                 <span aria-hidden="true"> – </span>
                 {clock(recording.endTime)}
