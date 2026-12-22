@@ -7,18 +7,32 @@ import {
 } from '@/components/ui/tooltip';
 import { Shortcuts } from '../Shortcuts';
 import { useSocketMessageStore } from '@/store/socket-message';
-import { useRef, useState, useEffect, useCallback, memo } from 'react';
+import {
+  useRef,
+  useState,
+  useEffect,
+  useCallback,
+  memo,
+  useId,
+  useMemo,
+} from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import type { KeyboardEvent } from 'react';
 import { useMiscStore } from '@/store/misc';
 import { useShallow } from 'zustand/react/shallow';
+import { CommandSuggestions, suggestCommands } from './CommandSuggestions';
 
 const EXECUTE_HISTORY_ID = 'logspy_execute_history';
 const EXECUTE_HISTORY_MAX_SIZE = 100;
 
-export const FooterInput = memo(() => {
+/** `actions` turns on `/` command mode (LOGSPY devices). */
+export const FooterInput = memo(({ actions }: { actions?: string[] }) => {
   const { t } = useTranslation('translation', { keyPrefix: 'console' });
+  const commandMode = !!actions;
+  const listId = useId();
+  const [highlight, setHighlight] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   const [socket, clearRecord] = useSocketMessageStore(
     useShallow((state) => [state.socket, state.clearRecord]),
   );
@@ -36,8 +50,24 @@ export const FooterInput = memo(() => {
     state.setIsAutoScroll,
   ]);
 
+  const suggestions = useMemo(
+    () => (actions && !dismissed ? suggestCommands(code, actions) : []),
+    [actions, code, dismissed],
+  );
+  const activeIndex = Math.min(highlight, suggestions.length - 1);
+  const open = suggestions.length > 0;
+
+  const edit = (value: string) => {
+    setCode(value);
+    setHighlight(0);
+    setDismissed(false);
+  };
+
   useEffect(() => {
-    inputRef.current?.focus();
+    // On a phone, focusing would open the keyboard over the logs.
+    if (!commandMode || window.matchMedia('(min-width: 768px)').matches) {
+      inputRef.current?.focus();
+    }
 
     const storage = executeHistory.current;
     setCurrentIndex(storage.length);
@@ -49,6 +79,8 @@ export const FooterInput = memo(() => {
         localStorage.setItem(EXECUTE_HISTORY_ID, JSON.stringify(sliceData));
       }
     };
+    // Mount only: the component is remounted when command mode changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Lift the input above the on-screen keyboard while it is focused.
@@ -99,6 +131,27 @@ export const FooterInput = memo(() => {
       const { key, keyCode, shiftKey, metaKey, ctrlKey, target: ta } = evt;
       const { selectionStart, selectionEnd } = ta as HTMLTextAreaElement;
 
+      if (open && !shiftKey) {
+        if (key === 'ArrowUp' || key === 'ArrowDown') {
+          evt.preventDefault();
+          const step = key === 'ArrowUp' ? -1 : 1;
+          setHighlight(
+            (activeIndex + step + suggestions.length) % suggestions.length,
+          );
+          return;
+        }
+        if (key === 'Enter' || key === 'Tab') {
+          evt.preventDefault();
+          edit(suggestions[activeIndex].value);
+          return;
+        }
+        if (key === 'Escape') {
+          evt.preventDefault();
+          setDismissed(true);
+          return;
+        }
+      }
+
       // Enter
       const isEnter = key === 'Enter' || keyCode === 13;
       if (isEnter) {
@@ -134,7 +187,8 @@ export const FooterInput = memo(() => {
 
       // Tab
       const isTab = key === 'Tab' || keyCode === 9;
-      if (isTab) {
+      // Commands need no indenting, so Tab keeps moving the focus.
+      if (isTab && !commandMode) {
         evt.preventDefault();
         const before = `${code.slice(0, selectionStart)}  `;
         const rest = code.slice(selectionStart);
@@ -181,7 +235,16 @@ export const FooterInput = memo(() => {
         });
       }
     },
-    [clear, code, currentIndex, handleDebugCode],
+    [
+      activeIndex,
+      clear,
+      code,
+      commandMode,
+      currentIndex,
+      handleDebugCode,
+      open,
+      suggestions,
+    ],
   );
 
   return (
@@ -189,26 +252,48 @@ export const FooterInput = memo(() => {
       className="logspy-input sticky bottom-0 z-10 flex shrink-0 items-center gap-1 border-t border-border bg-card px-2 py-1.5"
       style={keyboardInset ? { paddingBottom: keyboardInset } : undefined}
     >
-      <ChevronRight className="size-4 shrink-0 text-primary-text" />
+      {open && (
+        <CommandSuggestions
+          id={listId}
+          items={suggestions}
+          active={activeIndex}
+          onPick={(item) => {
+            edit(item.value);
+            inputRef.current?.focus();
+          }}
+        />
+      )}
+      <ChevronRight
+        className={cn(
+          'size-4 shrink-0 text-primary-text',
+          // Room for the command placeholder on a phone.
+          commandMode && 'hidden md:block',
+        )}
+      />
       <textarea
         ref={inputRef}
         spellCheck="false"
         autoCapitalize="off"
         autoCorrect="off"
-        aria-label={t('placeholder')!}
-        placeholder={t('placeholder')!}
+        aria-label={t(commandMode ? 'logspy-placeholder' : 'placeholder')!}
+        placeholder={t(commandMode ? 'logspy-placeholder' : 'placeholder')!}
+        role={commandMode ? 'combobox' : undefined}
+        aria-autocomplete={commandMode ? 'list' : undefined}
+        aria-expanded={commandMode ? open : undefined}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? `${listId}-${activeIndex}` : undefined}
         rows={1}
         value={code}
-        onChange={(evt) => setCode(evt.target.value)}
+        onChange={(evt) => edit(evt.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        className="mono-code max-h-32 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 font-mono text-base text-foreground outline-none placeholder:text-muted-foreground md:min-h-8 md:py-1.5 md:text-sm"
+        className="mono-code max-h-32 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 font-mono text-base text-foreground outline-none placeholder:text-sm placeholder:text-muted-foreground md:min-h-8 md:py-1.5 md:text-sm"
         onKeyDown={onTextareaKeyDown}
       />
       <Button
         variant="default"
         size="touch"
-        className="md:h-8 md:min-h-0 md:text-sm"
+        className={cn('md:h-8 md:min-h-0 md:text-sm', commandMode && 'px-3')}
         onClick={handleDebugCode}
       >
         {t('run')}
@@ -261,7 +346,9 @@ export const FooterInput = memo(() => {
           {!isAutoScroll ? t('auto-scroll-on') : t('auto-scroll-off')}
         </TooltipContent>
       </Tooltip>
-      <Shortcuts />
+      <div className={commandMode ? 'hidden md:contents' : 'contents'}>
+        <Shortcuts />
+      </div>
     </div>
   );
 });

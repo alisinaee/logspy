@@ -27,6 +27,8 @@ import {
 } from '@/utils/device-session';
 import { confirmLogFileName } from './save-log-dialog';
 import { message } from '@/utils/message';
+import { DeviceProvider, useDevice } from './device-context';
+import { DeviceMenuItems, DeviceState, DeviceToolbar } from './DeviceActions';
 import { Button } from '@/components/ui/button';
 import { PaneResizeHandle, usePaneWidth } from '@/components/panel';
 import {
@@ -347,16 +349,16 @@ const TabBar = memo(({ active, badge, menus, onSelect }: MenuProps) => {
   );
 });
 
-const useIsDesktop = () => {
+const useIsDesktop = (query = '(min-width: 768px)') => {
   const [desktop, setDesktop] = useState(
-    () => window.matchMedia('(min-width: 768px)').matches,
+    () => window.matchMedia(query).matches,
   );
   useEffect(() => {
-    const mql = window.matchMedia('(min-width: 768px)');
+    const mql = window.matchMedia(query);
     const listener = (e: MediaQueryListEvent) => setDesktop(e.matches);
     mql.addEventListener('change', listener);
     return () => mql.removeEventListener('change', listener);
-  }, []);
+  }, [query]);
   return desktop;
 };
 
@@ -373,6 +375,10 @@ const TopBar = memo(() => {
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const isDesktop = useIsDesktop();
+  // The device controls need this much room next to the header's buttons.
+  const isWide = useIsDesktop('(min-width: 1024px)');
+  // On a phone the device state takes their place; both stay in the menu.
+  const compact = !!useDevice() && !isDesktop;
 
   const copyAllLogs = () => {
     try {
@@ -430,7 +436,7 @@ const TopBar = memo(() => {
 
       <button
         type="button"
-        className="min-w-0 flex-1 rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="min-h-11 min-w-0 flex-1 rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         onClick={() => setInfoOpen(true)}
         aria-label={String(t('device-info'))}
       >
@@ -438,6 +444,7 @@ const TopBar = memo(() => {
           {address}
         </div>
         <div className="truncate text-xs text-muted-foreground">
+          {!isWide && <DeviceState />}
           {os && browser
             ? `${os.name}${os.version ? ' ' + os.version : ''} · ${
                 browser.name
@@ -446,30 +453,36 @@ const TopBar = memo(() => {
         </div>
       </button>
 
+      {isWide && <DeviceToolbar />}
+
       <ConnectStatus />
 
-      <Button
-        variant="ghost"
-        size="icon-touch"
-        className="md:size-9"
-        title={String(t('download'))}
-        aria-label={String(t('download'))}
-        onClick={() => {
-          void downloadAllLogs();
-        }}
-      >
-        <Download />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-touch"
-        className="md:size-9"
-        title={String(t('clear-panel-logs'))}
-        aria-label={String(t('clear-panel-logs'))}
-        onClick={() => setClearConfirmOpen(true)}
-      >
-        <Trash2 />
-      </Button>
+      {!compact && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon-touch"
+            className="md:size-9"
+            title={String(t('download'))}
+            aria-label={String(t('download'))}
+            onClick={() => {
+              void downloadAllLogs();
+            }}
+          >
+            <Download />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-touch"
+            className="md:size-9"
+            title={String(t('clear-panel-logs'))}
+            aria-label={String(t('clear-panel-logs'))}
+            onClick={() => setClearConfirmOpen(true)}
+          >
+            <Trash2 />
+          </Button>
+        </>
+      )}
 
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -484,7 +497,8 @@ const TopBar = memo(() => {
         >
           <MoreVertical />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuContent align="end" className="w-auto min-w-48 max-w-72">
+          {!isWide && <DeviceMenuItems />}
           <DropdownMenuItem
             className="min-h-[44px] gap-3 px-3 md:min-h-8"
             onClick={copyAllLogs}
@@ -666,14 +680,19 @@ export default function Devtools() {
   const navigate = useNavigate();
   const { search } = useLocation();
 
-  const [socket, initSocket] = useSocketMessageStore(
-    useShallow((state) => [state.socket, state.initSocket]),
+  const [socket, initSocket, resetSocket] = useSocketMessageStore(
+    useShallow((state) => [state.socket, state.initSocket, state.resetSocket]),
   );
 
   useEffect(() => {
-    if (socket) return;
+    if (socket) {
+      // Navigating in place (framed panel) can open another device.
+      const open = new URL(socket.socketUrl).searchParams.get('address');
+      if (address && open !== address.split('#')[0]) resetSocket();
+      return;
+    }
     initSocket({ address, secret });
-  }, [address, initSocket, secret, socket]);
+  }, [address, initSocket, resetSocket, secret, socket]);
 
   const hashKey = useMemo<MenuType>(() => {
     const value = hash.slice(1);
@@ -698,25 +717,27 @@ export default function Devtools() {
   const onSelect = (key: MenuType) => navigate({ search, hash: key });
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background">
-      <TopBar />
-      <div className="flex min-h-0 flex-1">
-        <SideNav
+    <DeviceProvider address={address.split('#')[0]} secret={secret}>
+      <div className="flex h-full flex-col overflow-hidden bg-background">
+        <TopBar />
+        <div className="flex min-h-0 flex-1">
+          <SideNav
+            active={hashKey}
+            badge={badge}
+            menus={visibleMenus}
+            onSelect={onSelect}
+          />
+          <main className="min-h-0 min-w-0 flex-1 overflow-hidden [&>div]:h-full">
+            <ActiveContent />
+          </main>
+        </div>
+        <TabBar
           active={hashKey}
           badge={badge}
           menus={visibleMenus}
           onSelect={onSelect}
         />
-        <main className="min-h-0 min-w-0 flex-1 overflow-hidden [&>div]:h-full">
-          <ActiveContent />
-        </main>
       </div>
-      <TabBar
-        active={hashKey}
-        badge={badge}
-        menus={visibleMenus}
-        onSelect={onSelect}
-      />
-    </div>
+    </DeviceProvider>
   );
 }
