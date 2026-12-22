@@ -132,6 +132,8 @@ Keep words in braces, such as `{count}`, in your text. LOGSPY fills them in. For
 
 [`strings_fa.dart`](https://github.com/alisinaee/logspy/blob/main/example/lib/looks/strings_fa.dart) is a complete Persian translation to copy or to use as a start.
 
+On the web, Flutter downloads letters it has no font for, so they can show as boxes for a moment. To avoid that, bundle a font and name it: `LogSpyTheme.dark().copyWith(fontFamily: 'Vazirmatn')`.
+
 ## The viewer on your own screen
 
 `LogSpyViewer` is the viewer as a widget. It works without `LogSpy.overlay`:
