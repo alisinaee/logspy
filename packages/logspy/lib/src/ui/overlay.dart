@@ -35,17 +35,50 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
   late LogSpyTheme _theme;
   late ThemeData _themeData;
   late final OverlayEntry _entry;
+  bool _viewerWasOpen = false;
+  bool _sheetWasOpen = false;
 
   @override
   void initState() {
     super.initState();
     _entry = OverlayEntry(builder: (context) => const _LogSpyLayer());
     _attach();
-    WidgetsBinding.instance.addObserver(this);
+    _observeBeforeApp();
+  }
+
+  // Observers are asked about a system back in the order they were added, and
+  // the WidgetsApp above was added first, so it would pop the app's page
+  // behind an open viewer. Add this one ahead of it. didPopRoute returns false
+  // when nothing is open, so the app is otherwise unaffected.
+  void _observeBeforeApp() {
+    final binding = WidgetsBinding.instance;
+    WidgetsBindingObserver? app;
+    try {
+      final Object? state = context.findAncestorStateOfType<State<WidgetsApp>>();
+      if (state is WidgetsBindingObserver && binding.removeObserver(state)) app = state;
+    } catch (_) {}
+    binding.addObserver(this);
+    if (app != null) binding.addObserver(app);
+  }
+
+  // An app on its root route does not receive an Android predictive back
+  // unless the framework is told that it has something to close.
+  void _onUiChanged() {
+    final viewer = _ui.viewerOpen;
+    final sheet = _ui.sheet != LogSpySheet.none;
+    final opened = (viewer && !_viewerWasOpen) || (sheet && !_sheetWasOpen);
+    _viewerWasOpen = viewer;
+    _sheetWasOpen = sheet;
+    if (!opened || !mounted) return;
+    try {
+      const NavigationNotification(canHandlePop: true).dispatch(context);
+    } catch (_) {}
   }
 
   void _attach() {
-    _ui = LogSpyUi(widget.runtime);
+    _ui = LogSpyUi(widget.runtime)..addListener(_onUiChanged);
+    _viewerWasOpen = false;
+    _sheetWasOpen = false;
     widget.runtime.openViewerRequests.addListener(_onOpenRequest);
     _theme = widget.runtime.config.theme ?? LogSpyTheme.dark();
     _themeData = buildLogSpyThemeData(_theme);

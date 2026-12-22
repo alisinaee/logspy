@@ -151,6 +151,140 @@ void main() {
         contains('<application android:usesCleartextTraffic="true" android:label="x"/>'));
   });
 
+  group('ATS arbitrary loads', () {
+    String withAts(String entries) => iosInfoPlist.replaceFirst('\t<key>CFBundleName</key>',
+        '\t<key>NSAppTransportSecurity</key>\n\t<dict>\n$entries\t</dict>\n\t<key>CFBundleName</key>');
+
+    test('already allowed: NSAllowsLocalNetworking is not added', () async {
+      dir = makeProject(withLogspy: true, platforms: ['ios', 'macos']);
+      final plist = withAts('\t\t<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>\n');
+      final ios = File('${dir.path}/ios/Runner/Info.plist')..writeAsStringSync(plist);
+      final mac = File('${dir.path}/macos/Runner/Info.plist')..writeAsStringSync(plist);
+      final (_, out) = await setup(dir, ['--yes', '--server', 'debug.example.com:1']);
+      expect(out, contains('already allowed by NSAllowsArbitraryLoads'));
+      expect(ios.readAsStringSync(), isNot(contains('NSAllowsLocalNetworking')));
+      expect(ios.readAsStringSync(), isNot(contains('NSExceptionDomains')));
+      expect(mac.readAsStringSync(), plist);
+      // doctor uses the same plan.
+      expect(planSetup(dir.path).hasMissing, isFalse);
+    });
+
+    test('ignored by iOS because of another key: local networking is still added', () async {
+      dir = makeProject(withLogspy: true, platforms: ['ios']);
+      final f = File('${dir.path}/ios/Runner/Info.plist')
+        ..writeAsStringSync(withAts('\t\t<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>\n'
+            '\t\t<key>NSAllowsArbitraryLoadsInWebContent</key>\n\t\t<true/>\n'));
+      await setup(dir, ['--yes']);
+      expect(f.readAsStringSync(), contains('NSAllowsLocalNetworking'));
+    });
+  });
+
+  group('cleartext values', () {
+    const rel = 'android/app/src/debug/AndroidManifest.xml';
+    String variant(String attribute) =>
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <application $attribute/>\n'
+        '</manifest>\n';
+
+    for (final value in [r'"${cleartext}"', '"@bool/cleartext"', r"'${cleartext}'"]) {
+      test('$value is left alone and reported', () async {
+        dir = makeProject(withLogspy: true, platforms: ['android']);
+        final text = variant('android:usesCleartextTraffic=$value');
+        File('${dir.path}/$rel').writeAsStringSync(text);
+        final (_, out) = await setup(dir, ['--yes']);
+        expect(read(dir, rel), text);
+        expect(out,
+            contains('! $rel: usesCleartextTraffic is ${value.substring(1, value.length - 1)}'));
+        expect(out, contains('Check that it is true'));
+        expect(planSetup(dir.path).hasMissing, isFalse);
+      });
+    }
+
+    test("single quoted 'true' is already right", () async {
+      dir = makeProject(withLogspy: true, platforms: ['android']);
+      final text = variant("android:usesCleartextTraffic='true'");
+      File('${dir.path}/$rel').writeAsStringSync(text);
+      await setup(dir, ['--yes']);
+      expect(read(dir, rel), text);
+    });
+
+    test("single quoted 'false' is replaced, not duplicated", () async {
+      dir = makeProject(withLogspy: true, platforms: ['android']);
+      File('${dir.path}/$rel').writeAsStringSync(variant("android:usesCleartextTraffic='false'"));
+      await setup(dir, ['--yes']);
+      expect('usesCleartextTraffic'.allMatches(read(dir, rel)).length, 1);
+      expect(read(dir, rel), contains('android:usesCleartextTraffic="true"'));
+    });
+
+    test('a single quoted INTERNET permission is not added again', () async {
+      dir = makeProject(withLogspy: true, platforms: ['android']);
+      final f = File('${dir.path}/android/app/src/main/AndroidManifest.xml')
+        ..writeAsStringSync(mainManifest.replaceFirst('    <application\n',
+            "    <uses-permission android:name='android.permission.INTERNET'/>\n    <application\n"));
+      await setup(dir, ['--yes']);
+      expect('android.permission.INTERNET'.allMatches(f.readAsStringSync()).length, 1);
+    });
+  });
+
+  group('main manifest sets cleartext explicitly', () {
+    const debug = 'android/app/src/debug/AndroidManifest.xml';
+    const profile = 'android/app/src/profile/AndroidManifest.xml';
+    const replace = 'tools:replace="android:usesCleartextTraffic"';
+    const xmlns = 'xmlns:tools="http://schemas.android.com/tools"';
+
+    Directory project({String value = 'false', bool debugManifests = true}) {
+      final d =
+          makeProject(withLogspy: true, platforms: ['android'], debugManifests: debugManifests);
+      File('${d.path}/android/app/src/main/AndroidManifest.xml').writeAsStringSync(
+          mainManifest.replaceFirst(
+              '<application\n', '<application\n        android:usesCleartextTraffic="$value"\n'));
+      return d;
+    }
+
+    test('debug and profile override it with tools:replace, once', () async {
+      dir = project();
+      await setup(dir, ['--yes']);
+      for (final rel in [debug, profile]) {
+        final text = read(dir, rel);
+        expect(replace.allMatches(text).length, 1, reason: rel);
+        expect(xmlns.allMatches(text).length, 1, reason: rel);
+        expect(text, contains('android:usesCleartextTraffic="true"'), reason: rel);
+      }
+      final after = snapshot(dir);
+      final (_, out) = await setup(dir, ['--yes']);
+      expect(out, contains('Nothing to change.'));
+      expect(snapshot(dir), after);
+    });
+
+    test('new debug and profile manifests get it too', () async {
+      dir = project(debugManifests: false);
+      await setup(dir, ['--yes']);
+      expect(read(dir, debug), contains(replace));
+      expect(read(dir, debug), contains(xmlns));
+    });
+
+    test('merges into an existing tools:replace list', () async {
+      dir = project();
+      File('${dir.path}/$debug').writeAsStringSync(
+          '<manifest xmlns:android="http://schemas.android.com/apk/res/android"\n'
+          '    $xmlns>\n'
+          "    <application android:label=\"a>b\" tools:replace='android:label'\n"
+          '        android:usesCleartextTraffic="true"/>\n'
+          '</manifest>\n');
+      await setup(dir, ['--yes']);
+      final text = read(dir, debug);
+      expect(text, contains("tools:replace='android:label,android:usesCleartextTraffic'"));
+      expect('tools:replace'.allMatches(text).length, 1);
+      expect(xmlns.allMatches(text).length, 1);
+    });
+
+    test('not added when the main manifest says true', () async {
+      dir = project(value: 'true');
+      await setup(dir, ['--yes']);
+      expect(read(dir, debug), isNot(contains('tools:replace')));
+    });
+  });
+
   group('main.dart order', () {
     test('warns when ensureInitialized runs before LogSpy.run', () async {
       final dir = makeProject(withLogspy: true);

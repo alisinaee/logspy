@@ -175,7 +175,7 @@ Future<CallToolResult> runTool(
   } catch (e, st) {
     logErr('tool failed: $e\n$st');
     return CallToolResult(
-      content: [TextContent(text: 'Unexpected error: $e')],
+      content: [TextContent(text: redact('Unexpected error: $e'))],
       isError: true,
     );
   }
