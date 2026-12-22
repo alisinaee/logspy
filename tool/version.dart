@@ -9,13 +9,26 @@
 // changelog heading into `## <version> - <date>`.
 import 'dart:io';
 
-const packages = ['logspy', 'logspy_dio', 'logspy_talker', 'logspy_mcp'];
-const addOns = ['logspy_dio', 'logspy_talker'];
+const packages = [
+  'logspy',
+  'logspy_dio',
+  'logspy_talker',
+  'logspy_mcp',
+  'logspy_cli',
+];
+
+/// Packages that depend on another one of ours, at the shared version.
+const dependencies = {
+  'logspy_dio': 'logspy',
+  'logspy_talker': 'logspy',
+  'logspy_cli': 'logspy_mcp',
+};
 
 /// Generated files that hold the version in code, and what each declares.
 const versionFiles = {
   'packages/logspy/lib/src/core/version.dart': ('LOGSPY', 'logspyVersion'),
   'packages/logspy_mcp/lib/src/version.dart': ('logspy_mcp', 'logspyMcpVersion'),
+  'packages/logspy_cli/lib/src/version.dart': ('logspy_cli', 'logspyCliVersion'),
 };
 
 final _semver = RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?(\+[0-9A-Za-z.]+)?$');
@@ -65,11 +78,13 @@ bool _check() {
       }
     }
   }
-  for (final pkg in addOns) {
+  for (final MapEntry(key: pkg, value: on) in dependencies.entries) {
     final text = File(_pubspec(pkg)).readAsStringSync();
-    final dep = RegExp(r'^\s+logspy:\s*\^?(\S+)', multiLine: true).firstMatch(text)?.group(1);
+    final dep = RegExp('^\\s+$on:\\s*\\^?(\\S+)', multiLine: true)
+        .firstMatch(text)
+        ?.group(1);
     if (dep != expected.split('+').first) {
-      problems.add('$pkg depends on logspy $dep, expected ^$expected');
+      problems.add('$pkg depends on $on $dep, expected ^$expected');
     }
   }
   for (final path in versionFiles.keys) {
@@ -96,9 +111,9 @@ void _set(String version) {
           RegExp(r'^version:\s*\S+', multiLine: true),
           'version: $version',
         );
-    if (addOns.contains(pkg)) {
+    if (dependencies[pkg] case final on?) {
       text = text.replaceAllMapped(
-        RegExp(r'^(\s+logspy:\s*)\^?\S+', multiLine: true),
+        RegExp('^(\\s+$on:\\s*)\\^?\\S+', multiLine: true),
         (m) => '${m.group(1)}^$plain',
       );
     }
