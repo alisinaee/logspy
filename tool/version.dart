@@ -1,7 +1,7 @@
 // Keeps every LOGSPY package on one shared version.
 //
 //   dart run tool/version.dart check
-//   dart run tool/version.dart set 1.0.0-beta.2
+//   dart run tool/version.dart set 1.1.0
 //
 // `check` fails when a package version, an add-on's dependency on `logspy`,
 // `version.dart`, or a changelog heading disagrees with the others.
