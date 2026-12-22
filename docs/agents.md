@@ -1,39 +1,48 @@
 # AI agents
 
-LOGSPY is built so a coding agent can add it to an app and then read what the app is doing. There are three parts: Agent Skills, an MCP server and `llms.txt`.
+A coding agent can add LOGSPY to an app, read what the app is doing, wait for a bug, and write the report. With your permission it can also turn tracking on, record, and run the app's actions.
+
+## Set it up
+
+In your project's folder:
+
+```bash
+dart pub global activate logspy_cli
+logspy use 192.168.1.20:6752
+logspy agent install                   # or: logspy agent install claude codex cursor
+```
+
+This adds the LOGSPY tools and three skills for Claude Code, Codex or Cursor. It shows every file first and asks. Restart the agent, then say what you want:
+
+- "Add LOGSPY to this app."
+- "The tester's phone shows a red screen. Find out why."
+- "Wait for the next failed request on u_82 and write a bug report."
+
+## Read-only, unless you allow more
+
+By default an agent can only read. To let it turn tracking on and off, record, and run the app's actions, say so when you set it up:
+
+```bash
+logspy agent install --allow-control
+```
+
+The tools that change something are then marked as such, so your agent can ask you before it uses one. An app can also refuse: with `remoteControl: false` nothing can change it.
 
 ## Skills
 
-Two [Agent Skills](https://github.com/alisinaee/logspy/tree/main/skills) live in the repo:
+Three [Agent Skills](https://github.com/alisinaee/logspy/tree/main/skills) live in the repo:
 
 | Skill | Use |
 | ----- | --- |
 | `logspy-setup` | Adds LOGSPY to a Flutter app: packages, `main.dart`, platform files, Dio, http, Talker and Sentry wiring, then checks the result with `logspy:doctor`. |
-| `logspy-debug` | Reads a running app's errors, failed requests, routes and recordings through the `logspy_mcp` tools and writes a short diagnosis. |
+| `logspy-debug` | Finds the cause of a bug on a running device through the MCP tools, and writes a short diagnosis. |
+| `logspy-cli` | Does the same with the `logspy` command, for agents that have a shell and no MCP tools. |
 
-Install both into your project:
+`logspy agent install` adds them. You can also run `npx skills add alisinaee/logspy`, or copy the folders from `skills/` into `.claude/skills/`, `.codex/skills/` or `.cursor/skills/`.
 
-```bash
-npx skills add alisinaee/logspy
-```
+## The MCP server by hand
 
-Or copy the folders by hand into the skills folder of your agent:
-
-```bash
-cp -r skills/logspy-setup skills/logspy-debug .claude/skills/   # Claude Code
-cp -r skills/logspy-setup skills/logspy-debug .codex/skills/    # Codex
-cp -r skills/logspy-setup skills/logspy-debug .cursor/skills/   # Cursor
-```
-
-Then ask the agent, for example, "Add LOGSPY to this app" or "The tester's phone shows a red screen, find out why."
-
-`logspy-debug` needs the MCP server below. If the tools are missing, the skill tells the user how to add them and stops.
-
-## The `logspy_mcp` server
-
-`logspy_mcp` is a command-line MCP server. It joins a device's room on your LOGSPY server as a debugger, listens, and gives the agent read-only tools. It never sends `debug` or anything else that changes the device.
-
-Install it:
+`logspy mcp` and the separate package `logspy_mcp` are the same server. Without the command line tool:
 
 ```bash
 dart pub global activate logspy_mcp
@@ -48,6 +57,8 @@ Make sure the pub cache `bin` folder is on your `PATH`, so that `logspy_mcp` run
 | `--server host:port` | `LOGSPY_SERVER` | The LOGSPY server. Required. |
 | `--ssl` | none | Use `https` and `wss`. |
 | `--password` | `LOGSPY_PASSWORD` | The server's panel password, when it has one. |
+| `--allow-control` | `LOGSPY_ALLOW_CONTROL=true` | Also offer the tools that change a device. |
+| none | `LOGSPY_SECRET` | The secret of devices that have one. |
 
 With a password, `logspy_mcp` signs in with `POST /api/v1/auth/verify` and sends the token as `Authorization: Bearer ...`, as the web panel does. Prefer the environment variable to the flag, so the password stays out of process lists.
 
@@ -87,30 +98,49 @@ args = ["--server", "192.168.1.20:6752"]
 
 ### Tools
 
-Start with `list_devices`. It returns the `address` that most other tools need.
+Start with `list_devices`. The `address` that other tools need can also be a unique start of an address, a user id or a title.
 
 | Tool | Input | Returns |
 | ---- | ----- | ------- |
-| `list_devices` | `project?` | Devices with address, project, title, device name, OS, SDK, debugger connected, last active. |
+| `list_devices` | `project?` | Devices with address, title, OS, user, tracking and recording. |
+| `device_status` | `address` | Tracking, recording, user, OS and current route. |
 | `read_console` | `address`, `level?`, `search?`, `limit?` (50) | Console lines, newest last. |
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
 | `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap is left out of the cURL. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
+| `list_actions` | `address` | The actions the app added. |
+| `wait_for` | `address`, `log?`, `request?`, `error?`, `route?`, `timeout_seconds?` (30, up to 60) | The first new match. |
+| `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |
-| `get_recording` | `file_id`, `types?`, `limit?` | Decoded summary of a recording. `types` is `console`, `network` or both. |
+| `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
+
+With `--allow-control` there are five more:
+
+| Tool | Input | Does |
+| ---- | ----- | ---- |
+| `set_tracking` | `address`, `enabled` | Starts or stops capture. |
+| `start_recording` | `address` | Starts a recording. Earlier logs are left out of it. |
+| `save_recording` | `address`, `note` | Uploads it. |
+| `cancel_recording` | `address` | Ends it without uploading. |
+| `run_action` | `address`, `name` | Runs one of the app's actions. |
+
+Two prompts, `diagnose_device` and `write_bug_report`, start the common jobs.
 
 ### How it behaves
 
 - One WebSocket per watched device, opened on first use and closed after 10 minutes without use.
 - On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2,000 console lines and 1,000 requests per device. The first read waits up to 2 seconds for the device to flush its buffer.
 - Data lives in memory only.
+- A command uses its own short connection. It waits 5 seconds for the answer, 35 for an action and 65 for saving a recording.
 - Logs go to stderr. Stdout is the MCP channel.
 
 ### Data safety
 
-`logspy_mcp` can read everything the devices send: console output, URLs, headers, bodies, tokens in them, and app storage. Anything an agent reads goes to its model provider. Keep the server on a private network, set a password, and connect only agents you trust. See [Security](security.md).
+`logspy_mcp` can read everything the devices send: console output, URLs, headers, bodies, tokens in them, and app storage. Anything an agent reads goes to its model provider. Keep the server on a private network, set a password, and connect only agents you trust.
+
+Text from a device is marked as untrusted data, and the agent is told not to follow instructions in it. That lowers the risk of a log line steering the agent. It does not remove it, so allow control only when you need it. See [Security](security.md).
 
 ## `llms.txt`
 
