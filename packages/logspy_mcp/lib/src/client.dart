@@ -1,0 +1,117 @@
+import 'package:http/http.dart' as http;
+
+import 'api.dart';
+import 'command.dart';
+import 'device.dart';
+import 'recording.dart';
+import 'session.dart';
+
+/// Talks to one LOGSPY server: lists devices and recordings, opens live views
+/// and sends commands. Call [close] when done.
+class LogspyClient {
+  /// Creates a client for [server], given as `host:port` or a URL.
+  LogspyClient({
+    required String server,
+    bool ssl = false,
+    String? password,
+    String? roomSecret,
+    Future<String?> Function()? onPasswordNeeded,
+    Duration readyTimeout = const Duration(seconds: 2),
+    Duration idleTimeout = const Duration(minutes: 10),
+    http.Client? httpClient,
+  }) : _api = LogspyApi(
+         server: server,
+         ssl: ssl,
+         password: password,
+         onPasswordNeeded: onPasswordNeeded,
+         client: httpClient,
+       ) {
+    _sessions = SessionManager(
+      _api,
+      roomSecret: roomSecret,
+      readyTimeout: readyTimeout,
+      idleTimeout: idleTimeout,
+    );
+  }
+
+  final LogspyApi _api;
+  late final SessionManager _sessions;
+
+  /// The address of the web panel, or of one device's page in it.
+  Uri panelUrl([LogspyDevice? device]) {
+    final base = _api.uri('');
+    final root = base.path.replaceAll(RegExp(r'/api/v1$'), '/');
+    // A device with a secret is opened from the list, which asks for it.
+    final page =
+        device == null
+            ? ''
+            : device.hasSecret
+            ? '/room-list'
+            : '/devtools?address=${Uri.encodeQueryComponent(device.address)}';
+    return Uri.parse(
+      '${base.scheme}://${base.authority}$root'
+      '${page.isEmpty ? '' : '#$page'}',
+    );
+  }
+
+  /// The devices the server lists, filtered.
+  Future<List<LogspyDevice>> devices({
+    String? project,
+    String? user,
+    bool? tracking,
+    bool? recording,
+  }) async => [
+    for (final (d, _) in await _sessions.rooms(project: project))
+      if ((user == null || d.user == user) &&
+          (tracking == null || d.tracking == tracking) &&
+          (recording == null || (d.recordingSince != null) == recording))
+        d,
+  ];
+
+  /// One device by address, unique prefix, user id or title. Throws
+  /// [LogspyNotFoundException], with the candidates when ambiguous.
+  Future<LogspyDevice> device(String query) async =>
+      (await _sessions.resolve(query)).$1;
+
+  /// A live view of a device, shared by calls for the same one.
+  Future<DeviceSession> connect(String query) => _sessions.session(query);
+
+  /// Sends a `/` command and returns the device's reply. Waits 5
+  /// seconds, 35 for `/run` or 65 for `/record save`, then throws
+  /// [LogspyTimeoutException].
+  Future<CommandReply> sendCommand(
+    String query,
+    String text, {
+    Duration? timeout,
+  }) async {
+    final (device, room) = await _sessions.resolve(query);
+    return sendRoomCommand(
+      _api,
+      device,
+      room,
+      text,
+      roomSecret: _sessions.roomSecret,
+      timeout: timeout,
+    );
+  }
+
+  /// Uploaded recordings, newest first.
+  Future<List<LogspyRecording>> recordings({int limit = 20}) async => [
+    for (final log in await _api.listRecordings(size: limit))
+      LogspyRecording.fromLog(log),
+  ];
+
+  /// One recording, decoded.
+  Future<Recording> recording(String fileId) async =>
+      Recording.parse(fileId, await _api.downloadRecording(fileId));
+
+  /// One recording as the server stores it (the panel's JSON format).
+  Future<Object?> downloadRecording(String fileId) =>
+      _api.downloadRecording(fileId);
+
+  /// Closes every connection.
+  Future<void> close() async {
+    await _sessions.dispose();
+    _api.close();
+  }
+}

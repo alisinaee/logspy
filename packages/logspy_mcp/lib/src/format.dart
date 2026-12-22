@@ -26,6 +26,7 @@ int? toInt(Object? v) {
   return null;
 }
 
+/// Cuts [text] after [max] characters and says how many were left out.
 String truncate(String text, int max) {
   if (text.length <= max) return text;
   return '${text.substring(0, max)}... [truncated ${text.length - max} chars]';
@@ -134,6 +135,7 @@ String bodyText(Object? body) {
   }
 }
 
+/// True once the request has its answer, or failed.
 bool isFinished(Map<String, Object?> r) => toInt(r['readyState']) == 4;
 
 /// Failed means finished with status 0 (network error) or >= 400.
