@@ -2,6 +2,7 @@
 
 These pages go deeper than the [main README](../README.md). Start with Getting started, then read the pages you need.
 
+- [Features at a glance](features.md): every main feature with a short clip.
 - [Getting started](getting-started.md): run a server, add the package, run the app, open the panel.
 - [Platforms](platforms.md): what `logspy:setup` changes on each platform and how to do it by hand.
 - [Integrations](integrations.md): Dio, http, Talker, Sentry, Crashlytics, routers, and how LOGSPY stays out of their way.
