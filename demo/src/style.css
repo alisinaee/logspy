@@ -1261,6 +1261,19 @@ body.fleet .pane-device {
   color: var(--color-muted);
   font-size: 0.9375rem;
 }
+.docs-prose img,
+.docs-clip {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border: 1px solid var(--color-line, #2a3040);
+  border-radius: 12px;
+}
+.docs-prose h2,
+.docs-prose h3 {
+  scroll-margin-top: 5rem;
+}
 .docs-prose h1 {
   margin: 0 0 1rem;
   font-size: 2rem;

@@ -13,6 +13,12 @@ interface DocSpec {
 
 const DOC_SPECS: DocSpec[] = [
   {
+    slug: 'features',
+    group: 'Start',
+    file: '../docs/features.md',
+    summary: 'Every main feature, each with a short clip.',
+  },
+  {
     slug: 'getting-started',
     group: 'Start',
     file: '../docs/getting-started.md',
@@ -43,22 +49,40 @@ const DOC_SPECS: DocSpec[] = [
     summary: 'The floating button, sheets and the six on-device viewer tabs.',
   },
   {
+    slug: 'remote-control',
+    group: 'Features',
+    file: '../docs/remote-control.md',
+    summary: 'Switch tracking on per device, record a bug and run app actions from the panel.',
+  },
+  {
     slug: 'recordings',
     group: 'Features',
     file: '../docs/recordings.md',
-    summary: 'Upload sessions with a note and replay them later in the panel.',
+    summary: 'Record a bug, save it with a note and replay it later in the panel.',
+  },
+  {
+    slug: 'customization',
+    group: 'Features',
+    file: '../docs/customization.md',
+    summary: 'Colours, texts and languages, the button, extra tabs and menu items.',
+  },
+  {
+    slug: 'cli',
+    group: 'Features',
+    file: '../docs/cli.md',
+    summary: 'Read, control and wait for devices from a terminal or a script.',
   },
   {
     slug: 'agents',
     group: 'Features',
     file: '../docs/agents.md',
-    summary: 'Agent Skills, logspy_mcp and llms.txt for AI coding assistants.',
+    summary: 'Set up Claude Code, Codex or Cursor to find bugs on real devices.',
   },
   {
     slug: 'mcp',
     group: 'Packages & Server',
     file: '../packages/logspy_mcp/README.md',
-    summary: 'MCP server over stdio so AI agents can inspect live devices and recordings.',
+    summary: 'The tools AI agents use to read devices, and control them if you allow it.',
   },
   {
     slug: 'server',
@@ -99,7 +123,11 @@ const DOC_SPECS: DocSpec[] = [
 ];
 
 const FILE_TO_SLUG: Record<string, string> = {
+  'features.md': 'features',
   'getting-started.md': 'getting-started',
+  'remote-control.md': 'remote-control',
+  'customization.md': 'customization',
+  'cli.md': 'cli',
   'platforms.md': 'platforms',
   'configuration.md': 'configuration',
   'integrations.md': 'integrations',
@@ -122,16 +150,18 @@ function slugifyHeading(text: string): string {
     .replace(/\s+/g, '-');
 }
 
-function rewriteHref(href: string): string {
+/** Pages are `#slug`, their headings `#slug/heading`. */
+function rewriteHref(href: string, slug: string): string {
   if (/^https?:\/\//i.test(href)) return href;
-  if (href.startsWith('#')) return href;
-  const [rawPath] = href.split('#');
+  if (href.startsWith('#')) return `#${slug}/${href.slice(1)}`;
+  const [rawPath, heading] = href.split('#');
+  const at = heading ? `/${heading}` : '';
   const clean = rawPath.replace(/^\.\//, '').replace(/^(\.\.\/)+/, '');
   if (clean === 'README.md') return '../';
-  if (clean.endsWith('logspy_mcp/README.md')) return '#mcp';
-  if (clean.endsWith('server/README.md')) return '#server';
+  if (clean.endsWith('logspy_mcp/README.md')) return `#mcp${at}`;
+  if (clean.endsWith('server/README.md')) return `#server${at}`;
   const file = clean.split('/').pop()?.toLowerCase() ?? '';
-  if (FILE_TO_SLUG[file]) return `#${FILE_TO_SLUG[file]}`;
+  if (FILE_TO_SLUG[file]) return `#${FILE_TO_SLUG[file]}${at}`;
   if (clean.startsWith('docs/') || clean.startsWith('packages/')) {
     return `https://github.com/alisinaee/logspy/blob/main/${clean}`;
   }
@@ -172,9 +202,18 @@ function compileDocs() {
           }
           return `<h${token.depth} id="${id}">${text}</h${token.depth}>\n`;
         },
+        image(token) {
+          const alt = token.text.replace(/"/g, '&quot;');
+          // The repo shows a GIF; the site has the same clip as a small video.
+          const clip = token.href.match(/^assets\/features\/([\w-]+)\.gif$/)?.[1];
+          if (clip && existsSync(resolve(__dirname, `public/media/${clip}.mp4`))) {
+            return `<video class="docs-clip" src="../media/${clip}.mp4" poster="../media/${clip}.webp" aria-label="${alt}" controls muted loop playsinline preload="none"></video>`;
+          }
+          return `<img src="${token.href}" alt="${alt}" loading="lazy">`;
+        },
         link(token) {
           const inner = this.parser.parseInline(token.tokens);
-          const nextHref = rewriteHref(token.href);
+          const nextHref = rewriteHref(token.href, spec.slug);
           const external = /^https?:\/\//i.test(nextHref);
           const attrs = external ? ' target="_blank" rel="noopener"' : '';
           const titleAttr = token.title ? ` title="${token.title.replace(/"/g, '&quot;')}"` : '';

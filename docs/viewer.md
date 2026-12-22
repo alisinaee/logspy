@@ -87,4 +87,4 @@ The detail page shows General, Request headers, Request body, Response headers a
 
 ## Theme
 
-The viewer has its own dark theme. It does not use your app's theme. Change the accent colour with `LogSpyTheme.dark(accent: ...)`.
+The viewer has its own dark theme. It does not use your app's theme unless you ask for it. [Customize the UI](customization.md) shows how to change its colours, texts, button, tabs and menu, or to make it follow your app's theme.

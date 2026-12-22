@@ -9,6 +9,7 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [Configuration](configuration.md): build flags, `LogSpyConfig`, `LogSpyCapture`, time zones, theme and the runtime API.
 - [On-device viewer](viewer.md): the floating button, the sheets and the six viewer tabs.
 - [Track, record and act from the panel](remote-control.md): switch tracking on per device, record a bug, run the app's actions.
+- [Customize the UI](customization.md): colours, light or dark, texts and languages, the button, tabs and menu items.
 - [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
 - [Command line](cli.md): read, control and wait for devices from a terminal or a script.
 - [AI agents](agents.md): set up Claude Code, Codex or Cursor, what they can read, and how to let them control a device.
