@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?include_prereleases&label=pub&color=8B5CF6" alt="pub version"></a>
+  <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?label=pub&color=8B5CF6" alt="pub version"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/points/logspy" alt="pub points"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/likes/logspy" alt="pub likes"></a>
   <a href="https://github.com/alisinaee/logspy/actions/workflows/ci.yml"><img src="https://github.com/alisinaee/logspy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -34,7 +34,7 @@
   Pick a phone, tap around, and watch every log, request and error arrive in the panel.
 </p>
 
-> **Beta.** LOGSPY is in public beta (`1.0.0-beta.N`). The API can still change between betas; every change is listed in the [changelog](https://github.com/alisinaee/logspy/blob/main/packages/logspy/CHANGELOG.md) and [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md). See [Versioning](#versioning).
+> **Stable.** The public API follows [semantic versioning](https://semver.org): no breaking changes before `2.0.0`. Coming from a beta? Read [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
 A tester's phone shows a red screen. With LOGSPY you open a link on your laptop and see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens. No cable, no `adb logcat`, no "can you send me a screenshot".
 
@@ -309,9 +309,9 @@ void main() {
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. No scheme. Required. |
+| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. `https://` in front turns TLS on. Required. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
-| `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on for web pages served over `https`. |
+| `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on when the server starts with `https://`, and for web pages served over `https`. |
 | `LOGSPY_SECRET` | – | The panel asks for it before opening the device. |
 | `LOGSPY_TITLE` | – | Label in the panel's device list. |
 
@@ -399,11 +399,11 @@ LOGSPY is built so coding agents can set it up and read what your app is doing.
 
 LOGSPY follows [semantic versioning](https://semver.org) with pre-releases, the way Sentry and Dio do:
 
-- `1.0.0-beta.N`: public beta. Breaking changes are allowed between betas and are always listed in `MIGRATION.md`.
-- `1.0.0-rc.N`: release candidates. Only fixes.
-- `1.0.0`: stable. No breaking changes until `2.0.0`.
+- `1.0.0` and later: stable. A breaking change only comes with a new major version, `2.0.0`, and is listed in `MIGRATION.md`.
+- `x.y.0`: new features. `x.y.z`: fixes only.
+- `x.y.0-beta.N` and `x.y.0-rc.N`: previews of the next release. You only get them when you ask for one by its full version.
 
-All packages (`logspy`, `logspy_dio`, `logspy_talker`, `logspy_mcp`) share one version, like Talker's packages. Use the same version for all of them. To get betas, write the full version: `logspy: ^1.0.0-beta.1`.
+All packages (`logspy`, `logspy_dio`, `logspy_talker`, `logspy_mcp`) share one version, like Talker's packages. Use the same version for all of them, for example `logspy: ^1.0.0`.
 
 ## Troubleshooting
 
@@ -500,11 +500,11 @@ Open `http://localhost:6752` on the server machine. You should see the panel wit
 flutter pub add logspy
 ```
 
-While LOGSPY is in beta, `flutter pub add` picks the newest beta because no stable version exists yet. If you edit `pubspec.yaml` by hand, write the full version:
+Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.0.0-beta.1
+  logspy: ^1.0.0
 ```
 
 ## 3. Let setup fix the platform files
@@ -628,6 +628,19 @@ LOGSPY runs on Android, iOS, web, macOS, Windows and Linux. This page says what 
 
 If the main manifest already says `usesCleartextTraffic="true"`, setup warns you: release builds then allow plain `http` too. Move the attribute to the debug and profile manifests.
 
+If the main manifest sets it to anything else, the Android manifest merger rejects the two different values. Setup then also adds `tools:replace="android:usesCleartextTraffic"` (and `xmlns:tools`) to the debug and profile manifests:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:usesCleartextTraffic="true"
+        tools:replace="android:usesCleartextTraffic"/>
+</manifest>
+```
+
+A debug or profile manifest that uses a placeholder (`${...}`) or a resource (`@bool/...`) for the attribute is left unchanged. Setup asks you to check that it is `true` in those builds.
+
 By hand, `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
@@ -655,6 +668,8 @@ The Android emulator reaches your computer at `10.0.2.2`.
 
 - `NSLocalNetworkUsageDescription`, with the text "Connects to the LOGSPY debug server on your network." An existing text is kept.
 - `NSAppTransportSecurity` > `NSAllowsLocalNetworking` = `true`. This allows plain `http` to IP addresses, `.local` names and single-label host names.
+
+If `NSAllowsArbitraryLoads` is already `true`, plain `http` is allowed and setup adds nothing under `NSAppTransportSecurity`, on iOS and macOS. Adding `NSAllowsLocalNetworking` would make the system ignore `NSAllowsArbitraryLoads` and block the app's own `http` requests.
 
 When you pass `--server` with a named host such as `logspy.example.com` and not `--ssl`, `NSAllowsLocalNetworking` is not enough. Setup then adds `NSExceptionDomains` > `<host>` > `NSExceptionAllowsInsecureHTTPLoads` = `true`. `Info.plist` is shared by release builds, so **that exception ships in release too**. Setup warns about this. Remove it before you publish, or put TLS on the server and use `--ssl`.
 
@@ -745,7 +760,7 @@ dio.interceptors.add(LogSpyDioInterceptor()); // add it last
 
 - Add it after your other interceptors, so it records the request as it leaves your app.
 - It only reads. It always calls `handler.next`. It never resolves or rejects a call and never adds a header.
-- Each retry attempt is its own row.
+- Each retry attempt is its own row. When an interceptor sends the same options again before LOGSPY has seen the first attempt end, that attempt is marked failed with `Sent again by another interceptor`.
 - It works next to `talker_dio_logger`, retry, auth and cache interceptors.
 - When LOGSPY is off it does nothing.
 - On Android, iOS and desktop it marks the request as "will go through `dart:io`", so the `HttpClient` capture does not record it a second time. On web there is no such step.
@@ -763,6 +778,8 @@ final client = LogSpyHttpClient(http.Client());
 `LogSpyHttpClient` wraps any `http.Client`. Pass nothing to wrap a new `http.Client()`.
 
 On native platforms, plain `http` calls are recorded anyway through `HttpClient`. The wrapper adds the web platform, and request bodies on every platform. A request is never recorded twice.
+
+The response you get back keeps what the inner client's response had: the final URL after redirects (`BaseResponseWithUrl`), and on native platforms `IOStreamedResponse.detachSocket`. Other types that a client returns as its own subclass of `StreamedResponse` come back as a plain `StreamedResponse`.
 
 ## Talker
 
@@ -899,14 +916,14 @@ Another package may replace a hook after LOGSPY. After the first frame, and agai
 
 One log line can reach LOGSPY by more than one road.
 
-- `debugPrint` output also ends up in `print`. LOGSPY remembers each `debugPrint` line for 10 seconds and drops the `print` copy.
+- `debugPrint` output also ends up in `print`. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, for 10 seconds and drops one `print` copy of it. Only whole lines match.
 - Talker prints each entry and also sends it on its stream. LOGSPY drops the printed copy that matches a line it already got from the stream, within 2 seconds.
 - Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first.
-- Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry.
+- Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry. A very long or unclosed box is sent in pieces; see [Memory limits](configuration.md#memory-limits).
 
 ### One row per request
 
-On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
+On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim from `LogSpyHttpClient` lasts only while the inner client sends, so a client that does not use `dart:io` leaves none behind. A claim from Dio expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
 
 ### Read-only
 
@@ -925,9 +942,9 @@ Pass them with `--dart-define`. They are read at compile time.
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`, no scheme. Required. |
+| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`. A scheme is optional; `https://` or `wss://` turns TLS on unless `LOGSPY_SSL` says otherwise. Required. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
-| `LOGSPY_SSL` | auto | `true` for `https` and `wss`. Auto: on for a web page served over `https`, off elsewhere. |
+| `LOGSPY_SSL` | auto | `true` for `https` and `wss`. An explicit `true` or `false` wins over the scheme. Auto: on when `LOGSPY_SERVER` starts with `https://` or `wss://`, or for a web page served over `https`; off elsewhere. |
 | `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
 | `LOGSPY_TITLE` | none | Label in the panel's device list. Default: the app name. |
 
@@ -989,9 +1006,9 @@ void main() => LogSpy.run(
 | Field | Default | Meaning |
 | ----- | ------- | ------- |
 | `enabled` | from `LOGSPY_ENABLED` | Master switch. When false LOGSPY adds no hooks, socket or widgets. |
-| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed. |
+| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed; `https://` or `wss://` turns TLS on when `ssl` is `null`. |
 | `project` | `default` | Groups devices in the panel's room list. |
-| `ssl` | `null` (auto) | `https` and `wss`. When `null`: true on a web page served over `https`, false elsewhere. |
+| `ssl` | `null` (auto) | `https` and `wss`. When `null`: true when `server` starts with `https://` or `wss://`, or on a web page served over `https`; false elsewhere. |
 | `secret` | `null` | Room secret. |
 | `title` | `null` | Label in the device list. When `null`, LOGSPY uses the app name, and `Flutter app` until the app name is known. |
 | `timeZone` | `LogSpyTimeZone.local` | Time zone for times on the device. |
@@ -1012,11 +1029,24 @@ void main() => LogSpy.run(
 | `ioHttpClient` | `true` | On native platforms, also capture every `dart:io` `HttpClient` (`package:http`, Dio's default adapter, `Image.network`). No effect on web. Needs `network`. |
 | `routes` | `true` | Record navigation from the navigator observer. |
 | `storage` | `true` | Answer the panel's storage requests with `SharedPreferences` values. |
-| `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, lower case. |
+| `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
 
-`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Write the names in lower case. Header names in requests are matched without regard to case. Redacted values are sent as `<redacted>`.
+`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+
+### Memory limits
+
+LOGSPY keeps what it captures in memory, within fixed limits. The oldest items go first and the newest is always kept.
+
+| Kept for | Limit |
+| -------- | ----- |
+| Viewer console | 2000 lines |
+| Viewer network | 1000 requests, and about 24 MB of request and response bodies |
+| Viewer routes | 500 steps |
+| Panel that connects later | 5000 messages, and about 24 MB of their text |
+
+One boxed block of `print` lines (`┌` to `└`) is sent early when it reaches 2000 lines or 200 KB, or one second after its first line.
 
 ## Time zones
 
@@ -1055,7 +1085,7 @@ LogSpy.version;       // the LOGSPY version
 
 | Member | Notes |
 | ------ | ----- |
-| `LogSpy.run(body, {config})` | Runs `body` with LOGSPY. When LOGSPY is off it only calls `body`. |
+| `LogSpy.run(body, {config, onError})` | Runs `body` with LOGSPY. When LOGSPY is off it only calls `body`. If `body` throws, `onError` gets the error and the future completes normally; without `onError` the future completes with the error. |
 | `LogSpy.init({config})` | Starts LOGSPY without running anything, for apps with their own zone. |
 | `LogSpy.zoneSpecification` | Zone specification that captures `print`. `null` when off. |
 | `LogSpy.overlay` | `MaterialApp.builder`: floating button and viewer. |
@@ -1073,13 +1103,17 @@ LogSpy.version;       // the LOGSPY version
 
 When LOGSPY is off, every member does nothing and costs nothing.
 
-`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. It does not remove what was already recorded.
+`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
 
 # docs/viewer.md
 
 # On-device viewer
 
 The viewer shows what LOGSPY recorded on the phone itself, so a tester can read logs and send them without a laptop. It needs `LogSpy.overlay` as the app's `builder`, and LOGSPY turned on.
+
+## The back button
+
+The system back button closes the top LOGSPY layer first (sheet, request detail, then viewer) and only then goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
 
 ## The floating button
 
@@ -1206,7 +1240,7 @@ Other points:
 
 - Turning **Keep logs on this device** off stops adding to the buffer.
 - `LogSpy.pause()` stops adding to the buffer.
-- The viewer's **Clear** button does not empty the recording buffer. A successful upload does.
+- The viewer's **Clear** button does not empty the recording buffer. A successful upload removes what it sent. System info stays for later recordings, and anything logged while the upload was running goes into the next one.
 - Bodies follow `maxBodyBytes` and the header redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
 
 The last item of an upload is a `meta` item with the device name, title, current route, start and end times, log title and note.
@@ -1325,7 +1359,7 @@ Start with `list_devices`. It returns the `address` that most other tools need.
 | `read_console` | `address`, `level?`, `search?`, `limit?` (50) | Console lines, newest last. |
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
-| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. |
+| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap is left out of the cURL. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |
@@ -1454,9 +1488,9 @@ The panel reads the OS and the client type from the room name:
 
 - `os` is `android`, `ios`, `macos`, `windows` or `linux`. On the web it comes from the browser's user agent.
 - `osVersion` is the OS version. LOGSPY writes `0` when it does not know it.
-- `version` is the LOGSPY version with any pre-release part, for example `1.0.0-beta.1`.
+- `version` is the LOGSPY version with any pre-release part, for example `1.0.0` or `1.1.0-beta.1`.
 
-Example: `android/14 logspy/1.0.0-beta.1`.
+Example: `android/14 logspy/1.0.0`.
 
 ## 7. Requests the device answers
 
@@ -1563,7 +1597,7 @@ A good run looks like this:
 ✓ WebSocket connects and the server sends "connect"
 ✓ CORS allows http://localhost:8080
 ✓ Platform files and project setup are in place
-✓ logspy 1.0.0-beta.1 is installed
+✓ logspy 1.0.0 is installed
 
 All checks passed.
 ```
@@ -1757,7 +1791,7 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
 
-Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case. A copied cURL command keeps them redacted.
+Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
 
 Add your own:
 
@@ -1782,7 +1816,7 @@ LogSpy.resume();
 
 ## Pause
 
-`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
+`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
 
 ## Release builds
 
@@ -1819,31 +1853,39 @@ The panel password is a setting of the server, not of the app. The panel asks fo
 
 # Versioning and releases
 
-LOGSPY follows [semantic versioning](https://semver.org) with pre-releases, the way Sentry and Dio do. This page explains the stages, the shared version, the changelog rule and how a release is made.
+LOGSPY follows [semantic versioning](https://semver.org), with pre-releases for bigger changes, the way Sentry and Dio do. This page explains the stages, the shared version, the changelog rule and how a release is made.
 
 ## Stages
 
 | Version | Meaning |
 | ------- | ------- |
-| `1.0.0-beta.N` | Public beta. The API can change between betas. Every breaking change is listed in `MIGRATION.md` and the changelog. |
-| `1.0.0-rc.N` | Release candidates. Only fixes. |
-| `1.0.0` | Stable. No breaking change until `2.0.0`. |
+| `1.0.0`, `1.1.0`, … | Stable. No breaking change until `2.0.0`. A new minor version adds features, a patch version only fixes. |
+| `1.1.0-beta.N` | A preview of the next release. Its new API can still change between betas. |
+| `1.1.0-rc.N` | Release candidate. Only fixes. |
 
 A docs-only fix after a stable release can use a `+1` build suffix, such as `1.0.0+1`. It needs no code change.
 
-During the beta, `flutter pub add logspy` picks the newest beta because no stable version exists. In `pubspec.yaml` write the full version, so that pub accepts the pre-release:
+`flutter pub add logspy` picks the newest stable version. In `pubspec.yaml`:
 
 ```yaml
-logspy: ^1.0.0-beta.1
+logspy: ^1.0.0
 ```
 
-This takes later betas, release candidates and `1.0.0`. It never takes `2.0.0`.
+This takes every later `1.x` release and never `2.0.0`. To try a preview, write its full version, for example `logspy: ^1.1.0-beta.1`. Apps that were on `^1.0.0-beta.1` move to `1.0.0` with `flutter pub upgrade`.
+
+### What counts as the public API
+
+- everything exported by `package:logspy/logspy.dart`, `package:logspy/integration.dart`, `package:logspy_dio/logspy_dio.dart` and `package:logspy_talker/logspy_talker.dart`;
+- the `LOGSPY_*` build flags and the options of `logspy:setup`, `logspy:doctor` and `logspy_mcp`;
+- the names and parameters of the `logspy_mcp` tools.
+
+Files under `lib/src/`, the look of the viewer, the text of exports and log messages can change in any release.
 
 ## One version for all packages
 
 `logspy`, `logspy_dio`, `logspy_talker` and `logspy_mcp` always share one version. A release bumps all four, even when one has no change. The add-on packages depend on exactly the same `logspy` version (`logspy: ^<version>`). Use the same version for all of them in your app.
 
-The version is also in code. `packages/logspy/lib/src/core/version.dart` holds `logspyVersion`, which the device sends to the panel in its name, as in `android/14 logspy/1.0.0-beta.1`. The file is written by the tool below. Do not edit it.
+The version is also in code. `packages/logspy/lib/src/core/version.dart` holds `logspyVersion`, which the device sends to the panel in its name, as in `android/14 logspy/1.0.0`. `packages/logspy_mcp/lib/src/version.dart` holds the version the MCP server reports. Both files are written by the tool below. Do not edit them.
 
 ## The changelog
 
@@ -1856,9 +1898,9 @@ Each package has a `CHANGELOG.md`. Put a line under `## Unreleased` in the same 
 
 - Added `LogSpy.something`.
 
-## 1.0.0-beta.2 - 2026-12-20
+## 1.1.0 - 2027-01-20
 
-- Added the on-device viewer.
+- Added the thing before that.
 ```
 
 A change that breaks existing code gets a **Breaking** label in the changelog and a section in [MIGRATION.md](../MIGRATION.md). In `MIGRATION.md`, an upcoming breaking change goes under an `Unreleased` heading, and the release renames it. See that file for the style.
@@ -1867,28 +1909,28 @@ A change that breaks existing code gets a **Breaking** label in the changelog an
 
 ```bash
 dart run tool/version.dart check
-dart run tool/version.dart set 1.0.0-beta.2
+dart run tool/version.dart set 1.1.0
 ```
 
 `check` fails when any of these disagree:
 
 - the version in the four `pubspec.yaml` files;
 - the `logspy: ^<version>` dependency of `logspy_dio` and `logspy_talker`;
-- `version.dart`;
+- the two `version.dart` files;
 - a changelog that has neither a heading for the version nor `## Unreleased`.
 
 It prints `version drift: ...` for each problem and exits with 1. CI runs it on every pull request, so a drift never gets merged.
 
-`set <version>` writes the new version into all four pubspecs, the add-on dependencies and `version.dart`. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
+`set <version>` writes the new version into all four pubspecs, the add-on dependencies and both `version.dart` files. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
 
-The same commands exist as melos scripts: `melos run version:check` and `melos run version:set -- 1.0.0-beta.2`.
+The same commands exist as melos scripts: `melos run version:check` and `melos run version:set -- 1.1.0`.
 
 ## Make a release
 
 1. Make sure CI is green on `main`.
 2. Run `dart run tool/version.dart set <version>`, then `dart run tool/version.dart check`.
 3. Read the changelogs and `MIGRATION.md`. Commit and merge.
-4. Push a tag `v<version>`, for example `v1.0.0-beta.2`.
+4. Push a tag `v<version>`, for example `v1.1.0`.
 
 The tag starts the Release workflow. It:
 
