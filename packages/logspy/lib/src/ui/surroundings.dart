@@ -2,6 +2,7 @@
 // LOGSPY's UI needs around it, whatever the app around them has.
 // Do not give a file here a name that ends in host.dart: `flutter test
 // --platform chrome` serves its own file for it, and the tests hang.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoLocalizations, DefaultCupertinoLocalizations;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
