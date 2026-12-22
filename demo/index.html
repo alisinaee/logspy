@@ -20,10 +20,10 @@
           <span>LOG<span>SPY</span></span>
         </a>
         <nav aria-label="Main" class="-mr-2 flex items-center sm:mr-0">
-          <a class="nav-link" href="./docs/">Docs</a>
-          <a class="nav-link" href="play.html?device=iphone&tour=1">Tour</a>
-          <a class="nav-link" href="https://github.com/alisinaee/logspy" target="_blank" rel="noopener">GitHub</a>
-          <a class="nav-link" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">pub.dev</a>
+          <a class="nav-link max-sm:!px-2" href="./docs/">Docs</a>
+          <a class="nav-link max-sm:!px-2" href="play.html?device=iphone&tour=1">Tour</a>
+          <a class="nav-link max-sm:!px-2" href="https://github.com/alisinaee/logspy" target="_blank" rel="noopener">GitHub</a>
+          <a class="nav-link max-sm:!px-2" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">pub.dev</a>
         </nav>
       </div>
     </header>
@@ -46,6 +46,7 @@
                 Start guided tour
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </a>
+              <a class="btn" href="fleet.html">Many devices</a>
               <a class="btn" href="#devices">
                 Choose a device
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
@@ -173,93 +174,90 @@
         </div>
       </section>
 
+      <!-- Many devices -->
+      <section id="many-devices" class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div class="card flex flex-col items-start gap-6 !border-brand/50 p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+          <div class="max-w-2xl">
+            <p class="eyebrow">For testers</p>
+            <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Many devices, one panel</h2>
+            <p class="mt-3 text-muted">Up to 24 simulated devices work side by side. Turn tracking on for the one with a problem, find the failing request and save a recording.</p>
+          </div>
+          <a class="btn btn-primary" href="fleet.html">Open Many devices</a>
+        </div>
+      </section>
+
       <!-- Guided Feature Tour -->
       <section id="tour" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div class="max-w-2xl">
             <p class="eyebrow">Step 2 &middot; Feature tour</p>
-            <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Explore every package feature</h2>
-            <p class="mt-3 text-lg text-muted">Pick any capability to open the interactive playground straight to its guided step, with a real mini-app on the phone and live telemetry in the panel.</p>
+            <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Do each feature once</h2>
+            <p class="mt-3 text-lg text-muted">Ten short tasks on a test phone, each checked as you go. Start at any of them.</p>
           </div>
-          <a class="btn btn-primary w-fit" href="play.html?device=iphone&tour=1">
-            Launch 8-step tour
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
+          <a class="btn w-fit" href="play.html?device=iphone&tour=1">Start the 10-step tour</a>
         </div>
 
-        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=console">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span>
-              <span class="tour-pkg-pill">logspy</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">Console &amp; structured logs</h3>
-            <p class="mt-1 text-sm text-muted">Every print, debugPrint and LogSpy.log with expandable JSON maps.</p>
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Console with data</h3>
+            <p class="mt-1 text-sm text-muted">Every print and LogSpy.log, with maps you can open.</p>
           </a>
-
           <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=network">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3"/></svg></span>
-              <span class="tour-pkg-pill">logspy_dio</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">Network &amp; redaction</h3>
-            <p class="mt-1 text-sm text-muted">Dio, http and Image.network calls with 200/404 status, cURL export and redacted headers.</p>
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Network, secrets hidden</h3>
+            <p class="mt-1 text-sm text-muted">Status, bodies and timing. Copy any request as cURL.</p>
           </a>
-
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=talker">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-              <span class="tour-pkg-pill">logspy_talker</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">Talker adapter</h3>
-            <p class="mt-1 text-sm text-muted">Keep your existing Talker observer while forwarding logs and handled errors to LOGSPY.</p>
-          </a>
-
           <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=errors">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg></span>
-              <span class="tour-pkg-pill">logspy</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">Errors &amp; Sentry safe</h3>
-            <p class="mt-1 text-sm text-muted">Flutter and uncaught async errors captured with stack traces without blocking Sentry.</p>
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Errors with stack traces</h3>
+            <p class="mt-1 text-sm text-muted">Flutter and async errors, next to Sentry or Crashlytics.</p>
           </a>
-
           <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=routes">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg></span>
-              <span class="tour-pkg-pill">logspy</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">Routes timeline</h3>
-            <p class="mt-1 text-sm text-muted">Every push, pop, product detail, dialog and bottom sheet on one timeline.</p>
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Screens timeline</h3>
+            <p class="mt-1 text-sm text-muted">Every push, pop, dialog and sheet, in order.</p>
           </a>
-
           <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=storage">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
-              <span class="tour-pkg-pill">logspy</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">Storage inspector</h3>
-            <p class="mt-1 text-sm text-muted">SharedPreferences keys from the Shop cart and Prefs switches, readable live.</p>
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Storage</h3>
+            <p class="mt-1 text-sm text-muted">Read SharedPreferences from the device when you ask.</p>
           </a>
-
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=system">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v2M14.5 3v2M9.5 19v2M14.5 19v2M3 9.5h2M3 14.5h2M19 9.5h2M19 14.5h2"/></svg></span>
-              <span class="tour-pkg-pill">logspy</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">System &amp; on-device viewer</h3>
-            <p class="mt-1 text-sm text-muted">Device OS, app metadata and the floating LS viewer button directly on the phone.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=viewer">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="16" r="2"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Viewer on the phone</h3>
+            <p class="mt-1 text-sm text-muted">The floating LS button shows the logs on the device.</p>
           </a>
-
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=mcp">
-            <div class="flex items-center justify-between gap-2">
-              <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v3M8 6.5h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3Z"/><circle cx="9.25" cy="12" r="1" fill="currentColor"/><circle cx="14.75" cy="12" r="1" fill="currentColor"/><path d="M3 11.5v2M21 11.5v2"/></svg></span>
-              <span class="tour-pkg-pill">logspy_mcp</span>
-            </div>
-            <h3 class="mt-4 font-semibold text-white">Recordings &amp; AI agents</h3>
-            <p class="mt-1 text-sm text-muted">Upload replayable recordings or let AI agents read live sessions via logspy_mcp.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=recording">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Record and replay</h3>
+            <p class="mt-1 text-sm text-muted">Save a session with a note. Anyone can replay it later.</p>
+          </a>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=remote-control">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="15.5" cy="12" r="3"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Tracking on demand</h3>
+            <p class="mt-1 text-sm text-muted">Turn capture on and off from the panel, per device.</p>
+          </a>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=actions">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Actions from the panel</h3>
+            <p class="mt-1 text-sm text-muted">Run what your app registered, on the real phone.</p>
+          </a>
+          <a class="card tour-feature-card p-5" href="fleet.html">
+            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg></span>
+            <h3 class="mt-4 font-semibold text-white">Many devices</h3>
+            <p class="mt-1 text-sm text-muted">One list of everyone connected. Pick who to follow.</p>
           </a>
         </div>
+      </section>
+
+      <!-- Features at a glance -->
+      <section id="glance" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <div class="max-w-2xl">
+          <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Features at a glance</h2>
+          <p class="mt-3 text-lg text-muted">A short clip of each one.</p>
+        </div>
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" id="clips"></div>
       </section>
 
       <!-- Install -->
