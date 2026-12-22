@@ -7,6 +7,7 @@ import 'package:meta/meta.dart';
 import '../../core/ids.dart';
 import '../../core/runtime.dart';
 import '../../format/redact.dart';
+import '../../format/redact_body.dart';
 import '../../model/entries.dart';
 import '../../protocol/atoms.dart';
 
@@ -26,8 +27,8 @@ class NetworkRecorder {
 
   final Map<String, List<DateTime>> _claims = {};
 
-  /// The clock claims expire by.
-  @visibleForTesting
+  /// The clock claims expire by and WebSocket messages are timed by. Tests
+  /// replace it.
   DateTime Function() now = DateTime.now;
 
   /// Claims not yet taken or purged.
@@ -37,7 +38,7 @@ class NetworkRecorder {
   /// Whether requests to [url] should be recorded at all.
   bool wants(Uri url) {
     final capture = runtime.config.capture;
-    if (!capture.network || runtime.paused) return false;
+    if (!capture.network || !runtime.accepting) return false;
     if (runtime.endpoints.owns(url)) return false;
     final text = url.toString();
     return !capture.ignoreUrls.any(text.contains);
@@ -104,18 +105,35 @@ class NetworkRecorder {
     if (!wants(url)) return null;
     if (claimIo) claim(method, url);
     final capture = runtime.config.capture;
+    final safeUrl = redactUrl(url, capture.redactQueryParams);
     final entry = LogSpyNetworkEntry(
       id: randomId(),
       method: method.toUpperCase(),
-      url: url,
+      url: safeUrl,
       startTime: DateTime.now(),
       source: source,
-      requestHeaders: redactHeaders(headers, capture.redactHeaders),
-      requestBody: describeBody(body,
-          contentType: _header(headers, 'content-type'), max: capture.maxBodyBytes),
+      requestHeaders:
+          redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
+      requestBody: _safeBody(
+        describeBody(body,
+            contentType: _header(headers, 'content-type'), max: capture.maxBodyBytes),
+        safeUrl,
+        _header(headers, 'content-type'),
+      ),
     );
     runtime.emitNetwork(entry);
     return LogSpyNetworkCall._(this, entry);
+  }
+
+  String? _safeBody(String? text, Uri url, String? contentType) {
+    final capture = runtime.config.capture;
+    return redactBody(
+      text,
+      url: url,
+      keys: capture.redactBodyKeys,
+      redactor: capture.redactor,
+      contentType: contentType,
+    );
   }
 
   static String? _header(Iterable<MapEntry<String, String>> headers, String name) {
@@ -134,7 +152,8 @@ class NetworkRecorder {
     if (body is List<int>) return describeBytes(body, contentType: contentType, max: max);
     if (body is Map || body is List) {
       try {
-        final json = jsonEncode(body);
+        // Kept as JSON so its secret fields can still be found.
+        final json = jsonEncode(body, toEncodable: (v) => '$v');
         return json.length > max ? '(json, ${json.length} chars, over the limit)' : json;
       } catch (_) {
         return safeToString(body);
@@ -191,11 +210,16 @@ class LogSpyNetworkCall {
 
   /// Replaces the request body once it is known (for streamed bodies).
   void requestBody(Object? body) {
-    if (entry.isDone || _recorder.runtime.paused) return;
-    entry.requestBody = NetworkRecorder.describeBody(
-      body,
-      contentType: NetworkRecorder._header(entry.requestHeaders, 'content-type'),
-      max: _recorder.runtime.config.capture.maxBodyBytes,
+    if (entry.isDone || entry.dropped || !_recorder.runtime.accepting) return;
+    final contentType = NetworkRecorder._header(entry.requestHeaders, 'content-type');
+    entry.requestBody = _recorder._safeBody(
+      NetworkRecorder.describeBody(
+        body,
+        contentType: contentType,
+        max: _recorder.runtime.config.capture.maxBodyBytes,
+      ),
+      entry.url,
+      contentType,
     );
   }
 
@@ -210,10 +234,14 @@ class LogSpyNetworkCall {
       ..status = status
       ..statusText = statusText ?? _reason(status)
       ..readyState = 2
-      // While paused the status is kept, the headers are not.
-      ..responseHeaders = _recorder.runtime.paused
+      // While not capturing the status is kept, the headers are not.
+      ..responseHeaders = !_recorder.runtime.accepting || entry.dropped
           ? const []
-          : redactHeaders(headers, _recorder.runtime.config.capture.redactHeaders)
+          : redactHeaders(
+              headers,
+              _recorder.runtime.config.capture.redactHeaders,
+              queryParams: _recorder.runtime.config.capture.redactQueryParams,
+            )
       ..contentType = NetworkRecorder._header(headers, 'content-type');
     _recorder.runtime.emitNetwork(entry);
   }
@@ -241,14 +269,20 @@ class LogSpyNetworkCall {
             : 0;
     if (_recorder.runtime.paused) {
       entry.responseReason = 'LOGSPY was paused';
+    } else if (!_recorder.runtime.accepting || entry.dropped) {
+      entry.responseReason = 'Tracking was off';
     } else if (oversize || size > max) {
       entry
         ..responseBody = ''
         ..responseReason = 'Exceed maximum limit';
     } else {
-      entry.responseBody = body is List<int>
-          ? NetworkRecorder.describeBytes(body, contentType: entry.contentType, max: max)
-          : NetworkRecorder.describeBody(body, contentType: entry.contentType, max: max);
+      entry.responseBody = _recorder._safeBody(
+        body is List<int>
+            ? NetworkRecorder.describeBytes(body, contentType: entry.contentType, max: max)
+            : NetworkRecorder.describeBody(body, contentType: entry.contentType, max: max),
+        entry.url,
+        entry.contentType,
+      );
     }
     entry
       ..readyState = 4
@@ -259,11 +293,15 @@ class LogSpyNetworkCall {
   /// The request failed before a full response.
   void fail(Object error, {int? status}) {
     if (entry.isDone) return;
+    final text = redactUrlsInText(
+      safeToString(error),
+      _recorder.runtime.config.capture.redactQueryParams,
+    );
     entry
-      ..error = safeToString(error)
+      ..error = text
       ..status = status ?? entry.status
       ..statusText = entry.status == 0 ? 'Failed' : entry.statusText
-      ..responseReason = safeToString(error)
+      ..responseReason = text
       ..readyState = 4
       ..endTime = DateTime.now();
     _recorder.runtime.emitNetwork(entry, finishing: true);

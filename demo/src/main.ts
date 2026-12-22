@@ -1,4 +1,5 @@
 import './style.css';
+import './clips';
 
 const status = document.getElementById('copy-status');
 

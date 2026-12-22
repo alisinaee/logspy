@@ -27,6 +27,8 @@ import {
 } from '@/utils/device-session';
 import { confirmLogFileName } from './save-log-dialog';
 import { message } from '@/utils/message';
+import { DeviceProvider, useDevice } from './device-context';
+import { DeviceToolbar } from './DeviceActions';
 import { Button } from '@/components/ui/button';
 import { PaneResizeHandle, usePaneWidth } from '@/components/panel';
 import {
@@ -347,16 +349,16 @@ const TabBar = memo(({ active, badge, menus, onSelect }: MenuProps) => {
   );
 });
 
-const useIsDesktop = () => {
+const useIsDesktop = (query = '(min-width: 768px)') => {
   const [desktop, setDesktop] = useState(
-    () => window.matchMedia('(min-width: 768px)').matches,
+    () => window.matchMedia(query).matches,
   );
   useEffect(() => {
-    const mql = window.matchMedia('(min-width: 768px)');
+    const mql = window.matchMedia(query);
     const listener = (e: MediaQueryListEvent) => setDesktop(e.matches);
     mql.addEventListener('change', listener);
     return () => mql.removeEventListener('change', listener);
-  }, []);
+  }, [query]);
   return desktop;
 };
 
@@ -373,6 +375,10 @@ const TopBar = memo(() => {
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const isDesktop = useIsDesktop();
+  // The device controls need this much room next to the header's buttons.
+  const isWide = useIsDesktop('(min-width: 1024px)');
+  // On a phone the device state takes their place; both stay in the menu.
+  const compact = !!useDevice() && !isDesktop;
 
   const copyAllLogs = () => {
     try {
@@ -416,247 +422,256 @@ const TopBar = memo(() => {
   const browser = clientInfo?.browser;
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-2">
-      <Button
-        variant="ghost"
-        size="icon-touch"
-        className="md:size-9"
-        aria-label={String(t('back'))}
-        nativeButton={false}
-        render={<Link to="/room-list" />}
-      >
-        <ChevronLeft />
-      </Button>
+    <>
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-2">
+        <Button
+          variant="ghost"
+          size="icon-touch"
+          className="md:size-9"
+          aria-label={String(t('back'))}
+          nativeButton={false}
+          render={<Link to="/room-list" />}
+        >
+          <ChevronLeft />
+        </Button>
 
-      <button
-        type="button"
-        className="min-w-0 flex-1 rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        onClick={() => setInfoOpen(true)}
-        aria-label={String(t('device-info'))}
-      >
-        <div className="truncate font-mono text-sm font-semibold">
-          {address}
-        </div>
-        <div className="truncate text-xs text-muted-foreground">
-          {os && browser
-            ? `${os.name}${os.version ? ' ' + os.version : ''} · ${
-                browser.name
-              } ${browser.version}`
-            : '\u00a0'}
-        </div>
-      </button>
+        <button
+          type="button"
+          className="min-h-11 min-w-0 flex-1 rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          onClick={() => setInfoOpen(true)}
+          aria-label={String(t('device-info'))}
+        >
+          <div className="truncate font-mono text-sm font-semibold">
+            {address}
+          </div>
+          <div className="truncate text-xs text-muted-foreground">
+            {os && browser
+              ? `${os.name}${os.version ? ' ' + os.version : ''} · ${
+                  browser.name
+                } ${browser.version}`
+              : '\u00a0'}
+          </div>
+        </button>
 
-      <ConnectStatus />
+        {isWide && <DeviceToolbar />}
 
-      <Button
-        variant="ghost"
-        size="icon-touch"
-        className="md:size-9"
-        title={String(t('download'))}
-        aria-label={String(t('download'))}
-        onClick={() => {
-          void downloadAllLogs();
-        }}
-      >
-        <Download />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-touch"
-        className="md:size-9"
-        title={String(t('clear-panel-logs'))}
-        aria-label={String(t('clear-panel-logs'))}
-        onClick={() => setClearConfirmOpen(true)}
-      >
-        <Trash2 />
-      </Button>
+        <ConnectStatus />
 
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
+        {!compact && (
+          <>
             <Button
               variant="ghost"
               size="icon-touch"
               className="md:size-9"
-              aria-label={String(t('more-actions'))}
-            />
-          }
-        >
-          <MoreVertical />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
-          <DropdownMenuItem
-            className="min-h-[44px] gap-3 px-3 md:min-h-8"
-            onClick={copyAllLogs}
-          >
-            <Copy />
-            {t('copy-all')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="min-h-[44px] gap-3 px-3 md:min-h-8"
-            onClick={downloadAllLogs}
-          >
-            <Download />
-            {t('download')}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            className="min-h-[44px] gap-3 px-3 md:min-h-8"
-            onClick={() => setClearConfirmOpen(true)}
-          >
-            <Trash2 />
-            {t('clear-panel-logs')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+              title={String(t('download'))}
+              aria-label={String(t('download'))}
+              onClick={() => {
+                void downloadAllLogs();
+              }}
+            >
+              <Download />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-touch"
+              className="md:size-9"
+              title={String(t('clear-panel-logs'))}
+              aria-label={String(t('clear-panel-logs'))}
+              onClick={() => setClearConfirmOpen(true)}
+            >
+              <Trash2 />
+            </Button>
+          </>
+        )}
 
-      <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
-        <SheetContent
-          side={isDesktop ? 'right' : 'bottom'}
-          className="max-h-[85dvh] overflow-y-auto p-4"
-        >
-          <SheetHeader className="p-0">
-            <SheetTitle className="text-base font-semibold">
-              {t('device-info')}
-            </SheetTitle>
-            <SheetDescription className="sr-only">
-              {t('device')}
-            </SheetDescription>
-          </SheetHeader>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-touch"
+                className="md:size-9"
+                aria-label={String(t('more-actions'))}
+              />
+            }
+          >
+            <MoreVertical />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-auto min-w-48 max-w-72">
+            <DropdownMenuItem
+              className="min-h-[44px] gap-3 px-3 md:min-h-8"
+              onClick={copyAllLogs}
+            >
+              <Copy />
+              {t('copy-all')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="min-h-[44px] gap-3 px-3 md:min-h-8"
+              onClick={downloadAllLogs}
+            >
+              <Download />
+              {t('download')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              className="min-h-[44px] gap-3 px-3 md:min-h-8"
+              onClick={() => setClearConfirmOpen(true)}
+            >
+              <Trash2 />
+              {t('clear-panel-logs')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          <div className="flex flex-col gap-4 pb-[env(safe-area-inset-bottom)]">
-            <div className="flex items-center gap-4">
-              {os && (
-                <div className="flex min-w-0 items-center gap-2">
-                  <img
-                    className="size-8 shrink-0"
-                    src={os.logo}
-                    alt={`${t('system')}: ${os.name}`}
-                  />
-                  <div className="min-w-0 text-sm">
-                    <div className="truncate font-medium">{os.name}</div>
-                    {os.version ? (
-                      <div className="truncate text-xs text-muted-foreground">
-                        {os.version}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              )}
-              {browser && (
-                <div className="flex min-w-0 items-center gap-2">
-                  <img
-                    className="size-8 shrink-0"
-                    src={browser.logo}
-                    alt={`${t('platform')}: ${browser.name}`}
-                  />
-                  <div className="min-w-0 text-sm">
-                    <div className="truncate font-medium">{browser.name}</div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {browser.version}
+        <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
+          <SheetContent
+            side={isDesktop ? 'right' : 'bottom'}
+            className="max-h-[85dvh] overflow-y-auto p-4"
+          >
+            <SheetHeader className="p-0">
+              <SheetTitle className="text-base font-semibold">
+                {t('device-info')}
+              </SheetTitle>
+              <SheetDescription className="sr-only">
+                {t('device')}
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="flex flex-col gap-4 pb-[env(safe-area-inset-bottom)]">
+              <div className="flex items-center gap-4">
+                {os && (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <img
+                      className="size-8 shrink-0"
+                      src={os.logo}
+                      alt={`${t('system')}: ${os.name}`}
+                    />
+                    <div className="min-w-0 text-sm">
+                      <div className="truncate font-medium">{os.name}</div>
+                      {os.version ? (
+                        <div className="truncate text-xs text-muted-foreground">
+                          {os.version}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <div className="text-xs font-medium text-muted-foreground">
-                {t('device-id')}
-              </div>
-              <div className="break-words font-mono text-sm">{address}</div>
-            </div>
-
-            {clientInfo && (
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">
-                  SDK
-                </div>
-                <div className="text-sm">
-                  {[clientInfo.sdk, clientInfo.framework]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </div>
-                {clientInfo.plugins.length > 0 && (
-                  <div className="break-words text-xs text-muted-foreground">
-                    {clientInfo.plugins.join(', ')}
+                )}
+                {browser && (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <img
+                      className="size-8 shrink-0"
+                      src={browser.logo}
+                      alt={`${t('platform')}: ${browser.name}`}
+                    />
+                    <div className="min-w-0 text-sm">
+                      <div className="truncate font-medium">{browser.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {browser.version}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
-            )}
 
-            <div>
-              <div className="mb-2 text-xs font-medium text-muted-foreground">
-                {t('connection')}
+              <div>
+                <div className="text-xs font-medium text-muted-foreground">
+                  {t('device-id')}
+                </div>
+                <div className="break-words font-mono text-sm">{address}</div>
               </div>
-              <ConnectDetail />
+
+              {clientInfo && (
+                <div>
+                  <div className="text-xs font-medium text-muted-foreground">
+                    SDK
+                  </div>
+                  <div className="text-sm">
+                    {[clientInfo.sdk, clientInfo.framework]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </div>
+                  {clientInfo.plugins.length > 0 && (
+                    <div className="break-words text-xs text-muted-foreground">
+                      {clientInfo.plugins.join(', ')}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <div className="mb-2 text-xs font-medium text-muted-foreground">
+                  {t('connection')}
+                </div>
+                <ConnectDetail />
+              </div>
+
+              <Separator />
+
+              <div className="flex flex-col gap-2">
+                <Button
+                  variant="outline"
+                  size="touch"
+                  className="w-full md:h-9 md:text-sm"
+                  onClick={copyAllLogs}
+                >
+                  <Copy />
+                  {t('copy-all')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="touch"
+                  className="w-full md:h-9 md:text-sm"
+                  onClick={downloadAllLogs}
+                >
+                  <Download />
+                  {t('download')}
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="touch"
+                  className="w-full md:h-9 md:text-sm"
+                  onClick={() => setClearConfirmOpen(true)}
+                >
+                  <Trash2 />
+                  {t('clear-panel-logs')}
+                </Button>
+              </div>
             </div>
+          </SheetContent>
+        </Sheet>
 
-            <Separator />
-
-            <div className="flex flex-col gap-2">
+        <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader>
+              <DialogTitle>{t('clear-confirm-title')}</DialogTitle>
+              <DialogDescription>
+                {t('clear-confirm-description')}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex gap-2">
               <Button
                 variant="outline"
                 size="touch"
-                className="w-full md:h-9 md:text-sm"
-                onClick={copyAllLogs}
+                className="md:h-9 md:text-sm"
+                onClick={() => setClearConfirmOpen(false)}
               >
-                <Copy />
-                {t('copy-all')}
-              </Button>
-              <Button
-                variant="outline"
-                size="touch"
-                className="w-full md:h-9 md:text-sm"
-                onClick={downloadAllLogs}
-              >
-                <Download />
-                {t('download')}
+                Cancel
               </Button>
               <Button
                 variant="destructive"
                 size="touch"
-                className="w-full md:h-9 md:text-sm"
-                onClick={() => setClearConfirmOpen(true)}
+                className="md:h-9 md:text-sm"
+                onClick={clearPanelLogs}
               >
-                <Trash2 />
-                {t('clear-panel-logs')}
+                Clear
               </Button>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
-        <DialogContent className="max-w-xs">
-          <DialogHeader>
-            <DialogTitle>{t('clear-confirm-title')}</DialogTitle>
-            <DialogDescription>
-              {t('clear-confirm-description')}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex gap-2">
-            <Button
-              variant="outline"
-              size="touch"
-              className="md:h-9 md:text-sm"
-              onClick={() => setClearConfirmOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="touch"
-              className="md:h-9 md:text-sm"
-              onClick={clearPanelLogs}
-            >
-              Clear
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </header>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </header>
+      {!isWide && <DeviceToolbar row />}
+    </>
   );
 });
 
@@ -666,14 +681,19 @@ export default function Devtools() {
   const navigate = useNavigate();
   const { search } = useLocation();
 
-  const [socket, initSocket] = useSocketMessageStore(
-    useShallow((state) => [state.socket, state.initSocket]),
+  const [socket, initSocket, resetSocket] = useSocketMessageStore(
+    useShallow((state) => [state.socket, state.initSocket, state.resetSocket]),
   );
 
   useEffect(() => {
-    if (socket) return;
+    if (socket) {
+      // Navigating in place (framed panel) can open another device.
+      const open = new URL(socket.socketUrl).searchParams.get('address');
+      if (address && open !== address.split('#')[0]) resetSocket();
+      return;
+    }
     initSocket({ address, secret });
-  }, [address, initSocket, secret, socket]);
+  }, [address, initSocket, resetSocket, secret, socket]);
 
   const hashKey = useMemo<MenuType>(() => {
     const value = hash.slice(1);
@@ -698,25 +718,27 @@ export default function Devtools() {
   const onSelect = (key: MenuType) => navigate({ search, hash: key });
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-background">
-      <TopBar />
-      <div className="flex min-h-0 flex-1">
-        <SideNav
+    <DeviceProvider address={address.split('#')[0]} secret={secret}>
+      <div className="flex h-full flex-col overflow-hidden bg-background">
+        <TopBar />
+        <div className="flex min-h-0 flex-1">
+          <SideNav
+            active={hashKey}
+            badge={badge}
+            menus={visibleMenus}
+            onSelect={onSelect}
+          />
+          <main className="min-h-0 min-w-0 flex-1 overflow-hidden [&>div]:h-full">
+            <ActiveContent />
+          </main>
+        </div>
+        <TabBar
           active={hashKey}
           badge={badge}
           menus={visibleMenus}
           onSelect={onSelect}
         />
-        <main className="min-h-0 min-w-0 flex-1 overflow-hidden [&>div]:h-full">
-          <ActiveContent />
-        </main>
       </div>
-      <TabBar
-        active={hashKey}
-        badge={badge}
-        menus={visibleMenus}
-        onSelect={onSelect}
-      />
-    </div>
+    </DeviceProvider>
   );
 }

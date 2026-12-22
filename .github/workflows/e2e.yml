@@ -110,7 +110,8 @@ jobs:
         run: |
           for kind in js wasm; do
             flag=""; [ "$kind" = wasm ] && flag="--wasm"
-            (cd example && flutter build web $flag -t integration_test/web_live_app.dart \
+            (cd example && flutter build web $flag --no-web-resources-cdn \
+              -t integration_test/web_live_app.dart \
               --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=localhost:6752 \
               --dart-define=LOGSPY_PROJECT=web-$kind)
             dart run tool/web_live.dart --server localhost:6752 --project web-$kind $flag

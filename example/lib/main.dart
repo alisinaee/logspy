@@ -18,6 +18,11 @@ import 'apps/lab_tab.dart';
 import 'apps/prefs_tab.dart';
 import 'apps/shop_tab.dart';
 import 'client.dart';
+import 'demo_actions.dart';
+import 'looks/app_theme_look.dart';
+import 'looks/embedded_look.dart';
+import 'looks/looks.dart';
+import 'looks/looks_page.dart';
 import 'theme.dart';
 
 export 'client.dart' show client, dio, talker;
@@ -28,7 +33,13 @@ void main() => LogSpy.run(
     LogSpyTalker.attach(talker);
     await SentryFlutter.init(
       (options) => options.dsn = const String.fromEnvironment('SENTRY_DSN'),
-      appRunner: () => runApp(const ExampleApp()),
+      appRunner: () {
+        // In the app's zone, so what the actions print and throw is captured.
+        registerDemoActions();
+        final look = lookFromAddress();
+        if (look != null) applyLook(look);
+        runApp(const ExampleApp());
+      },
     );
   },
   config: demoConfig(),
@@ -50,86 +61,105 @@ class ExampleApp extends StatelessWidget {
       _ => 0.0,
     };
 
-    return MaterialApp(
-      title: 'LOGSPY example',
-      debugShowCheckedModeBanner: false,
-      theme: base.copyWith(
-        scaffoldBackgroundColor: AppPalette.bg,
-        colorScheme: const ColorScheme.dark(
-          primary: AppPalette.violet,
-          onPrimary: Colors.white,
-          secondary: AppPalette.violetSoft,
-          surface: AppPalette.card,
-          onSurface: AppPalette.fg,
-          error: AppPalette.red,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: AppPalette.bg,
-          foregroundColor: AppPalette.fg,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: AppPalette.card,
-          indicatorColor: AppPalette.violet.withValues(alpha: 0.22),
-          labelTextStyle: WidgetStateProperty.resolveWith(
-            (states) => TextStyle(
-              color:
-                  states.contains(WidgetState.selected) ? AppPalette.violetSoft : AppPalette.muted,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-            ),
+    return ValueListenableBuilder<bool>(
+      valueListenable: appIsLight,
+      builder:
+          (context, light, _) => MaterialApp(
+            navigatorKey: rootNavigator,
+            title: 'LOGSPY example',
+            debugShowCheckedModeBanner: false,
+            theme:
+                light
+                    ? ThemeData(colorSchemeSeed: const Color(0xFF2563EB))
+                    : base.copyWith(
+                      scaffoldBackgroundColor: AppPalette.bg,
+                      colorScheme: const ColorScheme.dark(
+                        primary: AppPalette.violet,
+                        onPrimary: Colors.white,
+                        secondary: AppPalette.violetSoft,
+                        surface: AppPalette.card,
+                        onSurface: AppPalette.fg,
+                        error: AppPalette.red,
+                      ),
+                      appBarTheme: const AppBarTheme(
+                        backgroundColor: AppPalette.bg,
+                        foregroundColor: AppPalette.fg,
+                        surfaceTintColor: Colors.transparent,
+                        elevation: 0,
+                      ),
+                      navigationBarTheme: NavigationBarThemeData(
+                        backgroundColor: AppPalette.card,
+                        indicatorColor: AppPalette.violet.withValues(alpha: 0.22),
+                        labelTextStyle: WidgetStateProperty.resolveWith(
+                          (states) => TextStyle(
+                            color:
+                                states.contains(WidgetState.selected)
+                                    ? AppPalette.violetSoft
+                                    : AppPalette.muted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        iconTheme: WidgetStateProperty.resolveWith(
+                          (states) => IconThemeData(
+                            color:
+                                states.contains(WidgetState.selected)
+                                    ? AppPalette.violetSoft
+                                    : AppPalette.muted,
+                            size: 21,
+                          ),
+                        ),
+                      ),
+                      dividerColor: AppPalette.border,
+                    ),
+            // Adds the floating button and on-device viewer, and reserves safe-area
+            // top padding on simulated web demo bezels so neither pages nor the
+            // viewer collide with the Dynamic Island or punch-hole.
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              final inner = LogSpy.overlay(context, child);
+              if (simulatedTop <= 0) return inner;
+              return MediaQuery(
+                data: mq.copyWith(padding: mq.padding.copyWith(top: simulatedTop)),
+                child: Stack(
+                  children: [
+                    inner,
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(child: DemoStatusBar(isIphone: device == 'iphone')),
+                    ),
+                  ],
+                ),
+              );
+            },
+            navigatorObservers: [LogSpy.navigatorObserver, SentryNavigatorObserver()],
+            routes: {
+              '/': (_) => const HomePage(),
+              '/details': (_) => const DetailsPage(),
+              LooksPage.route: (_) => const LooksPage(),
+              EmbeddedViewerPage.route: (_) => const EmbeddedViewerPage(),
+              '/product': (context) {
+                final arg = ModalRoute.of(context)?.settings.arguments;
+                final product = arg is ShopProduct ? arg : kShopProducts.first;
+                return ProductDetailPage(product: product);
+              },
+              '/post': (context) {
+                final arg = ModalRoute.of(context)?.settings.arguments;
+                final post =
+                    arg is FeedPost
+                        ? arg
+                        : const FeedPost(
+                          id: 0,
+                          title: 'Post',
+                          body: 'Logged as a route.',
+                          tag: 'logspy',
+                        );
+                return PostDetailPage(post: post);
+              },
+            },
           ),
-          iconTheme: WidgetStateProperty.resolveWith(
-            (states) => IconThemeData(
-              color:
-                  states.contains(WidgetState.selected) ? AppPalette.violetSoft : AppPalette.muted,
-              size: 21,
-            ),
-          ),
-        ),
-        dividerColor: AppPalette.border,
-      ),
-      // Adds the floating button and on-device viewer, and reserves safe-area
-      // top padding on simulated web demo bezels so neither pages nor the
-      // viewer collide with the Dynamic Island or punch-hole.
-      builder: (context, child) {
-        final mq = MediaQuery.of(context);
-        final inner = LogSpy.overlay(context, child);
-        if (simulatedTop <= 0) return inner;
-        return MediaQuery(
-          data: mq.copyWith(padding: mq.padding.copyWith(top: simulatedTop)),
-          child: Stack(
-            children: [
-              inner,
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(child: DemoStatusBar(isIphone: device == 'iphone')),
-              ),
-            ],
-          ),
-        );
-      },
-      navigatorObservers: [LogSpy.navigatorObserver, SentryNavigatorObserver()],
-      routes: {
-        '/': (_) => const HomePage(),
-        '/details': (_) => const DetailsPage(),
-        '/product': (context) {
-          final arg = ModalRoute.of(context)?.settings.arguments;
-          final product = arg is ShopProduct ? arg : kShopProducts.first;
-          return ProductDetailPage(product: product);
-        },
-        '/post': (context) {
-          final arg = ModalRoute.of(context)?.settings.arguments;
-          final post =
-              arg is FeedPost
-                  ? arg
-                  : const FeedPost(id: 0, title: 'Post', body: 'Logged as a route.', tag: 'logspy');
-          return PostDetailPage(post: post);
-        },
-      },
     );
   }
 }
@@ -143,6 +173,15 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _tab = demoInitialTab();
+
+  @override
+  void initState() {
+    super.initState();
+    if (lookFromAddress()?.id != 'embedded') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pushNamed(EmbeddedViewerPage.route);
+    });
+  }
 
   static const List<Widget> _pages = <Widget>[ShopTab(), FeedTab(), PrefsTab(), LabTab()];
 

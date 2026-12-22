@@ -10,8 +10,8 @@ import {
   SpyDatabase,
   SpyClient,
 } from '@huolala-tech/page-spy-types';
-import { API_BASE_URL } from '@/apis/request';
-import { ResolvedNetworkInfo, resolveProtocol, resolveUrlInfo } from '@/utils';
+import { roomSocketUrl } from '@/utils/room-socket';
+import { ResolvedNetworkInfo, resolveUrlInfo } from '@/utils';
 import { ElementContent } from 'hast';
 import { getFixedPageMsg, processMPNetworkMsg } from './utils';
 import { isEqual, omit } from 'lodash-es';
@@ -20,8 +20,6 @@ import { StorageType } from '../platform-config';
 import type { RequestItem } from '@huolala-tech/page-spy-base';
 import { NetworkType } from '@/components/NetworkTable/TypeFilter';
 import { PLACEHOLDER_RESPONSE } from '@/utils/constants';
-
-const USER_ID = 'Debugger';
 
 interface SocketMessage {
   socket: SocketStore | null;
@@ -46,6 +44,8 @@ interface SocketMessage {
     data: SpyDatabase.GetTypeDataItem | null;
   };
   initSocket: (args: Record<string, string>) => void;
+  /** Leaves the open device, keeping its cached logs. */
+  resetSocket: () => void;
   setConsoleMsgTypeFilter: (typeList: string[]) => void;
   setConsoleMsgKeywordFilter: (keyword: string) => void;
   setConsoleDisabledTags: (tags: string[]) => void;
@@ -133,8 +133,7 @@ export const useSocketMessageStore = create<SocketMessage>()(
         }, 400);
       };
 
-      const [, protocol] = resolveProtocol();
-      const url = `${protocol}${API_BASE_URL}/api/v1/ws/room/join?address=${roomID}&userId=${USER_ID}&secret=${secret}`;
+      const url = roomSocketUrl(roomID, secret);
 
       const socket = new SocketStore(url);
       set({ socket });
@@ -351,6 +350,11 @@ export const useSocketMessageStore = create<SocketMessage>()(
         }
       });
     },
+    resetSocket: () => {
+      get().socket?.close();
+      set({ socket: null, clientInfo: null, systemMsg: [], connectMsg: [] });
+      ['console', 'network', 'page', 'storage'].forEach(get().clearRecord);
+    },
     setConsoleMsgTypeFilter: (typeList: string[]) => {
       set({ consoleMsgTypeFilter: typeList });
     },
@@ -432,8 +436,7 @@ export const useSocketMessageStore = create<SocketMessage>()(
       });
       try {
         Object.keys(sessionStorage).forEach((key) => {
-          if (key.startsWith('logspy-logs:'))
-            sessionStorage.removeItem(key);
+          if (key.startsWith('logspy-logs:')) sessionStorage.removeItem(key);
         });
       } catch (error) {
         /* ignore */

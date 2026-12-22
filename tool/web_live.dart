@@ -14,6 +14,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 Future<void> main(List<String> args) async {
   String option(String name, String fallback) {
@@ -39,17 +40,26 @@ Future<void> main(List<String> args) async {
     // Flutter runs the WASM build only where WebGL works, and a CI runner has
     // no GPU: without software WebGL it would silently run the JS build.
     '--enable-unsafe-swiftshader',
+    '--enable-logging=stderr',
     ...args.where((a) => a.startsWith('--chrome=')).map((a) => a.substring(9)),
     'http://localhost:${web.port}/',
   ]);
   unawaited(chrome.stdout.drain<void>());
-  unawaited(chrome.stderr.drain<void>());
+  final browserLog = <String>[];
+  chrome.stderr
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .transform(const LineSplitter())
+      .listen(browserLog.add);
 
   var failed = true;
   try {
     failed = !await _check(server, project, before, wasm: wasm);
   } catch (error) {
-    stderr.writeln('✗ $error');
+    stderr
+      ..writeln('✗ $error')
+      ..writeln('The end of the Chrome log:')
+      ..writeAll(browserLog.skip(max(0, browserLog.length - 40)), '\n')
+      ..writeln();
   } finally {
     chrome.kill();
     await chrome.exitCode;
@@ -207,6 +217,12 @@ class _Panel {
       for (final peer in (content['roomConnections'] as List).whereType<Map<String, Object?>>()) {
         if (peer['userId'] == 'Client') _askForHistory(peer);
       }
+      return;
+    }
+    // The room exists before the app has joined it, so the app can come second.
+    if (frame['type'] == 'join') {
+      final peer = content['connection'];
+      if (peer is Map && peer['userId'] == 'Client') _askForHistory(peer);
       return;
     }
     final message = content['data'];

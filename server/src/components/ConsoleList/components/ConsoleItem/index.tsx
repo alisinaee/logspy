@@ -236,8 +236,10 @@ export const ConsoleItem = ({
       )}
       <div className="console-item__content flex min-w-0 flex-1 flex-col justify-center py-1.5">
         <div
-          className="flex min-w-0 flex-1 flex-wrap overflow-hidden"
+          className="flex min-w-0 flex-1 overflow-hidden"
           style={{
+            // Wrapped data would land on a second line, which a closed row hides.
+            flexWrap: expanded ? 'wrap' : 'nowrap',
             maxHeight: expanded ? 'none' : '22px',
             textOverflow: expanded ? 'initial' : 'ellipsis',
             whiteSpace: expanded ? 'pre-wrap' : 'nowrap',
