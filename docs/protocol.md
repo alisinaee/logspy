@@ -99,9 +99,9 @@ The panel reads the OS and the client type from the room name:
 
 - `os` is `android`, `ios`, `macos`, `windows` or `linux`. On the web it comes from the browser's user agent.
 - `osVersion` is the OS version. LOGSPY writes `0` when it does not know it.
-- `version` is the LOGSPY version with any pre-release part, for example `1.0.0-beta.1`.
+- `version` is the LOGSPY version with any pre-release part, for example `1.0.0` or `1.1.0-beta.1`.
 
-Example: `android/14 logspy/1.0.0-beta.1`.
+Example: `android/14 logspy/1.0.0`.
 
 ## 7. Requests the device answers
 

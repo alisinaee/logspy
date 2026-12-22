@@ -26,8 +26,8 @@ The repo is a pub workspace: `packages/logspy` (core), `packages/logspy_dio`, `p
 All packages share one version. Do not change versions in a feature pull request. A release runs:
 
 ```bash
-dart run tool/version.dart set 1.0.0-beta.2
+dart run tool/version.dart set 1.1.0
 dart run tool/version.dart check
 ```
 
-then a tag `v1.0.0-beta.2` publishes every package after the owner approves the run.
+then a tag `v1.1.0` publishes every package after the owner approves the run.

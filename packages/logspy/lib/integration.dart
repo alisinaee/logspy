@@ -44,14 +44,15 @@ abstract final class LogSpyIntegration {
 
   /// Sends a log line from an add-on. [printedCopy] is the text the source
   /// also printed to the console; LOGSPY drops that printed copy so the line
-  /// shows once.
+  /// shows once. [source] names the add-on; `'talker'` lines are listed as
+  /// Talker's, any other name (or none) as an integration's.
   static void log({
     required LogSpyLevel level,
     required List<Object?> parts,
     String? tag,
     StackTrace? stackTrace,
     String? printedCopy,
-    bool fromTalker = false,
+    String? source,
   }) {
     final runtime = LogSpyRuntime.instance;
     if (runtime == null) return;
@@ -59,7 +60,7 @@ abstract final class LogSpyIntegration {
     runtime.emitLog(
       level: level,
       parts: parts,
-      source: fromTalker ? LogSpySource.talker : LogSpySource.integration,
+      source: source == 'talker' ? LogSpySource.talker : LogSpySource.integration,
       tag: tag,
       stackTrace: stackTrace?.toString(),
     );

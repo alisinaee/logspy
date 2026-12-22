@@ -202,7 +202,7 @@ void main() {
       h.socket.stop();
     });
 
-    _timed('latestId skips what the panel already has', (async) {
+    _timed('latestId resends from its first frame', (async) {
       final h = Harness();
       for (final id in ['a', 'b', 'c', 'd']) {
         h.socket.broadcast(_msg('console', id));
@@ -216,7 +216,25 @@ void main() {
         for (final f in h.channel.sentOf('message'))
           ((((f['content']! as Map)['data']! as Map)['data']! as Map)['id']),
       ];
-      expect(ids, ['c', 'd']);
+      expect(ids, ['b', 'c', 'd']);
+      h.socket.stop();
+    });
+
+    _timed('a request updated after latestId is resent from its first frame', (async) {
+      final h = Harness();
+      for (final id in ['a', 'r', 'b', 'r']) {
+        h.socket.broadcast(_msg('network', id));
+      }
+      h.socket.start('d');
+      async.flushMicrotasks();
+      h.channel.serverSend(_connectFrame(peers: [_panel]));
+      h.channel.serverSend(_panelMessage('debugger-online', {'latestId': 'r'}));
+      async.flushMicrotasks();
+      final ids = [
+        for (final f in h.channel.sentOf('message'))
+          ((((f['content']! as Map)['data']! as Map)['data']! as Map)['id']),
+      ];
+      expect(ids, ['r', 'b', 'r']);
       h.socket.stop();
     });
 

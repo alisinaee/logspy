@@ -1,4 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 import '../../core/ids.dart';
 import '../../core/runtime.dart';
@@ -16,7 +20,19 @@ class NetworkRecorder {
   /// The owning runtime.
   final LogSpyRuntime runtime;
 
+  static const Duration _claimTtl = Duration(seconds: 60);
+  static const int _maxClaims = 200;
+  static final Object _zoneClaim = Object();
+
   final Map<String, List<DateTime>> _claims = {};
+
+  /// The clock claims expire by.
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
+
+  /// Claims not yet taken or purged.
+  @visibleForTesting
+  int get claimCount => _claims.values.fold(0, (n, list) => n + list.length);
 
   /// Whether requests to [url] should be recorded at all.
   bool wants(Uri url) {
@@ -27,28 +43,50 @@ class NetworkRecorder {
     return !capture.ignoreUrls.any(text.contains);
   }
 
-  /// A higher-level client (Dio, the `http` wrapper) is about to send this
-  /// request through `dart:io`; the `dart:io` capture should skip it.
+  /// A higher-level client (Dio) is about to send this request through
+  /// `dart:io`; the `dart:io` capture should skip it. A claim nobody takes
+  /// expires.
   void claim(String method, Uri url) {
-    final key = _key(method, url);
-    (_claims[key] ??= []).add(DateTime.now());
+    final time = now();
+    _purge(time);
+    (_claims[_key(method, url)] ??= []).add(time);
+    for (var extra = claimCount - _maxClaims; extra > 0; extra--) {
+      final key = _claims.keys.first;
+      final list = _claims[key]!..removeAt(0);
+      if (list.isEmpty) _claims.remove(key);
+    }
   }
+
+  /// Runs [send], during which the first `dart:io` request for [method] and
+  /// [url] counts as claimed. For a client that may not use `dart:io` at all:
+  /// nothing is left behind when it does not.
+  T claimDuring<T>(String method, Uri url, T Function() send) => runZoned(
+        send,
+        zoneValues: {
+          _zoneClaim: <String>[_key(method, url)],
+        },
+      );
 
   /// Whether a higher-level client already records this request. Consumes
   /// the claim.
   bool takeClaim(String method, Uri url) {
     final key = _key(method, url);
+    final sending = Zone.current[_zoneClaim];
+    if (sending is List<String> && sending.remove(key)) return true;
+    _purge(now());
     final list = _claims[key];
-    if (list == null || list.isEmpty) return false;
-    final cutoff = DateTime.now().subtract(const Duration(seconds: 60));
-    list.removeWhere((t) => t.isBefore(cutoff));
-    if (list.isEmpty) {
-      _claims.remove(key);
-      return false;
-    }
+    if (list == null) return false;
     list.removeAt(0);
     if (list.isEmpty) _claims.remove(key);
     return true;
+  }
+
+  void _purge(DateTime time) {
+    final cutoff = time.subtract(_claimTtl);
+    _claims.removeWhere((_, list) {
+      list.removeWhere((t) => t.isBefore(cutoff));
+      return list.isEmpty;
+    });
   }
 
   static String _key(String method, Uri url) => '${method.toUpperCase()} ${url.removeFragment()}';
@@ -146,12 +184,14 @@ class LogSpyNetworkCall {
 
   final NetworkRecorder _recorder;
 
-  /// The entry this call updates.
+  /// The entry this call updates. Part of LOGSPY's internal model, so add-ons
+  /// must not read it.
+  @internal
   final LogSpyNetworkEntry entry;
 
   /// Replaces the request body once it is known (for streamed bodies).
   void requestBody(Object? body) {
-    if (entry.isDone) return;
+    if (entry.isDone || _recorder.runtime.paused) return;
     entry.requestBody = NetworkRecorder.describeBody(
       body,
       contentType: NetworkRecorder._header(entry.requestHeaders, 'content-type'),
@@ -170,7 +210,10 @@ class LogSpyNetworkCall {
       ..status = status
       ..statusText = statusText ?? _reason(status)
       ..readyState = 2
-      ..responseHeaders = redactHeaders(headers, _recorder.runtime.config.capture.redactHeaders)
+      // While paused the status is kept, the headers are not.
+      ..responseHeaders = _recorder.runtime.paused
+          ? const []
+          : redactHeaders(headers, _recorder.runtime.config.capture.redactHeaders)
       ..contentType = NetworkRecorder._header(headers, 'content-type');
     _recorder.runtime.emitNetwork(entry);
   }
@@ -196,7 +239,9 @@ class LogSpyNetworkCall {
         : body is String
             ? body.length
             : 0;
-    if (oversize || size > max) {
+    if (_recorder.runtime.paused) {
+      entry.responseReason = 'LOGSPY was paused';
+    } else if (oversize || size > max) {
       entry
         ..responseBody = ''
         ..responseReason = 'Exceed maximum limit';
@@ -208,7 +253,7 @@ class LogSpyNetworkCall {
     entry
       ..readyState = 4
       ..endTime = DateTime.now();
-    _recorder.runtime.emitNetwork(entry);
+    _recorder.runtime.emitNetwork(entry, finishing: true);
   }
 
   /// The request failed before a full response.
@@ -221,7 +266,7 @@ class LogSpyNetworkCall {
       ..responseReason = safeToString(error)
       ..readyState = 4
       ..endTime = DateTime.now();
-    _recorder.runtime.emitNetwork(entry);
+    _recorder.runtime.emitNetwork(entry, finishing: true);
   }
 
   static String _reason(int status) => switch (status) {

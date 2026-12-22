@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0 - 2026-12-22
+
+- First stable release.
+- **Breaking:** `package:logspy_mcp/logspy_mcp.dart` exports only `run` and `buildParser`. The command line and the tools are unchanged.
+- Tool errors and log lines no longer show room secrets, passwords or tokens.
+- `get_request` leaves a request body over 20 KB out of the cURL command, and says so.
+- Calls made while a room is still loading wait for it, and a refused join is reported as an error instead of an empty result.
+- Needs `dart_mcp` 0.3.1 or later.
+
 ## 1.0.0-beta.1
 
 - First public beta.

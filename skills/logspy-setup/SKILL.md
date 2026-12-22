@@ -28,8 +28,7 @@ flutter pub add logspy_dio      # only if the app uses dio
 flutter pub add logspy_talker   # only if the app uses talker
 ```
 
-All LOGSPY packages share one version. During the beta, `flutter pub add` picks
-the beta automatically because no stable version exists yet.
+All LOGSPY packages share one version. Keep them on the same one.
 
 ## 3. Wrap `main`
 

@@ -59,14 +59,17 @@ class LogSpyRecorder extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Uploads the recording with a [title] and a required [note]. Throws a
-  /// readable message on failure and keeps the buffer.
+  /// Uploads the recording with a [title] and a required [note]. On success
+  /// the uploaded items are removed (system info stays for later recordings)
+  /// and items added during the upload are kept. Throws a readable message on
+  /// failure and keeps the buffer.
   Future<int> upload({required String title, required String note}) async {
     if (note.trim().isEmpty) throw ArgumentError('Add a note before uploading.');
     if (!hasUploadable) throw StateError('Nothing to upload yet.');
     final end = DateTime.now();
+    final snapshot = _items.toList();
     final items = <Map<String, Object?>>[
-      for (final item in _items)
+      for (final item in snapshot)
         {'type': item.type, 'timestamp': item.timestamp, 'data': _pack(item.json)},
     ];
     final deviceName = buildDeviceName(runtime.system);
@@ -109,10 +112,19 @@ class LogSpyRecorder extends ChangeNotifier {
       if (body is Map && body['success'] == false) {
         throw StateError('Upload failed: ${body['message'] ?? 'server said no'}');
       }
+      _removeUploaded(snapshot, end);
       return items.length - 1;
     } finally {
       client.close();
     }
+  }
+
+  void _removeUploaded(List<_Item> snapshot, DateTime end) {
+    final uploaded = Set<_Item>.identity()..addAll(snapshot.where((i) => i.type != 'system'));
+    _items.removeWhere(uploaded.contains);
+    _chars = _items.fold(0, (sum, i) => sum + i.json.length);
+    _since = end;
+    notifyListeners();
   }
 
   // Like DataHarbor: zlib bytes as a latin-1 string where zlib is available,

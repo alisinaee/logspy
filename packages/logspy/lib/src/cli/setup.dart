@@ -175,11 +175,13 @@ SetupPlan planSetup(
     final s = PlanSection('Android');
     plan.sections.add(s);
     final main = _FileEditor(projectDir, 'android/app/src/main/AndroidManifest.xml', s);
+    String? mainCleartext;
     if (!main.exists) {
       s.lines.add(PlanLine(PlanKind.missing, '${main.relPath} not found, is this a Flutter app?'));
     } else {
       main.xmlStep('INTERNET permission', 'add INTERNET permission', ensureInternetPermission);
-      if (cleartextValue(main.content) == 'true') {
+      mainCleartext = cleartextValue(main.content);
+      if (mainCleartext == 'true') {
         s.lines.add(PlanLine(
             PlanKind.warning,
             '${main.relPath}: usesCleartextTraffic is true, so release '
@@ -195,12 +197,28 @@ SetupPlan planSetup(
         s,
         fallback: standardVariantManifest(),
       );
-      e.xmlStep(
-        'usesCleartextTraffic for $variant builds',
-        '${e.exists ? 'add' : 'create file with'} '
-            'usesCleartextTraffic="true" ($variant builds only)',
-        ensureCleartext,
-      );
+      final value = cleartextValue(e.content);
+      if (value != null && isManifestReference(value)) {
+        s.lines.add(PlanLine(
+            PlanKind.warning,
+            '${e.relPath}: usesCleartextTraffic is $value, left unchanged. '
+            'Check that it is true in $variant builds.'));
+      } else {
+        e.xmlStep(
+          'usesCleartextTraffic for $variant builds',
+          '${e.exists ? 'add' : 'create file with'} '
+              'usesCleartextTraffic="true" ($variant builds only)',
+          ensureCleartext,
+        );
+        if (mainCleartext != null && mainCleartext != 'true') {
+          e.xmlStep(
+            'tools:replace for usesCleartextTraffic',
+            'add tools:replace="android:usesCleartextTraffic" '
+                '(the main manifest sets it too)',
+            ensureCleartextReplace,
+          );
+        }
+      }
       commit(e);
     }
   }
@@ -214,7 +232,7 @@ SetupPlan planSetup(
       s.lines.add(PlanLine(PlanKind.missing, '${e.relPath} not found'));
     } else {
       _applyAtsEdits(e, withUsageDescription: true);
-      if (server != null && !ssl && server.isNamedHost) {
+      if (server != null && !ssl && server.isNamedHost && !_allowsArbitraryLoads(e.content)) {
         e.plistStep(
           'NSExceptionDomains for ${server.host}',
           'add NSExceptionDomains > ${server.host} (allow plain http)',
@@ -299,6 +317,14 @@ void _applyAtsEdits(_FileEditor e, {required bool withUsageDescription}) {
       ),
     );
   }
+  // iOS 10+ and macOS 10.12+ ignore NSAllowsArbitraryLoads as soon as
+  // NSAllowsLocalNetworking is present, so adding it would block the app's
+  // own http traffic.
+  if (_allowsArbitraryLoads(e.content)) {
+    e.section.lines.add(PlanLine(
+        PlanKind.ok, '${e.relPath}: plain http already allowed by NSAllowsArbitraryLoads'));
+    return;
+  }
   e.plistStep(
     'NSAllowsLocalNetworking',
     'add NSAppTransportSecurity > NSAllowsLocalNetworking',
@@ -308,6 +334,18 @@ void _applyAtsEdits(_FileEditor e, {required bool withUsageDescription}) {
       '<true/>',
     ),
   );
+}
+
+/// Whether `NSAllowsArbitraryLoads` is true and in effect: any of the newer,
+/// narrower keys makes the OS ignore it.
+bool _allowsArbitraryLoads(String plist) {
+  const ats = 'NSAppTransportSecurity';
+  return plistHas(plist, [ats, 'NSAllowsArbitraryLoads'], '<true/>') &&
+      ![
+        'NSAllowsLocalNetworking',
+        'NSAllowsArbitraryLoadsForMedia',
+        'NSAllowsArbitraryLoadsInWebContent',
+      ].any((key) => plistHas(plist, [ats, key]));
 }
 
 PlanSection _checkProject(String projectDir) {

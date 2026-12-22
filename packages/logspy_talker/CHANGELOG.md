@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 - 2026-12-22
+
+- First stable release. No breaking change until `2.0.0`.
+- Lines are no longer listed twice when Talker uses its own `timeFormat`.
+- WASM-ready.
+
 ## 1.0.0-beta.1
 
 - First public beta. Talker adapter that sends logs, errors and HTTP entries to LOGSPY without replacing your observer.

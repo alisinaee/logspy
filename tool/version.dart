@@ -1,7 +1,7 @@
 // Keeps every LOGSPY package on one shared version.
 //
 //   dart run tool/version.dart check
-//   dart run tool/version.dart set 1.0.0-beta.2
+//   dart run tool/version.dart set 1.1.0
 //
 // `check` fails when a package version, an add-on's dependency on `logspy`,
 // `version.dart`, or a changelog heading disagrees with the others.
@@ -11,7 +11,12 @@ import 'dart:io';
 
 const packages = ['logspy', 'logspy_dio', 'logspy_talker', 'logspy_mcp'];
 const addOns = ['logspy_dio', 'logspy_talker'];
-const versionFile = 'packages/logspy/lib/src/core/version.dart';
+
+/// Generated files that hold the version in code, and what each declares.
+const versionFiles = {
+  'packages/logspy/lib/src/core/version.dart': ('LOGSPY', 'logspyVersion'),
+  'packages/logspy_mcp/lib/src/version.dart': ('logspy_mcp', 'logspyMcpVersion'),
+};
 
 final _semver = RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?(\+[0-9A-Za-z.]+)?$');
 
@@ -67,9 +72,10 @@ bool _check() {
       problems.add('$pkg depends on logspy $dep, expected ^$expected');
     }
   }
-  final code = File(versionFile).readAsStringSync();
-  if (!code.contains("'$expected'")) {
-    problems.add('$versionFile does not say $expected');
+  for (final path in versionFiles.keys) {
+    if (!File(path).readAsStringSync().contains("'$expected'")) {
+      problems.add('$path does not say $expected');
+    }
   }
   if (problems.isEmpty) {
     stdout.writeln('All packages are on $expected.');
@@ -114,9 +120,12 @@ void _set(String version) {
       }
     }
   }
-  File(versionFile).writeAsStringSync(
-    '/// The LOGSPY version. Written by `tool/version.dart`; do not edit.\n'
-    "const String logspyVersion = '$version';\n",
-  );
+  versionFiles.forEach((path, declares) {
+    final (name, constant) = declares;
+    File(path).writeAsStringSync(
+      '/// The $name version. Written by `tool/version.dart`; do not edit.\n'
+      "const String $constant = '$version';\n",
+    );
+  });
   stdout.writeln('Set every package to $version. Review the changelogs.');
 }
