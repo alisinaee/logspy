@@ -10,7 +10,24 @@ How this file is kept (see [docs/versioning.md](docs/versioning.md)):
 
 ## Unreleased
 
-No breaking changes yet.
+Nothing yet.
+
+## 1.0.0
+
+From `1.0.0-beta.1`. Most apps change nothing: `flutter pub upgrade logspy` is enough, because `^1.0.0-beta.1` already accepts `1.0.0`.
+
+**Everyone who ran `logspy:setup` on an app that allows all plain `http` traffic.** If your `ios/Runner/Info.plist` or `macos/Runner/Info.plist` has both of these under `NSAppTransportSecurity`, delete the second one. The two together make iOS and macOS ignore the first and block your app's own `http` requests. Setup no longer adds it in this case.
+
+```xml
+<key>NSAllowsArbitraryLoads</key>
+<true/>
+<key>NSAllowsLocalNetworking</key>  <!-- delete this key -->
+<true/>                             <!-- and its value -->
+```
+
+@@CORE@@
+
+**Dart code that imports `package:logspy_mcp/logspy_mcp.dart`.** Only `run` and `buildParser` are exported now. The command line is unchanged.
 
 ## From a JavaScript web-page debugger (Flutter web only) to LOGSPY
 

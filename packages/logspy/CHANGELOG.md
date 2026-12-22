@@ -1,7 +1,30 @@
 # Changelog
 
-All LOGSPY packages share one version. Breaking changes between betas are
-listed in [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
+All LOGSPY packages share one version. Breaking changes are listed in
+[MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
+
+## Unreleased
+
+First stable release. No breaking change until `2.0.0`.
+
+@@CORE@@
+
+**Viewer and recordings**
+
+- The system back button closes the viewer and its sheets before it reaches the app's pages.
+- A recording upload removes only what it sent. Lines logged during the upload go into the next recording, and system info stays.
+- The viewer's filter chips and actions no longer overlap on phones.
+
+**Setup**
+
+- `logspy:setup` no longer adds `NSAllowsLocalNetworking` when `NSAllowsArbitraryLoads` is on. The two together made iOS and macOS block the app's own plain `http` requests.
+- `logspy:setup` reads single-quoted, placeholder and resource values in Android manifests, and no longer adds a duplicate attribute or permission.
+- `logspy:setup` adds `tools:replace` to the debug and profile manifests when the main manifest sets `usesCleartextTraffic`.
+
+**Web**
+
+- WASM-ready. App and device facts are read from the browser, without plugins that need `dart:io`.
+- Tested live in Chrome, as JS and as WASM, next to Android, iOS, macOS, Windows and Linux.
 
 ## 1.0.0-beta.1
 
