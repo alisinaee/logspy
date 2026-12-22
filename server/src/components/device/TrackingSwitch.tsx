@@ -9,10 +9,13 @@ export const TrackingSwitch = ({
   control,
   disabled,
   className,
+  hideText,
 }: {
   control: DeviceControl;
   disabled?: boolean;
   className?: string;
+  /** Class that hides the written state where space is short. */
+  hideText?: string;
 }) => {
   const { t } = useTranslation();
   const busy = control.busy === 'tracking';
@@ -42,7 +45,9 @@ export const TrackingSwitch = ({
           void control.setTracking(on);
         }}
       />
-      <span className={control.tracking ? 'font-medium' : ''}>{state}</span>
+      <span className={cn(control.tracking && 'font-medium', hideText)}>
+        {state}
+      </span>
       {busy && (
         <Spinner
           className="size-4 motion-reduce:animate-none"

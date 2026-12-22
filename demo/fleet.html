@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0d12" />
+    <title>LOGSPY demo: many devices, one panel</title>
+    <meta name="description" content="Simulated devices work side by side. Turn tracking on for one, find the failing request and save a recording." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script type="module" src="./src/fleet/fleet.ts"></script>
+  </head>
+  <body class="play fleet" data-tab="device">
+    <header class="flex items-center justify-between gap-3 px-3 py-2 sm:px-4">
+      <a class="nav-link -ml-1 gap-2 pr-3 !text-fg" href="./">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span>Back<span class="hidden sm:inline"> to the demo</span></span>
+      </a>
+      <div class="seg tabs" role="tablist" aria-label="Show devices or panel">
+        <button type="button" role="tab" id="tab-device" aria-controls="pane-device" aria-selected="true" data-tab="device">Devices</button>
+        <button type="button" role="tab" id="tab-panel" aria-controls="pane-panel" aria-selected="false" data-tab="panel" tabindex="-1">Panel</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <a class="nav-link" href="play.html?tour=1">Tour</a>
+        <a class="nav-link !hidden sm:!inline-flex" href="./docs/">Docs</a>
+      </div>
+    </header>
+
+    <div class="fleet-top">
+      <div class="fleet-intro min-w-0">
+        <h1 class="m-0 text-lg font-bold text-white">Many devices</h1>
+        <p class="m-0 text-sm text-muted">These devices are simulated in your browser. They send the same messages as the SDK.</p>
+      </div>
+      <ol class="fleet-guide" aria-label="Try this">
+        <li id="guide-track"><span class="step-num" aria-hidden="true">1</span><span>Turn on tracking for one device</span></li>
+        <li id="guide-find"><span class="step-num" aria-hidden="true">2</span><span>Open it and find the failing request</span></li>
+        <li id="guide-record"><span class="step-num" aria-hidden="true">3</span><span>Save a recording</span></li>
+      </ol>
+      <p class="sr-only" role="status" aria-live="polite" id="fleet-status"></p>
+    </div>
+
+    <section class="fleet-tour" id="fleet-tour" hidden aria-labelledby="fleet-tour-title">
+      <div id="fleet-task" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div class="min-w-0 basis-full md:basis-0 md:grow">
+          <p class="eyebrow m-0">Tour, step 10 of 10</p>
+          <h2 class="m-0 text-base font-semibold text-white" id="fleet-tour-title" tabindex="-1">Turn tracking on for one of these devices.</h2>
+          <p class="m-0 text-sm text-muted">Use the Tracking switch in the panel, on the list or on a device.</p>
+        </div>
+        <button type="button" class="btn" id="fleet-show">Show me</button>
+        <a class="nav-link" href="play.html?tour=1&step=actions">Back</a>
+      </div>
+      <div id="fleet-done" hidden class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div class="min-w-0 basis-full lg:basis-0 lg:grow">
+          <h2 class="m-0 text-base font-semibold text-white" id="fleet-done-title" tabindex="-1">You have used every main feature.</h2>
+          <p class="m-0 text-sm text-muted">Add LOGSPY to your own app.</p>
+        </div>
+        <div class="code-line">
+          <code id="fleet-install">flutter pub add logspy && dart run logspy:setup</code>
+          <button type="button" class="copy-btn" id="fleet-copy">Copy</button>
+        </div>
+        <a class="btn btn-primary" href="./docs/#getting-started">Get started</a>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="pane-device" id="pane-device" aria-label="Simulated devices">
+        <div class="fleet-bar">
+          <label for="count" class="text-sm font-semibold text-white">Devices</label>
+          <input type="range" id="count" min="3" max="24" value="8" />
+          <output for="count" id="count-out" class="w-7 text-right font-mono text-sm text-fg">8</output>
+          <span class="ml-auto text-sm text-muted" id="summary"></span>
+        </div>
+        <ul class="wall" id="wall"></ul>
+      </section>
+
+      <section class="pane-panel" id="pane-panel" aria-label="LOGSPY panel">
+        <div class="flex items-center justify-between gap-3 border-b border-line py-1 pl-4 pr-2">
+          <h2 class="m-0 text-sm font-semibold text-white">LOGSPY panel</h2>
+          <a class="nav-link !text-fg" href="panel/#/room-list" target="_blank" rel="noopener">Open in new tab</a>
+        </div>
+        <iframe id="panel-frame" title="LOGSPY panel" src="panel/#/room-list" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      </section>
+    </main>
+  </body>
+</html>
