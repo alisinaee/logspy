@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../core/config.dart';
 import '../model/entries.dart';
 import 'export.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -14,6 +15,15 @@ Color levelColor(LogSpyTheme t, LogSpyLevel level) => switch (level) {
       LogSpyLevel.info => t.info,
       LogSpyLevel.warn => t.warning,
       LogSpyLevel.error => t.destructive,
+    };
+
+/// The short name of a level, as on its filter chip.
+String levelChipLabel(LogSpyStrings s, LogSpyLevel level) => switch (level) {
+      LogSpyLevel.debug => s.chipDebug,
+      LogSpyLevel.log => s.chipLog,
+      LogSpyLevel.info => s.chipInfo,
+      LogSpyLevel.warn => s.chipWarn,
+      LogSpyLevel.error => s.chipError,
     };
 
 /// One console line. Tap to expand, long press to start selecting.
@@ -58,6 +68,7 @@ class _ConsoleTileState extends State<ConsoleTile> {
   Widget build(BuildContext context) {
     final t = context.lt;
     final runtime = context.runtime;
+    final s = context.ls;
     final e = widget.entry;
     final color = levelColor(t, e.level);
     final stack = e.stackTrace;
@@ -72,18 +83,18 @@ class _ConsoleTileState extends State<ConsoleTile> {
           constraints: const BoxConstraints(minHeight: 48),
           decoration: BoxDecoration(
             color: widget.selected ? t.accent.withValues(alpha: 0.16) : null,
-            border: Border(
-              left: BorderSide(color: color, width: 4),
+            border: BorderDirectional(
+              start: BorderSide(color: color, width: 4),
               bottom: hairline(t),
             ),
           ),
-          padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 12, 8),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.selecting)
                 Padding(
-                  padding: const EdgeInsets.only(right: 8, top: 2),
+                  padding: const EdgeInsetsDirectional.only(end: 8, top: 2),
                   child: Icon(
                     widget.selected ? Icons.check_circle : Icons.radio_button_unchecked,
                     size: 20,
@@ -101,32 +112,44 @@ class _ConsoleTileState extends State<ConsoleTile> {
                       children: [
                         Text(
                           formatClock(runtime, e.time),
+                          textDirection: TextDirection.ltr,
                           style: monoStyle(t, size: 11.5, color: t.mutedForeground),
                         ),
                         Text(
-                          e.level.name.toUpperCase(),
+                          levelChipLabel(s, e.level).toUpperCase(),
                           style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
                         ),
                         if (e.tag != null) LsPill(e.tag!, color: t.accentText),
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      e.text.isEmpty ? '(empty)' : e.text,
-                      maxLines: _open ? null : 6,
-                      overflow: _open ? TextOverflow.visible : TextOverflow.ellipsis,
-                      style: monoStyle(t,
-                          color: color == t.mutedForeground ? t.mutedForeground : t.foreground),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Text(
+                        e.text.isEmpty ? s.emptyValue : e.text,
+                        textDirection: e.text.isEmpty ? null : TextDirection.ltr,
+                        maxLines: _open ? null : 6,
+                        overflow: _open ? TextOverflow.visible : TextOverflow.ellipsis,
+                        style: monoStyle(t,
+                            color: color == t.mutedForeground ? t.mutedForeground : t.foreground),
+                      ),
                     ),
                     if (_open && hasStack) ...[
                       const SizedBox(height: 6),
-                      Text('Stack',
+                      Text(s.stack,
                           style: TextStyle(
                               color: t.mutedForeground,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
-                      Text(stack, style: monoStyle(t, size: 11.5, color: t.mutedForeground)),
+                      SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          stack,
+                          textDirection: TextDirection.ltr,
+                          style: monoStyle(t, size: 11.5, color: t.mutedForeground),
+                        ),
+                      ),
                     ],
                   ],
                 ),

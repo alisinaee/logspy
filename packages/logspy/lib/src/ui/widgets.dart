@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/runtime.dart';
+import 'customization.dart';
+import 'strings.dart';
 import 'theme.dart';
 
 /// Which sheet is open above the app.
@@ -24,9 +26,9 @@ enum LogSpySheet {
 }
 
 /// What the on-device UI is showing right now. Hosted by the overlay.
-class LogSpyUi extends ChangeNotifier {
+class LogSpyController extends ChangeNotifier {
   /// Creates the controller for [runtime].
-  LogSpyUi(this.runtime);
+  LogSpyController(this.runtime);
 
   /// The running LOGSPY.
   final LogSpyRuntime runtime;
@@ -42,6 +44,19 @@ class LogSpyUi extends ChangeNotifier {
 
   /// The message in the toast, if any.
   String? toastText;
+
+  /// Whether the UI reads right to left. Set by the host.
+  bool rtl = false;
+
+  /// [template] with `{name}` style words replaced. Right to left, each value
+  /// is isolated so numbers, paths and names keep their own order.
+  String fill(String template, Map<String, Object> values) {
+    var text = template;
+    values.forEach((key, value) {
+      text = text.replaceAll('{$key}', rtl ? '\u2068$value\u2069' : '$value');
+    });
+    return text;
+  }
 
   Timer? _toastTimer;
   bool _disposed = false;
@@ -128,6 +143,8 @@ class LogSpyScope extends InheritedWidget {
     required this.runtime,
     required this.theme,
     required this.ui,
+    required this.look,
+    this.embedded = false,
     required super.child,
   });
 
@@ -138,18 +155,31 @@ class LogSpyScope extends InheritedWidget {
   final LogSpyTheme theme;
 
   /// What is open.
-  final LogSpyUi ui;
+  final LogSpyController ui;
 
-  /// The nearest scope. Does not subscribe, the scope never changes.
+  /// The app's settings for the UI.
+  final LogSpyUi look;
+
+  /// Whether this is a `LogSpyViewer` inside the app's own page.
+  final bool embedded;
+
+  /// The nearest scope. Rebuilds the caller when the look changes.
   static LogSpyScope of(BuildContext context) {
-    final scope = context.getInheritedWidgetOfExactType<LogSpyScope>();
+    final scope = context.dependOnInheritedWidgetOfExactType<LogSpyScope>();
     assert(scope != null, 'LogSpyScope missing');
     return scope!;
   }
 
+  /// The nearest scope without subscribing, for `initState`.
+  static LogSpyScope read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<LogSpyScope>()!;
+
   @override
   bool updateShouldNotify(LogSpyScope oldWidget) =>
-      oldWidget.theme != theme || oldWidget.runtime != runtime;
+      oldWidget.theme != theme ||
+      oldWidget.look != look ||
+      oldWidget.ui != ui ||
+      oldWidget.runtime != runtime;
 }
 
 /// Shortcuts to the scope.
@@ -161,13 +191,36 @@ extension LogSpyContext on BuildContext {
   LogSpyTheme get lt => LogSpyScope.of(this).theme;
 
   /// The controller.
-  LogSpyUi get ui => LogSpyScope.of(this).ui;
+  LogSpyController get ui => LogSpyScope.of(this).ui;
+
+  /// The app's settings for the UI.
+  LogSpyUi get look => LogSpyScope.of(this).look;
+
+  /// The texts.
+  LogSpyStrings get ls => LogSpyScope.of(this).look.strings;
+}
+
+/// [base] scaled to the theme's radius; unchanged when it has none.
+double corner(LogSpyTheme t, double base) {
+  final radius = t.radius;
+  return radius == null ? base : base * math.max(0, radius) / 12;
+}
+
+/// Writes to LOGSPY's messages that app-supplied UI code threw, once.
+void reportUiError(LogSpyRuntime runtime, String what, Object error) {
+  if (!runtime.reportedUiErrors.add(what)) return;
+  // Later: this can be called while building.
+  scheduleMicrotask(
+    () => runtime.safely(
+      () => runtime.diagnostics.warn('$what threw: ${plainError(error)}'),
+    ),
+  );
 }
 
 /// Monospace text style for logs.
 TextStyle monoStyle(LogSpyTheme t, {double size = 12.5, Color? color, FontWeight? weight}) =>
     TextStyle(
-      fontFamily: 'monospace',
+      fontFamily: t.monoFontFamily ?? 'monospace',
       fontFamilyFallback: const ['Menlo', 'Consolas', 'Roboto Mono', 'Courier New'],
       fontSize: size,
       height: 1.35,
@@ -177,7 +230,12 @@ TextStyle monoStyle(LogSpyTheme t, {double size = 12.5, Color? color, FontWeight
 
 /// The Material theme for LOGSPY's own widgets.
 ThemeData buildLogSpyThemeData(LogSpyTheme t) {
-  final scheme = ColorScheme.dark(
+  final base = t.brightness == Brightness.dark ? ColorScheme.dark : ColorScheme.light;
+  final radius = t.radius;
+  final shape = radius == null
+      ? null
+      : RoundedRectangleBorder(borderRadius: BorderRadius.circular(math.max(0, radius)));
+  final scheme = base(
     primary: t.accent,
     onPrimary: t.accentForeground,
     secondary: t.accent,
@@ -194,7 +252,8 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
   const size = Size(64, 48);
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: t.brightness,
+    fontFamily: t.fontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: t.background,
     canvasColor: t.card,
@@ -210,6 +269,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: size,
+        shape: shape,
         backgroundColor: t.accent,
         foregroundColor: t.accentForeground,
         disabledBackgroundColor: t.muted,
@@ -219,6 +279,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: size,
+        shape: shape,
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
         side: BorderSide(color: t.border.withValues(alpha: 0.6)),
@@ -227,6 +288,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         minimumSize: size,
+        shape: shape,
         foregroundColor: t.accentText,
         disabledForegroundColor: t.mutedForeground,
       ),
@@ -263,18 +325,28 @@ BorderSide hairline(LogSpyTheme t) => BorderSide(color: t.border.withValues(alph
 /// Copies [text] and tells the user. Never throws.
 Future<void> copyText(BuildContext context, String text, String done) async {
   final ui = context.ui;
+  final failed = context.ls.copyFailed;
   try {
     await Clipboard.setData(ClipboardData(text: text));
     ui.toast(done);
   } catch (_) {
-    ui.toast('Could not copy. Try again.');
+    ui.toast(failed);
   }
 }
 
 /// A bottom sheet on phones, a centred card on wide screens.
 class LsSheet extends StatelessWidget {
   /// Creates a sheet.
-  const LsSheet({super.key, required this.title, required this.onClose, required this.child});
+  const LsSheet({
+    super.key,
+    required this.title,
+    required this.onClose,
+    required this.child,
+    this.leading,
+  });
+
+  /// Shown before the heading.
+  final Widget? leading;
 
   /// The heading.
   final String title;
@@ -298,7 +370,7 @@ class LsSheet extends StatelessWidget {
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onClose,
-          child: ColoredBox(color: t.background.withValues(alpha: 0.72)),
+          child: ColoredBox(color: scrimColor(t)),
         ),
         Align(
           alignment: Alignment.bottomCenter,
@@ -313,7 +385,7 @@ class LsSheet extends StatelessWidget {
                   color: t.card,
                   clipBehavior: Clip.antiAlias,
                   shape: RoundedRectangleBorder(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(corner(t, 20))),
                     side: hairline(t),
                   ),
                   child: Column(
@@ -321,9 +393,10 @@ class LsSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(left: 16, right: 4),
+                        padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
                         child: Row(
                           children: [
+                            if (leading != null) leading!,
                             Expanded(
                               child: Semantics(
                                 header: true,
@@ -339,7 +412,7 @@ class LsSheet extends StatelessWidget {
                             ),
                             IconButton(
                               icon: const Icon(Icons.close),
-                              tooltip: 'Close',
+                              tooltip: context.ls.close,
                               onPressed: onClose,
                             ),
                           ],
@@ -404,7 +477,7 @@ class LsChip extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: selected ? c.withValues(alpha: 0.18) : t.muted,
-                borderRadius: BorderRadius.circular(17),
+                borderRadius: BorderRadius.circular(corner(t, 17)),
                 border: Border.all(color: selected ? c : t.border.withValues(alpha: 0.35)),
               ),
               child: Text(
@@ -422,6 +495,10 @@ class LsChip extends StatelessWidget {
     );
   }
 }
+
+// Words in a script a monospace font may not have, such as Persian or Chinese.
+bool _translated(String text) =>
+    text.codeUnits.any((c) => c >= 0x0590 && !(c >= 0x2000 && c < 0x2600));
 
 /// A small read-only pill, for status codes and tags.
 class LsPill extends StatelessWidget {
@@ -442,11 +519,12 @@ class LsPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(corner(context.lt, 6)),
         ),
         child: Text(
           text,
-          style: (mono
+          textDirection: mono && !_translated(text) ? TextDirection.ltr : null,
+          style: (mono && !_translated(text)
                   ? monoStyle(context.lt, size: 11.5, color: color)
                   : TextStyle(color: color, fontSize: 11.5))
               .copyWith(fontWeight: FontWeight.w600),
@@ -496,14 +574,14 @@ class LsCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       decoration: BoxDecoration(
         color: t.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(corner(t, 12)),
         border: Border.fromBorderSide(hairline(t)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 6, 0),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 0),
             child: Row(
               children: [
                 Expanded(
@@ -531,7 +609,10 @@ class LsCard extends StatelessWidget {
 /// A name and a selectable value.
 class LsKv extends StatelessWidget {
   /// Creates a row.
-  const LsKv(this.name, this.value, {super.key, this.valueColor});
+  const LsKv(this.name, this.value, {super.key, this.valueColor, this.code = true});
+
+  /// Whether the value is data from the app, which stays left to right.
+  final bool code;
 
   /// Left text.
   final String name;
@@ -557,8 +638,12 @@ class LsKv extends StatelessWidget {
           ),
           Expanded(
             child: SelectableText(
-              value.isEmpty ? '(empty)' : value,
-              style: monoStyle(t, size: 12.5, color: valueColor),
+              value.isEmpty ? context.ls.emptyValue : value,
+              textDirection: code && value.isNotEmpty ? TextDirection.ltr : null,
+              textAlign: Directionality.of(context) == TextDirection.rtl ? TextAlign.right : null,
+              style: !code && _translated(value)
+                  ? TextStyle(color: valueColor ?? t.foreground, fontSize: 12.5, height: 1.35)
+                  : monoStyle(t, size: 12.5, color: valueColor),
             ),
           ),
         ],
@@ -669,7 +754,7 @@ class LsToast extends StatelessWidget {
                 color: t.popover,
                 elevation: 6,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(corner(t, 12)),
                   side: hairline(t),
                 ),
                 child: Padding(
@@ -684,6 +769,53 @@ class LsToast extends StatelessWidget {
     );
   }
 }
+
+/// What dims the app behind a sheet or the wide viewer.
+Color scrimColor(LogSpyTheme t) => t.brightness == Brightness.dark
+    ? t.background.withValues(alpha: 0.72)
+    : const Color(0x73000000);
+
+/// Rebuilds [builder] once a second.
+class LsEverySecond extends StatefulWidget {
+  /// Creates the ticker.
+  const LsEverySecond({super.key, required this.builder});
+
+  /// What to rebuild.
+  final WidgetBuilder builder;
+
+  @override
+  State<LsEverySecond> createState() => _LsEverySecondState();
+}
+
+class _LsEverySecondState extends State<LsEverySecond> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}
+
+/// The app's logo sized for a header, or null.
+Widget? logoBox(Widget? logo) => logo == null
+    ? null
+    : Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 72, maxHeight: 24),
+          child: logo,
+        ),
+      );
 
 /// A short readable form of an error, without the class prefix.
 String plainError(Object error) {

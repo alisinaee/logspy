@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../format/redact_body.dart';
+import '../ui/customization.dart';
 import '../ui/theme.dart';
 
 export '../format/redact_body.dart' show LogSpyRedactor;
@@ -199,6 +200,7 @@ class LogSpyConfig {
     this.keepLastRun = false,
     this.tracking = LogSpyTracking.always,
     this.remoteControl = true,
+    this.ui,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
@@ -213,6 +215,7 @@ class LogSpyConfig {
     LogSpyCapture capture = const LogSpyCapture(),
     bool keepLastRun = false,
     bool remoteControl = true,
+    LogSpyUi? ui,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
@@ -232,6 +235,7 @@ class LogSpyConfig {
       theme: theme,
       capture: capture,
       keepLastRun: keepLastRun || const bool.fromEnvironment('LOGSPY_KEEP_LAST_RUN'),
+      ui: ui,
       tracking: tracking == 'on-demand' || tracking == 'onDemand'
           ? LogSpyTracking.onDemand
           : LogSpyTracking.always,
@@ -273,6 +277,10 @@ class LogSpyConfig {
   /// What to record.
   final LogSpyCapture capture;
 
+  /// The look and behaviour of the on-device UI. Change it while the app runs
+  /// with [LogSpy.setUi].
+  final LogSpyUi? ui;
+
   /// Show the draggable LOGSPY button from [LogSpy.overlay].
   final bool showFloatingButton;
 
@@ -307,6 +315,7 @@ class LogSpyConfig {
     bool? keepLastRun,
     LogSpyTracking? tracking,
     bool? remoteControl,
+    LogSpyUi? ui,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -322,6 +331,7 @@ class LogSpyConfig {
       keepLastRun: keepLastRun ?? this.keepLastRun,
       tracking: tracking ?? this.tracking,
       remoteControl: remoteControl ?? this.remoteControl,
+      ui: ui ?? this.ui,
     );
   }
 }
