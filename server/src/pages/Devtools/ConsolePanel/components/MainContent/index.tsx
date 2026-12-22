@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { Terminal } from 'lucide-react';
 import { PanelEmpty } from '@/components/panel';
+import { useTrackingOffEmpty } from '../../../device-context';
 
 const MAX_VISIBLE = 2000;
 
@@ -202,6 +203,8 @@ export const MainContent = memo(() => {
     };
   }, [consoleDataList]);
 
+  const trackingOff = useTrackingOffEmpty();
+
   return (
     <div className="main-content flex min-h-0 min-w-0 flex-1 flex-col">
       {isCapped && (
@@ -214,10 +217,12 @@ export const MainContent = memo(() => {
       )}
       <div className="min-h-0 flex-1">
         {consoleDataList.length === 0 ? (
-          <PanelEmpty
-            icon={<Terminal />}
-            title={t('console.empty', { defaultValue: 'No logs yet' })}
-          />
+          trackingOff || (
+            <PanelEmpty
+              icon={<Terminal />}
+              title={t('console.empty', { defaultValue: 'No logs yet' })}
+            />
+          )
         ) : (
           <ConsoleList
             data={consoleDataList}

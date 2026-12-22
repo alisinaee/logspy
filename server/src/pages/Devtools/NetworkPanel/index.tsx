@@ -10,6 +10,7 @@ import {
 } from '@/components/NetworkTable/TypeFilter';
 import { PanelToolbar, SearchField } from '@/components/panel';
 import { SectionLogActions } from '../SectionLogActions';
+import { useTrackingOffEmpty } from '../device-context';
 import { MoreVertical } from 'lucide-react';
 import {
   DropdownMenu,
@@ -23,6 +24,7 @@ const NetworkPanel = memo(() => {
   const { t } = useTranslation();
   const searchStepRef = useRef<(delta: number) => void>(() => undefined);
   const [match, setMatch] = useState({ index: 0, count: 0 });
+  const trackingOff = useTrackingOffEmpty();
 
   const [networkKeyword, setNetworkKeyword, networkType, setNetworkType] =
     useSocketMessageStore(
@@ -86,6 +88,7 @@ const NetworkPanel = memo(() => {
       </PanelToolbar>
       <NetworkTable
         data={networkMsg}
+        empty={trackingOff}
         filterKeyword={networkKeyword}
         filterType={networkType}
         cookie={storageMsg.cookie}

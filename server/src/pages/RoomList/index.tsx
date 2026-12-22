@@ -48,6 +48,10 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { message } from '@/utils/message';
+import { parseDeviceTags } from '@/utils/device-tags';
+import { SecretModal } from './DebugButton/SecretModal';
+import { matchesState, StateFilter, TrackingBar } from './TrackingBar';
+import { useRoomSecrets } from './useRoomSecrets';
 
 const MAXIMUM_CONNECTIONS = 30;
 
@@ -97,11 +101,17 @@ const filterConnections = (
   const q = query.trim().toLowerCase();
   return data.filter((i) => {
     if (q) {
-      const hit = [i.address, decodeURI(i.group || ''), i.tags.title].some(
-        (v) =>
-          String(v ?? '')
-            .toLowerCase()
-            .includes(q),
+      const device = parseDeviceTags(i.tags);
+      const hit = [
+        i.address,
+        decodeURI(i.group || ''),
+        i.tags.title,
+        device?.userId,
+        ...Object.entries(device?.traits || {}).map(([k, v]) => `${k}: ${v}`),
+      ].some((v) =>
+        String(v ?? '')
+          .toLowerCase()
+          .includes(q),
       );
       if (!hit) return false;
     }
@@ -133,6 +143,7 @@ const RoomList = () => {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [draft, setDraft] = useState<Filters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [stateFilter, setStateFilter] = useState<StateFilter>('all');
 
   const showLoadingRef = useRef(false);
   const {
@@ -165,6 +176,22 @@ const RoomList = () => {
     },
   );
 
+  const { modalRef, getSecret, forgetSecret } = useRoomSecrets();
+  const handlers = useMemo(
+    () => ({
+      getSecret,
+      forgetSecret,
+      refresh: () => requestConnections('').catch(() => undefined),
+    }),
+    [getSecret, forgetSecret, requestConnections],
+  );
+  const hasDeviceControls = useMemo(
+    () => connectionList.some((room) => parseDeviceTags(room.tags)),
+    [connectionList],
+  );
+  // Without such devices the filter is hidden, so it must not apply.
+  const activeState = hasDeviceControls ? stateFilter : 'all';
+
   const browserOptions = useMemo(() => {
     return AllBrowserTypes.filter((browser) => {
       return connectionList?.some(
@@ -192,11 +219,15 @@ const RoomList = () => {
   );
 
   const activeFilterCount = (filters.os ? 1 : 0) + (filters.browser ? 1 : 0);
-  const hasActiveFilters = activeFilterCount > 0 || !!query.trim();
+  const hasActiveFilters =
+    activeFilterCount > 0 || !!query.trim() || activeState !== 'all';
 
   const matched = useMemo(
-    () => filterConnections(connectionList, query, filters),
-    [connectionList, query, filters],
+    () =>
+      filterConnections(connectionList, query, filters).filter((room) =>
+        matchesState(room, activeState),
+      ),
+    [connectionList, query, filters, activeState],
   );
   const showMaximumAlert = matched.length > MAXIMUM_CONNECTIONS;
   const list = useMemo(
@@ -211,6 +242,7 @@ const RoomList = () => {
     setQuery('');
     setFilters(EMPTY_FILTERS);
     setDraft(EMPTY_FILTERS);
+    setStateFilter('all');
   };
   const openSheet = (open: boolean) => {
     if (open) setDraft(filters);
@@ -313,7 +345,7 @@ const RoomList = () => {
     return (
       <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {list.map((room) => (
-          <RoomCard key={room.address} room={room} />
+          <RoomCard key={room.address} room={room} handlers={handlers} />
         ))}
       </div>
     );
@@ -398,6 +430,15 @@ const RoomList = () => {
           chip(browserLabel, () => setFilters((f) => ({ ...f, browser: '' })))}
       </div>
 
+      {hasDeviceControls && (
+        <TrackingBar
+          rooms={list}
+          filter={stateFilter}
+          onFilter={setStateFilter}
+          handlers={handlers}
+        />
+      )}
+
       <div className="min-h-0 flex-1 overflow-y-auto">
         {showMaximumAlert && (
           <div className="px-3 pt-3">
@@ -411,6 +452,8 @@ const RoomList = () => {
         )}
         {renderBody()}
       </div>
+
+      <SecretModal ref={modalRef} />
 
       <Sheet open={sheetOpen} onOpenChange={openSheet}>
         <SheetContent
