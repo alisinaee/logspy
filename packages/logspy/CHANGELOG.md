@@ -3,6 +3,23 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+**New: control a device from the panel**
+
+- Turn log tracking on and off for each device, or for every device shown. With `LogSpyTracking.onDemand` (`--dart-define=LOGSPY_TRACKING=on-demand`) a device connects and captures nothing until a tester turns tracking on. The choice survives a restart.
+- Start, save and cancel a recording from the panel, the on-device sheet or code: `LogSpy.startRecording()`, `saveRecording(note: ...)`, `cancelRecording()`.
+- `LogSpy.addAction('Clear cache', ...)` gives testers a button in the panel and on the device.
+- `LogSpy.identify('u_82', traits: {...})` shows who uses each device.
+- Type `/help` in the panel's console for the commands. `LogSpyConfig(remoteControl: false)` turns control off.
+
+**New: capture**
+
+- Secrets in request and response bodies and in URLs are replaced with `<redacted>`, **on by default** for names such as `password`, `token` and `client_secret`. Change them with `redactBodyKeys` and `redactQueryParams`, or pass your own `redactor`. Only LOGSPY's copy changes.
+- `LogSpyWebSocketChannel` records WebSocket messages.
+- `keepLastRun` (`--dart-define=LOGSPY_KEEP_LAST_RUN=true`) keeps the end of each run on the device, so its logs can be uploaded after a crash: `LogSpy.lastRun`, `uploadLastRun`, `discardLastRun`.
+- The viewer's Network tab exports a HAR file.
+
 ## 1.0.0 - 2026-12-22
 
 First stable release. No breaking change until `2.0.0`.

@@ -9,25 +9,49 @@ Only when LOGSPY is on, and only to the server you configured:
 - Console lines: `print`, `debugPrint`, `LogSpy.log`, Talker lines, Flutter errors and uncaught errors, with stack traces. Values passed as `data` are sent too.
 - Network calls: method, URL, request and response headers, request and response bodies, status and timing.
 - Navigation: route names and paths, for pages, dialogs and sheets.
+- WebSocket messages, for sockets you wrap in `LogSpyWebSocketChannel`.
+- The user id and traits you pass to `LogSpy.identify`, and the names of your actions. Everyone who can open the device list sees them.
 - `SharedPreferences` values, when the panel opens the Storage view. Keys that start with `logspy.` are left out.
 - Device facts: device and OS names and versions, app name and version, screen size and locale.
-- A recording, when a person uploads one. It holds console lines and finished requests.
+- A recording, when a person saves one on the device, in the panel, from the command line or through an agent. It holds console lines and finished requests.
+
+With `LogSpyTracking.onDemand`, logs, requests and routes leave the device only while tracking is on. Its name, user, action names and system details are sent all the time.
+
+With `keepLastRun`, the end of each run is also written to the app's private storage on the device (the browser's local storage on the web), already redacted.
 
 LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
 
-Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change.
+
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+
+**Bodies.** The fields `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `token`, `api_key` and `apikey` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages.
+
+**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, and in error messages.
 
 Add your own:
 
 ```dart
 capture: const LogSpyCapture(
   redactHeaders: {...LogSpyCapture.defaultRedactedHeaders, 'x-session'},
+  redactBodyKeys: {...LogSpyCapture.defaultRedactedBodyKeys, 'card_number'},
+  redactQueryParams: {...LogSpyCapture.defaultRedactedQueryParams, 'signature'},
 ),
 ```
 
-**Bodies, URLs, query strings and console lines are not redacted.** A token in a JSON body or in a `?token=` query reaches the server as it is. Protect those yourself:
+For anything else, pass `redactor`. It gets the text of every recorded body and the URL, and returns the text to keep, or `null` to leave it alone:
+
+```dart
+capture: LogSpyCapture(
+  redactor: (body, url) => body.replaceAll(RegExp(r'\b\d{16}\b'), '<card>'),
+),
+```
+
+If it throws, LOGSPY records `<redacted>` in place of the body.
+
+**What is not redacted:** console lines, values you pass as `data`, bodies that are neither JSON nor forms (XML, HTML, plain text, event streams), and a URL nested inside another URL's parameter. Protect those yourself:
 
 - `ignoreUrls: ['/login', '/payment']` skips every request whose URL contains one of the strings.
 - `LogSpy.pause()` and `LogSpy.resume()` around a sensitive screen stop all recording and sending in between.
@@ -43,6 +67,15 @@ LogSpy.resume();
 ## Pause
 
 `LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
+
+## Remote control
+
+From 1.1.0, someone in the panel can turn tracking on and off, start and save recordings, and run the actions your app added with `LogSpy.addAction`. They cannot do anything else: LOGSPY never runs code sent from the panel.
+
+- The app's `LogSpy.pause()` always wins. Tracking turned on from the panel captures nothing while the app has paused.
+- An action does whatever you wrote in it, for anyone who can open the panel. Do not add one that deletes real data or moves money.
+- A device with a room secret asks for it before it takes a command.
+- `LogSpyConfig(remoteControl: false)` turns this off. The panel can then only read.
 
 ## Release builds
 

@@ -212,6 +212,7 @@ class LogSpyConfig {
     LogSpyTheme? theme,
     LogSpyCapture capture = const LogSpyCapture(),
     bool keepLastRun = false,
+    bool remoteControl = true,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
@@ -234,6 +235,7 @@ class LogSpyConfig {
       tracking: tracking == 'on-demand' || tracking == 'onDemand'
           ? LogSpyTracking.onDemand
           : LogSpyTracking.always,
+      remoteControl: remoteControl,
     );
   }
 

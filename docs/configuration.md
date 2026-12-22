@@ -14,6 +14,8 @@ Pass them with `--dart-define`. They are read at compile time.
 | `LOGSPY_SSL` | auto | `true` for `https` and `wss`. An explicit `true` or `false` wins over the scheme. Auto: on when `LOGSPY_SERVER` starts with `https://` or `wss://`, or for a web page served over `https`; off elsewhere. |
 | `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
 | `LOGSPY_TITLE` | none | Label in the panel's device list. Default: the app name. |
+| `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until a tester turns tracking on. See [Track, record and act](remote-control.md). |
+| `LOGSPY_KEEP_LAST_RUN` | `false` | `true`: keep the end of each run on the device, so it can be uploaded after a crash. See [Recordings](recordings.md#logs-from-the-last-run). |
 
 LOGSPY is on only when `LOGSPY_ENABLED` is `true` **and** `LOGSPY_SERVER` is not empty. Anything else leaves it off.
 
@@ -61,12 +63,13 @@ void main() => LogSpy.run(
         capture: const LogSpyCapture(
           ignoreUrls: ['/health'],
           redactHeaders: {...LogSpyCapture.defaultRedactedHeaders, 'x-session'},
+          redactBodyKeys: {...LogSpyCapture.defaultRedactedBodyKeys, 'card_number'},
         ),
       ),
     );
 ```
 
-`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme` and `capture`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
+`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `keepLastRun` and `remoteControl`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
 
 ### `LogSpyConfig`
 
@@ -82,6 +85,9 @@ void main() => LogSpy.run(
 | `theme` | LOGSPY dark | Colours of the on-device UI. |
 | `capture` | `LogSpyCapture()` | What to record. |
 | `showFloatingButton` | `true` | Hide the floating button and open the viewer yourself with `LogSpy.openViewer()`. |
+| `tracking` | `LogSpyTracking.always` | `onDemand` captures nothing until a tester turns tracking on, and remembers the choice on the device. |
+| `remoteControl` | `true` | Let the panel, the command line and AI agents turn tracking on and off, record, and run the app's actions. When false they can only read. |
+| `keepLastRun` | `false` | Keep the end of each run on the device; see `LogSpy.lastRun`. While false, anything an earlier run kept is deleted. |
 
 `canConnect` is `true` when `enabled` is true and `server` is not blank.
 
@@ -99,8 +105,13 @@ void main() => LogSpy.run(
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
+| `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any case: JSON at any depth, form fields and WebSocket text messages. An empty set turns it off. |
+| `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any case. An empty set turns it off. |
+| `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
 `LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+
+`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `token`, `api_key` and `apikey`. `defaultRedactedQueryParams` is the same list. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -147,6 +158,9 @@ LogSpy.debugLink;     // the panel link for this device, or null
 LogSpy.openViewer();  // open the on-device viewer
 LogSpy.pause();       // stop recording, for example on a card screen
 LogSpy.resume();
+LogSpy.identify('u_82', traits: {'plan': 'pro'}); // who uses this device
+LogSpy.addAction('Clear cache', () => cache.clear()); // a button for testers
+LogSpy.startRecording();
 LogSpy.version;       // the LOGSPY version
 ```
 
@@ -164,10 +178,19 @@ LogSpy.version;       // the LOGSPY version
 | `LogSpy.connection` | `LogSpyConnection.off`, `connecting`, `online` or `offline`. |
 | `LogSpy.debugLink` | The panel link, once the room exists. |
 | `LogSpy.openViewer()` | Needs `LogSpy.overlay` in the widget tree. |
-| `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart recording. |
+| `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart capture. The panel cannot undo a pause. |
+| `LogSpy.tracking` | `ValueListenable<bool>`: is this device tracked? |
+| `LogSpy.startTracking()`, `LogSpy.stopTracking()` | The same switch the panel has. |
+| `LogSpy.identify(userId, {traits})` | Shows who uses the device. `null` forgets. |
+| `LogSpy.addAction(name, run)`, `LogSpy.removeAction(name)` | Actions testers can run. |
+| `LogSpy.recording` | `ValueListenable<bool>`: is a recording running? |
+| `LogSpy.startRecording()`, `LogSpy.cancelRecording()` | Start a recording, or end it without uploading. |
+| `LogSpy.saveRecording({note, title})` | Uploads the recording and returns how many items it had. Throws when the upload fails. |
+| `LogSpy.lastRun` | What the previous run left, or `null`. Needs `keepLastRun`. |
+| `LogSpy.uploadLastRun({note, title})`, `LogSpy.discardLastRun()` | Upload it as a recording, or delete it. |
 
 `LogSpyLevel` has `debug`, `log`, `info`, `warn` and `error`.
 
-When LOGSPY is off, every member does nothing and costs nothing.
+When LOGSPY is off, every member does nothing and costs nothing. [Track, record and act](remote-control.md) explains tracking, recording and actions.
 
 `LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
