@@ -15,7 +15,7 @@ A docs-only fix after a stable release can use a `+1` build suffix, such as `1.0
 `flutter pub add logspy` picks the newest stable version. In `pubspec.yaml`:
 
 ```yaml
-logspy: ^1.0.0
+logspy: ^1.1.0
 ```
 
 This takes every later `1.x` release and never `2.0.0`. To try a preview, write its full version, for example `logspy: ^1.1.0-beta.1`. Apps that were on `^1.0.0-beta.1` move to `1.0.0` with `flutter pub upgrade`.
