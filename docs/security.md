@@ -17,7 +17,7 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
 
-Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case. A copied cURL command keeps them redacted.
+Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
 
 Add your own:
 
@@ -42,7 +42,7 @@ LogSpy.resume();
 
 ## Pause
 
-`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
+`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
 
 ## Release builds
 

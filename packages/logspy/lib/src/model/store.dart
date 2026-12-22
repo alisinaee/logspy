@@ -97,6 +97,9 @@ class LogSpyStore extends ChangeNotifier {
   /// Most requests kept.
   static const int maxRequests = 1000;
 
+  // Approximate, in characters of request and response bodies kept.
+  static const int _bodyBudget = 24 * 1024 * 1024;
+
   /// Most route steps kept.
   static const int maxRoutes = 500;
 
@@ -105,6 +108,9 @@ class LogSpyStore extends ChangeNotifier {
   final ListQueue<LogSpyLogEntry> _logs = ListQueue();
   final ListQueue<LogSpyNetworkEntry> _requests = ListQueue();
   final Map<String, LogSpyNetworkEntry> _requestsById = {};
+  // Body size last counted for each request, and their sum.
+  final Map<String, int> _bodySizes = {};
+  int _bodyTotal = 0;
   final ListQueue<LogSpyRouteEntry> _routes = ListQueue();
   LogSpySettings _settings = const LogSpySettings();
   Timer? _notifyTimer;
@@ -168,10 +174,41 @@ class LogSpyStore extends ChangeNotifier {
       _requestsById[entry.id] = entry;
       _requests.add(entry);
       while (_requests.length > maxRequests) {
-        _requestsById.remove(_requests.removeFirst().id);
+        _forget(_requests.removeFirst().id);
       }
     }
+    _countBodies(entry);
     _schedule();
+  }
+
+  void _forget(String id) {
+    _requestsById.remove(id);
+    _bodyTotal -= _bodySizes.remove(id) ?? 0;
+  }
+
+  // Bodies arrive after the entry, so every update recounts it. Over budget,
+  // the oldest requests that hold a body go; the newest request stays.
+  void _countBodies(LogSpyNetworkEntry entry) {
+    // Already evicted by the count cap.
+    if (!_requestsById.containsKey(entry.id)) return;
+    final size = (entry.requestBody?.length ?? 0) + (entry.responseBody?.length ?? 0);
+    _bodyTotal += size - (_bodySizes[entry.id] ?? 0);
+    _bodySizes[entry.id] = size;
+    if (_bodyTotal <= _bodyBudget) return;
+    var excess = _bodyTotal - _bodyBudget;
+    final newest = _requests.last;
+    final drop = <LogSpyNetworkEntry>{};
+    for (final old in _requests) {
+      if (excess <= 0 || identical(old, newest)) break;
+      final held = _bodySizes[old.id] ?? 0;
+      if (held == 0) continue;
+      drop.add(old);
+      excess -= held;
+    }
+    _requests.removeWhere(drop.contains);
+    for (final old in drop) {
+      _forget(old.id);
+    }
   }
 
   /// Hides requests whose kind the settings exclude.
@@ -193,6 +230,8 @@ class LogSpyStore extends ChangeNotifier {
     _logs.clear();
     _requests.clear();
     _requestsById.clear();
+    _bodySizes.clear();
+    _bodyTotal = 0;
     _routes.clear();
     _schedule(now: true);
   }

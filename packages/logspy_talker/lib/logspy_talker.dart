@@ -33,12 +33,14 @@ abstract final class LogSpyTalker {
 
 /// A live connection between one [Talker] and LOGSPY.
 class LogSpyTalkerLink {
-  LogSpyTalkerLink._(Talker talker) {
-    _subscription = talker.stream.listen(
+  LogSpyTalkerLink._(this._talker) {
+    _subscription = _talker.stream.listen(
       _forward,
       onError: (Object _, StackTrace __) {},
     );
   }
+
+  final Talker _talker;
 
   // Cancelled in detach().
   // ignore: cancel_subscriptions
@@ -63,22 +65,34 @@ class LogSpyTalkerLink {
       if (message != null && message.isNotEmpty) parts.add(message);
       if (failure != null && message != failure.toString()) parts.add(failure);
       if (parts.isEmpty) parts.add(data.title ?? '');
-      String? printed;
-      try {
-        printed = data.generateTextMessage();
-      } catch (_) {
-        printed = null;
-      }
       LogSpyIntegration.log(
         level: level,
         parts: parts,
         tag: data.title,
         stackTrace: failure != null ? data.stackTrace : null,
-        printedCopy: printed,
-        fromTalker: true,
+        printedCopy: _printedCopy(data),
+        source: 'talker',
       );
     } catch (_) {
       // Forwarding must never break the app's logging.
+    }
+  }
+
+  // The text Talker printed for [data], with the time format it used.
+  String? _printedCopy(TalkerData data) {
+    try {
+      // Talker 4.0.0 has no time format and later versions do: called
+      // dynamically so that both compile.
+      final dynamic settings = _talker.settings;
+      final dynamic entry = data;
+      // ignore: avoid_dynamic_calls
+      return entry.generateTextMessage(timeFormat: settings.timeFormat) as String;
+    } catch (_) {
+      try {
+        return data.generateTextMessage();
+      } catch (_) {
+        return null;
+      }
     }
   }
 

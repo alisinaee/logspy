@@ -16,21 +16,25 @@ class ConsoleCapture {
   /// The owning runtime.
   final LogSpyRuntime runtime;
 
-  /// Lines `debugPrint` is about to hand to `print`; dropped from print
-  /// capture so each message shows once.
+  /// Most lines and characters one boxed entry collects before it is sent.
+  static const int _maxBoxLines = 2000;
+  static const int _maxBoxChars = 200 * 1024;
+
+  // Lines debugPrint is about to hand to print, as print will see them
+  // (split, and wrapped when a width is given); dropped from print capture,
+  // once each, so each message shows once.
   final RecentLines _fromDebugPrint = RecentLines();
 
-  /// Text an add-on (Talker) already sent; matching printed copies are
-  /// dropped.
-  // Messages debugPrint wrapped to a width; print sees them in pieces.
-  final RecentLines _wrapped = RecentLines(ttl: const Duration(seconds: 2), max: 200);
-
+  // Text an add-on (Talker) already sent; matching printed copies are
+  // dropped.
   final RecentLines _fromAddOns = RecentLines(ttl: const Duration(seconds: 2));
 
   final List<String> _pending = [];
   Timer? _pendingTimer;
   final List<String> _box = [];
+  int _boxChars = 0;
   Timer? _boxTimer;
+  Timer? _boxDeadline;
 
   DebugPrintCallback? _previousDebugPrint;
   DebugPrintCallback? _ourDebugPrint;
@@ -47,25 +51,35 @@ class ConsoleCapture {
 
   /// Wraps the global `debugPrint`.
   void installDebugPrint() {
-    _previousDebugPrint = debugPrint;
-    _ourDebugPrint = (String? message, {int? wrapWidth}) {
+    // Each wrapper keeps its own previous callback: after a rehook, an older
+    // wrapper may still be called from inside the newer one's chain.
+    final previous = debugPrint;
+    late final DebugPrintCallback ours;
+    ours = (String? message, {int? wrapWidth}) {
       try {
-        if (message != null) {
-          // debugPrint may hand print the whole message or one line at a
-          // time (wrapWidth, throttling); remember both forms.
-          _fromDebugPrint.add(message);
-          if (wrapWidth != null) _wrapped.add(message);
-          if (message.contains('\n')) {
-            for (final line in message.split('\n')) {
-              _fromDebugPrint.add(line);
-            }
-          }
-          _queue(message, LogSpySource.debugPrint);
+        // A superseded wrapper only passes through.
+        if (message != null && identical(ours, _ourDebugPrint)) {
+          _expectPrinted(message, wrapWidth);
+          if (!runtime.paused) _queue(message, LogSpySource.debugPrint);
         }
       } catch (_) {}
-      _previousDebugPrint!(message, wrapWidth: wrapWidth);
+      previous(message, wrapWidth: wrapWidth);
     };
-    debugPrint = _ourDebugPrint!;
+    _previousDebugPrint = previous;
+    _ourDebugPrint = ours;
+    debugPrint = ours;
+  }
+
+  // debugPrint may hand print the whole message or one line at a time, and
+  // cuts lines at wrapWidth; remember the lines as print will see them.
+  void _expectPrinted(String message, int? wrapWidth) {
+    for (final line in message.split('\n')) {
+      _fromDebugPrint.add(line);
+      if (wrapWidth == null) continue;
+      final pieces = debugWordWrap(line, wrapWidth).toList();
+      if (pieces.length == 1 && pieces.single == line) continue;
+      pieces.forEach(_fromDebugPrint.add);
+    }
   }
 
   /// Puts the earlier `debugPrint` back if nobody replaced ours since.
@@ -96,13 +110,21 @@ class ConsoleCapture {
   /// Handles one `print` line.
   @visibleForTesting
   void onPrint(String line) {
-    if (_fromDebugPrint.take(line) || _wrapped.covers(line)) return;
+    if (_fromDebugPrint.takeLines(line)) return;
+    // Decided now, not when the queue drains: resume() may come first.
+    if (runtime.paused) return;
     // Group boxed output (Talker, logger) into one entry.
     final plain = stripAnsi(line);
     if (_box.isNotEmpty || plain.contains('┌')) {
       _box.add(line);
+      _boxChars += line.length;
       _boxTimer?.cancel();
-      if (plain.contains('└') || plain.contains('┘')) {
+      // A box that never closes still ends: by size, or by age.
+      _boxDeadline ??= Timer(const Duration(seconds: 1), _flushBox);
+      if (plain.contains('└') ||
+          plain.contains('┘') ||
+          _box.length >= _maxBoxLines ||
+          _boxChars >= _maxBoxChars) {
         _flushBox();
       } else {
         _boxTimer = Timer(const Duration(milliseconds: 120), _flushBox);
@@ -115,6 +137,9 @@ class ConsoleCapture {
   void _flushBox() {
     _boxTimer?.cancel();
     _boxTimer = null;
+    _boxDeadline?.cancel();
+    _boxDeadline = null;
+    _boxChars = 0;
     if (_box.isEmpty) return;
     final text = _box.join('\n');
     _box.clear();
@@ -137,7 +162,8 @@ class ConsoleCapture {
       final source = LogSpySource.values[int.parse(item.substring(0, split))];
       final text = item.substring(split + 1);
       if (_fromAddOns.containedIn(cleanPrinted(text))) continue;
-      runtime.emitLog(level: levelOf(text), parts: [text], source: source);
+      // Paused lines were never queued, so what is here goes out.
+      runtime.emitLog(level: levelOf(text), parts: [text], source: source, ignorePause: true);
     }
   }
 

@@ -398,12 +398,16 @@ void main() {
       expect(call.entry.requestBody, '{"late":true}');
     });
 
-    test('a paused runtime stops further updates from being stored or sent', () {
+    test('a paused runtime only marks a running request finished, without the body', () {
       final call = open();
       final before = runtime.socket.historyLength;
       runtime.paused = true;
-      call.complete(body: 'x', status: 200);
+      call.headers(status: 200);
       expect(runtime.socket.historyLength, before);
+      call.complete(body: 'x', status: 200);
+      expect(runtime.socket.historyLength, before + 1);
+      expect(call.entry.isDone, isTrue);
+      expect(call.entry.responseBody, isNull);
     });
   });
 }
