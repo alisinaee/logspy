@@ -96,7 +96,11 @@ class LogSpySocket {
   final VoidCallback onDebuggerJoined;
 
   /// Most broadcast messages kept for the panel's `debugger-online` flush.
+  /// Large messages also count against a size budget, so fewer may be kept.
   final int historyLimit;
+
+  // Approximate, in characters of the strings the kept messages hold.
+  static const int _historyBudget = 24 * 1024 * 1024;
 
   final http.Client _http;
   final LogSpyChannelFactory _channelFactory;
@@ -123,7 +127,8 @@ class LogSpySocket {
   bool _stopped = true;
   int _generation = 0;
 
-  final ListQueue<Map<String, Object?>> _history = ListQueue();
+  final ListQueue<(Map<String, Object?>, int)> _history = ListQueue();
+  int _historySize = 0;
 
   /// Connects with [deviceName] as the room name. Safe to call again.
   void start(String deviceName) {
@@ -173,12 +178,31 @@ class LogSpySocket {
   void broadcast(Map<String, Object?> message, {bool keep = true}) {
     final frame = broadcastFrame(message);
     if (keep) {
-      _history.add(frame);
-      while (_history.length > historyLimit) {
-        _history.removeFirst();
+      final size = _sizeOf(frame);
+      _history.add((frame, size));
+      _historySize += size;
+      while (_history.length > historyLimit ||
+          (_historySize > _historyBudget && _history.length > 1)) {
+        _historySize -= _history.removeFirst().$2;
       }
     }
     if (state.value == LogSpyConnection.online) _send(frame);
+  }
+
+  // Rough size of a message: string lengths, a few units for anything else.
+  static int _sizeOf(Object? value) {
+    if (value is String) return value.length;
+    var size = 8;
+    if (value is Map) {
+      for (final item in value.values) {
+        size += _sizeOf(item);
+      }
+    } else if (value is Iterable) {
+      for (final item in value) {
+        size += _sizeOf(item);
+      }
+    }
+    return size;
   }
 
   /// Sends [message] to one panel connection.
@@ -310,15 +334,20 @@ class LogSpySocket {
     final latestId = data is Map ? data['latestId'] : null;
     var start = 0;
     if (latestId != null) {
+      // From the first frame with that id: a request's later updates share
+      // its id, and the panel de-duplicates what it already has.
       var index = 0;
-      for (final frame in _history) {
+      for (final (frame, _) in _history) {
         final message = (frame['content'] as Map?)?['data'];
         final payload = message is Map ? message['data'] : null;
-        if (payload is Map && payload['id'] == latestId) start = index + 1;
+        if (payload is Map && payload['id'] == latestId) {
+          start = index;
+          break;
+        }
         index++;
       }
     }
-    for (final frame in _history.skip(start)) {
+    for (final (frame, _) in _history.skip(start)) {
       final message = (frame['content'] as Map?)?['data'];
       if (message is Map<String, Object?>) {
         _send(unicastFrame(message, _self, to));

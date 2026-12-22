@@ -29,7 +29,9 @@ class LogSpyRuntime {
   LogSpyRuntime._(this.config)
       : endpoints = LogSpyEndpoints(
           config.server,
-          ssl: config.ssl ?? (platform.isWeb && platform.pageIsHttps),
+          ssl: config.ssl ??
+              (LogSpyEndpoints.hasTlsScheme(config.server) ||
+                  (platform.isWeb && platform.pageIsHttps)),
         ) {
     network = NetworkRecorder(this);
     console = ConsoleCapture(this);
@@ -227,15 +229,17 @@ class LogSpyRuntime {
   // ---------------------------------------------------------------------
   // Output
 
-  /// Records a console line and sends it to the panel.
+  /// Records a console line and sends it to the panel. Dropped while
+  /// [paused], unless [ignorePause] says it was captured before the pause.
   void emitLog({
     required LogSpyLevel level,
     required List<Object?> parts,
     required LogSpySource source,
     String? tag,
     String? stackTrace,
+    bool ignorePause = false,
   }) {
-    if (paused) return;
+    if (paused && !ignorePause) return;
     safely(() {
       final id = randomId();
       final time = DateTime.now();
@@ -267,9 +271,11 @@ class LogSpyRuntime {
     });
   }
 
-  /// Sends a request update to the panel and the viewer.
-  void emitNetwork(LogSpyNetworkEntry entry) {
-    if (paused) return;
+  /// Sends a request update to the panel and the viewer. Dropped while
+  /// [paused], unless [finishing] a request that started before the pause,
+  /// so its row does not stay pending.
+  void emitNetwork(LogSpyNetworkEntry entry, {bool finishing = false}) {
+    if (paused && !finishing) return;
     safely(() {
       entry.revision++;
       store.upsertRequest(entry);
@@ -416,14 +422,18 @@ class RecentLines {
     return false;
   }
 
-  /// Whether [line] is part of any remembered text, without forgetting.
-  /// A multi-line [line] is covered when every one of its lines is.
-  bool covers(String line) {
-    final parts = line.split('\n').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return false;
-    final cutoff = DateTime.now().subtract(ttl);
-    return _items
-        .any((item) => item.$2.isAfter(cutoff) && parts.every((part) => item.$1.contains(part)));
+  /// Forgets and returns true if every line of [text] was remembered.
+  /// Otherwise forgets nothing. Each remembered line is used once.
+  bool takeLines(String text) {
+    final taken = <String>[];
+    for (final line in text.split('\n')) {
+      if (!take(line)) {
+        taken.forEach(add);
+        return false;
+      }
+      taken.add(line);
+    }
+    return true;
   }
 
   /// Whether any remembered text appears inside [text], without forgetting.

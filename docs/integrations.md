@@ -16,7 +16,7 @@ dio.interceptors.add(LogSpyDioInterceptor()); // add it last
 
 - Add it after your other interceptors, so it records the request as it leaves your app.
 - It only reads. It always calls `handler.next`. It never resolves or rejects a call and never adds a header.
-- Each retry attempt is its own row.
+- Each retry attempt is its own row. When an interceptor sends the same options again before LOGSPY has seen the first attempt end, that attempt is marked failed with `Sent again by another interceptor`.
 - It works next to `talker_dio_logger`, retry, auth and cache interceptors.
 - When LOGSPY is off it does nothing.
 - On Android, iOS and desktop it marks the request as "will go through `dart:io`", so the `HttpClient` capture does not record it a second time. On web there is no such step.
@@ -34,6 +34,8 @@ final client = LogSpyHttpClient(http.Client());
 `LogSpyHttpClient` wraps any `http.Client`. Pass nothing to wrap a new `http.Client()`.
 
 On native platforms, plain `http` calls are recorded anyway through `HttpClient`. The wrapper adds the web platform, and request bodies on every platform. A request is never recorded twice.
+
+The response you get back keeps what the inner client's response had: the final URL after redirects (`BaseResponseWithUrl`), and on native platforms `IOStreamedResponse.detachSocket`. Other types that a client returns as its own subclass of `StreamedResponse` come back as a plain `StreamedResponse`.
 
 ## Talker
 
@@ -170,14 +172,14 @@ Another package may replace a hook after LOGSPY. After the first frame, and agai
 
 One log line can reach LOGSPY by more than one road.
 
-- `debugPrint` output also ends up in `print`. LOGSPY remembers each `debugPrint` line for 10 seconds and drops the `print` copy.
+- `debugPrint` output also ends up in `print`. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, for 10 seconds and drops one `print` copy of it. Only whole lines match.
 - Talker prints each entry and also sends it on its stream. LOGSPY drops the printed copy that matches a line it already got from the stream, within 2 seconds.
 - Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first.
-- Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry.
+- Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry. A very long or unclosed box is sent in pieces; see [Memory limits](configuration.md#memory-limits).
 
 ### One row per request
 
-On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
+On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim from `LogSpyHttpClient` lasts only while the inner client sends, so a client that does not use `dart:io` leaves none behind. A claim from Dio expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
 
 ### Read-only
 
