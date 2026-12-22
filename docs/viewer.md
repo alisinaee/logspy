@@ -2,6 +2,10 @@
 
 The viewer shows what LOGSPY recorded on the phone itself, so a tester can read logs and send them without a laptop. It needs `LogSpy.overlay` as the app's `builder`, and LOGSPY turned on.
 
+## The back button
+
+The system back button closes the top LOGSPY layer first (sheet, request detail, then viewer) and only then goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
+
 ## The floating button
 
 A round button with the letters `LS`. It shows:

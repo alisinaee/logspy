@@ -11,7 +11,8 @@ import 'api.dart';
 const maxConsole = 2000;
 const maxNetwork = 1000;
 
-void logErr(String message) => stderr.writeln('[logspy_mcp] $message');
+void logErr(String message) =>
+    stderr.writeln('[logspy_mcp] ${redact(message)}');
 
 /// Data cached from one room.
 class RoomCache {
@@ -51,6 +52,10 @@ class RoomCache {
   }
 }
 
+const _joinError =
+    'Could not join the room. It may have closed, or the server refused the '
+    'connection. Call list_devices for current addresses.';
+
 /// One debugger connection to a room. Read-only: it never sends `debug`.
 class RoomSession {
   RoomSession._(this.address, this._channel);
@@ -62,6 +67,7 @@ class RoomSession {
   final _ready = Completer<void>();
 
   Map<String, Object?>? _self;
+  bool _refused = false;
   Map<String, Object?>? _client;
   String? _requestedFor;
   Timer? _settle;
@@ -72,6 +78,9 @@ class RoomSession {
   bool get deviceOnline => _client != null;
   bool get isClosed => _closed.isCompleted;
   Future<void> get done => _closed.future;
+
+  /// True when the server never let us into the room.
+  bool get joinFailed => _self == null && (_refused || isClosed);
 
   static Future<RoomSession> connect(
     Uri url, {
@@ -84,8 +93,9 @@ class RoomSession {
     );
     try {
       await channel.ready;
-    } catch (e) {
-      throw LogspyException('Could not join the room: $e');
+    } catch (_) {
+      // The error text holds the full URL, secret included.
+      throw LogspyException(_joinError);
     }
     final session = RoomSession._(
       url.queryParameters['address'] ?? '',
@@ -172,6 +182,7 @@ class RoomSession {
           if (content is Map) _onMessage(frame['type'] as String, content);
         case 'close':
         case 'error':
+          _refused = true;
           if (!_ready.isCompleted) _ready.complete();
           logErr(
             'server said ${frame['type']} for $address: '
@@ -307,40 +318,43 @@ class SessionManager {
     );
   }
 
-  /// A connected session for the room, opened on first use.
+  /// A connected session for the room, opened on first use. Calls made while
+  /// it is still loading wait for it and share it.
   Future<RoomSession> session(String input) async {
     final room = await resolveRoom(input);
     final address = '${room['address']}';
-    var s = _sessions[address];
-    if (s != null && s.isClosed) {
-      _sessions.remove(address);
-      s = null;
+    if (_sessions[address]?.isClosed ?? false) _sessions.remove(address);
+    var opening = _opening[address];
+    if (opening == null && !_sessions.containsKey(address)) {
+      opening =
+          _opening[address] = _open(address, room).whenComplete(() {
+            _opening.remove(address);
+          });
     }
-    if (s == null) {
-      final future = _opening.putIfAbsent(address, () async {
-        final secret = '${room['password'] ?? ''}';
-        final headers = await api.socketHeaders();
-        final created = await RoomSession.connect(
-          api.socketUri(address, secret),
-          headers: headers,
-        );
-        _sessions[address] = created;
-        unawaited(
-          created.done.then((_) {
-            if (_sessions[address] == created) _sessions.remove(address);
-          }),
-        );
-        await created.waitReady(readyTimeout);
-        return created;
-      });
-      try {
-        s = await future;
-      } finally {
-        unawaited(_opening.remove(address));
-      }
-    }
+    final s = opening == null ? _sessions[address]! : await opening;
     s.lastUsed = DateTime.now();
     return s;
+  }
+
+  Future<RoomSession> _open(String address, Map<String, Object?> room) async {
+    final headers = await api.socketHeaders();
+    final created = await RoomSession.connect(
+      api.socketUri(address, '${room['password'] ?? ''}'),
+      headers: headers,
+    );
+    _sessions[address] = created;
+    unawaited(
+      created.done.then((_) {
+        if (_sessions[address] == created) _sessions.remove(address);
+      }),
+    );
+    await created.waitReady(readyTimeout);
+    if (created.joinFailed) {
+      _sessions.remove(address);
+      unawaited(created.close());
+      throw LogspyException(_joinError);
+    }
+    return created;
   }
 
   void sweep() {

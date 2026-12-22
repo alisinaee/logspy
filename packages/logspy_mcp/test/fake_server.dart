@@ -15,6 +15,21 @@ class FakeServer {
   final List<String> requestLog = [];
   final List<WebSocket> sockets = [];
   bool deviceOnline = true;
+
+  /// The room secret, as returned by the room list.
+  String secret = 'sec';
+
+  /// Refuse the WebSocket upgrade.
+  bool refuseJoin = false;
+
+  /// Upgrade, then answer with an `error` frame instead of `connect`.
+  bool rejectJoin = false;
+
+  /// Wait this long before the device answers.
+  Duration replyDelay = Duration.zero;
+
+  /// Extra frames the device sends.
+  List<Map<String, Object?>> extra = [];
   String? lastSocketAuth;
   String? lastSocketQuery;
 
@@ -41,7 +56,7 @@ class FakeServer {
     'address': 'room-abc123',
     'group': 'shop',
     'name': 'android/14 logspy/1.0.0-beta.1',
-    'password': 'sec',
+    'password': secret,
     'useSecret': true,
     'activeAt': '2026-12-14T06:00:00Z',
     'tags': {'title': 'Home page', 'name': 'Pixel 8', 'group': 'shop'},
@@ -280,7 +295,7 @@ class FakeServer {
       final ok =
           req.uri.queryParameters['userId'] == 'Debugger' &&
           req.uri.queryParameters['address'] == 'room-abc123';
-      if (!ok) {
+      if (!ok || refuseJoin) {
         req.response.statusCode = 400;
         return req.response.close();
       }
@@ -294,6 +309,15 @@ class FakeServer {
   }
 
   void _socket(WebSocket ws) {
+    if (rejectJoin) {
+      ws.add(
+        jsonEncode({
+          'type': 'error',
+          'content': {'code': 'WrongSecretError'},
+        }),
+      );
+      return;
+    }
     ws.add(
       jsonEncode({
         'type': 'connect',
@@ -305,13 +329,14 @@ class FakeServer {
         },
       }),
     );
-    ws.listen((raw) {
+    ws.listen((raw) async {
       final f = (jsonDecode(raw as String) as Map).cast<String, Object?>();
       received.add(f);
       if (f['type'] != 'message') return;
       final data = ((f['content'] as Map)['data'] as Map);
       if (data['type'] == 'debugger-online') {
-        for (final m in device()) {
+        await Future<void>.delayed(replyDelay);
+        for (final m in [...device(), ...extra]) {
           ws.add(
             jsonEncode({
               'type': 'message',

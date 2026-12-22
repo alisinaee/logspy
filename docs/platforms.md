@@ -20,6 +20,19 @@ LOGSPY runs on Android, iOS, web, macOS, Windows and Linux. This page says what 
 
 If the main manifest already says `usesCleartextTraffic="true"`, setup warns you: release builds then allow plain `http` too. Move the attribute to the debug and profile manifests.
 
+If the main manifest sets it to anything else, the Android manifest merger rejects the two different values. Setup then also adds `tools:replace="android:usesCleartextTraffic"` (and `xmlns:tools`) to the debug and profile manifests:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:usesCleartextTraffic="true"
+        tools:replace="android:usesCleartextTraffic"/>
+</manifest>
+```
+
+A debug or profile manifest that uses a placeholder (`${...}`) or a resource (`@bool/...`) for the attribute is left unchanged. Setup asks you to check that it is `true` in those builds.
+
 By hand, `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
@@ -47,6 +60,8 @@ The Android emulator reaches your computer at `10.0.2.2`.
 
 - `NSLocalNetworkUsageDescription`, with the text "Connects to the LOGSPY debug server on your network." An existing text is kept.
 - `NSAppTransportSecurity` > `NSAllowsLocalNetworking` = `true`. This allows plain `http` to IP addresses, `.local` names and single-label host names.
+
+If `NSAllowsArbitraryLoads` is already `true`, plain `http` is allowed and setup adds nothing under `NSAppTransportSecurity`, on iOS and macOS. Adding `NSAllowsLocalNetworking` would make the system ignore `NSAllowsArbitraryLoads` and block the app's own `http` requests.
 
 When you pass `--server` with a named host such as `logspy.example.com` and not `--ssl`, `NSAllowsLocalNetworking` is not enough. Setup then adds `NSExceptionDomains` > `<host>` > `NSExceptionAllowsInsecureHTTPLoads` = `true`. `Info.plist` is shared by release builds, so **that exception ships in release too**. Setup warns about this. Remove it before you publish, or put TLS on the server and use `--ssl`.
 
