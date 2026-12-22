@@ -29,6 +29,9 @@ class LogSpyRecorder extends ChangeNotifier {
   int _chars = 0;
   DateTime _since = DateTime.now();
 
+  /// Told about every item added, with its encoded data.
+  void Function(String type, int timestamp, String json)? onItem;
+
   /// Items waiting for upload.
   int get length => _items.length;
 
@@ -42,7 +45,9 @@ class LogSpyRecorder extends ChangeNotifier {
   void add(String type, Object? data) {
     try {
       final json = jsonEncode(data, toEncodable: (v) => v.toString());
-      _items.add(_Item(type, DateTime.now().millisecondsSinceEpoch, json));
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      onItem?.call(type, timestamp, json);
+      _items.add(_Item(type, timestamp, json));
       _chars += json.length;
       while (_items.length > maxItems || (_chars > maxChars && _items.length > 1)) {
         _chars -= _items.removeFirst().json.length;
@@ -68,8 +73,30 @@ class LogSpyRecorder extends ChangeNotifier {
     if (!hasUploadable) throw StateError('Nothing to upload yet.');
     final end = DateTime.now();
     final snapshot = _items.toList();
+    final count = await send(
+      [for (final i in snapshot) (type: i.type, timestamp: i.timestamp, json: i.json)],
+      title: title,
+      note: note,
+      start: _since,
+      end: end,
+      url: runtime.currentRoute,
+    );
+    _removeUploaded(snapshot, end);
+    return count;
+  }
+
+  /// Sends [source] as one recording and returns how many items it had.
+  /// Leaves the buffer alone.
+  Future<int> send(
+    Iterable<({String type, int timestamp, String json})> source, {
+    required String title,
+    required String note,
+    required DateTime start,
+    required DateTime end,
+    required String url,
+  }) async {
     final items = <Map<String, Object?>>[
-      for (final item in snapshot)
+      for (final item in source)
         {'type': item.type, 'timestamp': item.timestamp, 'data': _pack(item.json)},
     ];
     final deviceName = buildDeviceName(runtime.system);
@@ -79,8 +106,8 @@ class LogSpyRecorder extends ChangeNotifier {
       'data': _pack(jsonEncode({
         'ua': deviceName,
         'title': runtime.config.title ?? '',
-        'url': runtime.currentRoute,
-        'startTime': _since.millisecondsSinceEpoch,
+        'url': url,
+        'startTime': start.millisecondsSinceEpoch,
         'endTime': end.millisecondsSinceEpoch,
         'logTitle': title,
         'remark': note,
@@ -112,7 +139,6 @@ class LogSpyRecorder extends ChangeNotifier {
       if (body is Map && body['success'] == false) {
         throw StateError('Upload failed: ${body['message'] ?? 'server said no'}');
       }
-      _removeUploaded(snapshot, end);
       return items.length - 1;
     } finally {
       client.close();

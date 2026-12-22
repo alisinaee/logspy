@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../capture/routes.dart';
 import '../model/entries.dart';
+import '../recording/last_run.dart';
 import '../transport/socket.dart';
 import '../ui/overlay.dart';
 import 'config.dart';
@@ -193,6 +194,30 @@ abstract final class LogSpy {
   /// The panel link for this device, once connected. Handy for bug reports
   /// and Sentry tags.
   static String? get debugLink => LogSpyRuntime.instance?.debugLink;
+
+  /// What the previous run left on the device, or null. Needs
+  /// `LogSpyConfig.keepLastRun`. It is read from the device just after the app
+  /// starts, so it is null until then.
+  static LogSpyLastRun? get lastRun => LogSpyRuntime.instance?.lastRun?.lastRun;
+
+  /// Uploads [lastRun] as a recording with a [note], and removes it from the
+  /// device. Returns false, and keeps it, when there is nothing to upload, the
+  /// note is empty or the upload fails; the reason is in the viewer's System
+  /// tab.
+  static Future<bool> uploadLastRun({required String note, String? title}) async {
+    final runtime = LogSpyRuntime.instance;
+    final keeper = runtime?.lastRun;
+    if (runtime == null || keeper == null) return false;
+    try {
+      return await keeper.upload(note: note, title: title) > 0;
+    } catch (error) {
+      runtime.diagnostics.warn('Could not upload the last run: $error');
+      return false;
+    }
+  }
+
+  /// Removes [lastRun] from the device.
+  static Future<void> discardLastRun() async => LogSpyRuntime.instance?.lastRun?.discard();
 
   /// Stops capturing until [resume], for example on a screen that shows
   /// card numbers.

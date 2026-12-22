@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/version.dart';
 import '../transport/socket.dart';
+import 'last_run_row.dart';
 import 'widgets.dart';
 
 /// Connection status, the debug link and shortcuts to the other screens.
@@ -114,6 +115,7 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
                 label: canUpload ? 'Upload logs' : 'Upload logs (nothing yet)',
                 onPressed: canUpload ? () => ui.openSheet(LogSpySheet.upload) : null,
               ),
+              const LastRunRow(),
             ],
           );
         },

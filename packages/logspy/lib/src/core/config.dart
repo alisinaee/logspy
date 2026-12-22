@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import '../format/redact_body.dart';
 import '../ui/theme.dart';
+
+export '../format/redact_body.dart' show LogSpyRedactor;
 
 /// How serious a log line is. Matches the panel's console levels.
 enum LogSpyLevel {
@@ -74,7 +77,28 @@ class LogSpyCapture {
     this.redactHeaders = defaultRedactedHeaders,
     this.maxBodyBytes = 2 * 1024 * 1024,
     this.ignoreUrls = const [],
+    this.redactBodyKeys = defaultRedactedBodyKeys,
+    this.redactQueryParams = defaultRedactedQueryParams,
+    this.redactor,
   });
+
+  /// Body fields whose values are replaced by `<redacted>` by default.
+  static const Set<String> defaultRedactedBodyKeys = {
+    'password',
+    'passwd',
+    'pwd',
+    'secret',
+    'client_secret',
+    'access_token',
+    'refresh_token',
+    'id_token',
+    'token',
+    'api_key',
+    'apikey',
+  };
+
+  /// URL query parameters whose values are replaced by default.
+  static const Set<String> defaultRedactedQueryParams = defaultRedactedBodyKeys;
 
   /// Headers whose values are replaced by `<redacted>` before leaving the
   /// device. Names are compared case-insensitively.
@@ -119,6 +143,28 @@ class LogSpyCapture {
 
   /// Requests whose URL contains any of these strings are ignored.
   final List<String> ignoreUrls;
+
+  /// Field names whose values are replaced by `<redacted>` in the recorded
+  /// copy of request and response bodies and WebSocket text messages.
+  /// Compared case-insensitively. An empty set turns this off.
+  ///
+  /// It covers JSON at any depth, form-encoded bodies and multipart text
+  /// fields. Bodies that are neither JSON nor forms are left as they are, so a
+  /// secret in XML, HTML, plain text or a server-sent event stream is
+  /// recorded; use [redactor] for those. Console lines are not covered.
+  final Set<String> redactBodyKeys;
+
+  /// URL query and fragment parameters whose values are replaced by
+  /// `<redacted>` in the recorded URL, in URLs inside headers such as
+  /// `Referer`, and in error messages. Compared case-insensitively. An empty
+  /// set turns this off. A URL nested inside another parameter is not looked
+  /// into.
+  final Set<String> redactQueryParams;
+
+  /// Runs last on every recorded body and WebSocket text message, with the
+  /// redacted URL. Return the text to record, or null to keep it as it is. If
+  /// it throws, `<redacted>` is recorded instead.
+  final LogSpyRedactor? redactor;
 }
 
 /// Everything LOGSPY needs to connect.
@@ -139,16 +185,19 @@ class LogSpyConfig {
     this.theme,
     this.capture = const LogSpyCapture(),
     this.showFloatingButton = true,
+    this.keepLastRun = false,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
-  /// `LOGSPY_SECRET` and `LOGSPY_TITLE` from `--dart-define`.
+  /// `LOGSPY_SECRET`, `LOGSPY_TITLE` and `LOGSPY_KEEP_LAST_RUN` from
+  /// `--dart-define`.
   ///
   /// LOGSPY stays off unless `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` is set.
   factory LogSpyConfig.fromEnvironment({
     LogSpyTimeZone timeZone = LogSpyTimeZone.local,
     LogSpyTheme? theme,
     LogSpyCapture capture = const LogSpyCapture(),
+    bool keepLastRun = false,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
@@ -166,6 +215,7 @@ class LogSpyConfig {
       timeZone: timeZone,
       theme: theme,
       capture: capture,
+      keepLastRun: keepLastRun || const bool.fromEnvironment('LOGSPY_KEEP_LAST_RUN'),
     );
   }
 
@@ -206,6 +256,11 @@ class LogSpyConfig {
   /// Show the draggable LOGSPY button from [LogSpy.overlay].
   final bool showFloatingButton;
 
+  /// Keep the end of the recording on the device, so it can be uploaded after
+  /// a crash or restart; see `LogSpy.lastRun`. While false, anything kept by an
+  /// earlier run is deleted.
+  final bool keepLastRun;
+
   /// Whether this config can connect.
   bool get canConnect => enabled && server.trim().isNotEmpty;
 
@@ -221,6 +276,7 @@ class LogSpyConfig {
     LogSpyTheme? theme,
     LogSpyCapture? capture,
     bool? showFloatingButton,
+    bool? keepLastRun,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -233,6 +289,7 @@ class LogSpyConfig {
       theme: theme ?? this.theme,
       capture: capture ?? this.capture,
       showFloatingButton: showFloatingButton ?? this.showFloatingButton,
+      keepLastRun: keepLastRun ?? this.keepLastRun,
     );
   }
 }

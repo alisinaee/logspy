@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 
 import '../format/curl.dart';
 import '../model/entries.dart';
+import '../model/websocket_entry.dart';
 import 'export.dart';
 import 'network_tab.dart';
+import 'websocket_messages.dart';
 import 'widgets.dart';
 
 const int _maxShown = 200000;
@@ -150,6 +152,7 @@ class NetworkDetail extends StatelessWidget {
                   ],
                 ),
               ),
+              if (e is LogSpyWebSocketEntry) LsCard(title: 'Messages', child: WebSocketMessages(e)),
               LsCard(title: 'Request headers', child: _headers(context, e.requestHeaders)),
               LsCard(
                 title: 'Request body',

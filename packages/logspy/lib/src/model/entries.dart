@@ -148,6 +148,9 @@ class LogSpyNetworkEntry {
   /// Bumped on every change.
   int revision = 0;
 
+  /// Characters of bodies held, for the viewer's memory budget.
+  int get bodySize => (requestBody?.length ?? 0) + (responseBody?.length ?? 0);
+
   /// Resource kind, from the response content type.
   LogSpyNetworkKind get kind {
     final type = (contentType ?? '').toLowerCase();

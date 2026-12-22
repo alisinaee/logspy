@@ -191,7 +191,7 @@ class LogSpyStore extends ChangeNotifier {
   void _countBodies(LogSpyNetworkEntry entry) {
     // Already evicted by the count cap.
     if (!_requestsById.containsKey(entry.id)) return;
-    final size = (entry.requestBody?.length ?? 0) + (entry.responseBody?.length ?? 0);
+    final size = entry.bodySize;
     _bodyTotal += size - (_bodySizes[entry.id] ?? 0);
     _bodySizes[entry.id] = size;
     if (_bodyTotal <= _bodyBudget) return;

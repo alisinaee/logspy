@@ -1,4 +1,5 @@
 import '../model/entries.dart';
+import '../model/websocket_entry.dart';
 
 /// Quotes [value] for a POSIX shell.
 String shellQuote(String value) => "'${value.replaceAll("'", r"'\''")}'";
@@ -52,6 +53,12 @@ String describeRequest(LogSpyNetworkEntry r) {
     out.writeln('\nResponse body:\n$body');
   } else if (r.responseReason != null) {
     out.writeln('\nResponse body: ${r.responseReason}');
+  }
+  if (r is LogSpyWebSocketEntry && r.messages.isNotEmpty) {
+    out.writeln('\nMessages:');
+    for (final m in r.messages) {
+      out.writeln('  ${m.sent ? '>' : '<'} ${m.data}');
+    }
   }
   return out.toString().trimRight();
 }

@@ -32,10 +32,10 @@ String formatDateTime(LogSpyRuntime runtime, DateTime time) {
   return '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}:${_two(d.second)}';
 }
 
-/// `logspy-<yyyyMMdd-HHmmss>.txt`.
-String exportFileName(LogSpyRuntime runtime, [DateTime? now]) {
+/// `logspy-<yyyyMMdd-HHmmss>.txt`, or with another [extension].
+String exportFileName(LogSpyRuntime runtime, [DateTime? now, String extension = 'txt']) {
   final d = runtime.config.timeZone.convert(now ?? DateTime.now());
-  return 'logspy-${d.year}${_two(d.month)}${_two(d.day)}-${_two(d.hour)}${_two(d.minute)}${_two(d.second)}.txt';
+  return 'logspy-${d.year}${_two(d.month)}${_two(d.day)}-${_two(d.hour)}${_two(d.minute)}${_two(d.second)}.$extension';
 }
 
 /// Console lines as text, in the order given.
@@ -123,20 +123,22 @@ String fullExport(LogSpyRuntime runtime, {List<MapEntry<String, String>> storage
   return out.toString();
 }
 
-/// Saves or shares [content] as a text file. Never throws.
-Future<void> exportToDevice(LogSpyUi ui, String content) async {
+/// Saves or shares [content] as a text file, or as a HAR file with [har].
+/// Never throws.
+Future<void> exportToDevice(LogSpyUi ui, String content, {bool har = false}) async {
   final runtime = ui.runtime;
-  final fileName = exportFileName(runtime);
+  final fileName = exportFileName(runtime, null, har ? 'har' : 'txt');
+  final mimeType = har ? 'application/json' : 'text/plain';
   try {
     if (kIsWeb) {
-      final ok = platform.browserDownload(fileName, content, 'text/plain');
+      final ok = platform.browserDownload(fileName, content, mimeType);
       ui.toast(ok ? 'Downloading $fileName' : 'Could not start the download.');
     } else if (defaultTargetPlatform == TargetPlatform.linux) {
       final path = platform.saveToDownloads(fileName, content);
       ui.toast(path == null ? 'Could not save the file.' : 'Saved to $path');
     } else {
       // iPad shows the share sheet as a popover and needs an anchor.
-      await platform.shareTextFile(fileName, content, origin: _screenCenter());
+      await platform.shareTextFile(fileName, content, origin: _screenCenter(), mimeType: mimeType);
     }
   } catch (error) {
     ui.toast('Could not export: ${plainError(error)}');
