@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../ui/customization.dart';
 import '../ui/theme.dart';
 
 /// How serious a log line is. Matches the panel's console levels.
@@ -152,6 +153,7 @@ class LogSpyConfig {
     this.showFloatingButton = true,
     this.tracking = LogSpyTracking.always,
     this.remoteControl = true,
+    this.ui,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
@@ -164,6 +166,7 @@ class LogSpyConfig {
     LogSpyTimeZone timeZone = LogSpyTimeZone.local,
     LogSpyTheme? theme,
     LogSpyCapture capture = const LogSpyCapture(),
+    LogSpyUi? ui,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
@@ -182,6 +185,7 @@ class LogSpyConfig {
       timeZone: timeZone,
       theme: theme,
       capture: capture,
+      ui: ui,
       tracking: tracking == 'on-demand' || tracking == 'onDemand'
           ? LogSpyTracking.onDemand
           : LogSpyTracking.always,
@@ -222,6 +226,10 @@ class LogSpyConfig {
   /// What to record.
   final LogSpyCapture capture;
 
+  /// The look and behaviour of the on-device UI. Change it while the app runs
+  /// with [LogSpy.setUi].
+  final LogSpyUi? ui;
+
   /// Show the draggable LOGSPY button from [LogSpy.overlay].
   final bool showFloatingButton;
 
@@ -250,6 +258,7 @@ class LogSpyConfig {
     bool? showFloatingButton,
     LogSpyTracking? tracking,
     bool? remoteControl,
+    LogSpyUi? ui,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -264,6 +273,7 @@ class LogSpyConfig {
       showFloatingButton: showFloatingButton ?? this.showFloatingButton,
       tracking: tracking ?? this.tracking,
       remoteControl: remoteControl ?? this.remoteControl,
+      ui: ui ?? this.ui,
     );
   }
 }

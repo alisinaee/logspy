@@ -1,13 +1,15 @@
-// ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart' show CupertinoLocalizations, DefaultCupertinoLocalizations;
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/runtime.dart';
 import 'connection_sheet.dart';
 import 'floating_button.dart';
+import 'host.dart';
 import 'settings_sheet.dart';
-import 'theme.dart';
 import 'upload_sheet.dart';
 import 'viewer.dart';
 import 'widgets.dart';
@@ -31,12 +33,19 @@ class LogSpyOverlay extends StatefulWidget {
 }
 
 class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserver {
-  late LogSpyUi _ui;
-  late LogSpyTheme _theme;
-  late ThemeData _themeData;
+  static const Duration _holdTime = Duration(milliseconds: 600);
+
+  late LogSpyController _ui;
+  LogSpyThemeCache _theme = LogSpyThemeCache();
   late final OverlayEntry _entry;
   bool _viewerWasOpen = false;
   bool _sheetWasOpen = false;
+
+  // The extra ways in are only listened for while they are set.
+  bool _onKeys = false;
+  bool _onTouches = false;
+  final Map<int, Offset> _fingers = {};
+  Timer? _hold;
 
   @override
   void initState() {
@@ -76,20 +85,88 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
   }
 
   void _attach() {
-    _ui = LogSpyUi(widget.runtime)..addListener(_onUiChanged);
+    _ui = LogSpyController(widget.runtime)..addListener(_onUiChanged);
     _viewerWasOpen = false;
     _sheetWasOpen = false;
+    _theme = LogSpyThemeCache();
     widget.runtime.openViewerRequests.addListener(_onOpenRequest);
-    _theme = widget.runtime.config.theme ?? LogSpyTheme.dark();
-    _themeData = buildLogSpyThemeData(_theme);
+    widget.runtime.lookChanges.addListener(_onLook);
+    _listenForShortcuts();
   }
 
   void _detach(LogSpyRuntime runtime) {
     runtime.openViewerRequests.removeListener(_onOpenRequest);
+    runtime.lookChanges.removeListener(_onLook);
     _ui.dispose();
   }
 
   void _onOpenRequest() => _ui.openViewer();
+
+  void _onLook() {
+    _listenForShortcuts();
+    setState(() {});
+  }
+
+  void _listenForShortcuts({bool stop = false}) {
+    final keys = !stop && widget.runtime.look.openShortcut != null;
+    if (keys != _onKeys) {
+      _onKeys = keys;
+      if (keys) {
+        HardwareKeyboard.instance.addHandler(_onKey);
+      } else {
+        HardwareKeyboard.instance.removeHandler(_onKey);
+      }
+    }
+    final touches = !stop && widget.runtime.look.openWithTwoFingerHold;
+    if (touches != _onTouches) {
+      _onTouches = touches;
+      // A global route only watches: it takes no part in the app's gestures.
+      final router = GestureBinding.instance.pointerRouter;
+      if (touches) {
+        router.addGlobalRoute(_onPointer);
+      } else {
+        router.removeGlobalRoute(_onPointer);
+        _hold?.cancel();
+        _fingers.clear();
+      }
+    }
+  }
+
+  bool _onKey(KeyEvent event) {
+    final shortcut = widget.runtime.look.openShortcut;
+    if (shortcut == null) return false;
+    try {
+      if (!shortcut.accepts(event, HardwareKeyboard.instance)) return false;
+    } catch (error) {
+      reportUiError(widget.runtime, 'The open shortcut', error);
+      return false;
+    }
+    _ui.openViewer();
+    return true;
+  }
+
+  void _onPointer(PointerEvent event) {
+    if (event.kind != PointerDeviceKind.touch) return;
+    if (event is PointerDownEvent) {
+      _fingers[event.pointer] = event.position;
+      _hold?.cancel();
+      if (_fingers.length == 2 && !_ui.viewerOpen) _hold = Timer(_holdTime, _onHeld);
+    } else if (event is PointerMoveEvent) {
+      final from = _fingers[event.pointer];
+      if (from != null && (event.position - from).distance > kTouchSlop) _hold?.cancel();
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      _fingers.remove(event.pointer);
+      _hold?.cancel();
+    }
+  }
+
+  void _onHeld() {
+    if (!mounted) return;
+    final held = _fingers.keys.toList();
+    _ui.openViewer();
+    // So lifting the fingers is not also a tap in the app.
+    held.forEach(GestureBinding.instance.cancelPointer);
+  }
 
   @override
   void didUpdateWidget(LogSpyOverlay oldWidget) {
@@ -106,45 +183,15 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _listenForShortcuts(stop: true);
     _detach(widget.runtime);
     super.dispose();
-  }
-
-  bool _has<T>(BuildContext context, Type type) {
-    try {
-      return Localizations.of<T?>(context, type) != null;
-    } catch (_) {
-      return false;
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
-    Widget layer = Overlay(initialEntries: [_entry]);
-    layer = LogSpyScope(runtime: widget.runtime, theme: _theme, ui: _ui, child: layer);
-    layer = Theme(
-      data: _themeData,
-      child: Material(type: MaterialType.transparency, child: layer),
-    );
-    final hasLocalizations = _has<MaterialLocalizations>(context, MaterialLocalizations) &&
-        _has<WidgetsLocalizations>(context, WidgetsLocalizations) &&
-        _has<CupertinoLocalizations>(context, CupertinoLocalizations);
-    if (!hasLocalizations) {
-      layer = Localizations(
-        locale: Localizations.maybeLocaleOf(context) ?? const Locale('en', 'US'),
-        delegates: const [
-          DefaultMaterialLocalizations.delegate,
-          DefaultWidgetsLocalizations.delegate,
-          DefaultCupertinoLocalizations.delegate,
-        ],
-        child: layer,
-      );
-    }
-    layer = Directionality(textDirection: direction, child: layer);
-    if (MediaQuery.maybeOf(context) == null) {
-      layer = MediaQuery.fromView(view: View.of(context), child: layer);
-    }
+    final layer = buildLogSpyHost(context, controller: _ui, cache: _theme, entry: _entry);
     return Directionality(
       textDirection: direction,
       child: Stack(
@@ -171,9 +218,9 @@ class _LogSpyLayer extends StatelessWidget {
       builder: (context, _) => Stack(
         fit: StackFit.expand,
         children: [
-          if (runtime.config.showFloatingButton && !ui.viewerOpen)
+          if (runtime.config.showFloatingButton && context.look.showButton && !ui.viewerOpen)
             const LogSpyFloatingButton(key: ValueKey('logspy-floating')),
-          if (ui.viewerOpen) const LogSpyViewer(key: ValueKey('logspy-viewer')),
+          if (ui.viewerOpen) const LogSpyViewerPanel(key: ValueKey('logspy-viewer')),
           switch (ui.sheet) {
             LogSpySheet.none => const SizedBox.shrink(key: ValueKey('logspy-no-sheet')),
             LogSpySheet.connection => const ConnectionSheet(key: ValueKey('logspy-connection')),
