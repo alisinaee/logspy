@@ -1316,6 +1316,7 @@ body.fleet .pane-device {
   text-underline-offset: 3px;
 }
 .docs-prose code {
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 0.85em;
   padding: 0.12rem 0.38rem;
@@ -1341,6 +1342,7 @@ body.fleet .pane-device {
   color: #dbe1ee;
 }
 .docs-prose pre code {
+  overflow-wrap: normal;
   padding: 0;
   border: 0;
   background: transparent;
