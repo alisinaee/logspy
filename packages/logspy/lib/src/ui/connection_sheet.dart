@@ -27,6 +27,42 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
         LogSpyConnection.off => 'LOGSPY is not connected',
       };
 
+  List<Widget> _recordingRows(BuildContext context, DateTime started) {
+    final t = context.lt;
+    final style = TextStyle(color: t.foreground, fontSize: 15, fontWeight: FontWeight.w600);
+    return [
+      MergeSemantics(
+        child: Row(
+          children: [
+            Container(
+              key: const ValueKey('logspy-recording-dot'),
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(color: t.destructive, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 10),
+            Text('Recording ', style: style),
+            LsElapsed(started, style: style),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: LsAction(
+              icon: Icons.cloud_upload_outlined,
+              label: 'Save recording',
+              onPressed: () => context.ui.openSheet(LogSpySheet.upload),
+            ),
+          ),
+          const SizedBox(width: 8),
+          LsAction(icon: Icons.close, label: 'Cancel', onPressed: context.runtime.recorder.stop),
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
@@ -37,7 +73,8 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
       title: 'LOGSPY',
       onClose: ui.closeSheet,
       child: ListenableBuilder(
-        listenable: Listenable.merge([runtime.socket.state, runtime.recorder, store]),
+        listenable:
+            Listenable.merge([runtime.socket.state, runtime.recorder, runtime.changes, store]),
         builder: (context, _) {
           final state = runtime.socket.state.value;
           final color = switch (state) {
@@ -49,9 +86,36 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
           final link = runtime.debugLink;
           final canUpload = runtime.recorder.hasUploadable;
           final keep = _keep ?? store.settings.keepLogs;
+          final started = runtime.recorder.startedAt;
+          final actions = runtime.actions.names;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              MergeSemantics(
+                child: SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Track this device',
+                      style: TextStyle(color: t.foreground, fontSize: 15)),
+                  subtitle: Text(
+                    runtime.paused
+                        ? 'The app has paused capture on this screen.'
+                        : 'Console, network, errors and screens are captured while this is on.',
+                    style: TextStyle(color: t.mutedForeground, fontSize: 12.5),
+                  ),
+                  value: runtime.tracking.value,
+                  onChanged: runtime.setTracking,
+                ),
+              ),
+              const SizedBox(height: 4),
+              if (started == null)
+                LsAction(
+                  icon: Icons.fiber_manual_record,
+                  label: 'Start recording',
+                  onPressed: runtime.startRecording,
+                )
+              else
+                ..._recordingRows(context, started),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Container(
@@ -109,12 +173,36 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
                 label: 'Settings',
                 onPressed: () => ui.openSheet(LogSpySheet.settings),
               ),
-              const SizedBox(height: 8),
-              LsAction(
-                icon: Icons.cloud_upload_outlined,
-                label: canUpload ? 'Upload logs' : 'Upload logs (nothing yet)',
-                onPressed: canUpload ? () => ui.openSheet(LogSpySheet.upload) : null,
-              ),
+              if (started == null) ...[
+                const SizedBox(height: 8),
+                LsAction(
+                  icon: Icons.cloud_upload_outlined,
+                  label: canUpload ? 'Upload logs' : 'Upload logs (nothing yet)',
+                  onPressed: canUpload ? () => ui.openSheet(LogSpySheet.upload) : null,
+                ),
+              ],
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Actions',
+                    style:
+                        TextStyle(color: t.accentText, fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                for (final name in actions) ...[
+                  const SizedBox(height: 8),
+                  LsAction(
+                    icon: Icons.play_arrow,
+                    label: name,
+                    onPressed: () => runtime.actions.run(
+                      name,
+                      (text, {bool failed = false}) => ui.toast(text),
+                    ),
+                  ),
+                ],
+              ],
               const LastRunRow(),
             ],
           );

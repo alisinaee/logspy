@@ -27,13 +27,13 @@ void main() {
     await runtime.lastRun!.start();
     runtime.recorder.add('console', {'text': 'this run'});
 
-    expect(await LogSpy.uploadLastRun(note: '  '), isFalse);
+    await expectLater(LogSpy.uploadLastRun(note: '  '), throwsArgumentError);
     server.uploadStatus = 500;
-    expect(await LogSpy.uploadLastRun(note: 'why'), isFalse);
+    await expectLater(LogSpy.uploadLastRun(note: 'why'), throwsStateError);
     expect(LogSpy.lastRun, isNotNull);
 
     server.uploadStatus = 200;
-    expect(await LogSpy.uploadLastRun(note: 'why', title: 'Crash'), isTrue);
+    expect(await LogSpy.uploadLastRun(note: 'why', title: 'Crash'), 1);
     final items = server.uploadedItems(1);
     expect(items, contains('"type":"console"'));
     expect(items, contains('crash'));
@@ -41,6 +41,7 @@ void main() {
     expect(items, contains('"startTime":10,"endTime":20'));
     expect(items, contains('"logTitle":"Crash","remark":"why"'));
     expect(LogSpy.lastRun, isNull);
+    expect(await LogSpy.uploadLastRun(note: 'again'), 0);
     expect(store.slots['last'], isNull);
     // The current recording is left alone.
     expect(runtime.recorder.length, 1);

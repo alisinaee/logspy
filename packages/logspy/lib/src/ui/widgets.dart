@@ -84,6 +84,8 @@ class LogSpyUi extends ChangeNotifier {
 
   /// Shows a short message for a few seconds.
   void toast(String message) {
+    // An action may report after the overlay is gone.
+    if (_disposed) return;
     toastText = message;
     _toastTimer?.cancel();
     _toastTimer = Timer(const Duration(seconds: 3), () {
@@ -601,6 +603,44 @@ class LsAction extends StatelessWidget {
     return primary
         ? FilledButton(onPressed: onPressed, child: child)
         : OutlinedButton(onPressed: onPressed, child: child);
+  }
+}
+
+/// The running time since [since] as mm:ss, updated every second.
+class LsElapsed extends StatefulWidget {
+  /// Creates the clock.
+  const LsElapsed(this.since, {super.key, this.style});
+
+  /// When the count started.
+  final DateTime since;
+
+  /// Text style.
+  final TextStyle? style;
+
+  @override
+  State<LsElapsed> createState() => _LsElapsedState();
+}
+
+class _LsElapsedState extends State<LsElapsed> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final seconds = math.max(0, DateTime.now().difference(widget.since).inSeconds);
+    final minutes = (seconds ~/ 60).toString().padLeft(2, '0');
+    return Text('$minutes:${(seconds % 60).toString().padLeft(2, '0')}', style: widget.style);
   }
 }
 

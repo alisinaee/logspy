@@ -194,7 +194,7 @@ class _SocketLog {
   Timer? _skipTimer;
 
   void _emit({bool finishing = false}) {
-    if (!runtime.paused) _shown = true;
+    if (runtime.accepting) _shown = true;
     // A socket that never showed must not appear just because it ended.
     runtime.emitNetwork(entry, finishing: finishing && _shown);
   }
@@ -210,7 +210,7 @@ class _SocketLog {
       });
 
   void message(Object? data, {required bool sent}) => runtime.safely(() {
-        if (_closed || runtime.paused) return;
+        if (_closed || !runtime.accepting) return;
         final now = runtime.network.now();
         final start = _windowStart;
         if (start == null || now.difference(start) >= const Duration(seconds: 1)) {
@@ -227,6 +227,13 @@ class _SocketLog {
           return;
         }
         _inWindow++;
+        // Opened before the tester's choice was known, and the choice was no.
+        // Tracking is on now, so the socket shows, without what came before.
+        if (entry.dropped) {
+          entry
+            ..dropped = false
+            ..clearMessages();
+        }
         _record(_describe(data), sent: sent, binary: data is List<int>);
       });
 
@@ -271,7 +278,7 @@ class _SocketLog {
     _skipTimer?.cancel();
     _skipTimer = null;
     final count = _skipped;
-    if (count == 0 || runtime.paused) return;
+    if (count == 0 || !runtime.accepting) return;
     _skipped = 0;
     _record('($count messages skipped)', sent: false);
   }

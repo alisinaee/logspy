@@ -74,6 +74,12 @@ class LogSpyWebSocketEntry extends LogSpyNetworkEntry {
     }
   }
 
+  /// Forgets the kept messages.
+  void clearMessages() {
+    _messages.clear();
+    _chars = 0;
+  }
+
   @override
   int get bodySize => _chars;
 
@@ -95,7 +101,7 @@ class LogSpyWebSocketEntry extends LogSpyNetworkEntry {
               'data': message.data,
               'timestamp': message.time.millisecondsSinceEpoch,
             },
-      'lastEventId': '$_lastSeq',
+      'lastEventId': '${message?.seq ?? _lastSeq}',
     };
   }
 }

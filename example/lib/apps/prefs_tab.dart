@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme.dart';
 
+/// Bumped when something outside this tab writes a preference.
+final ValueNotifier<int> demoPrefsChanged = ValueNotifier(0);
+
 class PrefsTab extends StatefulWidget {
   const PrefsTab({super.key});
 
@@ -24,11 +27,15 @@ class _PrefsTabState extends State<PrefsTab> {
   @override
   void initState() {
     super.initState();
+    demoPrefsChanged.addListener(_reload);
     unawaited(_load());
   }
 
+  void _reload() => unawaited(_load());
+
   @override
   void dispose() {
+    demoPrefsChanged.removeListener(_reload);
     _userController.dispose();
     super.dispose();
   }

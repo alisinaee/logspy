@@ -8,6 +8,7 @@ import 'package:logspy/src/core/runtime.dart';
 import 'package:logspy/src/format/curl.dart';
 import 'package:logspy/src/format/har.dart';
 import 'package:logspy/src/model/websocket_entry.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../transport/fake_channel.dart';
 
@@ -159,5 +160,55 @@ void main() {
     expect(inner.rawSent, ['hidden']);
     expect(runtime.store.requests, isEmpty);
     expect(runtime.socket.historyLength, 0);
+  });
+
+  group('tracking', () {
+    LogSpyRuntime onDemand() => LogSpyRuntime.forTest(
+          const LogSpyConfig(enabled: true, server: 'srv:1', tracking: LogSpyTracking.onDemand),
+          activate: true,
+        );
+
+    test('nothing is recorded while it is off, then the open socket shows', () async {
+      SharedPreferences.setMockInitialValues({});
+      final runtime = onDemand();
+      final items = <String>[];
+      runtime.recorder.onItem = (type, _, json) => items.add(json);
+      // Opened at start, before the saved choice is known.
+      final channel = LogSpyWebSocketChannel(FakeChannel(), url: _url);
+      channel.sink.add('at start');
+      await runtime.loadTracking();
+      channel.sink.add('off');
+      expect(runtime.store.requests, isEmpty);
+      expect(runtime.socket.historyLength, 0);
+      expect(runtime.recorder.length, 0);
+
+      runtime.setTracking(true);
+      channel.sink.add('on');
+      expect(_entry(runtime).messages.map((m) => m.data), ['on']);
+
+      runtime.setTracking(false);
+      channel.sink.add('off again');
+      unawaited(channel.sink.close());
+      expect(_entry(runtime).messages.map((m) => m.data), ['on']);
+      expect(items.join(), contains('"data":"on"'));
+      expect(items.join(), isNot(contains('off')));
+    });
+
+    test('messages from before a saved "on" is known are all sent', () async {
+      SharedPreferences.setMockInitialValues({LogSpyRuntime.trackingKey: true});
+      final runtime = onDemand();
+      final items = <String>[];
+      runtime.recorder.onItem = (type, _, json) => items.add(json);
+      final channel = LogSpyWebSocketChannel(FakeChannel(), url: _url);
+      channel.sink
+        ..add('one')
+        ..add('two');
+      expect(runtime.store.requests, isEmpty);
+      await runtime.loadTracking();
+      expect(_entry(runtime).messages.map((m) => m.data), ['one', 'two']);
+      expect(items, hasLength(2));
+      expect(items[0], allOf(contains('"data":"one"'), contains('"lastEventId":"1"')));
+      expect(items[1], allOf(contains('"data":"two"'), contains('"lastEventId":"2"')));
+    });
   });
 }
