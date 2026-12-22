@@ -47,9 +47,11 @@ XmlEdit _insertBeforeClose(String content, String line) {
 }
 
 /// Whether the manifest declares the permission [name].
-bool hasUsesPermission(String content, String name) =>
-    RegExp('<uses-permission\\b[^>]*android:name\\s*=\\s*"${RegExp.escape(name)}"')
-        .hasMatch(maskXmlComments(content));
+bool hasUsesPermission(String content, String name) {
+  final value = RegExp.escape(name);
+  return RegExp('<uses-permission\\b[^>]*android:name\\s*=\\s*(?:"$value"|\'$value\')')
+      .hasMatch(maskXmlComments(content));
+}
 
 /// Adds `<uses-permission android:name="…INTERNET"/>` before `<application`.
 XmlEdit ensureInternetPermission(String content) {
@@ -68,18 +70,26 @@ XmlEdit ensureInternetPermission(String content) {
   return XmlEdit(content.replaceRange(app.start, app.start, '$line$nl'));
 }
 
-final RegExp _cleartext = RegExp(r'android:usesCleartextTraffic\s*=\s*"(\w+)"');
+final RegExp _cleartext = RegExp('android:usesCleartextTraffic\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')');
 
 /// The value of `android:usesCleartextTraffic` in the manifest, or null.
-String? cleartextValue(String content) => _cleartext.firstMatch(maskXmlComments(content))?.group(1);
+String? cleartextValue(String content) {
+  final m = _cleartext.firstMatch(maskXmlComments(content));
+  return m == null ? null : m.group(1) ?? m.group(2);
+}
+
+/// Whether [value] is a `${placeholder}` or an `@` resource reference, which
+/// only the Android build can resolve.
+bool isManifestReference(String value) => value.startsWith('@') || value.contains(r'${');
 
 /// Makes sure the manifest sets `android:usesCleartextTraffic="true"`.
 ///
 /// Adds the attribute to an existing `<application>`, or adds
 /// `<application android:usesCleartextTraffic="true"/>` inside `<manifest>`.
+/// A placeholder or resource reference is left as it is.
 XmlEdit ensureCleartext(String content) {
   final value = cleartextValue(content);
-  if (value == 'true') return XmlEdit(content);
+  if (value == 'true' || (value != null && isManifestReference(value))) return XmlEdit(content);
   final masked = maskXmlComments(content);
   if (value != null) {
     final m = _cleartext.firstMatch(masked)!;
@@ -90,6 +100,48 @@ XmlEdit ensureCleartext(String content) {
     return XmlEdit(content.replaceRange(app.end, app.end, ' android:usesCleartextTraffic="true"'));
   }
   return _insertBeforeClose(content, '<application android:usesCleartextTraffic="true"/>');
+}
+
+const String _cleartextName = 'android:usesCleartextTraffic';
+
+// A start tag up to its `>`, which may also appear inside a quoted value.
+String _startTag(String name) => '<$name\\b(?:"[^"]*"|\'[^\']*\'|[^>"\'])*>';
+
+/// Makes `<application>` override the main manifest's
+/// `android:usesCleartextTraffic`, which the manifest merger otherwise rejects
+/// as a conflict. Adds `xmlns:tools` when missing and keeps any names already
+/// in `tools:replace`.
+XmlEdit ensureCleartextReplace(String content) {
+  var masked = maskXmlComments(content);
+  final app = RegExp(_startTag('application')).firstMatch(masked);
+  if (app == null) return XmlEdit(content);
+  var next = content;
+  final replace =
+      RegExp('tools:replace\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')').firstMatch(app.group(0)!);
+  if (replace == null) {
+    final at = app.start + '<application'.length;
+    next = next.replaceRange(at, at, ' tools:replace="$_cleartextName"');
+  } else {
+    final names = replace.group(1) ?? replace.group(2)!;
+    if (!names.split(',').any((n) => n.trim() == _cleartextName)) {
+      // The closing quote is the last character of the match.
+      final at = app.start + replace.end - 1;
+      final comma = names.trim().isEmpty ? '' : ',';
+      next = next.replaceRange(at, at, '$comma$_cleartextName');
+    }
+  }
+  masked = maskXmlComments(next);
+  final root = RegExp(_startTag('manifest')).firstMatch(masked);
+  if (root == null) {
+    return XmlEdit(content, problem: 'no <manifest> found, edit the file by hand');
+  }
+  final declared = RegExp(r'xmlns:tools\s*=');
+  final application = RegExp(_startTag('application')).firstMatch(masked)!;
+  if (!declared.hasMatch(root.group(0)!) && !declared.hasMatch(application.group(0)!)) {
+    final at = root.start + '<manifest'.length;
+    next = next.replaceRange(at, at, ' xmlns:tools="http://schemas.android.com/tools"');
+  }
+  return XmlEdit(next);
 }
 
 /// The standard shape of a Flutter debug or profile manifest. Cleartext is

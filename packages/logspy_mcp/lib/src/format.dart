@@ -171,7 +171,8 @@ String networkLine(Map<String, Object?> r) {
 
 String shellQuote(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
-/// A cURL command that repeats the request.
+/// A cURL command that repeats the request. A body over [maxBodyBytes] is left
+/// out, with a comment line saying so: a cut body must not be sent.
 String curlFor(Map<String, Object?> r) {
   final buf = StringBuffer(
     'curl -X ${r['method'] ?? 'GET'} '
@@ -181,6 +182,11 @@ String curlFor(Map<String, Object?> r) {
     buf.write(' -H ${shellQuote('${h.key}: ${h.value}')}');
   }
   final body = bodyText(r['postData'] ?? r['requestPayload']);
+  final size = utf8.encode(body).length;
+  if (size > maxBodyBytes) {
+    return '# Request body ($size bytes) left out: over the '
+        '${maxBodyBytes ~/ 1024} KB limit.\n$buf';
+  }
   if (body.isNotEmpty) buf.write(' --data-raw ${shellQuote(body)}');
   return buf.toString();
 }

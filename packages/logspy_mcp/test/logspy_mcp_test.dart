@@ -4,7 +4,12 @@ import 'dart:io';
 
 import 'package:dart_mcp/server.dart';
 import 'package:dart_mcp/stdio.dart';
-import 'package:logspy_mcp/logspy_mcp.dart';
+import 'package:logspy_mcp/src/api.dart';
+import 'package:logspy_mcp/src/format.dart';
+import 'package:logspy_mcp/src/recording.dart';
+import 'package:logspy_mcp/src/server.dart';
+import 'package:logspy_mcp/src/session.dart';
+import 'package:logspy_mcp/src/tools.dart';
 import 'package:test/test.dart';
 
 import 'fake_server.dart';
@@ -235,6 +240,88 @@ void main() {
       final bad = await runTool((_) => throw StateError('x'), {});
       expect(bad.isError, isTrue);
     });
+  });
+
+  group('join', () {
+    setUp(boot);
+    tearDown(shutdown);
+
+    Future<String> failure() async {
+      final res = await runTool(tools.readConsole, {'address': addr});
+      expect(res.isError, isTrue);
+      return (res.content.single as TextContent).text;
+    }
+
+    test('a failed join never shows the URL or the secret', () async {
+      fake
+        ..secret = 'S3CRET-value'
+        ..refuseJoin = true;
+      final text = await failure();
+      expect(text, contains('Could not join the room'));
+      expect(text, isNot(contains('S3CRET')));
+      expect(text, isNot(contains('secret=')));
+      expect(text, isNot(contains('ws://')));
+    });
+
+    test('a failed join is not cached', () async {
+      fake.refuseJoin = true;
+      await failure();
+      expect(sessions.openCount, 0);
+      fake.refuseJoin = false;
+      expect(await tools.readConsole({'address': addr}), contains('hello'));
+    });
+
+    test('a rejected join is an error and is not cached', () async {
+      fake.rejectJoin = true;
+      expect(await failure(), contains('Could not join the room'));
+      expect(sessions.openCount, 0);
+      fake.rejectJoin = false;
+      expect(await tools.readConsole({'address': addr}), contains('hello'));
+    });
+
+    test('a call during another call waits for the same session', () async {
+      fake.replyDelay = const Duration(milliseconds: 300);
+      final first = tools.readConsole({'address': addr});
+      while (sessions.openCount == 0) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final second = await tools.readConsole({'address': addr});
+      expect(second, contains('hello'));
+      expect(await first, contains('hello'));
+      expect(fake.sockets, hasLength(1));
+    });
+
+    test('a large request body is left out of the cURL', () async {
+      fake.extra = [
+        FakeServer.frame('network', {
+          'id': 'big',
+          'method': 'POST',
+          'url': 'https://api.test/upload',
+          'readyState': 4,
+          'status': 200,
+          'postData': 'y' * 100000,
+        }),
+      ];
+      final out = await tools.getRequest({'address': addr, 'id': 'big'});
+      expect(out.length, lessThan(25000));
+      final curl = out.substring(out.indexOf('--- cURL'));
+      expect(curl, isNot(contains('--data-raw')));
+      expect(curl, isNot(contains('yyy')));
+      expect(curl, contains('# Request body (100000 bytes) left out'));
+    });
+  });
+
+  test('log lines hide secrets and tokens', () {
+    expect(
+      redact('uri = ws://h/join?address=a&secret=S3 Authorization: Bearer t.k'),
+      'uri = ws://h/join?address=a&secret=*** Authorization: Bearer ***',
+    );
+    expect(redact('serving https://me:pw@h:1'), 'serving https://***@h:1');
+  });
+
+  test('the library exports only the entry point', () {
+    final lib = File('lib/logspy_mcp.dart').readAsStringSync();
+    expect(lib, isNot(contains(RegExp(r'^export ', multiLine: true))));
   });
 
   group('recording decode', () {
