@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../model/entries.dart';
 import 'export.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -35,11 +36,19 @@ String statusLabel(LogSpyNetworkEntry e) {
   return '${e.status}';
 }
 
+/// The status as shown. [statusLabel] stays English for the search box.
+String statusText(LogSpyStrings s, LogSpyNetworkEntry e) {
+  final label = statusLabel(e);
+  return switch (label) { 'Pending' => s.filterPending, 'Failed' => s.filterFailed, _ => label };
+}
+
 /// `123 ms` or `1.2 s`.
-String durationLabel(Duration? d) {
+String durationLabel(Duration? d, [LogSpyStrings s = const LogSpyStrings()]) {
   if (d == null) return '';
   final ms = d.inMilliseconds;
-  return ms < 1000 ? '$ms ms' : '${(ms / 1000).toStringAsFixed(ms < 10000 ? 2 : 1)} s';
+  return ms < 1000
+      ? s.durationMs.replaceAll('{count}', '$ms')
+      : s.durationSeconds.replaceAll('{count}', (ms / 1000).toStringAsFixed(ms < 10000 ? 2 : 1));
 }
 
 /// The path and query of a request URL.
@@ -72,6 +81,7 @@ class NetworkList extends StatelessWidget {
     if (entries.isEmpty) return LsEmpty(emptyText);
     final t = context.lt;
     final runtime = context.runtime;
+    final s = context.ls;
     final bottom = MediaQuery.paddingOf(context).bottom + 16;
     return ListView.builder(
       padding: EdgeInsets.only(bottom: bottom),
@@ -85,41 +95,70 @@ class NetworkList extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             decoration: BoxDecoration(
-                border: Border(bottom: hairline(t), left: BorderSide(color: color, width: 4))),
-            padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+                border: BorderDirectional(
+                    bottom: hairline(t), start: BorderSide(color: color, width: 4))),
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 12, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(e.method,
-                        style: TextStyle(
-                            color: t.foreground, fontSize: 12.5, fontWeight: FontWeight.w800)),
-                    const SizedBox(width: 8),
-                    LsPill(statusLabel(e), color: color, mono: true),
-                    const Spacer(),
-                    if (e.duration != null)
-                      Text(durationLabel(e.duration),
-                          style: TextStyle(color: t.mutedForeground, fontSize: 12)),
-                    const SizedBox(width: 8),
-                    Text(
-                      formatClock(runtime, e.startTime),
-                      style: monoStyle(t, size: 11, color: t.mutedForeground),
-                    ),
-                  ],
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(e.method,
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                  color: t.foreground,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800)),
+                          LsPill(statusText(s, e), color: color, mono: true),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (e.duration != null)
+                            Text(durationLabel(e.duration, s),
+                                style: TextStyle(color: t.mutedForeground, fontSize: 12)),
+                          Text(
+                            formatClock(runtime, e.startTime),
+                            textDirection: TextDirection.ltr,
+                            style: monoStyle(t, size: 11, color: t.mutedForeground),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  requestPath(e),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: monoStyle(t, size: 13),
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    requestPath(e),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: monoStyle(t, size: 13),
+                  ),
                 ),
-                Text(
-                  requestHost(e),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: t.mutedForeground, fontSize: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    requestHost(e),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: t.mutedForeground, fontSize: 12),
+                  ),
                 ),
               ],
             ),

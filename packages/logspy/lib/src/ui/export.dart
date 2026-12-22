@@ -125,23 +125,24 @@ String fullExport(LogSpyRuntime runtime, {List<MapEntry<String, String>> storage
 
 /// Saves or shares [content] as a text file, or as a HAR file with [har].
 /// Never throws.
-Future<void> exportToDevice(LogSpyUi ui, String content, {bool har = false}) async {
+Future<void> exportToDevice(LogSpyController ui, String content, {bool har = false}) async {
   final runtime = ui.runtime;
   final fileName = exportFileName(runtime, null, har ? 'har' : 'txt');
   final mimeType = har ? 'application/json' : 'text/plain';
+  final s = runtime.look.strings;
   try {
     if (kIsWeb) {
       final ok = platform.browserDownload(fileName, content, mimeType);
-      ui.toast(ok ? 'Downloading $fileName' : 'Could not start the download.');
+      ui.toast(ok ? ui.fill(s.downloading, {'name': fileName}) : s.downloadFailed);
     } else if (defaultTargetPlatform == TargetPlatform.linux) {
       final path = platform.saveToDownloads(fileName, content);
-      ui.toast(path == null ? 'Could not save the file.' : 'Saved to $path');
+      ui.toast(path == null ? s.saveFailed : ui.fill(s.savedTo, {'path': path}));
     } else {
       // iPad shows the share sheet as a popover and needs an anchor.
       await platform.shareTextFile(fileName, content, origin: _screenCenter(), mimeType: mimeType);
     }
   } catch (error) {
-    ui.toast('Could not export: ${plainError(error)}');
+    ui.toast(ui.fill(s.exportFailed, {'error': plainError(error)}));
   }
 }
 

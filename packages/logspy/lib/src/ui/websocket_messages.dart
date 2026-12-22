@@ -20,18 +20,19 @@ class WebSocketMessages extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
+    final s = context.ls;
     final messages = entry.messages.toList();
     if (messages.isEmpty) {
-      return Text('No messages yet.', style: TextStyle(color: t.mutedForeground, fontSize: 13));
+      return Text(s.noWebSocketMessages, style: TextStyle(color: t.mutedForeground, fontSize: 13));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final m in messages.reversed)
           InkWell(
-            onTap: () => unawaited(copyText(context, m.data, 'Message copied')),
+            onTap: () => unawaited(copyText(context, m.data, s.messageCopied)),
             child: Semantics(
-              label: m.sent ? 'Sent' : 'Received',
+              label: m.sent ? s.messageSent : s.messageReceived,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(vertical: 6),
