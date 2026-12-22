@@ -1,15 +1,12 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../core/runtime.dart';
 import '../core/version.dart';
 import '../format/curl.dart';
 import '../model/entries.dart';
 import '../platform/platform.dart' as platform;
+import '../platform/share_file.dart' as platform;
 import 'widgets.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -138,15 +135,8 @@ Future<void> exportToDevice(LogSpyUi ui, String content) async {
       final path = platform.saveToDownloads(fileName, content);
       ui.toast(path == null ? 'Could not save the file.' : 'Saved to $path');
     } else {
-      final bytes = Uint8List.fromList(utf8.encode(content));
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile.fromData(bytes, mimeType: 'text/plain', name: fileName)],
-          fileNameOverrides: [fileName],
-          // iPad shows the share sheet as a popover and needs an anchor.
-          sharePositionOrigin: _screenCenter(),
-        ),
-      );
+      // iPad shows the share sheet as a popover and needs an anchor.
+      await platform.shareTextFile(fileName, content, origin: _screenCenter());
     }
   } catch (error) {
     ui.toast('Could not export: ${plainError(error)}');
