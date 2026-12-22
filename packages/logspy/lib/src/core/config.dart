@@ -121,6 +121,17 @@ class LogSpyCapture {
   final List<String> ignoreUrls;
 }
 
+/// When LOGSPY captures.
+enum LogSpyTracking {
+  /// Capture from the start. The default.
+  always,
+
+  /// Connect and be listed, but capture nothing until a tester turns tracking
+  /// on from the panel or on the device. The choice is remembered on the
+  /// device, so it survives a restart.
+  onDemand,
+}
+
 /// Everything LOGSPY needs to connect.
 ///
 /// Most apps use [LogSpyConfig.fromEnvironment], which reads `--dart-define`
@@ -139,10 +150,14 @@ class LogSpyConfig {
     this.theme,
     this.capture = const LogSpyCapture(),
     this.showFloatingButton = true,
+    this.tracking = LogSpyTracking.always,
+    this.remoteControl = true,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
-  /// `LOGSPY_SECRET` and `LOGSPY_TITLE` from `--dart-define`.
+  /// `LOGSPY_SECRET`, `LOGSPY_TITLE` and `LOGSPY_TRACKING` from
+  /// `--dart-define`. `LOGSPY_TRACKING=on-demand` (or `onDemand`) gives
+  /// [LogSpyTracking.onDemand].
   ///
   /// LOGSPY stays off unless `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` is set.
   factory LogSpyConfig.fromEnvironment({
@@ -156,6 +171,7 @@ class LogSpyConfig {
     const ssl = String.fromEnvironment('LOGSPY_SSL');
     const secret = String.fromEnvironment('LOGSPY_SECRET');
     const title = String.fromEnvironment('LOGSPY_TITLE');
+    const tracking = String.fromEnvironment('LOGSPY_TRACKING');
     return LogSpyConfig(
       enabled: enabled && server != '',
       server: server,
@@ -166,6 +182,9 @@ class LogSpyConfig {
       timeZone: timeZone,
       theme: theme,
       capture: capture,
+      tracking: tracking == 'on-demand' || tracking == 'onDemand'
+          ? LogSpyTracking.onDemand
+          : LogSpyTracking.always,
     );
   }
 
@@ -206,6 +225,14 @@ class LogSpyConfig {
   /// Show the draggable LOGSPY button from [LogSpy.overlay].
   final bool showFloatingButton;
 
+  /// When to capture. See [LogSpyTracking].
+  final LogSpyTracking tracking;
+
+  /// Let the panel, the command line and AI agents turn tracking on and off,
+  /// start recordings and run the app's actions on this device. When false
+  /// they can only read.
+  final bool remoteControl;
+
   /// Whether this config can connect.
   bool get canConnect => enabled && server.trim().isNotEmpty;
 
@@ -221,6 +248,8 @@ class LogSpyConfig {
     LogSpyTheme? theme,
     LogSpyCapture? capture,
     bool? showFloatingButton,
+    LogSpyTracking? tracking,
+    bool? remoteControl,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -233,6 +262,8 @@ class LogSpyConfig {
       theme: theme ?? this.theme,
       capture: capture ?? this.capture,
       showFloatingButton: showFloatingButton ?? this.showFloatingButton,
+      tracking: tracking ?? this.tracking,
+      remoteControl: remoteControl ?? this.remoteControl,
     );
   }
 }

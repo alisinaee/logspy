@@ -60,6 +60,7 @@ class LogSpySocket {
     http.Client? httpClient,
     LogSpyChannelFactory? channelFactory,
     this.historyLimit = 5000,
+    this.extraTags,
   })  : _title = title,
         _http = httpClient ?? http.Client(),
         _channelFactory = channelFactory ?? WebSocketChannel.connect;
@@ -75,6 +76,10 @@ class LogSpySocket {
 
   /// Server addresses.
   final LogSpyEndpoints endpoints;
+
+  /// Room tags besides `title`, `name` and `group`, read each time the room
+  /// info is sent.
+  final Map<String, String> Function()? extraTags;
 
   /// Project, shown as the room group.
   final String project;
@@ -355,14 +360,33 @@ class LogSpySocket {
     }
   }
 
+  String _sentTags = '';
+
+  Map<String, String> _extraTags() {
+    try {
+      return extraTags?.call() ?? const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Sends the room info again if the extra tags changed since the last send.
+  void refreshTags() {
+    if (state.value == LogSpyConnection.online && jsonEncode(_extraTags()) != _sentTags) {
+      _sendRoomInfo();
+    }
+  }
+
   void _sendRoomInfo() {
+    final extra = _extraTags();
+    _sentTags = jsonEncode(extra);
     _send({
       'type': 'updateRoomInfo',
       'content': {
         'info': {
           'name': _deviceName,
           'group': project,
-          'tags': {'title': title, 'name': _deviceName, 'group': project},
+          'tags': {...extra, 'title': title, 'name': _deviceName, 'group': project},
         },
       },
     });

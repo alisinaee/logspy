@@ -111,7 +111,7 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
               width: _size,
               height: _size,
               child: ListenableBuilder(
-                listenable: runtime.store,
+                listenable: Listenable.merge([runtime.store, runtime.changes]),
                 builder: (context, _) => ValueListenableBuilder<LogSpyConnection>(
                   valueListenable: runtime.socket.state,
                   builder: (context, state, _) {
@@ -122,9 +122,15 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
                       LogSpyConnection.offline => (t.destructive, 'offline'),
                       LogSpyConnection.off => (t.mutedForeground, 'off'),
                     };
+                    final recording = runtime.recorder.startedAt != null;
+                    final tracking = runtime.tracking.value;
                     return Semantics(
                       button: true,
-                      label: 'LOGSPY, $statusWord, $errors errors',
+                      label: [
+                        'LOGSPY, $statusWord, $errors errors',
+                        if (recording) 'recording',
+                        if (!tracking) 'tracking off',
+                      ].join(', '),
                       excludeSemantics: true,
                       child: GestureDetector(
                         key: const ValueKey('logspy-button'),
@@ -140,14 +146,18 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
                           children: [
                             Positioned.fill(
                               child: Material(
-                                color: t.accent,
-                                elevation: 6,
-                                shape: const CircleBorder(),
+                                color: tracking ? t.accent : t.muted,
+                                elevation: tracking ? 6 : 2,
+                                shape: CircleBorder(
+                                  side: recording
+                                      ? BorderSide(color: t.destructive, width: 4)
+                                      : BorderSide.none,
+                                ),
                                 child: Center(
                                   child: Text(
                                     'LS',
                                     style: TextStyle(
-                                      color: t.accentForeground,
+                                      color: tracking ? t.accentForeground : t.mutedForeground,
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.5,
@@ -170,6 +180,21 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
                                 ),
                               ),
                             ),
+                            if (recording)
+                              Positioned(
+                                left: -2,
+                                top: -2,
+                                child: Container(
+                                  key: const ValueKey('logspy-button-recording'),
+                                  width: 16,
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                    color: t.destructive,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: t.background, width: 2),
+                                  ),
+                                ),
+                              ),
                             if (errors > 0)
                               Positioned(
                                 right: -4,
