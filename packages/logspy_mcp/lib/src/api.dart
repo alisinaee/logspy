@@ -2,6 +2,17 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+final _credential = RegExp(
+  r'''((?:secret|password|token)=|Bearer )[^&#\s'"]+''',
+  caseSensitive: false,
+);
+final _userInfo = RegExp(r'(://)[^/?#\s]+@');
+
+/// Hides room secrets, passwords and tokens in text that leaves the process.
+String redact(String text) => text
+    .replaceAllMapped(_credential, (m) => '${m[1]}***')
+    .replaceAllMapped(_userInfo, (m) => '${m[1]}***@');
+
 /// A failure with a message that is safe to show to an agent.
 class LogspyException implements Exception {
   LogspyException(this.message);
@@ -121,7 +132,7 @@ class LogspyApi {
     } catch (e) {
       throw LogspyException(
         'Cannot reach the LOGSPY server at '
-        '${base.host}${base.hasPort ? ':${base.port}' : ''}: $e',
+        '${base.host}${base.hasPort ? ':${base.port}' : ''}: ${redact('$e')}',
       );
     }
     if (res.statusCode == 401) {

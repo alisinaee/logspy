@@ -43,7 +43,7 @@ Other points:
 
 - Turning **Keep logs on this device** off stops adding to the buffer.
 - `LogSpy.pause()` stops adding to the buffer.
-- The viewer's **Clear** button does not empty the recording buffer. A successful upload does.
+- The viewer's **Clear** button does not empty the recording buffer. A successful upload removes what it sent. System info stays for later recordings, and anything logged while the upload was running goes into the next one.
 - Bodies follow `maxBodyBytes` and the header redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
 
 The last item of an upload is a `meta` item with the device name, title, current route, start and end times, log title and note.

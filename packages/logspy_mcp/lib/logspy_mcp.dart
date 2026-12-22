@@ -12,13 +12,7 @@ import 'src/server.dart';
 import 'src/session.dart';
 import 'src/tools.dart';
 
-export 'src/api.dart' show LogspyApi, LogspyException;
-export 'src/format.dart';
-export 'src/recording.dart';
-export 'src/server.dart' show LogspyMcpServer, runTool;
-export 'src/session.dart' show RoomCache, RoomSession, SessionManager;
-export 'src/tools.dart' show LogspyTools;
-
+/// The command line options of `logspy_mcp`.
 ArgParser buildParser() =>
     ArgParser()
       ..addOption(

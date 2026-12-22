@@ -146,15 +146,35 @@ void main() {
       expect(meta['endTime'] as int, greaterThanOrEqualTo(meta['startTime']! as int));
     });
 
-    test('a successful upload keeps the buffer so the user can upload again', () async {
-      // The doc says it keeps the buffer on failure; success behaviour is
-      // pinned here so a change is noticed.
+    test('a successful upload removes only what was uploaded and keeps system', () async {
+      recorder.add('system', {'os': 'x'});
       recorder.add('console', {'a': 1});
+      final since = recorder.since;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
       await _withClient(
         () => recorder.upload(title: 't', note: 'n'),
-        MockClient((_) async => http.Response('{}', 200)),
+        MockClient((_) async {
+          recorder.add('console', {'late': true});
+          return http.Response('{}', 200);
+        }),
       );
+      expect(recorder.length, 2);
+      expect(recorder.hasUploadable, isTrue);
+      expect(recorder.since.isAfter(since), isTrue);
+
+      late http.Request seen;
+      await _withClient(
+        () => recorder.upload(title: 't', note: 'n'),
+        MockClient((request) async {
+          seen = request;
+          return http.Response('{}', 200);
+        }),
+      );
+      final items = _items(seen);
+      expect([for (final i in items) i['type']], ['system', 'console', 'meta']);
+      expect(_unpack(items[1]['data']), {'late': true});
       expect(recorder.length, 1);
+      expect(recorder.hasUploadable, isFalse);
     });
 
     test('keeps the buffer when the server fails', () async {

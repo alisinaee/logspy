@@ -95,7 +95,7 @@ Start with `list_devices`. It returns the `address` that most other tools need.
 | `read_console` | `address`, `level?`, `search?`, `limit?` (50) | Console lines, newest last. |
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
-| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. |
+| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap is left out of the cURL. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |

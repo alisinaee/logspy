@@ -52,7 +52,6 @@ class _UploadSheetState extends State<UploadSheet> {
         title: title.isEmpty ? 'Recording' : title,
         note: note,
       );
-      runtime.recorder.clear();
       if (!mounted) return;
       setState(() {
         _busy = false;
