@@ -111,7 +111,7 @@ class LogSpyCapture {
   /// Answer the panel's storage requests with SharedPreferences values.
   final bool storage;
 
-  /// Header names to redact, lower case.
+  /// Header names to redact. Compared case-insensitively.
   final Set<String> redactHeaders;
 
   /// Request and response bodies larger than this are not sent.
@@ -127,7 +127,7 @@ class LogSpyCapture {
 /// flags, so turning LOGSPY on is a build flag rather than a code change.
 @immutable
 class LogSpyConfig {
-  /// Creates a config. [server] is `host[:port]` without a scheme.
+  /// Creates a config. [server] is `host[:port]`, optionally with a scheme.
   const LogSpyConfig({
     required this.enabled,
     required this.server,
@@ -175,16 +175,17 @@ class LogSpyConfig {
   /// Master switch. When false LOGSPY adds no hooks, socket or widgets.
   final bool enabled;
 
-  /// Server address, `host[:port][/path]`, no scheme, for example
-  /// `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy` for a
-  /// server behind a path prefix.
+  /// Server address, `host[:port][/path]`, for example `192.168.1.4:6752`,
+  /// `logspy.example.com` or `example.com/logspy` for a server behind a path
+  /// prefix. A scheme is removed; `https://` or `wss://` turns TLS on when
+  /// [ssl] is null.
   final String server;
 
   /// Groups devices in the panel's room list.
   final String project;
 
-  /// Use `https`/`wss`. When null: true on a web page served over https,
-  /// false elsewhere.
+  /// Use `https`/`wss`. When null: true when [server] starts with `https://`
+  /// or `wss://`, or on a web page served over https; false elsewhere.
   final bool? ssl;
 
   /// Room secret. When set, the panel asks for it before opening the device.

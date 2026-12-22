@@ -47,6 +47,10 @@ abstract final class LogSpy {
   /// see them. Flutter web has no such hook, so on the web pass [onError] to
   /// forward them, for example
   /// `onError: (e, s) => Sentry.captureException(e, stackTrace: s)`.
+  ///
+  /// An error thrown by [body] itself goes to [onError] when given, and the
+  /// returned future then completes normally. Without [onError] the future
+  /// completes with that error, as when LOGSPY is off.
   static Future<void> run(
     FutureOr<void> Function() body, {
     LogSpyConfig? config,
@@ -56,10 +60,9 @@ abstract final class LogSpy {
     if (runtime == null) {
       if (onError == null) {
         await body();
-      } else {
-        await runZonedGuarded(() async => body(), onError);
+        return;
       }
-      return;
+      return _runBody(body, onError, (run) => runZonedGuarded(run, onError));
     }
     final spec = ZoneSpecification.from(
       runtime.console.zoneSpecification,
@@ -77,7 +80,47 @@ abstract final class LogSpy {
         }
       },
     );
-    await runZoned(() async => body(), zoneSpecification: spec);
+    return _runBody(
+      body,
+      onError,
+      (run) => runZoned(run, zoneSpecification: spec),
+      record: runtime.recordZoneError,
+    );
+  }
+
+  // [zone] is an error zone: an error in a future made inside it never
+  // reaches a listener outside, so awaiting that future would hang. The
+  // outcome of [body] is carried out through a completer of the caller's zone.
+  static Future<void> _runBody(
+    FutureOr<void> Function() body,
+    void Function(Object error, StackTrace stack)? onError,
+    void Function(Future<void> Function() run) zone, {
+    void Function(Object error, StackTrace stack)? record,
+  }) {
+    final caller = Zone.current;
+    final done = Completer<void>();
+    zone(() async {
+      try {
+        await body();
+      } catch (error, stack) {
+        record?.call(error, stack);
+        caller.run(() {
+          if (onError == null) {
+            done.completeError(error, stack);
+            return;
+          }
+          try {
+            onError(error, stack);
+          } catch (handlerError, handlerStack) {
+            caller.handleUncaughtError(handlerError, handlerStack);
+          }
+          done.complete();
+        });
+        return;
+      }
+      caller.run(done.complete);
+    });
+    return done.future;
   }
 
   /// Starts LOGSPY without running anything, for apps that manage their own

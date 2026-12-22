@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 
 import '../../core/runtime.dart';
+import '../../platform/http_response.dart';
 
 /// A `package:http` client that records every request in LOGSPY.
 ///
@@ -40,12 +41,17 @@ class LogSpyHttpClient extends http.BaseClient {
       source: 'http',
       headers: request.headers.entries,
       body: body,
-      claimIo: true,
     );
     if (call == null) return _inner.send(request);
     final http.StreamedResponse response;
     try {
-      response = await _inner.send(request);
+      // Claims only while [_inner] sends, so a client that never reaches
+      // dart:io (Cupertino, Cronet, a mock) leaves no claim behind.
+      response = await recorder.claimDuring(
+        request.method,
+        request.url,
+        () => _inner.send(request),
+      );
     } catch (error) {
       call.fail(error);
       rethrow;
@@ -81,16 +87,7 @@ class LogSpyHttpClient extends http.BaseClient {
         },
       ),
     );
-    return http.StreamedResponse(
-      http.ByteStream(stream),
-      response.statusCode,
-      contentLength: response.contentLength,
-      request: response.request,
-      headers: response.headers,
-      isRedirect: response.isRedirect,
-      persistentConnection: response.persistentConnection,
-      reasonPhrase: response.reasonPhrase,
-    );
+    return wrapResponse(response, http.ByteStream(stream));
   }
 
   @override

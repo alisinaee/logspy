@@ -44,6 +44,18 @@ class _Spy extends Interceptor {
   }
 }
 
+class _Retry extends Interceptor {
+  _Retry(this.dio);
+
+  final Dio dio;
+
+  @override
+  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+    final options = err.requestOptions..path = '/ok';
+    handler.resolve(await dio.fetch<dynamic>(options));
+  }
+}
+
 Dio _dio([List<Interceptor> after = const []]) {
   final dio = Dio(BaseOptions(baseUrl: 'http://example.test'));
   dio.httpClientAdapter = _FakeAdapter();
@@ -118,5 +130,23 @@ void main() {
     final e = runtime.store.requests.single;
     expect(e.error, isNotNull);
     expect(e.isDone, isTrue);
+  });
+
+  test('a retry that sends the same options again leaves no row pending', () async {
+    final runtime = _on();
+    final dio = Dio(BaseOptions(baseUrl: 'http://example.test'))
+      ..httpClientAdapter = _FakeAdapter();
+    // Added before LOGSPY, so it re-sends before LOGSPY sees the error.
+    dio.interceptors.add(_Retry(dio));
+    dio.interceptors.add(LogSpyDioInterceptor());
+
+    final res = await dio.get<dynamic>('/missing');
+
+    expect(res.statusCode, 200);
+    final rows = runtime.store.requests;
+    expect(rows, hasLength(2));
+    expect(rows.every((r) => r.isDone), isTrue);
+    expect(rows.first.error, 'Sent again by another interceptor');
+    expect(rows.last.status, 200);
   });
 }
