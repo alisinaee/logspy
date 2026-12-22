@@ -10,7 +10,7 @@
 //
 // To check two builds at once, give each its own LOGSPY_PROJECT and pass it
 // with --project; --site says where the build is.
-// Chrome comes from CHROME_EXECUTABLE or its usual place. Pure Dart.
+// --chrome=<flag> passes a flag on to Chrome. Chrome comes from CHROME_EXECUTABLE or its usual place. Pure Dart.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -36,6 +36,10 @@ Future<void> main(List<String> args) async {
     '--no-first-run',
     '--no-default-browser-check',
     if (Platform.environment['CI'] != null) '--no-sandbox',
+    // Flutter runs the WASM build only where WebGL works, and a CI runner has
+    // no GPU: without software WebGL it would silently run the JS build.
+    '--enable-unsafe-swiftshader',
+    ...args.where((a) => a.startsWith('--chrome=')).map((a) => a.substring(9)),
     'http://localhost:${web.port}/',
   ]);
   unawaited(chrome.stdout.drain<void>());
