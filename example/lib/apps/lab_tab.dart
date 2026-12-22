@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:logspy/logspy.dart';
 
 import '../client.dart';
+import '../looks/looks_page.dart';
 import '../theme.dart';
 
 class _LabAction {
@@ -201,6 +202,14 @@ class _LabTabState extends State<LabTab> {
       ),
     ];
 
+    final looksAction = _LabAction(
+      label: 'Customize LOGSPY',
+      subtitle: 'Themes, buttons, tabs and languages',
+      icon: Icons.palette_outlined,
+      tint: AppPalette.violetSoft,
+      run: () => Navigator.of(context).pushNamed(LooksPage.route),
+    );
+
     final viewerAction = _LabAction(
       label: 'Open LOGSPY viewer',
       subtitle: 'Inspect logs, network & errors on-device',
@@ -262,6 +271,12 @@ class _LabTabState extends State<LabTab> {
           action: viewerAction,
           taps: _tapCounts[viewerAction.label] ?? 0,
           onTap: () => _trigger(viewerAction),
+        ),
+        const SizedBox(height: 8),
+        _ViewerCard(
+          action: looksAction,
+          taps: _tapCounts[looksAction.label] ?? 0,
+          onTap: () => _trigger(looksAction),
         ),
         const SizedBox(height: 16),
         const _NetworkImageCard(),

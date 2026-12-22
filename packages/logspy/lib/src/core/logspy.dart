@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../capture/routes.dart';
 import '../model/entries.dart';
 import '../transport/socket.dart';
+import '../ui/customization.dart';
 import '../ui/overlay.dart';
 import 'config.dart';
 import 'runtime.dart';
@@ -189,6 +190,11 @@ abstract final class LogSpy {
     final requests = LogSpyRuntime.instance?.openViewerRequests;
     if (requests != null) requests.value++;
   }
+
+  /// Changes the look of the on-device UI while the app runs. What is open
+  /// updates at once. Call it after [run] or [init] has started LOGSPY; when
+  /// LOGSPY is off it does nothing.
+  static void setUi(LogSpyUi ui) => LogSpyRuntime.instance?.setUi(ui);
 
   /// The panel link for this device, once connected. Handy for bug reports
   /// and Sentry tags.

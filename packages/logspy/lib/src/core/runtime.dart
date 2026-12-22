@@ -21,6 +21,7 @@ import '../protocol/messages.dart';
 import '../recording/recorder.dart';
 import '../transport/room.dart';
 import '../transport/socket.dart';
+import '../ui/customization.dart';
 import 'actions.dart';
 import 'commands.dart';
 import 'config.dart';
@@ -173,6 +174,23 @@ class LogSpyRuntime {
   /// The traits passed to `LogSpy.identify`.
   Map<String, String> get traits => _traits;
   Map<String, String> _traits = const {};
+
+  /// The look of the on-device UI.
+  LogSpyUi get look => _look ?? config.ui ?? const LogSpyUi();
+  LogSpyUi? _look;
+
+  /// Notifies the on-device UI after [look] changes, later in the same tick.
+  final ChangeNotifier lookChanges = _Changes();
+
+  /// Failures of app-supplied UI code already written to [diagnostics].
+  final Set<String> reportedUiErrors = {};
+
+  /// Replaces [look].
+  void setUi(LogSpyUi ui) {
+    _look = ui;
+    reportedUiErrors.clear();
+    scheduleMicrotask(() => safely((lookChanges as _Changes).notify));
+  }
 
   /// Asks the viewer to open. The overlay listens.
   final ValueNotifier<int> openViewerRequests = ValueNotifier(0);

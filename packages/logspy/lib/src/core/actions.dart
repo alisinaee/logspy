@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../protocol/atoms.dart';
+import '../ui/strings.dart';
 import 'runtime.dart';
 
 /// The actions the app registered, and running them safely.
@@ -49,17 +50,26 @@ class LogSpyActions {
   }
 
   /// Runs the action called [name] and calls [report] once with the outcome.
-  /// Returns false when there is no such action. Never throws.
-  bool run(String name, void Function(String text, {bool failed}) report) {
+  /// Returns false when there is no such action. Never throws. [strings] words
+  /// the outcome; the panel gets English.
+  bool run(
+    String name,
+    void Function(String text, {bool failed}) report, {
+    LogSpyStrings strings = const LogSpyStrings(),
+  }) {
     final action = _actions[_clean(name).toLowerCase()];
     if (action == null) return false;
     // In the zone that registered it, so its prints and stray errors are the
     // app's. Nothing outside awaits it: a failed future never crosses zones.
-    runtime.safely(() => action.zone.run(() => unawaited(_run(action, report))));
+    runtime.safely(() => action.zone.run(() => unawaited(_run(action, report, strings))));
     return true;
   }
 
-  Future<void> _run(_Action action, void Function(String text, {bool failed}) report) async {
+  Future<void> _run(
+    _Action action,
+    void Function(String text, {bool failed}) report,
+    LogSpyStrings strings,
+  ) async {
     var reported = false;
     void done(String text, {bool failed = false}) {
       if (reported) return;
@@ -67,12 +77,16 @@ class LogSpyActions {
       runtime.safely(() => report(text, failed: failed));
     }
 
-    final timer = Timer(slow, () => done('${action.name} is still running.'));
+    String word(String template, [String value = '']) => template
+        .replaceFirst('{name}', action.name)
+        .replaceFirst('{result}', value)
+        .replaceFirst('{error}', value);
+    final timer = Timer(slow, () => done(word(strings.actionRunning)));
     try {
       final result = await Future<Object?>.sync(action.run);
-      done('${action.name}: ${result == null ? 'done.' : _short(result)}');
+      done(result == null ? word(strings.actionDone) : word(strings.actionResult, _short(result)));
     } catch (error) {
-      done('${action.name} failed: ${_short(error)}', failed: true);
+      done(word(strings.actionFailed, _short(error)), failed: true);
     } finally {
       timer.cancel();
     }
