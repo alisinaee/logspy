@@ -25,7 +25,18 @@ From `1.0.0-beta.1`. Most apps change nothing: `flutter pub upgrade logspy` is e
 <true/>                             <!-- and its value -->
 ```
 
-@@CORE@@
+**Apps that write the server as `https://…` or `wss://…`.** LOGSPY now connects with TLS. If your server really has no TLS, write `host:port` without a scheme, or set `LOGSPY_SSL=false`.
+
+**Add-on packages that use `package:logspy/integration.dart`.** `LogSpyIntegration.log` has no `fromTalker` any more. Pass the add-on's name:
+
+```dart
+// before
+LogSpyIntegration.log(level: level, parts: parts, fromTalker: true);
+// after
+LogSpyIntegration.log(level: level, parts: parts, source: 'talker');
+```
+
+`LogSpyNetworkCall.entry` is internal. Use the call's `requestBody`, `headers`, `complete` and `fail` methods.
 
 **Dart code that imports `package:logspy_mcp/logspy_mcp.dart`.** Only `run` and `buildParser` are exported now. The command line is unchanged.
 

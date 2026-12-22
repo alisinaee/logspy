@@ -307,9 +307,9 @@ void main() {
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. No scheme. Required. |
+| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. `https://` in front turns TLS on. Required. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
-| `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on for web pages served over `https`. |
+| `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on when the server starts with `https://`, and for web pages served over `https`. |
 | `LOGSPY_SECRET` | – | The panel asks for it before opening the device. |
 | `LOGSPY_TITLE` | – | Label in the panel's device list. |
 

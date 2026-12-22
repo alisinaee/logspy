@@ -3,11 +3,29 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.0.0 - 2026-12-22
 
 First stable release. No breaking change until `2.0.0`.
 
-@@CORE@@
+**Breaking, for add-on packages only**
+
+- `LogSpyIntegration.log` takes `String? source` in place of `bool fromTalker`, and `LogSpyNetworkCall.entry` is internal. Apps are not affected. See `MIGRATION.md`.
+
+**Security and privacy**
+
+- A server written as `https://` or `wss://` now uses TLS when `ssl` is not set. Before, the scheme was dropped and the device connected in plain text.
+- `redactHeaders` names match in any case. Before, a name with a capital letter was not redacted.
+- `LogSpy.pause()` no longer lets through lines printed just before `resume()`, or the response of a request that was already running.
+
+**Fixes**
+
+- Fixed a stack overflow when an app or package wrapped `debugPrint` after LOGSPY started.
+- `await LogSpy.run(...)` completes when the body throws. Before, it never did.
+- Memory stays bounded when an app loads many large bodies or prints a box that never closes.
+- `LogSpyHttpClient` keeps the final URL after redirects and `detachSocket` on the response.
+- A panel that reconnects gets everything it missed, including updates to the last request it saw.
+- A request is no longer missed because an earlier one to the same address did not use `dart:io`.
+- A `print` is no longer dropped because a recent `debugPrint` contained the same words.
 
 **Viewer and recordings**
 

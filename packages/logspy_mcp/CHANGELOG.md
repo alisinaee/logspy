@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-22
 
 - First stable release.
 - **Breaking:** `package:logspy_mcp/logspy_mcp.dart` exports only `run` and `buildParser`. The command line and the tools are unchanged.
