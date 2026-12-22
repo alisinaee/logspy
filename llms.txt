@@ -5,6 +5,7 @@
 ## Docs
 
 - [LOGSPY documentation](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/README.md): These pages go deeper than the main README. Start with Getting started, then read the pages you need.
+- [Features at a glance](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/features.md): Every main feature, with a short clip of the real thing. Try them yourself in the guided tour.
 - [Getting started](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/getting-started.md): This page takes a Flutter app from nothing to live logs in the LOGSPY panel. It needs a server, the package, three lines of code and two run flags.
 - [Platforms](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/platforms.md): LOGSPY runs on Android, iOS, web, macOS, Windows and Linux. This page says what `dart run logspy:setup` changes on each platform, why, and how to make the same edits by hand.
 - [Integrations](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/integrations.md): LOGSPY watches. It never changes a request, a response or a log line, and every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
