@@ -3,7 +3,9 @@
 // checker reads the result from the panel side.
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:logspy/logspy.dart';
 import 'package:logspy_example/client.dart';
