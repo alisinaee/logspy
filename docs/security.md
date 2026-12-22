@@ -91,14 +91,14 @@ LOGSPY is off unless both `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` are set at b
 The panel shows everything a device sends, including bodies.
 
 - Run the server on your own network or a VPN. Do not expose port 6752 to the internet without TLS and a password.
-- Set a panel password on the server. `logspy_mcp` signs in with it through `--password` or `LOGSPY_PASSWORD`.
+- Set a panel password on the server. `logspy_mcp` and the `logspy` command read it from `LOGSPY_PASSWORD`.
 - On a server without a password, anyone who can reach it can open the panel and see every device. A room with a secret asks for it first.
 - Use `https` and `wss` when traffic leaves a trusted network. Set `LOGSPY_SSL=true`.
 - Recordings are stored on the server. Delete the ones you do not need.
 
 ## Panel password
 
-The panel password is a setting of the server, not of the app. The panel asks for it when you open it. The Dart client does not send it. Only `logspy_mcp` does, because it joins as a debugger like the panel does.
+The panel password is a setting of the server, not of the app. The panel asks for it when you open it. The Dart client does not send it. Only `logspy_mcp` and the `logspy` command do, because they join as debuggers like the panel does.
 
 ## Room secret
 
@@ -106,4 +106,4 @@ The panel password is a setting of the server, not of the app. The panel asks fo
 
 ## Agents
 
-`logspy_mcp` is read-only. It never sends `debug` or any request that changes the device. It can still read everything above, and what an agent reads goes to its model provider. See [AI agents](agents.md).
+`logspy_mcp` is read-only unless you start it with `--allow-control`. With it, an agent can also turn tracking on and off, record, and run the app's actions. In both cases it can read everything above, and what an agent reads goes to its model provider. Text from devices is marked as untrusted, which lowers the risk of a log line steering the agent but does not remove it. See [AI agents](agents.md).

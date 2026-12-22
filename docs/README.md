@@ -9,7 +9,8 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [On-device viewer](viewer.md): the floating button, the sheets and the six viewer tabs.
 - [Track, record and act from the panel](remote-control.md): switch tracking on per device, record a bug, run the app's actions.
 - [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
-- [AI agents](agents.md): Agent Skills, the `logspy_mcp` server and `llms.txt`.
+- [Command line](cli.md): read, control and wait for devices from a terminal or a script.
+- [AI agents](agents.md): set up Claude Code, Codex or Cursor, what they can read, and how to let them control a device.
 - [Wire protocol](protocol.md): what the device sends, for people who write another client.
 - [Troubleshooting](troubleshooting.md): each problem with the `logspy:doctor` line you will see.
 - [Security and privacy](security.md): what leaves the device and how to keep it contained.
