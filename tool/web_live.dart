@@ -219,6 +219,12 @@ class _Panel {
       }
       return;
     }
+    // The room exists before the app has joined it, so the app can come second.
+    if (frame['type'] == 'join') {
+      final peer = content['connection'];
+      if (peer is Map && peer['userId'] == 'Client') _askForHistory(peer);
+      return;
+    }
     final message = content['data'];
     if (message is! Map || message['data'] is! Map) return;
     final payload = (message['data'] as Map).cast<String, Object?>();
