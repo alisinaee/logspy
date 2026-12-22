@@ -1,0 +1,8 @@
+# Changelog
+
+## Unreleased
+
+- First version of the `logspy` command line: list devices and read their logs, errors, requests, routes, storage and system details.
+- Control devices: `track`, `record`, `actions` and `run`, plus `wait`, `report` and `recordings`.
+- `server` runs the LOGSPY server with docker, and `setup` and `doctor` prepare a Flutter app.
+- Agent support: `mcp`, `agent install`, `agent-guide`, `schema --json` and shell completion.

@@ -16,8 +16,53 @@ class FakeServer {
   final List<WebSocket> sockets = [];
   bool deviceOnline = true;
 
-  /// The room secret, as returned by the room list.
+  /// The room secret.
   String secret = 'sec';
+
+  /// Like the real server: the list hides the secret and joining needs it.
+  bool useSecret = false;
+
+  /// Tags the device publishes. `/` commands change them.
+  Map<String, String> tags = {
+    'title': 'Home page',
+    'name': 'Pixel 8',
+    'group': 'shop',
+    'tracking': 'on',
+    'user': 'u_82',
+    'traits': '{"plan":"pro"}',
+    'actions': '["Clear cache","Log out"]',
+  };
+
+  /// Rooms listed besides the main one.
+  final List<Map<String, Object?>> others = [];
+
+  /// The room name, which holds the SDK version.
+  String roomName = 'android/14 logspy/1.0.0-beta.1';
+
+  /// The app passed `remoteControl: false`.
+  bool locked = false;
+
+  /// Turns the device into one whose app turned remote control off.
+  void lock() {
+    locked = true;
+    roomName = 'android/14 logspy/1.1.0';
+    tags
+      ..remove('tracking')
+      ..remove('recording')
+      ..remove('actions');
+  }
+
+  /// Commands the device received.
+  final List<String> commands = [];
+
+  /// The device takes commands but never answers.
+  bool silent = false;
+
+  /// Replaces the history the device flushes, when set.
+  List<Map<String, Object?>>? history;
+
+  /// Sent to every debugger shortly after it asks for history, as live frames.
+  List<Map<String, Object?>> liveAfterJoin = [];
 
   /// Refuse the WebSocket upgrade.
   bool refuseJoin = false;
@@ -55,11 +100,12 @@ class FakeServer {
   Map<String, Object?> room() => {
     'address': 'room-abc123',
     'group': 'shop',
-    'name': 'android/14 logspy/1.0.0-beta.1',
-    'password': secret,
-    'useSecret': true,
+    'name': roomName,
+    // Like the real server, the list never shows a secret.
+    'secret': '-',
+    'useSecret': useSecret,
     'activeAt': '2026-12-14T06:00:00Z',
-    'tags': {'title': 'Home page', 'name': 'Pixel 8', 'group': 'shop'},
+    'tags': tags,
     'connections': [
       if (deviceOnline) {'userId': 'Client', 'address': 'dev1', 'name': 'c'},
       {'userId': 'Debugger', 'address': 'dbg0', 'name': 'panel'},
@@ -258,7 +304,10 @@ class FakeServer {
       final g = req.uri.queryParameters['group'];
       return _json(req, {
         'success': true,
-        'data': (g == null || g == 'shop') ? [room()] : [],
+        'data': [
+          for (final r in [room(), ...others])
+            if (g == null || r['group'] == g) r,
+        ],
       });
     }
     if (path == '/api/v1/log/list') {
@@ -295,7 +344,9 @@ class FakeServer {
       final ok =
           req.uri.queryParameters['userId'] == 'Debugger' &&
           req.uri.queryParameters['address'] == 'room-abc123';
-      if (!ok || refuseJoin) {
+      if (!ok ||
+          refuseJoin ||
+          (useSecret && req.uri.queryParameters['secret'] != secret)) {
         req.response.statusCode = 400;
         return req.response.close();
       }
@@ -308,7 +359,10 @@ class FakeServer {
     await req.response.close();
   }
 
+  int _joined = 0;
+
   void _socket(WebSocket ws) {
+    final self = 'dbg${++_joined}';
     if (rejectJoin) {
       ws.add(
         jsonEncode({
@@ -322,7 +376,7 @@ class FakeServer {
       jsonEncode({
         'type': 'connect',
         'content': {
-          'selfConnection': {'address': 'dbg1', 'userId': 'Debugger'},
+          'selfConnection': {'address': self, 'userId': 'Debugger'},
           'roomConnections': [
             if (deviceOnline) {'address': 'dev1', 'userId': 'Client'},
           ],
@@ -334,22 +388,66 @@ class FakeServer {
       received.add(f);
       if (f['type'] != 'message') return;
       final data = ((f['content'] as Map)['data'] as Map);
+      void reply(Map<String, Object?> m) => ws.add(
+        jsonEncode({
+          'type': 'message',
+          'content': {
+            'data': m,
+            'from': {'address': 'dev1'},
+            'to': {'address': self},
+          },
+        }),
+      );
       if (data['type'] == 'debugger-online') {
         await Future<void>.delayed(replyDelay);
-        for (final m in [...device(), ...extra]) {
-          ws.add(
-            jsonEncode({
-              'type': 'message',
-              'content': {
-                'data': m,
-                'from': {'address': 'dev1'},
-                'to': {'address': 'dbg1'},
-              },
-            }),
-          );
+        for (final m in history ?? [...device(), ...extra]) {
+          reply(m);
         }
+        if (liveAfterJoin.isNotEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          liveAfterJoin.forEach(broadcast);
+        }
+      } else if (data['type'] == 'debug') {
+        final text = '${data['data']}';
+        commands.add(text);
+        if (silent) return;
+        final (level, answer) = _answer(text);
+        reply(consoleMsg('reply${commands.length}', level, [atom(answer)]));
       }
     });
+  }
+
+  (String, String) _answer(String text) {
+    if (locked && RegExp(r'^/(tracking|record|run)\b').hasMatch(text)) {
+      return ('error', 'This app has turned remote control off.');
+    }
+    if (text == '/status') return ('info', 'Tracking: on\nRoute: /home');
+    if (text.startsWith('/tracking ')) {
+      final on = text.endsWith(' on');
+      tags['tracking'] = on ? 'on' : 'off';
+      return ('info', 'Tracking is ${on ? 'on' : 'off'}.');
+    }
+    if (text == '/record start') {
+      tags['recording'] = '$t0';
+      return ('info', 'Recording started.');
+    }
+    if (text.startsWith('/record save ')) {
+      tags.remove('recording');
+      return ('info', 'Recording saved: 3 items.');
+    }
+    if (text == '/record cancel') {
+      tags.remove('recording');
+      return ('info', 'Recording cancelled.');
+    }
+    if (text.startsWith('/run ')) {
+      final name = text.substring(5);
+      return switch (name.toLowerCase()) {
+        'clear cache' => ('info', 'Clear cache: done.'),
+        'log out' => ('error', 'Log out failed: no session'),
+        _ => ('error', 'Unknown action "$name".'),
+      };
+    }
+    return ('error', 'Unknown command. Type /help.');
   }
 
   void _json(HttpRequest req, Object body) {

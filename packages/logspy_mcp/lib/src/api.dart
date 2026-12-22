@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 final _credential = RegExp(
-  r'''((?:secret|password|token)=|Bearer )[^&#\s'"]+''',
+  r'''((?:secret|password|token)=|Bearer )[^&#\s'"`]+''',
   caseSensitive: false,
 );
 final _userInfo = RegExp(r'(://)[^/?#\s]+@');
@@ -15,10 +15,32 @@ String redact(String text) => text
 
 /// A failure with a message that is safe to show to an agent.
 class LogspyException implements Exception {
+  /// Creates the failure.
   LogspyException(this.message);
+
+  /// What went wrong, without secrets.
   final String message;
   @override
   String toString() => message;
+}
+
+/// Something the caller named does not exist, or the name is ambiguous.
+class LogspyNotFoundException extends LogspyException {
+  /// Creates the failure. [candidates] lists what matched, one per line.
+  LogspyNotFoundException(this.summary, [this.candidates = ''])
+    : super(candidates.isEmpty ? summary : '$summary\n$candidates');
+
+  /// The message without the candidates.
+  final String summary;
+
+  /// Text that came from devices.
+  final String candidates;
+}
+
+/// The device or server did not answer in time.
+class LogspyTimeoutException extends LogspyException {
+  /// Creates the failure.
+  LogspyTimeoutException(super.message);
 }
 
 /// HTTP client for the LOGSPY server (room list, recordings, login).
@@ -27,6 +49,7 @@ class LogspyApi {
     required String server,
     this.ssl = false,
     this.password,
+    this.onPasswordNeeded,
     http.Client? client,
   }) : _client = client ?? http.Client(),
        base = Uri.parse(
@@ -36,7 +59,10 @@ class LogspyApi {
        );
 
   final bool ssl;
-  final String? password;
+  String? password;
+
+  /// Asked once when the server wants a password and none is set.
+  final Future<String?> Function()? onPasswordNeeded;
   final Uri base;
   final http.Client _client;
   String? _token;
@@ -118,10 +144,12 @@ class LogspyApi {
     try {
       res = await _client.get(url, headers: _headers);
       if (res.statusCode == 401) {
-        if (password == null) {
+        password ??= await onPasswordNeeded?.call();
+        if (password == null || password!.isEmpty) {
+          password = null;
           throw LogspyException(
-            'The server requires a password. Start '
-            'logspy_mcp with --password or set LOGSPY_PASSWORD.',
+            'The server requires a password. Set LOGSPY_PASSWORD '
+            '(logspy_mcp also takes --password).',
           );
         }
         await _login();
@@ -196,7 +224,16 @@ class LogspyApi {
 
   /// `GET /log/download`. Returns the decoded JSON file.
   Future<Object?> downloadRecording(String fileId) async {
-    final res = await _get(uri('/log/download', {'fileId': fileId}));
+    final http.Response res;
+    try {
+      res = await _get(uri('/log/download', {'fileId': fileId}));
+    } on LogspyException catch (e) {
+      // The server answers 400 for an id it cannot find.
+      if (!e.message.contains(RegExp('HTTP 40[04]'))) rethrow;
+      throw LogspyNotFoundException(
+        'No recording with fileId "$fileId". List the recordings for ids.',
+      );
+    }
     final body = _decode(res);
     if (body is Map && body.containsKey('success')) return _data(body);
     return body;
