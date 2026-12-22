@@ -1,7 +1,7 @@
 import { usePopupRef } from '@/utils/withPopup';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useHref } from 'react-router-dom';
+import { useHref, useNavigate } from 'react-router-dom';
 import { IArgs, SecretModal } from './SecretModal';
 import LockSvg from '@/assets/image/lock.svg?react';
 import { Button } from '@/components/ui/button';
@@ -21,19 +21,25 @@ export const DebugButton = ({ room }: Props) => {
   const client = connections.find(({ userId }) => userId === 'Client');
   const modalRef = usePopupRef<IArgs, string>();
   const devtoolPath = useHref('/devtools');
+  const navigate = useNavigate();
 
   const startDebug = useCallback(async () => {
     try {
+      let query = `?address=${address}`;
       if (useSecret) {
         const secret = await modalRef.current?.popup({
           address,
         });
-        window.open(`${devtoolPath}?address=${address}&secret=${secret}`);
+        query += `&secret=${secret}`;
+      }
+      // Inside a frame (the demo, an embedded panel) a new tab loses the frame.
+      if (window.self !== window.top) {
+        navigate(`/devtools${query}`);
       } else {
-        window.open(`${devtoolPath}?address=${address}`);
+        window.open(`${devtoolPath}${query}`);
       }
     } catch (e) {}
-  }, [address, devtoolPath, modalRef, useSecret]);
+  }, [address, devtoolPath, modalRef, navigate, useSecret]);
 
   const buttonElement = (
     <Button

@@ -3,13 +3,17 @@ import { Card } from '@/components/ui/card';
 import { DebugButton } from '../DebugButton';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { parseDeviceTags } from '@/utils/device-tags';
+import { DevicePanel, DeviceHandlers } from './DevicePanel';
 
 interface Props {
   room: I.SpyRoom;
+  /** Must be stable: the memo below does not compare it. */
+  handlers: DeviceHandlers;
 }
 
 export const RoomCard = memo(
-  ({ room }: Props) => {
+  ({ room, handlers }: Props) => {
     const { t } = useTranslation();
     const { address, name, group, tags } = room;
     const decodeGroup = decodeURI(group);
@@ -18,6 +22,10 @@ export const RoomCard = memo(
     const title = tags.title?.toString() || '';
     const osName = `${os.name} ${os.version}`.trim();
     const browserName = `${browser.name} ${browser.version}`.trim();
+    const device = parseDeviceTags(tags);
+    // The dot means online, never tracking. Older devices keep it as it was.
+    const offline =
+      !!device && !room.connections.some((c) => c.userId === 'Client');
 
     return (
       <Card className="gap-3 p-4">
@@ -28,11 +36,19 @@ export const RoomCard = memo(
             </code>
             <span
               aria-hidden="true"
-              className="size-2 shrink-0 rounded-full bg-success"
+              className={`size-2 shrink-0 rounded-full ${
+                offline ? 'border border-muted-foreground' : 'bg-success'
+              }`}
             />
-            <span className="sr-only">
-              {t('common.online', { defaultValue: 'online' })}
-            </span>
+            {offline ? (
+              <span className="text-xs text-muted-foreground">
+                {t('devtool.offline')}
+              </span>
+            ) : (
+              <span className="sr-only">
+                {t('common.online', { defaultValue: 'online' })}
+              </span>
+            )}
           </div>
           {title && (
             <p
@@ -73,6 +89,14 @@ export const RoomCard = memo(
             {decodeGroup}
           </span>
         </div>
+        {device && (
+          <DevicePanel
+            room={room}
+            tags={device}
+            online={!offline}
+            handlers={handlers}
+          />
+        )}
         <DebugButton room={room} />
       </Card>
     );
@@ -82,8 +106,10 @@ export const RoomCard = memo(
       old.name !== now.name ||
       old.group !== now.group ||
       old.address !== now.address ||
-      old.tags.title !== now.tags.title ||
-      old.connections.length !== now.connections.length
+      old.useSecret !== now.useSecret ||
+      JSON.stringify(old.tags) !== JSON.stringify(now.tags) ||
+      old.connections.map((c) => c.userId).join() !==
+        now.connections.map((c) => c.userId).join()
     )
       return false;
     return true;
