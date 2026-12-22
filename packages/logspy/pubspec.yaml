@@ -2,7 +2,7 @@ name: logspy
 description: >-
   Remote debugging for Flutter. See console, errors, network calls, routes and
   storage from any device, live in a web panel. Off by default.
-version: 1.0.0
+version: 1.1.0
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy
 issue_tracker: https://github.com/alisinaee/logspy/issues
 documentation: https://github.com/alisinaee/logspy/tree/main/docs

@@ -41,6 +41,14 @@ Flutter never started (no runApp within 60 s). LOGSPY stays idle.
 
 the app never reached `runApp` in 60 seconds. Check that `main` really starts the app.
 
+## The panel shows "Not tracking"
+
+The device is connected, but it captures nothing until tracking is on. Turn on the switch on the device's card, or run `logspy track on <device>`. This is how a build with `LOGSPY_TRACKING=on-demand` starts. The device remembers the choice.
+
+## The panel has no switch or Record button for a device
+
+The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the package, or see [Who is in charge](remote-control.md#who-is-in-charge).
+
 ## Phone cannot reach the server
 
 `doctor` prints:

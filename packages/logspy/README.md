@@ -358,6 +358,7 @@ LogSpy.run(
 | `enabled`, `server`, `project`, `ssl`, `secret`, `title` | from flags | As above. |
 | `timeZone` | `LogSpyTimeZone.local` | Times on the device. `utc` or `LogSpyTimeZone.fixed(offset, label)`. |
 | `theme` | LOGSPY dark | `LogSpyTheme.dark(accent: ...)` for the on-device UI. |
+| `ui` | `null` | Button, tabs, menu, texts and more. See [Customize the UI](https://github.com/alisinaee/logspy/blob/main/docs/customization.md). |
 | `capture` | everything | See below. |
 | `showFloatingButton` | `true` | Hide it and open the viewer with `LogSpy.openViewer()`. |
 | `tracking`, `keepLastRun` | from flags | As above. |
@@ -406,7 +407,7 @@ In the panel, switch **Tracking** on for a device, start a recording, reproduce 
 
 The floating button shows the connection state and the error count. Drag it to either edge. Tap it to copy the panel link, open the viewer, change what is kept, or upload a recording.
 
-The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It uses its own dark theme and needs nothing from your app's theme.
+The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It is dark by default. You can [change its colours, texts, button, tabs and menu](https://github.com/alisinaee/logspy/blob/main/docs/customization.md), or let it follow your app's theme.
 
 <table>
   <tr>

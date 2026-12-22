@@ -360,6 +360,7 @@ LogSpy.run(
 | `enabled`, `server`, `project`, `ssl`, `secret`, `title` | from flags | As above. |
 | `timeZone` | `LogSpyTimeZone.local` | Times on the device. `utc` or `LogSpyTimeZone.fixed(offset, label)`. |
 | `theme` | LOGSPY dark | `LogSpyTheme.dark(accent: ...)` for the on-device UI. |
+| `ui` | `null` | Button, tabs, menu, texts and more. See [Customize the UI](https://github.com/alisinaee/logspy/blob/main/docs/customization.md). |
 | `capture` | everything | See below. |
 | `showFloatingButton` | `true` | Hide it and open the viewer with `LogSpy.openViewer()`. |
 | `tracking`, `keepLastRun` | from flags | As above. |
@@ -408,7 +409,7 @@ In the panel, switch **Tracking** on for a device, start a recording, reproduce 
 
 The floating button shows the connection state and the error count. Drag it to either edge. Tap it to copy the panel link, open the viewer, change what is kept, or upload a recording.
 
-The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It uses its own dark theme and needs nothing from your app's theme.
+The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It is dark by default. You can [change its colours, texts, button, tabs and menu](https://github.com/alisinaee/logspy/blob/main/docs/customization.md), or let it follow your app's theme.
 
 <table>
   <tr>
@@ -1545,7 +1546,7 @@ void main() => LogSpy.run(
     );
 ```
 
-To change it while the app runs, call `LogSpy.setUi(const LogSpyUi(...))`. What is open updates at once.
+To change it while the app runs, call `LogSpy.setUi(const LogSpyUi(...))`. What is open updates at once. Call it after LOGSPY has started.
 
 The example app has a **Customize LOGSPY** page with the ten looks below. Each one is a small file in [`example/lib/looks/`](https://github.com/alisinaee/logspy/tree/main/example/lib/looks) that you can copy.
 
@@ -1571,7 +1572,7 @@ LogSpyUi(
 
 ## The button
 
-Change the letters, icon, size, first position and opacity:
+Change the letters, icon, size, first position and opacity. Once someone drags the button, their place wins:
 
 ```dart
 const LogSpyUi(
@@ -2302,6 +2303,14 @@ Flutter never started (no runApp within 60 s). LOGSPY stays idle.
 ```
 
 the app never reached `runApp` in 60 seconds. Check that `main` really starts the app.
+
+## The panel shows "Not tracking"
+
+The device is connected, but it captures nothing until tracking is on. Turn on the switch on the device's card, or run `logspy track on <device>`. This is how a build with `LOGSPY_TRACKING=on-demand` starts. The device remembers the choice.
+
+## The panel has no switch or Record button for a device
+
+The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the package, or see [Who is in charge](remote-control.md#who-is-in-charge).
 
 ## Phone cannot reach the server
 

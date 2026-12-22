@@ -3,7 +3,7 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.1.0 - 2026-12-22
 
 **New: control a device from the panel**
 
@@ -19,6 +19,20 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - `LogSpyWebSocketChannel` records WebSocket messages.
 - `keepLastRun` (`--dart-define=LOGSPY_KEEP_LAST_RUN=true`) keeps the end of each run on the device, so its logs can be uploaded after a crash: `LogSpy.lastRun`, `uploadLastRun`, `discardLastRun`.
 - The viewer's Network tab exports a HAR file.
+
+**New: make the on-device UI yours**
+
+- `LogSpyConfig(ui: LogSpyUi(...))` changes the colours, corners, fonts, title, logo, button, tabs, menu items and every text. `LogSpy.setUi(...)` changes them while the app runs.
+- `LogSpyTheme.light()`, `LogSpyTheme.fromColorScheme(...)` and `LogSpyUi(followAppTheme: true)`.
+- `LogSpyStrings` translates everything, right to left too. The example has a full Persian translation.
+- Open the viewer with a keyboard shortcut or by holding two fingers, with or without the button.
+- `LogSpyViewer` shows the viewer on a screen of your own.
+- The example app has ten looks to copy, under **Customize LOGSPY**.
+
+**New: command line and AI agents**
+
+- New package `logspy_cli`: `logspy devices`, `logs`, `network`, `errors`, `track`, `record`, `run`, `recordings`, `report` and more, with `--json` for scripts.
+- `logspy_mcp` can turn tracking on, record and run actions when started with `--allow-control`.
 
 ## 1.0.0 - 2026-12-22
 
