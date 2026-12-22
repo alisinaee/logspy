@@ -17,7 +17,7 @@ function pageBySlug(slug: string): DocPage {
 }
 
 function currentSlug(): string {
-  const hash = location.hash.replace(/^#/, '').trim();
+  const [hash] = location.hash.replace(/^#/, '').trim().split('/');
   return docs.some((d) => d.slug === hash) ? hash : docs[0].slug;
 }
 
@@ -66,6 +66,25 @@ function addCodeCopyButtons(): void {
   });
 }
 
+let clips: IntersectionObserver | undefined;
+
+/** Clips play while they are on screen, unless the visitor asked for less motion. */
+function playClips(): void {
+  clips?.disconnect();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  clips = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const video = target as HTMLVideoElement;
+        if (isIntersecting) void video.play().catch(() => {});
+        else video.pause();
+      }
+    },
+    { threshold: 0.5 },
+  );
+  for (const video of articleEl.querySelectorAll('video')) clips.observe(video);
+}
+
 function renderPage(slug: string): void {
   const page = pageBySlug(slug);
   document.title = `${page.title} — LOGSPY Docs`;
@@ -79,6 +98,7 @@ function renderPage(slug: string): void {
     ${page.html}
   `;
   addCodeCopyButtons();
+  playClips();
 
   tocEl.innerHTML =
     page.headings.length === 0
@@ -113,7 +133,9 @@ function renderPage(slug: string): void {
     }
   `;
 
-  window.scrollTo({ top: 0 });
+  const heading = document.getElementById(location.hash.split('/')[1] ?? '');
+  if (heading) heading.scrollIntoView({ block: 'start' });
+  else window.scrollTo({ top: 0 });
   sidebarEl.classList.remove('is-open');
   menuBtn.setAttribute('aria-expanded', 'false');
 }

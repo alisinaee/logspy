@@ -69,7 +69,7 @@ void main() => LogSpy.run(
     );
 ```
 
-`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `keepLastRun` and `remoteControl`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
+`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun` and `remoteControl`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
 
 ### `LogSpyConfig`
 
@@ -83,6 +83,7 @@ void main() => LogSpy.run(
 | `title` | `null` | Label in the device list. When `null`, LOGSPY uses the app name, and `Flutter app` until the app name is known. |
 | `timeZone` | `LogSpyTimeZone.local` | Time zone for times on the device. |
 | `theme` | LOGSPY dark | Colours of the on-device UI. |
+| `ui` | `null` | Everything else about the on-device UI: button, tabs, menu, texts. See [Customize the UI](customization.md). |
 | `capture` | `LogSpyCapture()` | What to record. |
 | `showFloatingButton` | `true` | Hide the floating button and open the viewer yourself with `LogSpy.openViewer()`. |
 | `tracking` | `LogSpyTracking.always` | `onDemand` captures nothing until a tester turns tracking on, and remembers the choice on the device. |
@@ -147,6 +148,8 @@ theme: LogSpyTheme.dark(accent: const Color(0xFF0EA5E9)),
 ```
 
 `LogSpyTheme.dark` takes an optional `accent` and an optional `accentText`. When you give only `accent`, the text accent is a lighter mix of it.
+
+There is a light theme too, and one that follows your app. See [Customize the UI](customization.md).
 
 ## Runtime API
 
