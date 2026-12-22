@@ -254,9 +254,17 @@ void main() {
 
     test('a failed join never shows the URL or the secret', () async {
       fake
+        ..useSecret = true
         ..secret = 'S3CRET-value'
         ..refuseJoin = true;
-      final text = await failure();
+      final locked = LogspyTools(
+        api,
+        SessionManager(api, roomSecret: 'S3CRET-value'),
+      );
+      addTearDown(locked.sessions.dispose);
+      final res = await runTool(locked.readConsole, {'address': addr});
+      expect(res.isError, isTrue);
+      final text = (res.content.single as TextContent).text;
       expect(text, contains('Could not join the room'));
       expect(text, isNot(contains('S3CRET')));
       expect(text, isNot(contains('secret=')));
@@ -470,6 +478,10 @@ void main() {
       'read_system',
       'list_recordings',
       'get_recording',
+      'device_status',
+      'list_actions',
+      'wait_for',
+      'bug_report',
     ]);
     final call = await ask({
       'jsonrpc': '2.0',

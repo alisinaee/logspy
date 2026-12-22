@@ -22,6 +22,13 @@ ArgParser buildParser() =>
       )
       ..addFlag('ssl', negatable: false, help: 'Use https and wss.')
       ..addOption('password', help: 'Server password. Env: LOGSPY_PASSWORD.')
+      ..addFlag(
+        'allow-control',
+        negatable: false,
+        help:
+            'Also register the tools that change a device. '
+            'Env: LOGSPY_ALLOW_CONTROL=true.',
+      )
       ..addFlag('help', abbr: 'h', negatable: false, help: 'Show this help.');
 
 /// Entry point used by `bin/logspy_mcp.dart`. Returns an exit code when the
@@ -57,12 +64,18 @@ Future<int> run(List<String> args, {Map<String, String>? env}) async {
     ssl: results.flag('ssl'),
     password: (password == null || password.isEmpty) ? null : password,
   );
-  final tools = LogspyTools(api, SessionManager(api));
+  logToStderr = true;
+  final secret = environment['LOGSPY_SECRET'];
+  final tools = LogspyTools(api, SessionManager(api, roomSecret: secret));
+  final allowControl =
+      results.flag('allow-control') ||
+      environment['LOGSPY_ALLOW_CONTROL']?.toLowerCase() == 'true';
   final mcp = LogspyMcpServer(
     stdioChannel(input: stdin, output: stdout),
     tools,
+    allowControl: allowControl,
   );
-  logErr('serving $server over stdio');
+  logErr('serving $server over stdio, control ${allowControl ? 'on' : 'off'}');
   await mcp.done;
   await tools.sessions.dispose();
   return 0;
