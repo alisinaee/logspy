@@ -12,9 +12,11 @@ import '../capture/system.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
 import '../model/store.dart';
+import '../platform/last_run_store.dart';
 import '../platform/platform.dart' as platform;
 import '../protocol/atoms.dart';
 import '../protocol/messages.dart';
+import '../recording/last_run.dart';
 import '../recording/recorder.dart';
 import '../transport/room.dart';
 import '../transport/socket.dart';
@@ -107,6 +109,9 @@ class LogSpyRuntime {
   /// Recording buffer and upload.
   late final LogSpyRecorder recorder;
 
+  /// The end of this run and of the previous one, when LOGSPY is running.
+  LastRunKeeper? lastRun;
+
   /// Device facts, once known.
   SystemSnapshot? system;
 
@@ -128,6 +133,13 @@ class LogSpyRuntime {
 
   void _install() {
     safely(() {
+      final keeper = LastRunKeeper(
+        this,
+        createLastRunStore(config.project),
+        keep: config.keepLastRun,
+      );
+      lastRun = keeper;
+      if (config.keepLastRun) recorder.onItem = keeper.add;
       if (config.capture.errors) _errorHooks = ErrorHooks.install(this);
       if (config.capture.debugPrint) console.installDebugPrint();
       if (config.capture.network && config.capture.ioHttpClient) {
@@ -144,6 +156,7 @@ class LogSpyRuntime {
       console.uninstallDebugPrint();
       uninstallIoHttpCapture();
       _lifecycle?.dispose();
+      lastRun?.dispose();
       socket.stop();
     });
   }
@@ -201,6 +214,8 @@ class LogSpyRuntime {
       final appName = system?.sections['App']?['Name'];
       if (appName != null && appName.trim().isNotEmpty) socket.retitle(appName.trim());
     }
+    // Not awaited: connecting does not wait for the disk.
+    unawaited(lastRun?.start());
     safely(() => recorder.add('system', system!.toWire(_deviceName)));
     socket.start(_deviceName);
     safely(() {

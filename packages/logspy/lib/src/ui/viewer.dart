@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../capture/storage.dart';
 import '../core/config.dart';
+import '../format/har.dart';
 import '../model/entries.dart';
 import 'console_tab.dart';
 import 'export.dart';
@@ -187,6 +188,16 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       return;
     }
     unawaited(exportToDevice(context.ui, text));
+  }
+
+  void _downloadHar() {
+    final store = context.runtime.store;
+    final items = _networkItems(store.requests, store.showsRequest);
+    if (items.isEmpty) {
+      context.ui.toast('Nothing to download yet.');
+      return;
+    }
+    unawaited(exportToDevice(context.ui, buildHar(items), har: true));
   }
 
   void _downloadAll() => unawaited(
@@ -545,6 +556,12 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
               icon: const Icon(Icons.archive_outlined),
               tooltip: 'Download all',
               onPressed: _downloadAll),
+          if (_tab == ViewerTab.network)
+            IconButton(
+              icon: const Icon(Icons.data_object),
+              tooltip: 'Download HAR',
+              onPressed: _downloadHar,
+            ),
           if (clearable)
             IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Clear', onPressed: _clear),
         ];

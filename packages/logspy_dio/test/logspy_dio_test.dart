@@ -149,4 +149,41 @@ void main() {
     expect(rows.first.error, 'Sent again by another interceptor');
     expect(rows.last.status, 200);
   });
+
+  test('secrets in the query, body, form and response stay out of the record', () async {
+    final runtime = _on();
+    final sent = _Spy();
+    final dio = _dio([sent]);
+    await dio.post<dynamic>('/ok?access_token=SECRET', data: {'password': 'SECRET'});
+    // Dio still sends what the app gave it.
+    expect(sent.seenData, {'password': 'SECRET'});
+    await dio.post<dynamic>(
+      '/ok',
+      data: {'client_secret': 'SECRET'},
+      options: Options(contentType: Headers.formUrlEncodedContentType),
+    );
+    await dio.post<dynamic>('/ok', data: FormData.fromMap({'pwd': 'SECRET\nSECRET', 'a': 'b'}));
+    await dio.post<dynamic>('/ok', data: 'refresh_token=SECRET&a=b');
+    final entries = runtime.store.requests;
+    expect(entries, hasLength(4));
+    for (final e in entries) {
+      final wire = jsonEncode(e.toWire());
+      expect(wire, isNot(contains('SECRET')));
+      expect(wire, contains('redacted'));
+    }
+  });
+
+  test('a secret response field is redacted, the app still reads it', () async {
+    final runtime = LogSpyRuntime.forTest(
+      const LogSpyConfig(
+        enabled: true,
+        server: 'localhost:1',
+        capture: LogSpyCapture(redactBodyKeys: {'hello'}),
+      ),
+      activate: true,
+    );
+    final response = await _dio().get<dynamic>('/ok');
+    expect(response.data, {'hello': 'world'});
+    expect(runtime.store.requests.single.responseBody, '{"hello":"<redacted>"}');
+  });
 }

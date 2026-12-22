@@ -5,10 +5,15 @@ import 'dart:ui' show Rect;
 
 import 'package:share_plus/share_plus.dart';
 
-Future<void> shareTextFile(String fileName, String content, {Rect? origin}) async {
+Future<void> shareTextFile(
+  String fileName,
+  String content, {
+  Rect? origin,
+  String mimeType = 'text/plain',
+}) async {
   await SharePlus.instance.share(
     ShareParams(
-      files: [XFile.fromData(utf8.encode(content), mimeType: 'text/plain', name: fileName)],
+      files: [XFile.fromData(utf8.encode(content), mimeType: mimeType, name: fileName)],
       fileNameOverrides: [fileName],
       sharePositionOrigin: origin,
     ),
