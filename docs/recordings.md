@@ -2,6 +2,11 @@
 
 A recording is a copy of what the device logged and requested, uploaded to the server with a note. Anyone on the team can open it in the panel later, even when the device is off.
 
+There are two ways to make one:
+
+- **Record a bug.** Start a recording, reproduce the bug, save it. The recording holds only that part. Do it from the panel, from the LOGSPY sheet on the device, or in code. See [Track, record and act](remote-control.md#record-a-bug).
+- **Upload what is already there.** The device always keeps its latest logs, so you can upload them after something went wrong.
+
 ## Upload from the device
 
 1. Reproduce the problem with LOGSPY on and **Keep logs on this device** switched on (it is on by default).
@@ -15,6 +20,21 @@ If the upload fails, the sheet shows the reason and says `Your logs are still on
 **Upload logs** is disabled, with the label "(nothing yet)", until the recording holds at least one console line or request.
 
 The note is sent to the server as the recording's remark. The title becomes the log title.
+
+## Logs from the last run
+
+When an app crashes, its logs are gone with it. Turn on `keepLastRun` (or `--dart-define=LOGSPY_KEEP_LAST_RUN=true`) and LOGSPY keeps the end of each run on the device.
+
+After the next start, the LOGSPY sheet shows **Logs from the last run** with **Upload** and **Discard**. In code:
+
+```dart
+final last = LogSpy.lastRun; // read just after the app starts
+if (last != null && last.endedWithError) {
+  await LogSpy.uploadLastRun(note: 'Crashed on ${last.endedAt}');
+}
+```
+
+It keeps up to 500 items, written every few seconds and at once after an error. On the web all tabs share one copy. It is off by default because it writes to the device's storage; the text is redacted first.
 
 ## Where it appears
 
@@ -41,10 +61,11 @@ When a cap is reached, the oldest items are dropped first. The newest item is al
 
 Other points:
 
-- Turning **Keep logs on this device** off stops adding to the buffer.
+- Turning **Keep logs on this device** off stops adding to the buffer. A recording you started is still kept in full.
+- While tracking is off, nothing is added.
 - `LogSpy.pause()` stops adding to the buffer.
 - The viewer's **Clear** button does not empty the recording buffer. A successful upload removes what it sent. System info stays for later recordings, and anything logged while the upload was running goes into the next one.
-- Bodies follow `maxBodyBytes` and the header redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
+- Bodies follow `maxBodyBytes` and the redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
 
 The last item of an upload is a `meta` item with the device name, title, current route, start and end times, log title and note.
 

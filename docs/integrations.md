@@ -37,6 +37,25 @@ On native platforms, plain `http` calls are recorded anyway through `HttpClient`
 
 The response you get back keeps what the inner client's response had: the final URL after redirects (`BaseResponseWithUrl`), and on native platforms `IOStreamedResponse.detachSocket`. Other types that a client returns as its own subclass of `StreamedResponse` come back as a plain `StreamedResponse`.
 
+## WebSockets
+
+Wrap the channel from `package:web_socket_channel`. It works on every platform:
+
+```dart
+import 'package:logspy/logspy.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+final url = Uri.parse('wss://example.com/live');
+final channel = LogSpyWebSocketChannel(WebSocketChannel.connect(url), url: url);
+```
+
+The socket is one row on the Network tab, with its messages, sent and received. Everything passes through unchanged, and when LOGSPY is off the wrapper only forwards.
+
+- Text is redacted like a body and cut at 20,000 characters. Binary data shows only its size.
+- At most 50 messages a second are recorded for one socket. A line says how many were left out.
+- The row shows as open once you await `channel.ready` or a message passes.
+- Received messages are recorded while your app listens to `channel.stream`.
+
 ## Talker
 
 ```bash

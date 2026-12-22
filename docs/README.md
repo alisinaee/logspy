@@ -7,6 +7,7 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [Integrations](integrations.md): Dio, http, Talker, Sentry, Crashlytics, routers, and how LOGSPY stays out of their way.
 - [Configuration](configuration.md): build flags, `LogSpyConfig`, `LogSpyCapture`, time zones, theme and the runtime API.
 - [On-device viewer](viewer.md): the floating button, the sheets and the six viewer tabs.
+- [Track, record and act from the panel](remote-control.md): switch tracking on per device, record a bug, run the app's actions.
 - [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
 - [AI agents](agents.md): Agent Skills, the `logspy_mcp` server and `llms.txt`.
 - [Wire protocol](protocol.md): what the device sends, for people who write another client.

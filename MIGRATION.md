@@ -10,7 +10,10 @@ How this file is kept (see [docs/versioning.md](docs/versioning.md)):
 
 ## Unreleased
 
-Nothing yet.
+Nothing breaks. Two things look different after you upgrade:
+
+- **Passwords and tokens in bodies and URLs now show as `<redacted>`.** To see them again in a local build, pass empty sets: `LogSpyCapture(redactBodyKeys: {}, redactQueryParams: {})`.
+- **People who can open your panel can now turn tracking on and off and start recordings.** To keep the panel read-only, pass `remoteControl: false` to `LogSpyConfig` or `LogSpyConfig.fromEnvironment`.
 
 ## 1.0.0
 

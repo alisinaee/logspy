@@ -37,6 +37,8 @@ void main() {
       expect(_onDemand.tracking, LogSpyTracking.onDemand);
       expect(_onDemand.copyWith(title: 'x').tracking, LogSpyTracking.onDemand);
       expect(LogSpyConfig.fromEnvironment().tracking, LogSpyTracking.always);
+      expect(LogSpyConfig.fromEnvironment().remoteControl, isTrue);
+      expect(LogSpyConfig.fromEnvironment(remoteControl: false).remoteControl, isFalse);
     });
   });
 

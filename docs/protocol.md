@@ -51,9 +51,24 @@ Every frame is one JSON text message:
 | `type` | `content` | When |
 | ------ | --------- | ---- |
 | `ping` | `null` | 5 s after connecting and 5 s after each incoming frame |
-| `updateRoomInfo` | `{ info: { name, group, tags: { title, name, group } } }` | Right after connecting |
+| `updateRoomInfo` | `{ info: { name, group, tags } }`. See [Tags](#tags). | Right after connecting, and when a tag changes |
 | `broadcast` | `{ data: Message }` | Each console, network, system or storage event |
 | `message` | `{ data: Message, from: selfConnection, to: debuggerConnection }` | A reply to a panel request, and the history flush |
+
+#### Tags
+
+`tags` is an object of strings. The server passes it to everyone who lists the rooms.
+
+| Tag | Value | When |
+| --- | ----- | ---- |
+| `title`, `name`, `group` | The label, device name and project | Always |
+| `tracking` | `on` or `off` | From 1.1.0. Without it the panel shows no controls |
+| `recording` | Start time in milliseconds since the epoch | While recording |
+| `user` | The id from `LogSpy.identify` | When set |
+| `traits` | A JSON object of strings | When set |
+| `actions` | A JSON array of action names, at most 20 | When the app added some |
+
+With `remoteControl: false` the tags `tracking`, `recording` and `actions` are left out.
 
 A `Message` is:
 
@@ -114,7 +129,9 @@ The panel sends these as `message` frames addressed to the device.
 | `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture. |
 | `atom-detail` | The children of an expandable value, as `atom-detail-{id}`. |
 | `atom-getter` | A `null` atom as `atom-getter-{id}`. LOGSPY has no getters. |
-| `debug` | Not supported. The device answers with one `warn` console line saying so. |
+| `debug`, text starting with `/` | A command. One `console` message to the sender, `info` or `error`. See [Commands](remote-control.md#commands). |
+| `debug`, `console.clear()` | No answer. The panel sends it when it clears its own list. |
+| `debug`, any other text | One `warn` console line: Dart cannot run code sent from the panel. |
 | `database-pagination` | Not supported. No answer. |
 
 Types that start with `atom-detail-` or `atom-getter-` are also accepted as requests. Any other type is ignored.
@@ -151,10 +168,18 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 
 Rules:
 
-- Headers are `[name, value]` pairs. Secret header values are replaced by `<redacted>` before sending.
+- Headers are `[name, value]` pairs. Secret values in headers, bodies and URLs are replaced by `<redacted>` before sending.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
 - A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
 - The same `id` is sent again for each state change. The panel updates the row.
+
+### WebSocket
+
+A wrapped WebSocket is one network row with `requestType: "websocket"`. Each message sends the row again with:
+
+- `status`: 200 while messages pass, 400 after an error, and the close code at the end
+- `response`: `{ type: "send" | "receive", data, timestamp }`, or `null` when nothing new was sent or received
+- `lastEventId`: the message's number, counted from 1
 
 ## 9. Atoms
 
