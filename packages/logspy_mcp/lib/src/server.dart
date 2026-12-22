@@ -5,6 +5,7 @@ import 'package:dart_mcp/server.dart';
 import 'api.dart';
 import 'session.dart';
 import 'tools.dart';
+import 'version.dart';
 
 /// The MCP server: registers the tools and maps failures to tool errors.
 base class LogspyMcpServer extends MCPServer with ToolsSupport {
@@ -12,7 +13,7 @@ base class LogspyMcpServer extends MCPServer with ToolsSupport {
     : super.fromStreamChannel(
         implementation: Implementation(
           name: 'logspy_mcp',
-          version: '1.0.0-beta.1',
+          version: logspyMcpVersion,
         ),
         instructions:
             'Read-only access to devices connected to a LOGSPY '
@@ -174,7 +175,7 @@ Future<CallToolResult> runTool(
   } catch (e, st) {
     logErr('tool failed: $e\n$st');
     return CallToolResult(
-      content: [TextContent(text: 'Unexpected error: $e')],
+      content: [TextContent(text: redact('Unexpected error: $e'))],
       isError: true,
     );
   }

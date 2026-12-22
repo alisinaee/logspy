@@ -29,6 +29,9 @@ class LogSpyDioInterceptor extends Interceptor {
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     try {
       if (LogSpyIntegration.isActive) {
+        // A retry interceptor may send the same options again before this
+        // one hears how the first attempt ended.
+        _callOf(options)?.fail('Sent again by another interceptor');
         final call = LogSpyIntegration.startRequest(
           method: options.method,
           url: options.uri,

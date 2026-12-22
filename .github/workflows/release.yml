@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.0.0-beta.2 to publish every LOGSPY package with that
+# Push a tag like v1.1.0 to publish every LOGSPY package with that
 # version. Each package must first be published once by hand and then set to
 # "Automated publishing" on its pub.dev admin page with tag pattern
 # v{{version}} and environment pub.dev. The pub.dev environment in GitHub

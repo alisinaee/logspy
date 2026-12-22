@@ -9,9 +9,9 @@ Pass them with `--dart-define`. They are read at compile time.
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`, no scheme. Required. |
+| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`. A scheme is optional; `https://` or `wss://` turns TLS on unless `LOGSPY_SSL` says otherwise. Required. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
-| `LOGSPY_SSL` | auto | `true` for `https` and `wss`. Auto: on for a web page served over `https`, off elsewhere. |
+| `LOGSPY_SSL` | auto | `true` for `https` and `wss`. An explicit `true` or `false` wins over the scheme. Auto: on when `LOGSPY_SERVER` starts with `https://` or `wss://`, or for a web page served over `https`; off elsewhere. |
 | `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
 | `LOGSPY_TITLE` | none | Label in the panel's device list. Default: the app name. |
 
@@ -73,9 +73,9 @@ void main() => LogSpy.run(
 | Field | Default | Meaning |
 | ----- | ------- | ------- |
 | `enabled` | from `LOGSPY_ENABLED` | Master switch. When false LOGSPY adds no hooks, socket or widgets. |
-| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed. |
+| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed; `https://` or `wss://` turns TLS on when `ssl` is `null`. |
 | `project` | `default` | Groups devices in the panel's room list. |
-| `ssl` | `null` (auto) | `https` and `wss`. When `null`: true on a web page served over `https`, false elsewhere. |
+| `ssl` | `null` (auto) | `https` and `wss`. When `null`: true when `server` starts with `https://` or `wss://`, or on a web page served over `https`; false elsewhere. |
 | `secret` | `null` | Room secret. |
 | `title` | `null` | Label in the device list. When `null`, LOGSPY uses the app name, and `Flutter app` until the app name is known. |
 | `timeZone` | `LogSpyTimeZone.local` | Time zone for times on the device. |
@@ -96,11 +96,24 @@ void main() => LogSpy.run(
 | `ioHttpClient` | `true` | On native platforms, also capture every `dart:io` `HttpClient` (`package:http`, Dio's default adapter, `Image.network`). No effect on web. Needs `network`. |
 | `routes` | `true` | Record navigation from the navigator observer. |
 | `storage` | `true` | Answer the panel's storage requests with `SharedPreferences` values. |
-| `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, lower case. |
+| `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
 
-`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Write the names in lower case. Header names in requests are matched without regard to case. Redacted values are sent as `<redacted>`.
+`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+
+### Memory limits
+
+LOGSPY keeps what it captures in memory, within fixed limits. The oldest items go first and the newest is always kept.
+
+| Kept for | Limit |
+| -------- | ----- |
+| Viewer console | 2000 lines |
+| Viewer network | 1000 requests, and about 24 MB of request and response bodies |
+| Viewer routes | 500 steps |
+| Panel that connects later | 5000 messages, and about 24 MB of their text |
+
+One boxed block of `print` lines (`┌` to `└`) is sent early when it reaches 2000 lines or 200 KB, or one second after its first line.
 
 ## Time zones
 
@@ -139,7 +152,7 @@ LogSpy.version;       // the LOGSPY version
 
 | Member | Notes |
 | ------ | ----- |
-| `LogSpy.run(body, {config})` | Runs `body` with LOGSPY. When LOGSPY is off it only calls `body`. |
+| `LogSpy.run(body, {config, onError})` | Runs `body` with LOGSPY. When LOGSPY is off it only calls `body`. If `body` throws, `onError` gets the error and the future completes normally; without `onError` the future completes with the error. |
 | `LogSpy.init({config})` | Starts LOGSPY without running anything, for apps with their own zone. |
 | `LogSpy.zoneSpecification` | Zone specification that captures `print`. `null` when off. |
 | `LogSpy.overlay` | `MaterialApp.builder`: floating button and viewer. |
@@ -157,4 +170,4 @@ LogSpy.version;       // the LOGSPY version
 
 When LOGSPY is off, every member does nothing and costs nothing.
 
-`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. It does not remove what was already recorded.
+`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.

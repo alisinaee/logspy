@@ -14,9 +14,9 @@ dependencies:
   flutter:
     sdk: flutter
   http: '>=1.2.0 <2.0.0'
-  logspy: ^1.0.0-beta.1
-  logspy_dio: ^1.0.0-beta.1
-  logspy_talker: ^1.0.0-beta.1
+  logspy: ^1.0.0
+  logspy_dio: ^1.0.0
+  logspy_talker: ^1.0.0
   sentry_flutter: '>=8.0.0 <11.0.0'
   shared_preferences: '>=2.3.0 <3.0.0'
   talker: '>=4.0.0 <6.0.0'

@@ -23,6 +23,7 @@ jobs:
       matrix:
         include:
           - { target: linux, os: ubuntu-latest }
+          - { target: web, os: ubuntu-latest }
           - { target: windows, os: windows-latest }
           - { target: macos, os: macos-latest }
           - { target: ios, os: macos-latest }
@@ -102,6 +103,18 @@ jobs:
         if: matrix.target == 'linux'
         working-directory: example
         run: xvfb-run -a flutter test integration_test/live_test.dart -d linux $DEFINES
+
+      # A real browser, built both ways: the wasm build must behave the same.
+      - name: Live test (web)
+        if: matrix.target == 'web'
+        run: |
+          for kind in js wasm; do
+            flag=""; [ "$kind" = wasm ] && flag="--wasm"
+            (cd example && flutter build web $flag -t integration_test/web_live_app.dart \
+              --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=localhost:6752 \
+              --dart-define=LOGSPY_PROJECT=web-$kind)
+            dart run tool/web_live.dart --server localhost:6752 --project web-$kind $flag
+          done
 
       - name: Live test (windows)
         if: matrix.target == 'windows'

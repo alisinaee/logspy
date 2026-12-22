@@ -20,11 +20,11 @@ Open `http://localhost:6752` on the server machine. You should see the panel wit
 flutter pub add logspy
 ```
 
-While LOGSPY is in beta, `flutter pub add` picks the newest beta because no stable version exists yet. If you edit `pubspec.yaml` by hand, write the full version:
+Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.0.0-beta.1
+  logspy: ^1.0.0
 ```
 
 ## 3. Let setup fix the platform files

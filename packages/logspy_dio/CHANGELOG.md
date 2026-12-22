@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 - 2026-12-22
+
+- First stable release. No breaking change until `2.0.0`.
+- When a retry interceptor sends the same request again, the first attempt is marked as failed instead of staying pending.
+- WASM-ready.
+
 ## 1.0.0-beta.1
 
 - First public beta. Dio interceptor that shows every request in LOGSPY, read-only.

@@ -18,7 +18,7 @@ A good run looks like this:
 ✓ WebSocket connects and the server sends "connect"
 ✓ CORS allows http://localhost:8080
 ✓ Platform files and project setup are in place
-✓ logspy 1.0.0-beta.1 is installed
+✓ logspy 1.0.0 is installed
 
 All checks passed.
 ```

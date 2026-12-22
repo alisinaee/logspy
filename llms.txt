@@ -15,7 +15,7 @@
 - [Wire protocol](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/protocol.md): The LOGSPY protocol is version 1.x of the server API. This page is a readable summary for people who want to write another client, for example for a different language. It describes what the Dart device client sends and what it answers. The server does not change.
 - [Troubleshooting](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/troubleshooting.md): Start with `dart run logspy:doctor --server <host:port>`. This page lists each common problem with the line `doctor` prints for it, and the fix.
 - [Security and privacy](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/security.md): LOGSPY is a tool for debugging your own app. It is off unless you turn it on. This page says what leaves the device when it is on, what is hidden, and how to keep it contained.
-- [Versioning and releases](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/versioning.md): LOGSPY follows semantic versioning with pre-releases, the way Sentry and Dio do. This page explains the stages, the shared version, the changelog rule and how a release is made.
+- [Versioning and releases](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/versioning.md): LOGSPY follows semantic versioning, with pre-releases for bigger changes, the way Sentry and Dio do. This page explains the stages, the shared version, the changelog rule and how a release is made.
 
 ## Packages
 

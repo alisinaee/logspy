@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: LOGSPY version
-      description: From pubspec.lock, for example 1.0.0-beta.1
+      description: From pubspec.lock, for example 1.0.0
     validations:
       required: true
   - type: dropdown

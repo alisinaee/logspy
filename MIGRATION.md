@@ -1,16 +1,44 @@
 # Migration guide
 
-Breaking changes between LOGSPY versions, newest first. During the beta, read this before you move to a new beta.
+Breaking changes between LOGSPY versions, newest first. After `1.0.0` they only come with a new major version.
 
 How this file is kept (see [docs/versioning.md](docs/versioning.md)):
 
 - A breaking change goes under `## Unreleased` in the same pull request as the change. It is also marked **Breaking** in the changelog of each package it touches.
-- A release renames `## Unreleased` to `## <version>` (for example `## 1.0.0-beta.2`) and adds a new empty `## Unreleased` above it.
+- A release renames `## Unreleased` to `## <version>` (for example `## 2.0.0`) and adds a new empty `## Unreleased` above it.
 - Each entry says what changed, who is affected, and the exact edit to make, with before and after code.
 
 ## Unreleased
 
-No breaking changes yet.
+Nothing yet.
+
+## 1.0.0
+
+From `1.0.0-beta.1`. Most apps change nothing: `flutter pub upgrade logspy` is enough, because `^1.0.0-beta.1` already accepts `1.0.0`.
+
+**Everyone who ran `logspy:setup` on an app that allows all plain `http` traffic.** If your `ios/Runner/Info.plist` or `macos/Runner/Info.plist` has both of these under `NSAppTransportSecurity`, delete the second one. The two together make iOS and macOS ignore the first and block your app's own `http` requests. Setup no longer adds it in this case.
+
+```xml
+<key>NSAllowsArbitraryLoads</key>
+<true/>
+<key>NSAllowsLocalNetworking</key>  <!-- delete this key -->
+<true/>                             <!-- and its value -->
+```
+
+**Apps that write the server as `https://…` or `wss://…`.** LOGSPY now connects with TLS. If your server really has no TLS, write `host:port` without a scheme, or set `LOGSPY_SSL=false`.
+
+**Add-on packages that use `package:logspy/integration.dart`.** `LogSpyIntegration.log` has no `fromTalker` any more. Pass the add-on's name:
+
+```dart
+// before
+LogSpyIntegration.log(level: level, parts: parts, fromTalker: true);
+// after
+LogSpyIntegration.log(level: level, parts: parts, source: 'talker');
+```
+
+`LogSpyNetworkCall.entry` is internal. Use the call's `requestBody`, `headers`, `complete` and `fail` methods.
+
+**Dart code that imports `package:logspy_mcp/logspy_mcp.dart`.** Only `run` and `buildParser` are exported now. The command line is unchanged.
 
 ## From a JavaScript web-page debugger (Flutter web only) to LOGSPY
 
