@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { Marked } from 'marked';
@@ -213,14 +213,78 @@ function logspyDocsPlugin(): Plugin {
   };
 }
 
+/** The clips present in public/media at build time, so missing ones are never requested. */
+function logspyMediaPlugin(): Plugin {
+  return {
+    name: 'logspy-media',
+    resolveId: (id) => (id === 'virtual:logspy-media' ? '\0virtual:logspy-media' : null),
+    load(id) {
+      if (id !== '\0virtual:logspy-media') return null;
+      const dir = resolve(__dirname, 'public/media');
+      return `export default ${JSON.stringify(existsSync(dir) ? readdirSync(dir) : [])};`;
+    },
+  };
+}
+
+interface AppFile {
+  url: string;
+  /** Size on disk, which is what the page counts while it reads. */
+  size: number;
+  variant?: 'chromium' | 'full';
+}
+
+/**
+ * The large files of the built example app, read from `../example/build/web`,
+ * so the phone page can preload them and show real progress. The CanvasKit
+ * address comes from the engine revision in the app's own bootstrap script.
+ */
+function logspyApp(): { files: AppFile[] } {
+  const dir = resolve(__dirname, '../example/build/web');
+  if (!existsSync(resolve(dir, 'main.dart.js'))) return { files: [] };
+  const bootstrap = readFileSync(resolve(dir, 'flutter_bootstrap.js'), 'utf8');
+  const revision = bootstrap.match(/"engineRevision":"([0-9a-f]+)"/)?.[1];
+  const local = bootstrap.includes('"useLocalCanvasKit":true');
+  const size = (file: string) => statSync(resolve(dir, file)).size;
+  const files: AppFile[] = [{ url: 'app/main.dart.js', size: size('main.dart.js') }];
+  if (revision) {
+    const base = local ? 'app/canvaskit/' : `https://www.gstatic.com/flutter-canvaskit/${revision}/`;
+    for (const variant of ['chromium', 'full'] as const) {
+      const path = variant === 'chromium' ? 'chromium/canvaskit' : 'canvaskit';
+      for (const ext of ['js', 'wasm']) {
+        files.push({ url: `${base}${path}.${ext}`, size: size(`canvaskit/${path}.${ext}`), variant });
+      }
+    }
+  }
+  return { files };
+}
+
+function logspyAppPlugin(): Plugin {
+  return {
+    name: 'logspy-app',
+    resolveId: (id) => (id === 'virtual:logspy-app' ? '\0virtual:logspy-app' : null),
+    load: (id) => (id === '\0virtual:logspy-app' ? `export default ${JSON.stringify(logspyApp())};` : null),
+    // Start the phone's downloads before any script or style of the page.
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        if (!ctx.filename.endsWith('play.html')) return;
+        const list = logspyApp().files.map(({ url, variant }) => [url, variant ?? '']);
+        const code = `(()=>{const c=(navigator.vendor==='Google Inc.'||navigator.userAgent.includes('Edg/'))&&'ImageDecoder' in window&&'v8BreakIterator' in Intl?'chromium':'full';for(const [u,v] of ${JSON.stringify(list)}){if(v&&v!==c)continue;const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=u;document.head.append(l)}})()`;
+        return [{ tag: 'script', children: code, injectTo: 'head-prepend' as const }];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [tailwindcss(), logspyDocsPlugin()],
+  plugins: [tailwindcss(), logspyDocsPlugin(), logspyMediaPlugin(), logspyAppPlugin()],
   build: {
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
         play: resolve(__dirname, 'play.html'),
+        fleet: resolve(__dirname, 'fleet.html'),
         docs: resolve(__dirname, 'docs/index.html'),
       },
     },

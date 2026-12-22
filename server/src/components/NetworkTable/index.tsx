@@ -10,6 +10,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
   type MutableRefObject,
+  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { FixedSizeList, ListChildComponentProps } from 'react-window';
@@ -182,6 +183,8 @@ interface NetworkTableProps {
   /** 1-based index of the open match, and how many rows match the keyword. */
   onMatchState?: (state: { index: number; count: number }) => void;
   searchStepRef?: MutableRefObject<(delta: number) => void>;
+  /** Replaces the "No requests yet" state. */
+  empty?: ReactNode;
 }
 
 const RowContextMenu = ({
@@ -258,6 +261,7 @@ export const NetworkTable = ({
   onActivate,
   onMatchState,
   searchStepRef,
+  empty,
 }: NetworkTableProps) => {
   const { t } = useTranslation();
   const isDesktop = useIsDesktop();
@@ -515,10 +519,12 @@ export const NetworkTable = ({
         )}
         <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden">
           {data.length === 0 ? (
-            <PanelEmpty
-              icon={<Network />}
-              title={t('network.empty', { defaultValue: 'No requests yet' })}
-            />
+            empty || (
+              <PanelEmpty
+                icon={<Network />}
+                title={t('network.empty', { defaultValue: 'No requests yet' })}
+              />
+            )
           ) : (
             <FixedSizeList
               ref={listRef}
