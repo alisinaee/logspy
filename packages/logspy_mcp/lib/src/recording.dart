@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'api.dart';
+import 'format.dart';
 
 /// One item of a recording file with its `data` decoded.
 class RecordingItem {
@@ -37,4 +38,120 @@ List<RecordingItem> decodeRecording(Object? raw) {
           decodeItemData(item['data']),
         ),
   ];
+}
+
+/// A decoded recording: console and network sorted the way they happened.
+class Recording {
+  Recording._(this.fileId, this.meta, this.console, this.requests, this.broken);
+
+  /// Decodes the downloaded JSON of one recording.
+  factory Recording.parse(String fileId, Object? raw) {
+    final items = decodeRecording(raw);
+    Map<String, Object?>? meta;
+    final console = <Map<String, Object?>>[];
+    final byId = <String, Map<String, Object?>>{};
+    var broken = 0;
+    for (final i in items) {
+      final data = i.data;
+      if (i.type == 'meta') {
+        meta = data ?? meta;
+      } else if (data == null) {
+        broken++;
+      } else if (i.type == 'console') {
+        console.add({if (data['time'] == null) 'time': i.timestamp, ...data});
+      } else if (i.type == 'network') {
+        byId['${data['id']}'] = data;
+      }
+    }
+    final requests =
+        byId.values.toList()..sort(
+          (a, b) => (toInt(a['startTime']) ?? 0).compareTo(
+            toInt(b['startTime']) ?? 0,
+          ),
+        );
+    return Recording._(fileId, meta, console, requests, broken);
+  }
+
+  /// The id on the server.
+  final String fileId;
+
+  /// Title, note, device and times, when the file has them.
+  final Map<String, Object?>? meta;
+
+  /// Console lines.
+  final List<Map<String, Object?>> console;
+
+  /// Requests, latest state of each, oldest start first.
+  final List<Map<String, Object?>> requests;
+
+  /// Items that could not be decoded.
+  final int broken;
+}
+
+/// One entry of the server's recording list.
+class LogspyRecording {
+  /// Creates an entry.
+  LogspyRecording({
+    required this.fileId,
+    this.title = '',
+    this.note = '',
+    this.device = '',
+    this.createdAt,
+    this.size,
+  });
+
+  /// Parses one entry of `GET /log/list`.
+  factory LogspyRecording.fromLog(Map<String, Object?> log) {
+    final tags = log['tags'];
+    String tag(List<String> keys) {
+      if (tags is List) {
+        for (final k in keys) {
+          for (final t in tags) {
+            if (t is Map && t['key'] == k && '${t['value']}'.isNotEmpty) {
+              return '${t['value']}';
+            }
+          }
+        }
+      }
+      return '';
+    }
+
+    final title = tag(['title']);
+    return LogspyRecording(
+      fileId: '${log['fileId'] ?? ''}',
+      title: title.isEmpty ? '${log['name'] ?? ''}' : title,
+      note: tag(['remark']),
+      device: tag(['name', 'device', 'ua', 'userAgent']),
+      createdAt: log['createdAt'] as String?,
+      size: toInt(log['size']),
+    );
+  }
+
+  /// The id to download it with.
+  final String fileId;
+
+  /// Its title.
+  final String title;
+
+  /// The note written when saving.
+  final String note;
+
+  /// The device that made it.
+  final String device;
+
+  /// Upload time, as the server writes it.
+  final String? createdAt;
+
+  /// Size in bytes.
+  final int? size;
+
+  /// Stable JSON form.
+  Map<String, Object?> toJson() => {
+    'fileId': fileId,
+    'title': title,
+    'note': note,
+    'device': device,
+    'createdAt': createdAt,
+    'size': size,
+  };
 }

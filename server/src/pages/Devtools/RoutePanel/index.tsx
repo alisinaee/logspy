@@ -24,6 +24,7 @@ import {
 } from '@/utils/device-session';
 import { routeWindow } from '@/utils/route-trace.js';
 import { confirmLogFileName } from '../save-log-dialog';
+import { useTrackingOffEmpty } from '../device-context';
 
 type RouteNode = {
   id: string;
@@ -87,9 +88,7 @@ const RouteMap = ({
                   {node.address && (
                     <span className="break-all">{node.address}</span>
                   )}
-                  {node.time > 0 && (
-                    <span>{formatDateTime(node.time)}</span>
-                  )}
+                  {node.time > 0 && <span>{formatDateTime(node.time)}</span>}
                 </div>
                 {node.jsonUrl && (
                   <div className="mt-1 break-all font-mono text-xs text-muted-foreground">
@@ -198,6 +197,7 @@ const RoutePanel = () => {
   const [logTab, setLogTab] = useState<'console' | 'network'>('console');
 
   const { address = '' } = useSearch();
+  const trackingOff = useTrackingOffEmpty();
   const nodes = useMemo(
     () => routesFromConsole(consoleMsg) as RouteNode[],
     [consoleMsg],
@@ -222,11 +222,13 @@ const RoutePanel = () => {
 
   if (!nodes.length) {
     return (
-      <PanelEmpty
-        icon={<Route />}
-        title="No routes yet"
-        description="Open a page, dialog, or bottom sheet on the device. The map fills in from those navigation logs."
-      />
+      trackingOff || (
+        <PanelEmpty
+          icon={<Route />}
+          title="No routes yet"
+          description="Open a page, dialog, or bottom sheet on the device. The map fills in from those navigation logs."
+        />
+      )
     );
   }
 

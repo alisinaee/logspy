@@ -5,7 +5,9 @@ import 'package:flutter/widgets.dart';
 
 import '../capture/routes.dart';
 import '../model/entries.dart';
+import '../recording/last_run.dart';
 import '../transport/socket.dart';
+import '../ui/customization.dart';
 import '../ui/overlay.dart';
 import 'config.dart';
 import 'runtime.dart';
@@ -190,14 +192,92 @@ abstract final class LogSpy {
     if (requests != null) requests.value++;
   }
 
+  /// Changes the look of the on-device UI while the app runs. What is open
+  /// updates at once. Call it after [run] or [init] has started LOGSPY; when
+  /// LOGSPY is off it does nothing.
+  static void setUi(LogSpyUi ui) => LogSpyRuntime.instance?.setUi(ui);
+
   /// The panel link for this device, once connected. Handy for bug reports
   /// and Sentry tags.
   static String? get debugLink => LogSpyRuntime.instance?.debugLink;
 
+  /// What the previous run left on the device, or null. Needs
+  /// `LogSpyConfig.keepLastRun`. It is read from the device just after the app
+  /// starts, so it is null until then.
+  static LogSpyLastRun? get lastRun => LogSpyRuntime.instance?.lastRun?.lastRun;
+
+  /// Uploads [lastRun] as a recording with a required [note], removes it from
+  /// the device and returns how many items were uploaded. Returns 0 when there
+  /// is nothing to upload or LOGSPY is off.
+  ///
+  /// Throws a readable error when the upload fails, and then keeps it, so you
+  /// can try again.
+  static Future<int> uploadLastRun({required String note, String? title}) =>
+      LogSpyRuntime.instance?.lastRun?.upload(note: note, title: title) ?? Future.value(0);
+
+  /// Removes [lastRun] from the device.
+  static Future<void> discardLastRun() async => LogSpyRuntime.instance?.lastRun?.discard();
+
   /// Stops capturing until [resume], for example on a screen that shows
-  /// card numbers.
+  /// card numbers. Nothing the panel or [startTracking] does can undo it.
   static void pause() => LogSpyRuntime.instance?.paused = true;
 
   /// Starts capturing again after [pause].
   static void resume() => LogSpyRuntime.instance?.paused = false;
+
+  static final ValueNotifier<bool> _never = ValueNotifier(false);
+
+  /// Whether this device is being tracked. Capture happens only while this is
+  /// true and the app has not called [pause]. False when LOGSPY is off, and
+  /// in [LogSpyTracking.onDemand] until the saved choice has been read.
+  static ValueListenable<bool> get tracking => LogSpyRuntime.instance?.tracking ?? _never;
+
+  /// Starts tracking this device, as the panel's `/tracking on` does.
+  static void startTracking() => LogSpyRuntime.instance?.setTracking(true);
+
+  /// Stops tracking this device. Nothing is captured, kept or sent until it
+  /// starts again. A running recording ends and keeps what it has.
+  static void stopTracking() => LogSpyRuntime.instance?.setTracking(false);
+
+  /// Says who is using this device, so testers can find it in the panel.
+  /// A null or blank [userId] forgets the user and the traits.
+  ///
+  /// [userId] is cut to 80 characters. At most 10 [traits] are kept, with
+  /// keys cut to 40 characters and values to 80. Both are visible to everyone
+  /// who can see the panel's device list.
+  static void identify(String? userId, {Map<String, String> traits = const {}}) =>
+      LogSpyRuntime.instance?.identify(userId, traits: traits);
+
+  /// Adds an action testers can run from the panel (`/run name`) or from the
+  /// on-device sheet. A second action with the same name, ignoring case,
+  /// replaces the first.
+  ///
+  /// The value [run] returns is shown to the tester. Do not return a future
+  /// that only ends when a pushed page closes. [name] is trimmed and cut to
+  /// 40 characters. The panel lists the first 20 actions.
+  static void addAction(String name, FutureOr<Object?> Function() run) =>
+      LogSpyRuntime.instance?.actions.add(name, run);
+
+  /// Removes the action called [name].
+  static void removeAction(String name) => LogSpyRuntime.instance?.actions.remove(name);
+
+  /// Whether a recording is running.
+  static ValueListenable<bool> get recording =>
+      LogSpyRuntime.instance?.recorder.recording ?? _never;
+
+  /// Starts a recording: turns tracking on if needed, empties the recording
+  /// buffer (system info stays) and starts the clock.
+  static void startRecording() => LogSpyRuntime.instance?.startRecording();
+
+  /// Uploads the recording buffer with a required [note], ends the recording
+  /// and returns how many items were uploaded. Also uploads what a stopped
+  /// recording kept. Returns 0 when LOGSPY is off.
+  ///
+  /// Throws a readable error when the upload fails. The recording and its
+  /// items are then kept, so you can try again.
+  static Future<int> saveRecording({required String note, String? title}) =>
+      LogSpyRuntime.instance?.recorder.save(note: note, title: title) ?? Future.value(0);
+
+  /// Ends the recording without uploading it.
+  static void cancelRecording() => LogSpyRuntime.instance?.recorder.stop();
 }

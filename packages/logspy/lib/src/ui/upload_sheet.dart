@@ -33,6 +33,7 @@ class _UploadSheetState extends State<UploadSheet> {
   Future<void> _upload() async {
     final runtime = context.runtime;
     final ui = context.ui;
+    final s = context.ls;
     final note = _note.text.trim();
     if (note.isEmpty) {
       setState(() {
@@ -49,20 +50,21 @@ class _UploadSheetState extends State<UploadSheet> {
     });
     try {
       final count = await runtime.recorder.upload(
-        title: title.isEmpty ? 'Recording' : title,
+        title: title.isEmpty ? s.recordingTitle : title,
         note: note,
       );
       if (!mounted) return;
+      final done = ui.fill(s.uploaded, {'count': count});
       setState(() {
         _busy = false;
-        _done = 'Uploaded $count items';
+        _done = done;
       });
-      ui.toast('Uploaded $count items');
+      ui.toast(done);
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = plainError(error);
+        _error = ui.fill(s.uploadFailed, {'error': plainError(error)});
       });
     }
   }
@@ -72,8 +74,9 @@ class _UploadSheetState extends State<UploadSheet> {
     final t = context.lt;
     final runtime = context.runtime;
     final ui = context.ui;
+    final s = context.ls;
     _title ??= TextEditingController(
-      text: 'Recording ${formatHourMinute(runtime, DateTime.now())}',
+      text: '${s.recordingTitle} ${formatHourMinute(runtime, DateTime.now())}',
     );
     InputDecoration decoration(String label, {String? error, String? hint}) => InputDecoration(
           labelText: label,
@@ -85,29 +88,29 @@ class _UploadSheetState extends State<UploadSheet> {
           hintStyle: TextStyle(color: t.mutedForeground),
           errorStyle: TextStyle(color: t.destructive),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(corner(t, 10)),
             borderSide: BorderSide(color: t.border.withValues(alpha: 0.4)),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(corner(t, 10)),
             borderSide: BorderSide(color: t.border.withValues(alpha: 0.4)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(corner(t, 10)),
             borderSide: BorderSide(color: t.accentText),
           ),
           errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(corner(t, 10)),
             borderSide: BorderSide(color: t.destructive),
           ),
           focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(corner(t, 10)),
             borderSide: BorderSide(color: t.destructive),
           ),
         );
     final done = _done;
     return LsSheet(
-      title: 'Upload logs',
+      title: s.uploadLogs,
       onClose: ui.closeSheet,
       child: done != null
           ? Column(
@@ -125,7 +128,7 @@ class _UploadSheetState extends State<UploadSheet> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                LsAction(icon: Icons.done, label: 'Done', primary: true, onPressed: ui.closeSheet),
+                LsAction(icon: Icons.done, label: s.done, primary: true, onPressed: ui.closeSheet),
               ],
             )
           : Column(
@@ -136,7 +139,7 @@ class _UploadSheetState extends State<UploadSheet> {
                   enabled: !_busy,
                   style: TextStyle(color: t.foreground),
                   textInputAction: TextInputAction.next,
-                  decoration: decoration('Title'),
+                  decoration: decoration(s.titleLabel),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -147,9 +150,9 @@ class _UploadSheetState extends State<UploadSheet> {
                   style: TextStyle(color: t.foreground),
                   keyboardType: TextInputType.multiline,
                   decoration: decoration(
-                    'Note',
-                    hint: 'What should others look for?',
-                    error: _triedBlank ? 'Add a note so others know what to look for.' : null,
+                    s.noteLabel,
+                    hint: s.noteHint,
+                    error: _triedBlank ? s.noteRequired : null,
                   ),
                   onChanged: (_) {
                     if (_triedBlank && _note.text.trim().isNotEmpty) {
@@ -161,7 +164,7 @@ class _UploadSheetState extends State<UploadSheet> {
                   const SizedBox(height: 12),
                   Text(_error!, style: TextStyle(color: t.destructive, fontSize: 13.5)),
                   Text(
-                    'Your logs are still on the device. Try again.',
+                    s.stillOnDevice,
                     style: TextStyle(color: t.mutedForeground, fontSize: 12.5),
                   ),
                 ],
@@ -179,10 +182,10 @@ class _UploadSheetState extends State<UploadSheet> {
                                   strokeWidth: 2, color: t.mutedForeground),
                             ),
                             const SizedBox(width: 10),
-                            const Text('Uploading…'),
+                            Flexible(child: Text(s.uploading)),
                           ],
                         )
-                      : const Text('Upload'),
+                      : Text(s.upload),
                 ),
               ],
             ),

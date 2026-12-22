@@ -68,48 +68,31 @@ const List<ShopProduct> kShopProducts = <ShopProduct>[
   ),
 ];
 
-class ShopTab extends StatefulWidget {
-  const ShopTab({super.key});
+/// The cart, kept outside the tab so it survives a tab switch and the panel's
+/// actions can change it from any screen.
+class ShopCart extends ChangeNotifier {
+  final Map<String, int> _items = <String, int>{'sku-hoodie': 1};
 
-  @override
-  State<ShopTab> createState() => _ShopTabState();
-}
+  int quantity(String id) => _items[id] ?? 0;
 
-class _ShopTabState extends State<ShopTab> {
-  final Map<String, int> _cart = <String, int>{'sku-hoodie': 1};
-  bool _checkingOut = false;
-  bool _checkingPromo = false;
-  String? _promoMessage;
+  int get count => _items.values.fold(0, (sum, n) => sum + n);
 
-  int get _itemCount => _cart.values.fold(0, (sum, n) => sum + n);
-
-  int get _totalDollars {
+  int get total {
     var sum = 0;
     for (final p in kShopProducts) {
-      sum += (_cart[p.id] ?? 0) * p.price;
+      sum += quantity(p.id) * p.price;
     }
     return sum;
   }
 
-  Future<void> _persistCart() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('shop_cart_items', _itemCount);
-      await prefs.setInt('shop_cart_total', _totalDollars);
-    } catch (_) {
-      // Safe fallback in unit environments without SharedPreferences channel.
+  /// Adds or removes [delta] of [product] and logs the cart.
+  void update(ShopProduct product, int delta) {
+    final next = quantity(product.id) + delta;
+    if (next <= 0) {
+      _items.remove(product.id);
+    } else {
+      _items[product.id] = next;
     }
-  }
-
-  void _updateQty(ShopProduct product, int delta) {
-    final next = (_cart[product.id] ?? 0) + delta;
-    setState(() {
-      if (next <= 0) {
-        _cart.remove(product.id);
-      } else {
-        _cart[product.id] = next;
-      }
-    });
     LogSpy.log(
       'Cart updated',
       level: LogSpyLevel.info,
@@ -118,14 +101,69 @@ class _ShopTabState extends State<ShopTab> {
         'product': product.id,
         'items': [
           for (final p in kShopProducts)
-            if ((_cart[p.id] ?? 0) > 0)
-              <String, Object?>{'sku': p.id, 'name': p.name, 'qty': _cart[p.id]},
+            if (quantity(p.id) > 0)
+              <String, Object?>{'sku': p.id, 'name': p.name, 'qty': quantity(p.id)},
         ],
-        'total': _totalDollars,
+        'total': total,
       },
     );
-    unawaited(_persistCart());
+    _changed();
   }
+
+  void clear() {
+    _items.clear();
+    _changed();
+  }
+
+  void _changed() {
+    notifyListeners();
+    unawaited(_persist());
+  }
+
+  Future<void> _persist() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('shop_cart_items', count);
+      await prefs.setInt('shop_cart_total', total);
+    } catch (_) {
+      // Safe fallback in unit environments without SharedPreferences channel.
+    }
+  }
+}
+
+final ShopCart shopCart = ShopCart();
+
+class ShopTab extends StatefulWidget {
+  const ShopTab({super.key});
+
+  @override
+  State<ShopTab> createState() => _ShopTabState();
+}
+
+class _ShopTabState extends State<ShopTab> {
+  bool _checkingOut = false;
+  bool _checkingPromo = false;
+  String? _promoMessage;
+
+  int get _itemCount => shopCart.count;
+
+  int get _totalDollars => shopCart.total;
+
+  @override
+  void initState() {
+    super.initState();
+    shopCart.addListener(_onCartChanged);
+  }
+
+  @override
+  void dispose() {
+    shopCart.removeListener(_onCartChanged);
+    super.dispose();
+  }
+
+  void _onCartChanged() => setState(() {});
+
+  void _updateQty(ShopProduct product, int delta) => shopCart.update(product, delta);
 
   Future<void> _applyBadPromo() async {
     if (_checkingPromo) return;
@@ -160,11 +198,8 @@ class _ShopTabState extends State<ShopTab> {
         body: jsonEncode(<String, Object?>{'items': count, 'total': total}),
       );
       if (!mounted) return;
-      setState(() {
-        _cart.clear();
-        _promoMessage = null;
-      });
-      unawaited(_persistCart());
+      setState(() => _promoMessage = null);
+      shopCart.clear();
       unawaited(
         showStyledDialog(
           context,
@@ -237,7 +272,7 @@ class _ShopTabState extends State<ShopTab> {
         for (final product in kShopProducts) ...[
           _ProductCard(
             product: product,
-            qty: _cart[product.id] ?? 0,
+            qty: shopCart.quantity(product.id),
             onOpen: () async {
               final added = await Navigator.of(context).pushNamed('/product', arguments: product);
               if (added == true && mounted) {

@@ -47,5 +47,11 @@ LogSpyConfig? demoConfig() {
     'pwa' => 'PWA demo',
     _ => null,
   };
-  return title == null ? null : LogSpyConfig.fromEnvironment().copyWith(title: title);
+  // `?tracking=on-demand` shows the app waiting for a tester to turn it on.
+  final onDemand = kIsWeb && Uri.base.queryParameters['tracking'] == 'on-demand';
+  if (title == null && !onDemand) return null;
+  return LogSpyConfig.fromEnvironment().copyWith(
+    title: title,
+    tracking: onDemand ? LogSpyTracking.onDemand : null,
+  );
 }

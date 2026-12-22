@@ -48,7 +48,9 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 - [Platform setup](#platform-setup)
 - [Works with Dio, Talker, Sentry and friends](#works-with-dio-talker-sentry-and-friends)
 - [Configuration](#configuration)
+- [Control a device](#control-a-device)
 - [On-device viewer](#on-device-viewer)
+- [Command line](#command-line)
 - [AI agents](#ai-agents)
 - [Security and privacy](#security-and-privacy)
 - [Versioning](#versioning)
@@ -58,12 +60,30 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 
 ## Features
 
-- **Console and errors.** `print`, `debugPrint`, `LogSpy.log`, Flutter errors and uncaught async errors, with stack traces. Maps and lists expand in the panel.
-- **Network.** Every request from Dio, `package:http`, `HttpClient` and `Image.network`: headers, bodies, timing, status. Copy any request as cURL.
-- **Navigation.** Every push, pop and replace, including dialogs and bottom sheets, on a timeline.
-- **Storage and system.** `SharedPreferences` values, device, OS, app version and screen.
-- **On-device viewer.** A floating button opens the same logs on the phone itself, with search, filters, copy and export.
-- **Recordings.** Upload a session with a note; anyone on the team can replay it in the panel later.
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/many-devices.gif" alt="Every device in one list" width="100%"></a><br><b>Every device in one list</b><br>See who uses each device. Switch log tracking on only where you need it.</td>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/recordings.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/recording.gif" alt="Record a bug" width="100%"></a><br><b>Record a bug</b><br>Start, reproduce, save with a note. The team replays it later.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/features.md#console"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/console.gif" alt="Live console" width="100%"></a><br><b>Live console</b><br>Logs and errors as they happen. Maps and lists expand.</td>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/integrations.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/network.gif" alt="Every request" width="100%"></a><br><b>Every request</b><br>Headers, bodies, timing. Copy as cURL, export as HAR.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/features.md#screens"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/routes.gif" alt="Screens timeline" width="100%"></a><br><b>Screens timeline</b><br>Which pages, dialogs and sheets the user went through.</td>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md#run-actions-in-the-app"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/actions.gif" alt="Buttons for testers" width="100%"></a><br><b>Buttons for testers</b><br>Let testers clear the cache or open a page from the panel.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/viewer.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/viewer.gif" alt="Viewer on the phone" width="100%"></a><br><b>Viewer on the phone</b><br>The same logs on the device, no laptop needed.</td>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/customization.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/customize.gif" alt="Your own look" width="100%"></a><br><b>Your own look</b><br>Colours, texts, languages, extra tabs and menu items.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/cli.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/cli.gif" alt="Command line" width="100%"></a><br><b>Command line</b><br>Read, control and wait for devices from a terminal or a script.</td>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/agents.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/ai-agents.gif" alt="AI agents" width="100%"></a><br><b>AI agents</b><br>Claude Code, Codex and Cursor find the bug and write the report.</td>
+  </tr>
+</table>
+
+Also: storage and system details, WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
 
 And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
 
@@ -91,7 +111,8 @@ The panel's element inspector and code runner are not available: Flutter draws t
 | [`logspy`](https://pub.dev/packages/logspy) | [![pub](https://img.shields.io/pub/v/logspy?include_prereleases)](https://pub.dev/packages/logspy) | The SDK. Console, errors, network, navigation, viewer, recordings. |
 | [`logspy_dio`](https://pub.dev/packages/logspy_dio) | [![pub](https://img.shields.io/pub/v/logspy_dio?include_prereleases)](https://pub.dev/packages/logspy_dio) | A read-only Dio interceptor. |
 | [`logspy_talker`](https://pub.dev/packages/logspy_talker) | [![pub](https://img.shields.io/pub/v/logspy_talker?include_prereleases)](https://pub.dev/packages/logspy_talker) | Sends Talker logs to LOGSPY, keeps your Talker setup as is. |
-| [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | [![pub](https://img.shields.io/pub/v/logspy_mcp?include_prereleases)](https://pub.dev/packages/logspy_mcp) | An MCP server so AI agents can read a running app's logs. |
+| [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | [![pub](https://img.shields.io/pub/v/logspy_mcp?include_prereleases)](https://pub.dev/packages/logspy_mcp) | An MCP server so AI agents can read a running app, and control it if you allow it. |
+| [`logspy_cli`](https://pub.dev/packages/logspy_cli) | [![pub](https://img.shields.io/pub/v/logspy_cli?include_prereleases)](https://pub.dev/packages/logspy_cli) | The `logspy` command for terminals, scripts and agents. |
 
 All packages share one version number and are released together.
 
@@ -155,7 +176,7 @@ Without the two flags LOGSPY is off: no hooks, no socket, no button. Your releas
 
 `LogSpy.run` adds light hooks: a zone `print` handler, a wrapper around `debugPrint`, chained `FlutterError.onError` and `PlatformDispatcher.onError` handlers, and `HttpOverrides` on native platforms. Each hook calls whatever was there before it, so other tools keep working.
 
-The app creates a room on the server and joins it over a WebSocket. Messages are kept in a buffer until someone opens the device in the panel, so you also see what happened before you looked. The panel and the `logspy_mcp` agent bridge join the same room as debuggers. Recordings are uploaded to the server and can be opened from the panel's Recordings page.
+The app creates a room on the server and joins it over a WebSocket. Messages are kept in a buffer until someone opens the device in the panel, so you also see what happened before you looked. The panel, the `logspy` command and AI agents join the same room as debuggers. Recordings are uploaded to the server and can be opened from the panel's Recordings page.
 
 ## Platform setup
 
@@ -314,6 +335,8 @@ void main() {
 | `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on when the server starts with `https://`, and for web pages served over `https`. |
 | `LOGSPY_SECRET` | – | The panel asks for it before opening the device. |
 | `LOGSPY_TITLE` | – | Label in the panel's device list. |
+| `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until a tester turns tracking on. |
+| `LOGSPY_KEEP_LAST_RUN` | `false` | Keep the end of each run, so its logs can be uploaded after a crash. |
 
 Keep them in a file and pass `--dart-define-from-file=logspy.json`.
 
@@ -337,14 +360,19 @@ LogSpy.run(
 | `enabled`, `server`, `project`, `ssl`, `secret`, `title` | from flags | As above. |
 | `timeZone` | `LogSpyTimeZone.local` | Times on the device. `utc` or `LogSpyTimeZone.fixed(offset, label)`. |
 | `theme` | LOGSPY dark | `LogSpyTheme.dark(accent: ...)` for the on-device UI. |
+| `ui` | `null` | Button, tabs, menu, texts and more. See [Customize the UI](https://github.com/alisinaee/logspy/blob/main/docs/customization.md). |
 | `capture` | everything | See below. |
 | `showFloatingButton` | `true` | Hide it and open the viewer with `LogSpy.openViewer()`. |
+| `tracking`, `keepLastRun` | from flags | As above. |
+| `remoteControl` | `true` | When false, the panel, the command line and agents can only read. |
 
 | `LogSpyCapture` field | Default | Meaning |
 | --------------------- | ------- | ------- |
 | `print`, `debugPrint`, `errors`, `network`, `routes`, `storage` | `true` | Turn each source off. |
 | `ioHttpClient` | `true` | Record `HttpClient` on native platforms. |
 | `redactHeaders` | auth, cookie and API key headers | Shown as `<redacted>`. |
+| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret` and similar | Shown as `<redacted>` in bodies and URLs. |
+| `redactor` | none | Your own function for anything else. |
 | `maxBodyBytes` | 2 MB | Larger bodies are not kept. |
 | `ignoreUrls` | none | Requests whose URL contains any of these are skipped. |
 
@@ -356,15 +384,32 @@ LogSpy.isEnabled;     // is LOGSPY on?
 LogSpy.connection;    // ValueListenable<LogSpyConnection>
 LogSpy.debugLink;     // the panel link for this device
 LogSpy.openViewer();  // open the on-device viewer
-LogSpy.pause();       // stop recording, for example on a card screen
+LogSpy.pause();       // stop capturing, for example on a card screen
 LogSpy.resume();
 ```
+
+Every setting is in [Configuration](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md).
+
+## Control a device
+
+With many test devices, let them stay silent and switch on the one you need:
+
+```bash
+flutter run --dart-define-from-file=logspy.json --dart-define=LOGSPY_TRACKING=on-demand
+```
+
+```dart
+LogSpy.identify('u_82', traits: {'plan': 'pro'});        // who uses this device
+LogSpy.addAction('Clear cache', () => cache.clear());    // a button for testers
+```
+
+In the panel, switch **Tracking** on for a device, start a recording, reproduce the bug and save it with a note. The app keeps the last word: `LogSpy.pause()` always wins, and `remoteControl: false` turns control off. See [Track, record and act](https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md).
 
 ## On-device viewer
 
 The floating button shows the connection state and the error count. Drag it to either edge. Tap it to copy the panel link, open the viewer, change what is kept, or upload a recording.
 
-The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It uses its own dark theme and needs nothing from your app's theme.
+The viewer has Console, Network, Routes, Errors, Storage and System tabs, with search and filters. Copy a request as cURL, copy a request with its response, or export everything as a text file. It is dark by default. You can [change its colours, texts, button, tabs and menu](https://github.com/alisinaee/logspy/blob/main/docs/customization.md), or let it follow your app's theme.
 
 <table>
   <tr>
@@ -374,24 +419,36 @@ The viewer has Console, Network, Routes, Errors, Storage and System tabs, with s
   </tr>
 </table>
 
+## Command line
+
+```bash
+dart pub global activate logspy_cli
+logspy use 192.168.1.20:6752
+logspy devices
+logspy track on u_82
+logspy wait u_82 --error && logspy report u_82 --out bug.md
+```
+
+Every reading command has `--json`. See [Command line](https://github.com/alisinaee/logspy/blob/main/docs/cli.md).
+
 ## AI agents
 
-LOGSPY is built so coding agents can set it up and read what your app is doing.
+A coding agent can add LOGSPY to your app, find a bug on a real device, and write the report:
 
-- **Skills.** Two [Agent Skills](https://github.com/alisinaee/logspy/tree/main/skills): `logspy-setup` adds LOGSPY to an app, `logspy-debug` reads a running app's errors and failed requests. Install with `npx skills add alisinaee/logspy`, or copy the folders into `.claude/skills/`, `.codex/skills/` or `.cursor/skills/`.
-- **MCP.** [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) gives Claude Code, Codex and Cursor read-only tools such as `list_devices`, `read_errors`, `read_network` and `get_request`:
+```bash
+dart pub global activate logspy_cli
+logspy use 192.168.1.20:6752
+logspy agent install        # Claude Code, Codex or Cursor; shows every file first
+```
 
-  ```bash
-  dart pub global activate logspy_mcp
-  claude mcp add logspy -- logspy_mcp --server 192.168.1.20:6752
-  ```
-
+- **Read-only by default.** `logspy agent install --allow-control` also lets it turn tracking on, record and run your app's actions.
+- **Skills and MCP.** It installs three [Agent Skills](https://github.com/alisinaee/logspy/tree/main/skills) and the [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) tools. [Set it up by hand](https://github.com/alisinaee/logspy/blob/main/docs/agents.md).
 - **Docs for models.** [`llms.txt`](https://github.com/alisinaee/logspy/blob/main/llms.txt) indexes the docs, and [`llms-full.txt`](https://github.com/alisinaee/logspy/blob/main/llms-full.txt) has all of them in one file.
 
 ## Security and privacy
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
-- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Bodies are not redacted: use `ignoreUrls` or `LogSpy.pause()` around sensitive calls.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords and tokens in JSON and form bodies and in URLs are replaced too; add names with `redactBodyKeys`. Console lines are not: use `LogSpy.pause()` around sensitive screens.
 - **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
 - **Keep the server private.** Run it on your network or VPN, or behind the panel password. Use `LOGSPY_SECRET` to lock single devices.
 
@@ -403,7 +460,7 @@ LOGSPY follows [semantic versioning](https://semver.org) with pre-releases, the 
 - `x.y.0`: new features. `x.y.z`: fixes only.
 - `x.y.0-beta.N` and `x.y.0-rc.N`: previews of the next release. You only get them when you ask for one by its full version.
 
-All packages (`logspy`, `logspy_dio`, `logspy_talker`, `logspy_mcp`) share one version, like Talker's packages. Use the same version for all of them, for example `logspy: ^1.0.0`.
+All packages (`logspy`, `logspy_dio`, `logspy_talker`, `logspy_mcp`, `logspy_cli`) share one version, like Talker's packages. Use the same version for all of them, for example `logspy: ^1.0.0`.
 
 ## Troubleshooting
 
@@ -442,10 +499,11 @@ logspy/
 │   │       └── platform/    native and web parts
 │   ├── logspy_dio/          Dio interceptor
 │   ├── logspy_talker/       Talker bridge
-│   └── logspy_mcp/          MCP server for agents
+│   ├── logspy_mcp/          MCP server for agents
+│   └── logspy_cli/          the logspy command
 ├── example/                 one app, six platforms, with Dio, http, Talker and Sentry
 ├── docs/                    guides and diagrams
-├── skills/                  Agent Skills: logspy-setup, logspy-debug
+├── skills/                  Agent Skills: logspy-setup, logspy-debug, logspy-cli
 ├── tool/                    version sync and token generation
 └── llms.txt, llms-full.txt  docs for models
 ```
@@ -462,19 +520,140 @@ MIT © 2026-present Ali Sinaee. See [LICENSE](https://github.com/alisinaee/logsp
 
 These pages go deeper than the [main README](../README.md). Start with Getting started, then read the pages you need.
 
+- [Features at a glance](features.md): every main feature with a short clip.
 - [Getting started](getting-started.md): run a server, add the package, run the app, open the panel.
 - [Platforms](platforms.md): what `logspy:setup` changes on each platform and how to do it by hand.
 - [Integrations](integrations.md): Dio, http, Talker, Sentry, Crashlytics, routers, and how LOGSPY stays out of their way.
 - [Configuration](configuration.md): build flags, `LogSpyConfig`, `LogSpyCapture`, time zones, theme and the runtime API.
 - [On-device viewer](viewer.md): the floating button, the sheets and the six viewer tabs.
+- [Track, record and act from the panel](remote-control.md): switch tracking on per device, record a bug, run the app's actions.
+- [Customize the UI](customization.md): colours, light or dark, texts and languages, the button, tabs and menu items.
 - [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
-- [AI agents](agents.md): Agent Skills, the `logspy_mcp` server and `llms.txt`.
+- [Command line](cli.md): read, control and wait for devices from a terminal or a script.
+- [AI agents](agents.md): set up Claude Code, Codex or Cursor, what they can read, and how to let them control a device.
 - [Wire protocol](protocol.md): what the device sends, for people who write another client.
 - [Troubleshooting](troubleshooting.md): each problem with the `logspy:doctor` line you will see.
 - [Security and privacy](security.md): what leaves the device and how to keep it contained.
 - [Versioning and releases](versioning.md): beta, rc, stable, the shared version and how a release is made.
 
 See also [MIGRATION.md](../MIGRATION.md) for breaking changes between versions.
+
+# docs/features.md
+
+# Features at a glance
+
+Every main feature, with a short clip of the real thing. Try them yourself in the [guided tour](https://alisinaee.github.io/logspy/play.html?device=iphone&tour=1).
+
+## See what the app does
+
+### Console
+
+`print`, `debugPrint`, `LogSpy.log` and Talker lines arrive in the panel while the app runs. Maps and lists expand.
+
+![Log lines arriving in the panel, with a map opened](assets/features/console.gif)
+
+[Logging API](configuration.md#runtime-api)
+
+### Network
+
+Every request with its headers, bodies, timing and status. Copy one as cURL, or export all as HAR. WebSocket messages show too.
+
+![A failed request opened in the panel and copied as cURL](assets/features/network.gif)
+
+[Dio, http and WebSockets](integrations.md)
+
+### Errors
+
+Flutter errors and uncaught errors, with stack traces. Sentry and Crashlytics still get theirs.
+
+![An uncaught error with its stack trace in the panel](assets/features/errors.gif)
+
+### Screens
+
+Each page, dialog and sheet the user opened and closed, with times.
+
+![The timeline of screens in the panel](assets/features/routes.gif)
+
+### Storage and system
+
+The app's `SharedPreferences` values, and the device, OS, app version and screen.
+
+![Stored values in the panel](assets/features/storage.gif)
+
+## Work with many devices
+
+### All devices in one list
+
+See who uses each device, and switch log tracking on only where you need it.
+
+![Many devices in the panel, with tracking switched on for some of them](assets/features/many-devices.gif)
+
+[Track, record and act](remote-control.md)
+
+### Tracking on demand
+
+A device can stay silent until a tester switches it on. The device remembers the choice after a restart.
+
+![A device starting to send logs after its Tracking switch is turned on](assets/features/remote-control.gif)
+
+### Recordings
+
+Start a recording, reproduce the bug, save it with a note. The team replays it later, even when the device is off. LOGSPY can also keep the logs of a run that crashed.
+
+![A recording started, saved with a note and opened again](assets/features/recording.gif)
+
+[Recordings](recordings.md)
+
+### Actions
+
+Give testers buttons for your app: clear the cache, open a page, switch an account.
+
+![An action run from the panel, and its answer](assets/features/actions.gif)
+
+[Add an action](remote-control.md#run-actions-in-the-app)
+
+## On the phone
+
+### Viewer
+
+The floating button opens the same logs on the device itself, with search, filters, copy and export. No laptop needed.
+
+![The on-device viewer with its tabs](assets/features/viewer.gif)
+
+[On-device viewer](viewer.md)
+
+### Your own look
+
+Colours, light or dark, texts and languages, the button, extra tabs and menu items. Or hide it all and open it your way.
+
+![The same viewer in several looks](assets/features/customize.gif)
+
+[Customize the UI](customization.md)
+
+## From the terminal and from AI agents
+
+### Command line
+
+Read, control and wait for devices from a terminal or a script.
+
+![The logspy command finding a device, recording and writing a report](assets/features/cli.gif)
+
+[Command line](cli.md)
+
+### AI agents
+
+Claude Code, Codex and Cursor can find a bug on a real device and write the report. They only read, unless you allow more.
+
+![An AI agent finding an error on a device and saving a recording](assets/features/ai-agents.gif)
+
+[AI agents](agents.md)
+
+## Always
+
+- **Off unless you turn it on.** Without the build flags there are no hooks, no socket and no button.
+- **Secrets are hidden.** Passwords, tokens and auth headers are replaced on the device, before anything is sent. [What is covered](security.md#redaction)
+- **Your server only.** You run it. LOGSPY has no analytics and no cloud.
+- **Six platforms.** Android, iOS, web, macOS, Windows and Linux.
 
 # docs/getting-started.md
 
@@ -504,7 +683,7 @@ Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.0.0
+  logspy: ^1.1.0
 ```
 
 ## 3. Let setup fix the platform files
@@ -781,6 +960,25 @@ On native platforms, plain `http` calls are recorded anyway through `HttpClient`
 
 The response you get back keeps what the inner client's response had: the final URL after redirects (`BaseResponseWithUrl`), and on native platforms `IOStreamedResponse.detachSocket`. Other types that a client returns as its own subclass of `StreamedResponse` come back as a plain `StreamedResponse`.
 
+## WebSockets
+
+Wrap the channel from `package:web_socket_channel`. It works on every platform:
+
+```dart
+import 'package:logspy/logspy.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+final url = Uri.parse('wss://example.com/live');
+final channel = LogSpyWebSocketChannel(WebSocketChannel.connect(url), url: url);
+```
+
+The socket is one row on the Network tab, with its messages, sent and received. Everything passes through unchanged, and when LOGSPY is off the wrapper only forwards.
+
+- Text is redacted like a body and cut at 20,000 characters. Binary data shows only its size.
+- At most 50 messages a second are recorded for one socket. A line says how many were left out.
+- The row shows as open once you await `channel.ready` or a message passes.
+- Received messages are recorded while your app listens to `channel.stream`.
+
 ## Talker
 
 ```bash
@@ -947,6 +1145,8 @@ Pass them with `--dart-define`. They are read at compile time.
 | `LOGSPY_SSL` | auto | `true` for `https` and `wss`. An explicit `true` or `false` wins over the scheme. Auto: on when `LOGSPY_SERVER` starts with `https://` or `wss://`, or for a web page served over `https`; off elsewhere. |
 | `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
 | `LOGSPY_TITLE` | none | Label in the panel's device list. Default: the app name. |
+| `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until a tester turns tracking on. See [Track, record and act](remote-control.md). |
+| `LOGSPY_KEEP_LAST_RUN` | `false` | `true`: keep the end of each run on the device, so it can be uploaded after a crash. See [Recordings](recordings.md#logs-from-the-last-run). |
 
 LOGSPY is on only when `LOGSPY_ENABLED` is `true` **and** `LOGSPY_SERVER` is not empty. Anything else leaves it off.
 
@@ -994,12 +1194,13 @@ void main() => LogSpy.run(
         capture: const LogSpyCapture(
           ignoreUrls: ['/health'],
           redactHeaders: {...LogSpyCapture.defaultRedactedHeaders, 'x-session'},
+          redactBodyKeys: {...LogSpyCapture.defaultRedactedBodyKeys, 'card_number'},
         ),
       ),
     );
 ```
 
-`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme` and `capture`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
+`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun` and `remoteControl`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
 
 ### `LogSpyConfig`
 
@@ -1013,8 +1214,12 @@ void main() => LogSpy.run(
 | `title` | `null` | Label in the device list. When `null`, LOGSPY uses the app name, and `Flutter app` until the app name is known. |
 | `timeZone` | `LogSpyTimeZone.local` | Time zone for times on the device. |
 | `theme` | LOGSPY dark | Colours of the on-device UI. |
+| `ui` | `null` | Everything else about the on-device UI: button, tabs, menu, texts. See [Customize the UI](customization.md). |
 | `capture` | `LogSpyCapture()` | What to record. |
 | `showFloatingButton` | `true` | Hide the floating button and open the viewer yourself with `LogSpy.openViewer()`. |
+| `tracking` | `LogSpyTracking.always` | `onDemand` captures nothing until a tester turns tracking on, and remembers the choice on the device. |
+| `remoteControl` | `true` | Let the panel, the command line and AI agents turn tracking on and off, record, and run the app's actions. When false they can only read. |
+| `keepLastRun` | `false` | Keep the end of each run on the device; see `LogSpy.lastRun`. While false, anything an earlier run kept is deleted. |
 
 `canConnect` is `true` when `enabled` is true and `server` is not blank.
 
@@ -1032,8 +1237,13 @@ void main() => LogSpy.run(
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
+| `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any case: JSON at any depth, form fields and WebSocket text messages. An empty set turns it off. |
+| `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any case. An empty set turns it off. |
+| `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
 `LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+
+`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `token`, `api_key` and `apikey`. `defaultRedactedQueryParams` is the same list. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -1070,6 +1280,8 @@ theme: LogSpyTheme.dark(accent: const Color(0xFF0EA5E9)),
 
 `LogSpyTheme.dark` takes an optional `accent` and an optional `accentText`. When you give only `accent`, the text accent is a lighter mix of it.
 
+There is a light theme too, and one that follows your app. See [Customize the UI](customization.md).
+
 ## Runtime API
 
 ```dart
@@ -1080,6 +1292,9 @@ LogSpy.debugLink;     // the panel link for this device, or null
 LogSpy.openViewer();  // open the on-device viewer
 LogSpy.pause();       // stop recording, for example on a card screen
 LogSpy.resume();
+LogSpy.identify('u_82', traits: {'plan': 'pro'}); // who uses this device
+LogSpy.addAction('Clear cache', () => cache.clear()); // a button for testers
+LogSpy.startRecording();
 LogSpy.version;       // the LOGSPY version
 ```
 
@@ -1097,11 +1312,20 @@ LogSpy.version;       // the LOGSPY version
 | `LogSpy.connection` | `LogSpyConnection.off`, `connecting`, `online` or `offline`. |
 | `LogSpy.debugLink` | The panel link, once the room exists. |
 | `LogSpy.openViewer()` | Needs `LogSpy.overlay` in the widget tree. |
-| `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart recording. |
+| `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart capture. The panel cannot undo a pause. |
+| `LogSpy.tracking` | `ValueListenable<bool>`: is this device tracked? |
+| `LogSpy.startTracking()`, `LogSpy.stopTracking()` | The same switch the panel has. |
+| `LogSpy.identify(userId, {traits})` | Shows who uses the device. `null` forgets. |
+| `LogSpy.addAction(name, run)`, `LogSpy.removeAction(name)` | Actions testers can run. |
+| `LogSpy.recording` | `ValueListenable<bool>`: is a recording running? |
+| `LogSpy.startRecording()`, `LogSpy.cancelRecording()` | Start a recording, or end it without uploading. |
+| `LogSpy.saveRecording({note, title})` | Uploads the recording and returns how many items it had. Throws when the upload fails. |
+| `LogSpy.lastRun` | What the previous run left, or `null`. Needs `keepLastRun`. |
+| `LogSpy.uploadLastRun({note, title})`, `LogSpy.discardLastRun()` | Upload it as a recording, or delete it. |
 
 `LogSpyLevel` has `debug`, `log`, `info`, `warn` and `error`.
 
-When LOGSPY is off, every member does nothing and costs nothing.
+When LOGSPY is off, every member does nothing and costs nothing. [Track, record and act](remote-control.md) explains tracking, recording and actions.
 
 `LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
 
@@ -1133,10 +1357,14 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying` or `LOGSPY is not connected`. |
 | Project, Room, LOGSPY | Your project name, the room id on the server and the LOGSPY version. |
 | Copy debug link | Copies the panel link for this device. Disabled until the room exists. |
+| Track this device | Switch. The same one the panel has. Off means nothing is captured. |
 | Keep logs on this device | Switch. The viewer and uploads need it on. |
 | View logs | Opens the viewer. |
 | Settings | What the device keeps (below). |
 | Upload logs | Opens the upload sheet. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
+| Start recording | Starts a recording. While it runs, the sheet shows its time with Save and Cancel, and the floating button shows a red ring. |
+| Actions | The actions the app added with `LogSpy.addAction`. Tap one to run it. |
+| Logs from the last run | Upload or discard what the previous run left. Only with `keepLastRun`. |
 
 ### Settings
 
@@ -1169,6 +1397,7 @@ The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route st
 | ------ | ---- |
 | Copy all | Copies the current tab as text, after search and filters. |
 | Download this tab | Saves the current tab as a text file. |
+| Download HAR | On the Network tab. Saves the requests shown as a `.har` file for Chrome DevTools, Charles or Proxyman. |
 | Download all | Saves every tab and LOGSPY's messages in one text file. |
 | Clear | Clears the console, requests, routes and errors. Not available on Storage and System. |
 
@@ -1176,7 +1405,7 @@ Long-press a console line to start selecting lines. Tap more lines, then choose 
 
 ### A request
 
-The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. Two buttons copy text:
+The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. A WebSocket shows its messages, with an arrow for sent and received. Two buttons copy text:
 
 - **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted.
 - **Copy request and response** copies everything about the call.
@@ -1191,13 +1420,293 @@ The detail page shows General, Request headers, Request body, Response headers a
 
 ## Theme
 
-The viewer has its own dark theme. It does not use your app's theme. Change the accent colour with `LogSpyTheme.dark(accent: ...)`.
+The viewer has its own dark theme. It does not use your app's theme unless you ask for it. [Customize the UI](customization.md) shows how to change its colours, texts, button, tabs and menu, or to make it follow your app's theme.
+
+# docs/remote-control.md
+
+# Track, record and act from the panel
+
+From the panel, a tester can switch log tracking on for one device, record a bug, and run actions your app offers. Nobody touches the device. This page needs LOGSPY 1.1.0 or later in the app and in the server.
+
+## Track only the devices you need
+
+By default LOGSPY captures from the start. With many devices, start them quiet and switch on the ones you want:
+
+```bash
+flutter run --dart-define=LOGSPY_ENABLED=true \
+  --dart-define=LOGSPY_SERVER=192.168.1.20:6752 \
+  --dart-define=LOGSPY_TRACKING=on-demand
+```
+
+or in code, `LogSpyConfig(tracking: LogSpyTracking.onDemand, ...)`.
+
+- The device connects and shows in the device list as **Not tracking**. It captures, keeps and sends no logs.
+- Switch **Tracking** on in the panel, on the device's card or inside the device. Logs start at once.
+- The choice is saved on the device. After a restart, tracking is still on, so you also see start-up problems.
+- **Track all shown** and **Stop all shown** do the same for every device that matches your search and filters.
+
+A tester who holds the device can use the same switch, **Track this device**, in the LOGSPY sheet.
+
+While tracking is off the device still sends its name, the user you set with `identify`, and its system details.
+
+In `LogSpyTracking.always`, the default, the switch works too, but it is not remembered. The next start captures again.
+
+## Know whose device it is
+
+```dart
+LogSpy.identify('u_82', traits: {'name': 'Sara', 'plan': 'pro'});
+LogSpy.identify(null); // on sign-out
+```
+
+The user shows on the device's card, and the panel's search finds it. LOGSPY keeps up to 10 traits. The id and each value are cut to 80 characters.
+
+Everyone who can open the device list sees them. Use an internal id, not a phone number or an email address.
+
+## Record a bug
+
+1. Tap **Start recording** on the device's card. Tracking turns on if it was off, and earlier logs are left out.
+2. Reproduce the bug. The card shows how long the recording has been running.
+3. Tap **Save recording** and write a note. The device uploads the recording, and it appears on the **Recordings** page.
+
+**Cancel recording** ends it without uploading. If an upload fails, the recording goes on and you can save again.
+
+The same buttons are in the LOGSPY sheet on the device, and in code:
+
+```dart
+LogSpy.startRecording();
+final items = await LogSpy.saveRecording(note: 'Total is wrong after a coupon');
+LogSpy.cancelRecording();
+```
+
+`saveRecording` throws a readable error when the upload fails, and keeps the recording. See [Recordings](recordings.md) for what a recording holds.
+
+## Run actions in the app
+
+Give testers buttons for the things they ask you for:
+
+```dart
+LogSpy.addAction('Clear cache', () => cache.clear());
+LogSpy.addAction('Go to checkout', () {
+  navigatorKey.currentState?.pushNamed('/checkout');
+});
+LogSpy.addAction('Feature flags', () => flags.toJson());
+```
+
+They show in the device's **Actions** menu in the panel, and in the LOGSPY sheet. What the function returns is shown to the tester, and an error is shown as a failure.
+
+- Names ignore case. A second action with the same name replaces the first.
+- The panel lists the first 20 actions. A name is cut to 40 characters.
+- An action that takes more than 30 seconds is reported as still running. It is not stopped.
+- Do not return a future that ends only when a page closes, such as the one from `Navigator.push`.
+- `LogSpy.removeAction('Clear cache')` removes one.
+
+Only actions you add can run. LOGSPY never runs code sent from the panel.
+
+## Commands
+
+The panel's buttons send short text commands. You can type them in the console of an open device too:
+
+| Command | Does |
+| ------- | ---- |
+| `/help` | Lists the commands and the app's actions. |
+| `/status` | Shows tracking, recording, user and route. |
+| `/tracking on`, `/tracking off` | Starts or stops capture on this device. |
+| `/record start` | Starts a recording. |
+| `/record save <note>` | Uploads the recording. The note is required. |
+| `/record cancel` | Ends the recording without uploading. |
+| `/actions` | Lists the app's actions. |
+| `/run <name>` | Runs an action. |
+
+The answer goes only to the panel that asked.
+
+## Who is in charge
+
+- **The app's pause wins.** After `LogSpy.pause()` nothing is captured until `LogSpy.resume()`, whatever the panel says. Use it around card and password screens.
+- **A room secret covers control too.** A device with `LOGSPY_SECRET` asks for the secret before it takes a command.
+- **You can turn control off.** With `LogSpyConfig(remoteControl: false)` or `LogSpyConfig.fromEnvironment(remoteControl: false)`, the panel shows no switches and the commands that change something answer `This app has turned remote control off.` Reading logs still works.
+
+Anyone who can open your panel can use these controls, so keep a password on the server. See [Security](security.md).
+
+## Older versions
+
+A device with LOGSPY 1.0 in the app shows no controls, and still works as before. An older server shows new devices without the controls.
+
+# docs/customization.md
+
+# Customize the UI
+
+Everything LOGSPY shows on the device can look and read like your app: colours, light or dark, texts, the button, the tabs and the menu. Start with one line and change more only if you need it.
+
+```dart
+void main() => LogSpy.run(
+      () => runApp(const MyApp()),
+      config: LogSpyConfig.fromEnvironment(
+        ui: const LogSpyUi(title: 'Acme QA', followAppTheme: true),
+      ),
+    );
+```
+
+To change it while the app runs, call `LogSpy.setUi(const LogSpyUi(...))`. What is open updates at once. Call it after LOGSPY has started.
+
+The example app has a **Customize LOGSPY** page with the ten looks below. Each one is a small file in [`example/lib/looks/`](https://github.com/alisinaee/logspy/tree/main/example/lib/looks) that you can copy.
+
+## Colours
+
+| You want | Write |
+| -------- | ----- |
+| The app's own colours, light or dark | `LogSpyUi(followAppTheme: true)` |
+| Light | `LogSpyUi(theme: LogSpyTheme.light())` |
+| Your brand colour | `LogSpyUi(theme: LogSpyTheme.dark(accent: brand))` |
+| Colours from a `ColorScheme` | `LogSpyUi(theme: LogSpyTheme.fromColorScheme(scheme))` |
+| Any single colour, the corners or the fonts | `theme.copyWith(radius: 8, fontFamily: 'Inter')` |
+
+`light` and `fromColorScheme` adjust text and status colours until they are readable (WCAG AA), whatever accent you pass.
+
+```dart
+LogSpyUi(
+  theme: LogSpyTheme.dark(accent: const Color(0xFF0F766E)).copyWith(radius: 8),
+  title: 'Acme QA',
+  logo: const AcmeLogo(),
+)
+```
+
+## The button
+
+Change the letters, icon, size, first position and opacity. Once someone drags the button, their place wins:
+
+```dart
+const LogSpyUi(
+  button: LogSpyButton(
+    label: 'QA',
+    size: 44,
+    alignment: Alignment(-1, 0.8), // left edge, near the bottom
+    idleOpacity: 0.6,
+  ),
+)
+```
+
+Or draw it yourself. LOGSPY still handles taps, dragging and the remembered place:
+
+```dart
+LogSpyUi(
+  button: LogSpyButton(
+    builder: (context, state) => Chip(label: Text('Debug • ${state.errorCount} errors')),
+  ),
+)
+```
+
+`state` has the connection, the number of errors, whether the device is tracked, and whether it is recording and since when.
+
+## No button
+
+Hide the button and open the viewer another way:
+
+```dart
+const LogSpyUi(
+  showButton: false,
+  openShortcut: SingleActivator(LogicalKeyboardKey.keyL, control: true, shift: true),
+  openWithTwoFingerHold: true,
+)
+```
+
+`LogSpy.openViewer()` opens it from your own menu.
+
+## Tabs
+
+Choose the tabs and their order, and add your own:
+
+```dart
+LogSpyUi(
+  tabs: [
+    LogSpyTab.network,
+    LogSpyTab.errors,
+    LogSpyTab.custom(
+      id: 'flags',
+      label: 'Flags',
+      icon: Icons.flag_outlined,
+      builder: (context) => const FeatureFlagsList(),
+    ),
+  ],
+)
+```
+
+The built-in tabs are `console`, `network`, `routes`, `errors`, `storage` and `system`. Do not open dialogs or push pages from a tab of your own: it sits above the app's Navigator.
+
+## The sheet
+
+Add your own items, and leave out what your testers do not need:
+
+```dart
+LogSpyUi(
+  menuItems: [
+    LogSpyMenuItem(
+      label: 'Switch to staging',
+      icon: Icons.swap_horiz,
+      onTap: () => environment.use('staging'),
+    ),
+  ],
+  hiddenMenuItems: {LogSpyBuiltInItem.settings, LogSpyBuiltInItem.upload},
+)
+```
+
+Hiding an item only removes it from the sheet. The panel can still turn tracking on and record. To stop that, use [`remoteControl: false`](remote-control.md#who-is-in-charge).
+
+To give the panel a button as well, use [`LogSpy.addAction`](remote-control.md#run-actions-in-the-app).
+
+## Texts and languages
+
+Every text can be changed or translated, in either direction:
+
+```dart
+const LogSpyUi(
+  strings: LogSpyStrings(viewLogs: 'See the logs', uploadLogs: 'Send to the team'),
+)
+```
+
+Keep words in braces, such as `{count}`, in your text. LOGSPY fills them in. For a language that reads right to left, set `textDirection: TextDirection.rtl`. Logs, URLs and code stay left to right.
+
+[`strings_fa.dart`](https://github.com/alisinaee/logspy/blob/main/example/lib/looks/strings_fa.dart) is a complete Persian translation to copy or to use as a start.
+
+On the web, Flutter downloads letters it has no font for, so they can show as boxes for a moment. To avoid that, bundle a font and name it: `LogSpyTheme.dark().copyWith(fontFamily: 'Vazirmatn')`.
+
+## The viewer on your own screen
+
+`LogSpyViewer` is the viewer as a widget. It works without `LogSpy.overlay`:
+
+```dart
+Scaffold(
+  appBar: AppBar(title: const Text('Debug')),
+  body: const LogSpyViewer(),
+)
+```
+
+## The ten examples
+
+| Look | Shows |
+| ---- | ----- |
+| Default | LOGSPY as it comes |
+| Your brand | Accent, corners, logo and title |
+| Light | The light theme |
+| Follows the app's theme | Colours from the app's `ColorScheme` |
+| Minimal button | A small dot with the error count |
+| Pill button | "Debug • 3 errors", with the time while recording |
+| My tabs | Another order, a tab for feature flags, two menu items |
+| Persian | Every text translated, right to left |
+| No button | A keyboard shortcut or two fingers |
+| Embedded viewer | `LogSpyViewer` on your own screen |
+
+If one of your builders throws, LOGSPY shows the error or the standard part in its place. The app keeps running.
 
 # docs/recordings.md
 
 # Recordings
 
 A recording is a copy of what the device logged and requested, uploaded to the server with a note. Anyone on the team can open it in the panel later, even when the device is off.
+
+There are two ways to make one:
+
+- **Record a bug.** Start a recording, reproduce the bug, save it. The recording holds only that part. Do it from the panel, from the LOGSPY sheet on the device, or in code. See [Track, record and act](remote-control.md#record-a-bug).
+- **Upload what is already there.** The device always keeps its latest logs, so you can upload them after something went wrong.
 
 ## Upload from the device
 
@@ -1212,6 +1721,21 @@ If the upload fails, the sheet shows the reason and says `Your logs are still on
 **Upload logs** is disabled, with the label "(nothing yet)", until the recording holds at least one console line or request.
 
 The note is sent to the server as the recording's remark. The title becomes the log title.
+
+## Logs from the last run
+
+When an app crashes, its logs are gone with it. Turn on `keepLastRun` (or `--dart-define=LOGSPY_KEEP_LAST_RUN=true`) and LOGSPY keeps the end of each run on the device.
+
+After the next start, the LOGSPY sheet shows **Logs from the last run** with **Upload** and **Discard**. In code:
+
+```dart
+final last = LogSpy.lastRun; // read just after the app starts
+if (last != null && last.endedWithError) {
+  await LogSpy.uploadLastRun(note: 'Crashed on ${last.endedAt}');
+}
+```
+
+It keeps up to 500 items, written every few seconds and at once after an error. On the web all tabs share one copy. It is off by default because it writes to the device's storage; the text is redacted first.
 
 ## Where it appears
 
@@ -1238,10 +1762,11 @@ When a cap is reached, the oldest items are dropped first. The newest item is al
 
 Other points:
 
-- Turning **Keep logs on this device** off stops adding to the buffer.
+- Turning **Keep logs on this device** off stops adding to the buffer. A recording you started is still kept in full.
+- While tracking is off, nothing is added.
 - `LogSpy.pause()` stops adding to the buffer.
 - The viewer's **Clear** button does not empty the recording buffer. A successful upload removes what it sent. System info stays for later recordings, and anything logged while the upload was running goes into the next one.
-- Bodies follow `maxBodyBytes` and the header redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
+- Bodies follow `maxBodyBytes` and the redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
 
 The last item of an upload is a `meta` item with the device name, title, current route, start and end times, log title and note.
 
@@ -1260,44 +1785,159 @@ The file is a JSON array of items `{ type, timestamp, data }`. This is the panel
 
 Web uploads are therefore larger.
 
+# docs/cli.md
+
+# Command line
+
+The `logspy` command does from a terminal what the panel does in a browser: find a device, read its logs, turn tracking on, record, and write a bug report. It is made for people, scripts and AI agents.
+
+## Install
+
+```bash
+dart pub global activate logspy_cli
+```
+
+Make sure the pub cache `bin` folder is on your `PATH`. Then start a server, or use the one you have, and save its address:
+
+```bash
+logspy server start            # runs the server with docker
+logspy use localhost:6752      # saved for the next commands
+logspy devices
+```
+
+## Name a device
+
+`<device>` is an address from `logspy devices`, a unique start of one, a user id set with `LogSpy.identify`, or a title. When several devices match, the command changes nothing and lists them.
+
+## Read
+
+```bash
+logspy status u_82                     # tracking, recording, user, OS
+logspy logs u_82 --follow              # live console, Ctrl+C to stop
+logspy errors u_82                     # errors with stack traces
+logspy network u_82 --failed           # requests without an answer, or status 400 and up
+logspy request u_82 <id> --curl        # one request as cURL
+logspy routes u_82                     # the screens the user went through
+logspy storage u_82
+logspy system u_82
+```
+
+## Control
+
+```bash
+logspy track on u_82                   # start capture on one device
+logspy track on --all                  # on every connected device, asks first
+logspy record start u_82
+logspy record save u_82 --note "Total is wrong after a coupon"
+logspy actions u_82                    # what the app offers
+logspy run u_82 "Clear cache"
+```
+
+These need LOGSPY 1.1.0 or later in the app. In `logspy devices`, `old sdk` means the app has an older version, and `no remote` means it turned remote control off. See [Track, record and act](remote-control.md).
+
+## Wait for a bug
+
+`wait` ends when something new happens on the device, so a script can react to it:
+
+```bash
+logspy wait u_82 --error --timeout 5m && logspy report u_82 --out bug.md
+logspy wait u_82 --request /api/checkout
+```
+
+`report` writes one Markdown file with the device, the user, errors, failed requests with cURL, and the last screens.
+
+## Recordings
+
+```bash
+logspy recordings list
+logspy recordings show <fileId>
+logspy recordings download <fileId>
+```
+
+## In scripts and CI
+
+- `--json` gives stable JSON. With `--follow` and `--watch` it is one object per line.
+- Results go to stdout, notes to stderr.
+- `logspy schema --json` describes every command, option and exit code.
+
+| Exit code | Meaning |
+| --------- | ------- |
+| 0 | Done |
+| 1 | Failed |
+| 2 | Not found, or the name matches several devices |
+| 3 | Timed out |
+| 64 | Wrong usage |
+
+## Settings
+
+| Setting | Meaning |
+| ------- | ------- |
+| `--server host:port` | The server. Without it: `LOGSPY_SERVER`, then the one saved by `logspy use`. |
+| `--ssl` | Use `https` and `wss`. |
+| `LOGSPY_PASSWORD` | The server's password. Without it you are asked in a terminal. |
+| `LOGSPY_SECRET` | The secret of devices that have one. |
+| `--no-color`, `NO_COLOR` | No colours. |
+
+Passwords and secrets are never printed or saved.
+
+## Set up an app or an agent
+
+```bash
+logspy setup                   # prepare the Flutter app in this folder
+logspy doctor                  # check the app and the server
+logspy agent install           # give Claude Code, Codex or Cursor the tools
+logspy completion zsh          # shell completion: bash, zsh or fish
+```
+
+`agent install` shows what it will write and asks first. See [AI agents](agents.md).
+
 # docs/agents.md
 
 # AI agents
 
-LOGSPY is built so a coding agent can add it to an app and then read what the app is doing. There are three parts: Agent Skills, an MCP server and `llms.txt`.
+A coding agent can add LOGSPY to an app, read what the app is doing, wait for a bug, and write the report. With your permission it can also turn tracking on, record, and run the app's actions.
+
+## Set it up
+
+In your project's folder:
+
+```bash
+dart pub global activate logspy_cli
+logspy use 192.168.1.20:6752
+logspy agent install                   # or: logspy agent install claude codex cursor
+```
+
+This adds the LOGSPY tools and three skills for Claude Code, Codex or Cursor. It shows every file first and asks. Restart the agent, then say what you want:
+
+- "Add LOGSPY to this app."
+- "The tester's phone shows a red screen. Find out why."
+- "Wait for the next failed request on u_82 and write a bug report."
+
+## Read-only, unless you allow more
+
+By default an agent can only read. To let it turn tracking on and off, record, and run the app's actions, say so when you set it up:
+
+```bash
+logspy agent install --allow-control
+```
+
+The tools that change something are then marked as such, so your agent can ask you before it uses one. An app can also refuse: with `remoteControl: false` nothing can change it.
 
 ## Skills
 
-Two [Agent Skills](https://github.com/alisinaee/logspy/tree/main/skills) live in the repo:
+Three [Agent Skills](https://github.com/alisinaee/logspy/tree/main/skills) live in the repo:
 
 | Skill | Use |
 | ----- | --- |
 | `logspy-setup` | Adds LOGSPY to a Flutter app: packages, `main.dart`, platform files, Dio, http, Talker and Sentry wiring, then checks the result with `logspy:doctor`. |
-| `logspy-debug` | Reads a running app's errors, failed requests, routes and recordings through the `logspy_mcp` tools and writes a short diagnosis. |
+| `logspy-debug` | Finds the cause of a bug on a running device through the MCP tools, and writes a short diagnosis. |
+| `logspy-cli` | Does the same with the `logspy` command, for agents that have a shell and no MCP tools. |
 
-Install both into your project:
+`logspy agent install` adds them. You can also run `npx skills add alisinaee/logspy`, or copy the folders from `skills/` into `.claude/skills/`, `.codex/skills/` or `.cursor/skills/`.
 
-```bash
-npx skills add alisinaee/logspy
-```
+## The MCP server by hand
 
-Or copy the folders by hand into the skills folder of your agent:
-
-```bash
-cp -r skills/logspy-setup skills/logspy-debug .claude/skills/   # Claude Code
-cp -r skills/logspy-setup skills/logspy-debug .codex/skills/    # Codex
-cp -r skills/logspy-setup skills/logspy-debug .cursor/skills/   # Cursor
-```
-
-Then ask the agent, for example, "Add LOGSPY to this app" or "The tester's phone shows a red screen, find out why."
-
-`logspy-debug` needs the MCP server below. If the tools are missing, the skill tells the user how to add them and stops.
-
-## The `logspy_mcp` server
-
-`logspy_mcp` is a command-line MCP server. It joins a device's room on your LOGSPY server as a debugger, listens, and gives the agent read-only tools. It never sends `debug` or anything else that changes the device.
-
-Install it:
+`logspy mcp` and the separate package `logspy_mcp` are the same server. Without the command line tool:
 
 ```bash
 dart pub global activate logspy_mcp
@@ -1312,6 +1952,8 @@ Make sure the pub cache `bin` folder is on your `PATH`, so that `logspy_mcp` run
 | `--server host:port` | `LOGSPY_SERVER` | The LOGSPY server. Required. |
 | `--ssl` | none | Use `https` and `wss`. |
 | `--password` | `LOGSPY_PASSWORD` | The server's panel password, when it has one. |
+| `--allow-control` | `LOGSPY_ALLOW_CONTROL=true` | Also offer the tools that change a device. |
+| none | `LOGSPY_SECRET` | The secret of devices that have one. |
 
 With a password, `logspy_mcp` signs in with `POST /api/v1/auth/verify` and sends the token as `Authorization: Bearer ...`, as the web panel does. Prefer the environment variable to the flag, so the password stays out of process lists.
 
@@ -1351,30 +1993,49 @@ args = ["--server", "192.168.1.20:6752"]
 
 ### Tools
 
-Start with `list_devices`. It returns the `address` that most other tools need.
+Start with `list_devices`. The `address` that other tools need can also be a unique start of an address, a user id or a title.
 
 | Tool | Input | Returns |
 | ---- | ----- | ------- |
-| `list_devices` | `project?` | Devices with address, project, title, device name, OS, SDK, debugger connected, last active. |
+| `list_devices` | `project?` | Devices with address, title, OS, user, tracking and recording. |
+| `device_status` | `address` | Tracking, recording, user, OS and current route. |
 | `read_console` | `address`, `level?`, `search?`, `limit?` (50) | Console lines, newest last. |
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
 | `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap is left out of the cURL. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
+| `list_actions` | `address` | The actions the app added. |
+| `wait_for` | `address`, `log?`, `request?`, `error?`, `route?`, `timeout_seconds?` (30, up to 60) | The first new match. |
+| `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |
-| `get_recording` | `file_id`, `types?`, `limit?` | Decoded summary of a recording. `types` is `console`, `network` or both. |
+| `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
+
+With `--allow-control` there are five more:
+
+| Tool | Input | Does |
+| ---- | ----- | ---- |
+| `set_tracking` | `address`, `enabled` | Starts or stops capture. |
+| `start_recording` | `address` | Starts a recording. Earlier logs are left out of it. |
+| `save_recording` | `address`, `note` | Uploads it. |
+| `cancel_recording` | `address` | Ends it without uploading. |
+| `run_action` | `address`, `name` | Runs one of the app's actions. |
+
+Two prompts, `diagnose_device` and `write_bug_report`, start the common jobs.
 
 ### How it behaves
 
 - One WebSocket per watched device, opened on first use and closed after 10 minutes without use.
 - On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2,000 console lines and 1,000 requests per device. The first read waits up to 2 seconds for the device to flush its buffer.
 - Data lives in memory only.
+- A command uses its own short connection. It waits 5 seconds for the answer, 35 for an action and 65 for saving a recording.
 - Logs go to stderr. Stdout is the MCP channel.
 
 ### Data safety
 
-`logspy_mcp` can read everything the devices send: console output, URLs, headers, bodies, tokens in them, and app storage. Anything an agent reads goes to its model provider. Keep the server on a private network, set a password, and connect only agents you trust. See [Security](security.md).
+`logspy_mcp` can read everything the devices send: console output, URLs, headers, bodies, tokens in them, and app storage. Anything an agent reads goes to its model provider. Keep the server on a private network, set a password, and connect only agents you trust.
+
+Text from a device is marked as untrusted data, and the agent is told not to follow instructions in it. That lowers the risk of a log line steering the agent. It does not remove it, so allow control only when you need it. See [Security](security.md).
 
 ## `llms.txt`
 
@@ -1440,9 +2101,24 @@ Every frame is one JSON text message:
 | `type` | `content` | When |
 | ------ | --------- | ---- |
 | `ping` | `null` | 5 s after connecting and 5 s after each incoming frame |
-| `updateRoomInfo` | `{ info: { name, group, tags: { title, name, group } } }` | Right after connecting |
+| `updateRoomInfo` | `{ info: { name, group, tags } }`. See [Tags](#tags). | Right after connecting, and when a tag changes |
 | `broadcast` | `{ data: Message }` | Each console, network, system or storage event |
 | `message` | `{ data: Message, from: selfConnection, to: debuggerConnection }` | A reply to a panel request, and the history flush |
+
+#### Tags
+
+`tags` is an object of strings. The server passes it to everyone who lists the rooms.
+
+| Tag | Value | When |
+| --- | ----- | ---- |
+| `title`, `name`, `group` | The label, device name and project | Always |
+| `tracking` | `on` or `off` | From 1.1.0. Without it the panel shows no controls |
+| `recording` | Start time in milliseconds since the epoch | While recording |
+| `user` | The id from `LogSpy.identify` | When set |
+| `traits` | A JSON object of strings | When set |
+| `actions` | A JSON array of action names, at most 20 | When the app added some |
+
+With `remoteControl: false` the tags `tracking`, `recording` and `actions` are left out.
 
 A `Message` is:
 
@@ -1503,7 +2179,9 @@ The panel sends these as `message` frames addressed to the device.
 | `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture. |
 | `atom-detail` | The children of an expandable value, as `atom-detail-{id}`. |
 | `atom-getter` | A `null` atom as `atom-getter-{id}`. LOGSPY has no getters. |
-| `debug` | Not supported. The device answers with one `warn` console line saying so. |
+| `debug`, text starting with `/` | A command. One `console` message to the sender, `info` or `error`. See [Commands](remote-control.md#commands). |
+| `debug`, `console.clear()` | No answer. The panel sends it when it clears its own list. |
+| `debug`, any other text | One `warn` console line: Dart cannot run code sent from the panel. |
 | `database-pagination` | Not supported. No answer. |
 
 Types that start with `atom-detail-` or `atom-getter-` are also accepted as requests. Any other type is ignored.
@@ -1540,10 +2218,18 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 
 Rules:
 
-- Headers are `[name, value]` pairs. Secret header values are replaced by `<redacted>` before sending.
+- Headers are `[name, value]` pairs. Secret values in headers, bodies and URLs are replaced by `<redacted>` before sending.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
 - A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
 - The same `id` is sent again for each state change. The panel updates the row.
+
+### WebSocket
+
+A wrapped WebSocket is one network row with `requestType: "websocket"`. Each message sends the row again with:
+
+- `status`: 200 while messages pass, 400 after an error, and the close code at the end
+- `response`: `{ type: "send" | "receive", data, timestamp }`, or `null` when nothing new was sent or received
+- `lastEventId`: the message's number, counted from 1
 
 ## 9. Atoms
 
@@ -1597,7 +2283,7 @@ A good run looks like this:
 ✓ WebSocket connects and the server sends "connect"
 ✓ CORS allows http://localhost:8080
 ✓ Platform files and project setup are in place
-✓ logspy 1.0.0 is installed
+✓ logspy 1.1.0 is installed
 
 All checks passed.
 ```
@@ -1619,6 +2305,14 @@ Flutter never started (no runApp within 60 s). LOGSPY stays idle.
 ```
 
 the app never reached `runApp` in 60 seconds. Check that `main` really starts the app.
+
+## The panel shows "Not tracking"
+
+The device is connected, but it captures nothing until tracking is on. Turn on the switch on the device's card, or run `logspy track on <device>`. This is how a build with `LOGSPY_TRACKING=on-demand` starts. The device remembers the choice.
+
+## The panel has no switch or Record button for a device
+
+The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the package, or see [Who is in charge](remote-control.md#who-is-in-charge).
 
 ## Phone cannot reach the server
 
@@ -1783,25 +2477,49 @@ Only when LOGSPY is on, and only to the server you configured:
 - Console lines: `print`, `debugPrint`, `LogSpy.log`, Talker lines, Flutter errors and uncaught errors, with stack traces. Values passed as `data` are sent too.
 - Network calls: method, URL, request and response headers, request and response bodies, status and timing.
 - Navigation: route names and paths, for pages, dialogs and sheets.
+- WebSocket messages, for sockets you wrap in `LogSpyWebSocketChannel`.
+- The user id and traits you pass to `LogSpy.identify`, and the names of your actions. Everyone who can open the device list sees them.
 - `SharedPreferences` values, when the panel opens the Storage view. Keys that start with `logspy.` are left out.
 - Device facts: device and OS names and versions, app name and version, screen size and locale.
-- A recording, when a person uploads one. It holds console lines and finished requests.
+- A recording, when a person saves one on the device, in the panel, from the command line or through an agent. It holds console lines and finished requests.
+
+With `LogSpyTracking.onDemand`, logs, requests and routes leave the device only while tracking is on. Its name, user, action names and system details are sent all the time.
+
+With `keepLastRun`, the end of each run is also written to the app's private storage on the device (the browser's local storage on the web), already redacted.
 
 LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
 
-Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change.
+
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+
+**Bodies.** The fields `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `token`, `api_key` and `apikey` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages.
+
+**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, and in error messages.
 
 Add your own:
 
 ```dart
 capture: const LogSpyCapture(
   redactHeaders: {...LogSpyCapture.defaultRedactedHeaders, 'x-session'},
+  redactBodyKeys: {...LogSpyCapture.defaultRedactedBodyKeys, 'card_number'},
+  redactQueryParams: {...LogSpyCapture.defaultRedactedQueryParams, 'signature'},
 ),
 ```
 
-**Bodies, URLs, query strings and console lines are not redacted.** A token in a JSON body or in a `?token=` query reaches the server as it is. Protect those yourself:
+For anything else, pass `redactor`. It gets the text of every recorded body and the URL, and returns the text to keep, or `null` to leave it alone:
+
+```dart
+capture: LogSpyCapture(
+  redactor: (body, url) => body.replaceAll(RegExp(r'\b\d{16}\b'), '<card>'),
+),
+```
+
+If it throws, LOGSPY records `<redacted>` in place of the body.
+
+**What is not redacted:** console lines, values you pass as `data`, bodies that are neither JSON nor forms (XML, HTML, plain text, event streams), and a URL nested inside another URL's parameter. Protect those yourself:
 
 - `ignoreUrls: ['/login', '/payment']` skips every request whose URL contains one of the strings.
 - `LogSpy.pause()` and `LogSpy.resume()` around a sensitive screen stop all recording and sending in between.
@@ -1818,6 +2536,15 @@ LogSpy.resume();
 
 `LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
 
+## Remote control
+
+From 1.1.0, someone in the panel can turn tracking on and off, start and save recordings, and run the actions your app added with `LogSpy.addAction`. They cannot do anything else: LOGSPY never runs code sent from the panel.
+
+- The app's `LogSpy.pause()` always wins. Tracking turned on from the panel captures nothing while the app has paused.
+- An action does whatever you wrote in it, for anyone who can open the panel. Do not add one that deletes real data or moves money.
+- A device with a room secret asks for it before it takes a command.
+- `LogSpyConfig(remoteControl: false)` turns this off. The panel can then only read.
+
 ## Release builds
 
 LOGSPY is off unless both `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` are set at build time. A store build without the flags has no hooks, no socket and no button.
@@ -1832,14 +2559,14 @@ LOGSPY is off unless both `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` are set at b
 The panel shows everything a device sends, including bodies.
 
 - Run the server on your own network or a VPN. Do not expose port 6752 to the internet without TLS and a password.
-- Set a panel password on the server. `logspy_mcp` signs in with it through `--password` or `LOGSPY_PASSWORD`.
+- Set a panel password on the server. `logspy_mcp` and the `logspy` command read it from `LOGSPY_PASSWORD`.
 - On a server without a password, anyone who can reach it can open the panel and see every device. A room with a secret asks for it first.
 - Use `https` and `wss` when traffic leaves a trusted network. Set `LOGSPY_SSL=true`.
 - Recordings are stored on the server. Delete the ones you do not need.
 
 ## Panel password
 
-The panel password is a setting of the server, not of the app. The panel asks for it when you open it. The Dart client does not send it. Only `logspy_mcp` does, because it joins as a debugger like the panel does.
+The panel password is a setting of the server, not of the app. The panel asks for it when you open it. The Dart client does not send it. Only `logspy_mcp` and the `logspy` command do, because they join as debuggers like the panel does.
 
 ## Room secret
 
@@ -1847,7 +2574,7 @@ The panel password is a setting of the server, not of the app. The panel asks fo
 
 ## Agents
 
-`logspy_mcp` is read-only. It never sends `debug` or any request that changes the device. It can still read everything above, and what an agent reads goes to its model provider. See [AI agents](agents.md).
+`logspy_mcp` is read-only unless you start it with `--allow-control`. With it, an agent can also turn tracking on and off, record, and run the app's actions. In both cases it can read everything above, and what an agent reads goes to its model provider. Text from devices is marked as untrusted, which lowers the risk of a log line steering the agent but does not remove it. See [AI agents](agents.md).
 
 # docs/versioning.md
 
@@ -1868,7 +2595,7 @@ A docs-only fix after a stable release can use a `+1` build suffix, such as `1.0
 `flutter pub add logspy` picks the newest stable version. In `pubspec.yaml`:
 
 ```yaml
-logspy: ^1.0.0
+logspy: ^1.1.0
 ```
 
 This takes every later `1.x` release and never `2.0.0`. To try a preview, write its full version, for example `logspy: ^1.1.0-beta.1`. Apps that were on `^1.0.0-beta.1` move to `1.0.0` with `flutter pub upgrade`.

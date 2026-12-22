@@ -19,7 +19,8 @@ const _packages = <(String, String)>[
   ('logspy', 'The SDK. Console, errors, network, navigation, viewer, recordings.'),
   ('logspy_dio', 'A read-only Dio interceptor.'),
   ('logspy_talker', 'Sends Talker logs to LOGSPY and keeps your Talker setup.'),
-  ('logspy_mcp', "An MCP server so AI agents can read a running app's logs."),
+  ('logspy_cli', 'The logspy command: read and control devices from a terminal.'),
+  ('logspy_mcp', 'An MCP server so AI agents can read, and if allowed control, a device.'),
 ];
 
 const _optional = <(String, String)>[
@@ -31,6 +32,7 @@ const _optional = <(String, String)>[
     'skills/logspy-debug/SKILL.md',
     "Agent Skill that reads a running app's logs through logspy_mcp."
   ),
+  ('skills/logspy-cli/SKILL.md', 'Agent Skill that debugs an app with the logspy command.'),
   ('llms-full.txt', 'The README and every docs page in one file.'),
 ];
 

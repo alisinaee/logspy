@@ -60,7 +60,7 @@ class ConsoleCapture {
         // A superseded wrapper only passes through.
         if (message != null && identical(ours, _ourDebugPrint)) {
           _expectPrinted(message, wrapWidth);
-          if (!runtime.paused) _queue(message, LogSpySource.debugPrint);
+          if (runtime.accepting) _queue(message, LogSpySource.debugPrint);
         }
       } catch (_) {}
       previous(message, wrapWidth: wrapWidth);
@@ -112,7 +112,7 @@ class ConsoleCapture {
   void onPrint(String line) {
     if (_fromDebugPrint.takeLines(line)) return;
     // Decided now, not when the queue drains: resume() may come first.
-    if (runtime.paused) return;
+    if (!runtime.accepting) return;
     // Group boxed output (Talker, logger) into one entry.
     final plain = stripAnsi(line);
     if (_box.isNotEmpty || plain.contains('┌')) {
@@ -132,6 +132,24 @@ class ConsoleCapture {
       return;
     }
     _queue(line, LogSpySource.print);
+  }
+
+  /// Sends what is waiting now, so it counts as captured before a change.
+  void flush() {
+    _flushBox();
+    _pendingTimer?.cancel();
+    _drain();
+  }
+
+  /// Forgets what is waiting.
+  void discard() {
+    _boxTimer?.cancel();
+    _boxDeadline?.cancel();
+    _pendingTimer?.cancel();
+    _boxTimer = _boxDeadline = _pendingTimer = null;
+    _box.clear();
+    _boxChars = 0;
+    _pending.clear();
   }
 
   void _flushBox() {

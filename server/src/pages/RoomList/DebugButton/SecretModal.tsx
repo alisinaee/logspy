@@ -32,6 +32,8 @@ export const SecretModal = withPopup<IArgs, string>(
           secret,
         });
         if (success) {
+          // The next room must not start with this room's secret.
+          setSecret('');
           resolve(secret);
         }
       },

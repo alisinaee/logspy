@@ -5,13 +5,17 @@
 ## Docs
 
 - [LOGSPY documentation](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/README.md): These pages go deeper than the main README. Start with Getting started, then read the pages you need.
+- [Features at a glance](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/features.md): Every main feature, with a short clip of the real thing. Try them yourself in the guided tour.
 - [Getting started](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/getting-started.md): This page takes a Flutter app from nothing to live logs in the LOGSPY panel. It needs a server, the package, three lines of code and two run flags.
 - [Platforms](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/platforms.md): LOGSPY runs on Android, iOS, web, macOS, Windows and Linux. This page says what `dart run logspy:setup` changes on each platform, why, and how to make the same edits by hand.
 - [Integrations](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/integrations.md): LOGSPY watches. It never changes a request, a response or a log line, and every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
 - [Configuration](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/configuration.md): LOGSPY is configured by build flags, which turn it on and point it at a server, and by an optional `LogSpyConfig` in code. This page lists every setting with its default.
 - [On-device viewer](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/viewer.md): The viewer shows what LOGSPY recorded on the phone itself, so a tester can read logs and send them without a laptop. It needs `LogSpy.overlay` as the app's `builder`, and LOGSPY turned on.
+- [Track, record and act from the panel](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/remote-control.md): From the panel, a tester can switch log tracking on for one device, record a bug, and run actions your app offers. Nobody touches the device. This page needs LOGSPY 1.1.0 or later in the app and in the server.
+- [Customize the UI](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/customization.md): Everything LOGSPY shows on the device can look and read like your app: colours, light or dark, texts, the button, the tabs and the menu. Start with one line and change more only if you need it.
 - [Recordings](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/recordings.md): A recording is a copy of what the device logged and requested, uploaded to the server with a note. Anyone on the team can open it in the panel later, even when the device is off.
-- [AI agents](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/agents.md): LOGSPY is built so a coding agent can add it to an app and then read what the app is doing. There are three parts: Agent Skills, an MCP server and `llms.txt`.
+- [Command line](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/cli.md): The `logspy` command does from a terminal what the panel does in a browser: find a device, read its logs, turn tracking on, record, and write a bug report. It is made for people, scripts and AI agents.
+- [AI agents](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/agents.md): A coding agent can add LOGSPY to an app, read what the app is doing, wait for a bug, and write the report. With your permission it can also turn tracking on, record, and run the app's actions.
 - [Wire protocol](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/protocol.md): The LOGSPY protocol is version 1.x of the server API. This page is a readable summary for people who want to write another client, for example for a different language. It describes what the Dart device client sends and what it answers. The server does not change.
 - [Troubleshooting](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/troubleshooting.md): Start with `dart run logspy:doctor --server <host:port>`. This page lists each common problem with the line `doctor` prints for it, and the fix.
 - [Security and privacy](https://raw.githubusercontent.com/alisinaee/logspy/main/docs/security.md): LOGSPY is a tool for debugging your own app. It is off unless you turn it on. This page says what leaves the device when it is on, what is hidden, and how to keep it contained.
@@ -22,7 +26,8 @@
 - [logspy](https://pub.dev/packages/logspy): The SDK. Console, errors, network, navigation, viewer, recordings.
 - [logspy_dio](https://pub.dev/packages/logspy_dio): A read-only Dio interceptor.
 - [logspy_talker](https://pub.dev/packages/logspy_talker): Sends Talker logs to LOGSPY and keeps your Talker setup.
-- [logspy_mcp](https://pub.dev/packages/logspy_mcp): An MCP server so AI agents can read a running app's logs.
+- [logspy_cli](https://pub.dev/packages/logspy_cli): The logspy command: read and control devices from a terminal.
+- [logspy_mcp](https://pub.dev/packages/logspy_mcp): An MCP server so AI agents can read, and if allowed control, a device.
 
 ## Optional
 
@@ -31,4 +36,5 @@
 - [CONTRIBUTING.md](https://raw.githubusercontent.com/alisinaee/logspy/main/CONTRIBUTING.md): How the repo works and what a pull request needs.
 - [skills/logspy-setup/SKILL.md](https://raw.githubusercontent.com/alisinaee/logspy/main/skills/logspy-setup/SKILL.md): Agent Skill that adds LOGSPY to a Flutter app.
 - [skills/logspy-debug/SKILL.md](https://raw.githubusercontent.com/alisinaee/logspy/main/skills/logspy-debug/SKILL.md): Agent Skill that reads a running app's logs through logspy_mcp.
+- [skills/logspy-cli/SKILL.md](https://raw.githubusercontent.com/alisinaee/logspy/main/skills/logspy-cli/SKILL.md): Agent Skill that debugs an app with the logspy command.
 - [llms-full.txt](https://raw.githubusercontent.com/alisinaee/logspy/main/llms-full.txt): The README and every docs page in one file.

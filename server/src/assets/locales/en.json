@@ -152,7 +152,9 @@
     "showing-latest": "Showing latest {{count}}",
     "grouped-lines": "{{count}} grouped lines",
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "logspy-placeholder": "Type /help for commands",
+    "suggestions": "Commands"
   },
   "network": {
     "open-in-new-tab": "Open in new tab",
@@ -243,7 +245,7 @@
     "clear-filters": "Clear filters",
     "remove-filter": "Remove filter {{name}}",
     "search-label": "Search devices",
-    "search-placeholder": "Search device ID, project or title",
+    "search-placeholder": "Search device ID, project, title or user",
     "active-filters": "active filters",
     "device-count_one": "{{count}} device",
     "device-count_other": "{{count}} devices",
@@ -340,5 +342,58 @@
     "filter-errors": "Errors",
     "filter-warnings": "Warnings",
     "no-console": "No console output"
+  },
+  "device": {
+    "tracking": "Tracking",
+    "not-tracking": "Not tracking",
+    "tracking-label": "Tracking on device {{id}}",
+    "working": "Working",
+    "user": "User",
+    "recording": "Recording",
+    "start-recording": "Start recording",
+    "record": "Record",
+    "save": "Save",
+    "save-recording": "Save recording",
+    "cancel-recording": "Cancel recording",
+    "actions": "Actions",
+    "save-title": "Save recording",
+    "save-description": "The recording is uploaded to the server with your note.",
+    "note": "Note (required)",
+    "note-required": "Write a note to save the recording.",
+    "open-recordings": "Open recordings",
+    "record-cancelled": "Recording cancelled.",
+    "tracking-on-failed": "Could not turn tracking on for {{id}}. {{error}}",
+    "tracking-off-failed": "Could not turn tracking off for {{id}}. {{error}}",
+    "record-start-failed": "Could not start recording on {{id}}. {{error}}",
+    "record-cancel-failed": "Could not cancel the recording on {{id}}. {{error}}",
+    "error": {
+      "timeout": "The device did not answer.",
+      "offline": "The device is offline.",
+      "connect": "Could not connect to the device."
+    },
+    "filter-label": "Show devices by tracking state",
+    "filter": {
+      "all": "All",
+      "on": "Tracking",
+      "off": "Not tracking",
+      "recording": "Recording"
+    },
+    "track-all": "Track all shown",
+    "stop-all": "Stop all shown",
+    "bulk-start-title_one": "Start tracking on {{count}} device?",
+    "bulk-start-title_other": "Start tracking on {{count}} devices?",
+    "bulk-stop-title_one": "Stop tracking on {{count}} device?",
+    "bulk-stop-title_other": "Stop tracking on {{count}} devices?",
+    "bulk-start-description": "They begin sending logs and requests.",
+    "bulk-stop-description": "They stop capturing logs and requests until tracking is turned on again.",
+    "bulk-started_one": "Tracking started on {{count}} device.",
+    "bulk-started_other": "Tracking started on {{count}} devices.",
+    "bulk-stopped_one": "Tracking stopped on {{count}} device.",
+    "bulk-stopped_other": "Tracking stopped on {{count}} devices.",
+    "bulk-failed_one": "{{count}} device failed.",
+    "bulk-failed_other": "{{count}} devices failed.",
+    "off-title": "Tracking is off on this device",
+    "off-description": "Nothing is captured until tracking is on.",
+    "start-tracking": "Start tracking"
   }
 }

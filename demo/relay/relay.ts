@@ -66,8 +66,10 @@ interface ConnEntry {
 
 type Envelope =
   | { k: 'room'; room: string; exclude?: string; frame: string }
-  | { k: 'to'; to: string; frame: string }
-  | { k: 'close'; room: string; frame: string };
+  | { k: 'to'; to: string; room: string; frame: string }
+  | { k: 'close'; room: string; frame: string }
+  /** Not delivered to sockets: lets the demo pages see uploads and replays. */
+  | { k: 'rest'; op: 'upload' | 'download'; fileId: string; tags: Record<string, string> };
 
 interface HttpResult {
   status: number;
@@ -283,6 +285,8 @@ const DEMO_DEVICES: Record<string, { ua: string; platform: string; appVersion: s
 
 function applyDemoDevice(): void {
   let device: string | null = null;
+  // Only the example app pretends to be a phone, not the pages around it.
+  if (!location.pathname.includes('/app/')) return;
   try {
     device = new URLSearchParams(location.search).get('device');
   } catch {
@@ -510,7 +514,7 @@ class RelaySocket extends EventTarget {
         };
         const out = frame('message', { data: content?.data ?? null, from: this.connection, to: target }, createdAt, requestId);
         touchRoom(this.room);
-        post({ k: 'to', to: target.address, frame: out });
+        post({ k: 'to', to: target.address, room: this.room, frame: out });
         return;
       }
       default:
@@ -729,6 +733,7 @@ async function route(method: string, url: URL, request: Request | null): Promise
       content,
     };
     await tx('readwrite', (s) => s.put(record));
+    post({ k: 'rest', op: 'upload', fileId: record.fileId, tags: Object.fromEntries(record.tags.map((t) => [t.key, t.value])) });
     return ok({ fileId: record.fileId, name: record.name, size: record.size, tags: record.tags.map(({ key, value }) => ({ key, value })) });
   }
 
@@ -750,6 +755,7 @@ async function route(method: string, url: URL, request: Request | null): Promise
     const id = url.searchParams.get('fileId') ?? '';
     const record = await tx<LogRecord | undefined>('readonly', (s) => s.get(id));
     if (!record) return json(500, { message: 'Internal Server Error' });
+    post({ k: 'rest', op: 'download', fileId: id, tags: {} });
     return {
       status: 200,
       headers: {

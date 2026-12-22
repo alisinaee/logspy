@@ -17,11 +17,8 @@ class RoutesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (entries.isEmpty) {
-      return const LsEmpty(
-        'No page changes yet. Moves between screens appear here once the app uses the LOGSPY navigator observer.',
-      );
-    }
+    final s = context.ls;
+    if (entries.isEmpty) return LsEmpty(s.routesEmpty);
     final t = context.lt;
     final runtime = context.runtime;
     final bottom = MediaQuery.paddingOf(context).bottom + 16;
@@ -55,7 +52,7 @@ class RoutesList extends StatelessWidget {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+                  padding: const EdgeInsetsDirectional.fromSTEB(0, 8, 12, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -64,22 +61,27 @@ class RoutesList extends StatelessWidget {
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          LsPill(e.operation, color: color),
-                          Text(e.kind, style: TextStyle(color: t.mutedForeground, fontSize: 12)),
+                          LsPill(s.terms[e.operation] ?? e.operation, color: color),
+                          Text(s.terms[e.kind] ?? e.kind,
+                              style: TextStyle(color: t.mutedForeground, fontSize: 12)),
                           Text(
                             formatClock(runtime, e.time),
+                            textDirection: TextDirection.ltr,
                             style: monoStyle(t, size: 11.5, color: t.mutedForeground),
                           ),
                         ],
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        e.name.isEmpty ? '(unnamed)' : e.name,
+                        e.name.isEmpty ? s.unnamed : e.name,
+                        textDirection: e.name.isEmpty ? null : TextDirection.ltr,
                         style: TextStyle(
                             color: t.foreground, fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                       if (e.address.isNotEmpty)
-                        Text(e.address, style: monoStyle(t, size: 12, color: t.mutedForeground)),
+                        Text(e.address,
+                            textDirection: TextDirection.ltr,
+                            style: monoStyle(t, size: 12, color: t.mutedForeground)),
                     ],
                   ),
                 ),
@@ -122,17 +124,17 @@ class StorageList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
+    final s = context.ls;
     final list = items;
     final Widget body;
     if (!enabled) {
-      body = const LsEmpty("Storage reading is turned off in this app's LOGSPY setup.");
+      body = LsEmpty(s.storageOff);
     } else if (error != null) {
-      body = LsEmpty('Could not read storage. $error');
+      body = LsEmpty(context.ui.fill(s.storageFailed, {'error': error!}));
     } else if (list == null) {
-      body = const LsEmpty('Reading saved values…');
+      body = LsEmpty(s.storageReading);
     } else if (list.isEmpty) {
-      body = const LsEmpty(
-          'Nothing saved yet. Values the app keeps with SharedPreferences appear here.');
+      body = LsEmpty(s.storageEmpty);
     } else {
       final bottom = MediaQuery.paddingOf(context).bottom + 16;
       body = ListView.builder(
@@ -141,16 +143,19 @@ class StorageList extends StatelessWidget {
         itemBuilder: (context, i) => Container(
           decoration: BoxDecoration(border: Border(bottom: hairline(t))),
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+          width: double.infinity,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 list[i].key,
+                textDirection: TextDirection.ltr,
                 style: TextStyle(color: t.accentText, fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 2),
               SelectableText(
-                list[i].value.isEmpty ? '(empty)' : list[i].value,
+                list[i].value.isEmpty ? s.emptyValue : list[i].value,
+                textDirection: list[i].value.isEmpty ? null : TextDirection.ltr,
                 style: monoStyle(t, size: 12.5),
               ),
             ],
@@ -161,14 +166,17 @@ class StorageList extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 14, right: 4),
+          padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   list == null
-                      ? 'SharedPreferences'
-                      : 'SharedPreferences, ${list.length} ${list.length == 1 ? 'value' : 'values'}',
+                      ? s.storageHeader
+                      : context.ui.fill(
+                          list.length == 1 ? s.storageHeaderOne : s.storageHeaderMany,
+                          {'count': list.length},
+                        ),
                   style: TextStyle(color: t.mutedForeground, fontSize: 12.5),
                 ),
               ),
@@ -180,7 +188,7 @@ class StorageList extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2, color: t.mutedForeground),
                       )
                     : const Icon(Icons.refresh),
-                tooltip: 'Refresh',
+                tooltip: s.refresh,
                 onPressed: loading ? null : onRefresh,
               ),
             ],
@@ -205,9 +213,14 @@ class SystemList extends StatelessWidget {
     final t = context.lt;
     final runtime = context.runtime;
     final system = runtime.system;
+    final s = context.ls;
+    String term(String word) => s.terms[word] ?? word;
     final bottom = MediaQuery.paddingOf(context).bottom + 16;
     bool match(String a, String b) =>
-        query.isEmpty || a.toLowerCase().contains(query) || b.toLowerCase().contains(query);
+        query.isEmpty ||
+        a.toLowerCase().contains(query) ||
+        term(a).toLowerCase().contains(query) ||
+        b.toLowerCase().contains(query);
     final messages = runtime.diagnostics.items.reversed
         .where((d) => query.isEmpty || d.message.toLowerCase().contains(query))
         .toList();
@@ -215,32 +228,30 @@ class SystemList extends StatelessWidget {
       padding: EdgeInsets.only(top: 6, bottom: bottom),
       children: [
         if (system == null)
-          const LsEmpty('Device facts are not ready yet.')
+          LsEmpty(s.factsNotReady)
         else
           for (final section in system.sections.entries)
             if (section.value.entries.any((kv) => match(kv.key, kv.value)))
               LsCard(
-                title: section.key,
+                title: term(section.key),
                 child: Column(
                   children: [
                     for (final kv in section.value.entries)
-                      if (match(kv.key, kv.value)) LsKv(kv.key, kv.value),
+                      if (match(kv.key, kv.value)) LsKv(term(kv.key), kv.value),
                   ],
                 ),
               ),
         LsCard(
-          title: 'LOGSPY messages',
+          title: s.logspyMessages,
           trailing: IconButton(
             icon: const Icon(Icons.copy, size: 20),
-            tooltip: 'Copy LOGSPY messages',
+            tooltip: s.copyMessages,
             onPressed: messages.isEmpty
                 ? null
-                : () => unawaited(
-                    copyText(context, diagnosticsText(runtime), 'LOGSPY messages copied')),
+                : () => unawaited(copyText(context, diagnosticsText(runtime), s.messagesCopied)),
           ),
           child: messages.isEmpty
-              ? Text('No messages from LOGSPY.',
-                  style: TextStyle(color: t.mutedForeground, fontSize: 13))
+              ? Text(s.noMessages, style: TextStyle(color: t.mutedForeground, fontSize: 13))
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -250,7 +261,7 @@ class SystemList extends StatelessWidget {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: d.isWarning ? t.warning.withValues(alpha: 0.14) : null,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(corner(t, 8)),
                           border: d.isWarning
                               ? Border.all(color: t.warning.withValues(alpha: 0.5))
                               : null,
@@ -259,7 +270,7 @@ class SystemList extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${formatClock(runtime, d.time)}${d.isWarning ? '  Warning' : ''}',
+                              '${formatClock(runtime, d.time)}${d.isWarning ? '  ${s.warning}' : ''}',
                               style: monoStyle(
                                 t,
                                 size: 11.5,
@@ -269,6 +280,7 @@ class SystemList extends StatelessWidget {
                             const SizedBox(height: 2),
                             SelectableText(
                               d.message,
+                              textDirection: TextDirection.ltr,
                               style: TextStyle(color: t.foreground, fontSize: 13.5, height: 1.35),
                             ),
                           ],

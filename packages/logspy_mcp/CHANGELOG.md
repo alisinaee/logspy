@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 - 2026-12-22
+
+- New library `package:logspy_mcp/client.dart`: devices with parsed tags, commands, live events, recordings and bug reports.
+- New read tools `device_status`, `list_actions`, `wait_for` and `bug_report`, and prompts `diagnose_device` and `write_bug_report`.
+- Control tools `set_tracking`, `start_recording`, `save_recording`, `cancel_recording` and `run_action`, only with `--allow-control` or `LOGSPY_ALLOW_CONTROL=true`. The default stays read-only.
+- Tools take a user id or a title as well as an address, and `get_recording` takes `request_id`.
+- Text from devices is wrapped in `<device-data-…>` tags and stripped of terminal control codes.
+- Rooms with a secret work with `LOGSPY_SECRET`.
+
 ## 1.0.0 - 2026-12-22
 
 - First stable release.

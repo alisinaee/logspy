@@ -2,56 +2,98 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../capture/storage.dart';
 import '../core/config.dart';
+import '../format/har.dart';
 import '../model/entries.dart';
 import 'console_tab.dart';
+import 'customization.dart';
 import 'export.dart';
 import 'network_detail.dart';
 import 'network_tab.dart';
 import 'other_tabs.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 /// The viewer's tabs.
 enum ViewerTab {
   /// Console lines.
-  console('Console'),
+  console,
 
   /// Requests.
-  network('Network'),
+  network,
 
   /// Navigation.
-  routes('Routes'),
+  routes,
 
   /// Errors.
-  errors('Errors'),
+  errors,
 
   /// SharedPreferences.
-  storage('Storage'),
+  storage,
 
   /// Device facts and LOGSPY messages.
-  system('System');
-
-  const ViewerTab(this.label);
-
-  /// Shown on the tab.
-  final String label;
+  system,
 }
+
+const List<LogSpyTab> _builtInTabs = [
+  LogSpyTab.console,
+  LogSpyTab.network,
+  LogSpyTab.routes,
+  LogSpyTab.errors,
+  LogSpyTab.storage,
+  LogSpyTab.system,
+];
+
+ViewerTab? _builtIn(LogSpyTab tab) => tab.isCustom ? null : ViewerTab.values.byName(tab.id);
+
+// A custom tab may use the id of a built-in one.
+String _keyOf(LogSpyTab tab) => '${tab.isCustom ? 'custom' : 'logspy'}:${tab.id}';
+
+List<LogSpyTab> _tabsOf(LogSpyUi look) {
+  final chosen = look.tabs;
+  if (chosen == null || chosen.isEmpty) return _builtInTabs;
+  final seen = <String>{};
+  return [
+    for (final tab in chosen)
+      if (seen.add(_keyOf(tab))) tab,
+  ];
+}
+
+String _tabLabel(LogSpyStrings s, LogSpyTab tab) => switch (_builtIn(tab)) {
+      null => tab.label!,
+      ViewerTab.console => s.tabConsole,
+      ViewerTab.network => s.tabNetwork,
+      ViewerTab.routes => s.tabRoutes,
+      ViewerTab.errors => s.tabErrors,
+      ViewerTab.storage => s.tabStorage,
+      ViewerTab.system => s.tabSystem,
+    };
 
 /// The on-device log viewer. Full screen on phones, a centred panel on wide
-/// screens.
-class LogSpyViewer extends StatefulWidget {
+/// screens; inside `LogSpyViewer` it fills its parent.
+class LogSpyViewerPanel extends StatefulWidget {
   /// Creates the viewer.
-  const LogSpyViewer({super.key});
+  const LogSpyViewerPanel({super.key});
 
   @override
-  State<LogSpyViewer> createState() => _LogSpyViewerState();
+  State<LogSpyViewerPanel> createState() => _LogSpyViewerState();
 }
 
-class _LogSpyViewerState extends State<LogSpyViewer> {
-  ViewerTab _tab = ViewerTab.console;
+class _LogSpyViewerState extends State<LogSpyViewerPanel> {
+  // Null until a tab is tapped: the first one shows.
+  String? _tabKey;
+
+  LogSpyTab get _current {
+    final tabs = _tabsOf(context.look);
+    return tabs.firstWhere((t) => _keyOf(t) == _tabKey, orElse: () => tabs.first);
+  }
+
+  // Null on a tab of the app's own.
+  ViewerTab? get _tab => _builtIn(_current);
   final TextEditingController _search = TextEditingController();
   LogSpyLevel? _level;
   NetFilter _net = NetFilter.all;
@@ -78,7 +120,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
   String get _query => _search.text.trim().toLowerCase();
 
   Future<void> _loadStorage() async {
-    final runtime = LogSpyScope.of(context).runtime;
+    final runtime = LogSpyScope.read(context).runtime;
     if (!runtime.config.capture.storage) return;
     setState(() {
       _storageLoading = true;
@@ -151,6 +193,8 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
     final runtime = context.runtime;
     final store = runtime.store;
     switch (_tab) {
+      case null:
+        return '';
       case ViewerTab.console:
         return consoleText(runtime, _consoleItems(store.logs));
       case ViewerTab.network:
@@ -166,7 +210,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         final messages = diagnosticsText(runtime);
         return [
           if (facts.isNotEmpty) facts,
-          if (messages.isNotEmpty) 'LOGSPY messages:\n$messages',
+          if (messages.isNotEmpty) '${context.ls.logspyMessages}:\n$messages',
         ].join('\n\n');
     }
   }
@@ -174,19 +218,30 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
   void _copyTab() {
     final text = _tabText();
     if (text.isEmpty) {
-      context.ui.toast('Nothing to copy yet.');
+      context.ui.toast(context.ls.nothingToCopy);
       return;
     }
-    unawaited(copyText(context, text, 'Copied ${_tab.label.toLowerCase()}'));
+    final name = _tabLabel(context.ls, _current).toLowerCase();
+    unawaited(copyText(context, text, context.ui.fill(context.ls.copiedTab, {'name': name})));
   }
 
   void _downloadTab() {
     final text = _tabText();
     if (text.isEmpty) {
-      context.ui.toast('Nothing to download yet.');
+      context.ui.toast(context.ls.nothingToDownload);
       return;
     }
     unawaited(exportToDevice(context.ui, text));
+  }
+
+  void _downloadHar() {
+    final store = context.runtime.store;
+    final items = _networkItems(store.requests, store.showsRequest);
+    if (items.isEmpty) {
+      context.ui.toast(context.ls.harEmpty);
+      return;
+    }
+    unawaited(exportToDevice(context.ui, buildHar(items), har: true));
   }
 
   void _downloadAll() => unawaited(
@@ -198,7 +253,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       _selecting = false;
       _selected.clear();
     });
-    context.ui.toast('Logs cleared');
+    context.ui.toast(context.ls.logsCleared);
   }
 
   void _copySelected() {
@@ -210,7 +265,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       _selected.clear();
     });
     if (text.isEmpty) return;
-    unawaited(copyText(context, text, 'Copied selected lines'));
+    unawaited(copyText(context, text, context.ls.copiedLines));
   }
 
   void _toggle(String id) {
@@ -220,9 +275,9 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
     });
   }
 
-  void _selectTab(ViewerTab tab) {
+  void _selectTab(LogSpyTab tab) {
     setState(() {
-      _tab = tab;
+      _tabKey = _keyOf(tab);
       _selecting = false;
       _selected.clear();
     });
@@ -234,16 +289,18 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
     final runtime = context.runtime;
     final ui = context.ui;
     final mq = MediaQuery.of(context);
-    final wide = mq.size.width >= 720;
+    final embedded = LogSpyScope.of(context).embedded;
+    final wide = !embedded && mq.size.width >= 720;
     final inner = ListenableBuilder(
-      listenable: Listenable.merge([runtime.store, runtime.diagnostics, ui]),
+      listenable: Listenable.merge([runtime.store, runtime.diagnostics, runtime.changes, ui]),
       builder: (context, _) => _body(context),
     );
     final panel = Material(
       color: t.background,
       clipBehavior: Clip.antiAlias,
       shape: wide
-          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: hairline(t))
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(corner(t, 16)), side: hairline(t))
           : null,
       child: Padding(
         padding: EdgeInsets.only(
@@ -255,12 +312,12 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         child: inner,
       ),
     );
-    return GestureDetector(
+    final viewer = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: wide ? ui.closeViewer : () {},
       child: wide
           ? ColoredBox(
-              color: t.background.withValues(alpha: 0.72),
+              color: scrimColor(t),
               child: Center(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(24, mq.padding.top + 24, 24, mq.padding.bottom + 24),
@@ -273,6 +330,15 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
               ),
             )
           : panel,
+    );
+    if (embedded) return viewer;
+    // A light viewer over a dark app needs dark status bar icons. An empty
+    // style changes nothing.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: t.brightness == Brightness.light
+          ? SystemUiOverlayStyle.dark
+          : const SystemUiOverlayStyle(),
+      child: viewer,
     );
   }
 
@@ -300,6 +366,8 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
     final routeItems = _routeItems(store.routes);
     final storageItems = _storageItems();
 
+    final s = context.ls;
+    final current = _current;
     final counts = <ViewerTab, int?>{
       ViewerTab.console: store.logs.length,
       ViewerTab.network: store.requests.where(store.showsRequest).length,
@@ -311,13 +379,13 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
 
     final searching = _query.isNotEmpty;
     final Widget content;
-    switch (_tab) {
+    switch (_builtIn(current)) {
+      case null:
+        content = _CustomTab(current, key: ValueKey(_keyOf(current)));
       case ViewerTab.console:
         content = ConsoleList(
           entries: consoleItems.reversed.toList(),
-          emptyText: searching || _level != null
-              ? 'Nothing matches. Clear the search or the level filter.'
-              : 'No console lines yet. print, debugPrint and LogSpy.log output appears here.',
+          emptyText: searching || _level != null ? s.consoleNoMatch : s.consoleEmpty,
           selecting: _selecting,
           selected: _selected,
           onStartSelect: (id) => setState(() {
@@ -329,9 +397,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       case ViewerTab.network:
         content = NetworkList(
           entries: networkItems.reversed.toList(),
-          emptyText: searching || _net != NetFilter.all
-              ? 'No requests match. Clear the search or the filter.'
-              : 'No requests yet. Requests appear here as the app makes them.',
+          emptyText: searching || _net != NetFilter.all ? s.networkNoMatch : s.networkEmpty,
           onOpen: (e) => ui.showDetail(e.id),
         );
       case ViewerTab.routes:
@@ -340,9 +406,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         content = ConsoleList(
           entries: errorItems.reversed.toList(),
           expanded: true,
-          emptyText: searching
-              ? 'No errors match your search.'
-              : 'No errors yet. Crashes and error logs appear here.',
+          emptyText: searching ? s.errorsNoMatch : s.errorsEmpty,
         );
       case ViewerTab.storage:
         content = StorageList(
@@ -360,141 +424,199 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _topBar(t, ui),
+        if (!runtime.tracking.value) _trackingOffBanner(t),
         _tabBar(t, counts),
-        _toolbar(t),
+        if (!current.isCustom) _toolbar(t),
         Expanded(child: content),
       ],
     );
   }
 
-  Widget _topBar(LogSpyTheme t, LogSpyUi ui) => Padding(
-        padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-        child: Row(
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'LOGSPY',
-                style: TextStyle(
-                    color: t.accentText,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-                style: TextStyle(color: t.foreground, fontSize: 14),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Search',
-                  hintStyle: TextStyle(color: t.mutedForeground),
-                  isDense: true,
-                  filled: true,
-                  fillColor: t.muted,
-                  constraints: const BoxConstraints(minHeight: 48),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  prefixIcon: Icon(Icons.search, size: 20, color: t.mutedForeground),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.clear, size: 18),
-                          tooltip: 'Clear search',
-                          onPressed: () => setState(_search.clear),
-                        ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
-            IconButton(icon: const Icon(Icons.close), tooltip: 'Close', onPressed: ui.closeViewer),
-          ],
-        ),
-      );
-
-  Widget _tabBar(LogSpyTheme t, Map<ViewerTab, int?> counts) => Container(
-        decoration: BoxDecoration(border: Border(bottom: hairline(t))),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+  Widget _trackingOffBanner(LogSpyTheme t) => ColoredBox(
+        color: t.muted,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
           child: Row(
             children: [
-              for (final tab in ViewerTab.values)
-                Semantics(
-                  button: true,
-                  selected: tab == _tab,
-                  child: InkWell(
-                    onTap: () => _selectTab(tab),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                              color: tab == _tab ? t.accentText : Colors.transparent, width: 2.5),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            tab.label,
-                            style: TextStyle(
-                              color: tab == _tab ? t.foreground : t.mutedForeground,
-                              fontSize: 14,
-                              fontWeight: tab == _tab ? FontWeight.w700 : FontWeight.w500,
-                            ),
-                          ),
-                          if (counts[tab] != null) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              '${counts[tab]}',
-                              style: TextStyle(
-                                color: tab == ViewerTab.errors && (counts[tab] ?? 0) > 0
-                                    ? t.destructive
-                                    : t.mutedForeground,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              Expanded(
+                child: Text(context.ls.trackingOffBanner,
+                    style: TextStyle(color: t.foreground, fontSize: 14)),
+              ),
+              TextButton(
+                onPressed: () => context.runtime.setTracking(true),
+                child: Text(context.ls.startTracking),
+              ),
             ],
           ),
         ),
       );
 
+  Widget _topBar(LogSpyTheme t, LogSpyController ui) {
+    final s = context.ls;
+    final look = context.look;
+    final logo = logoBox(look.logo);
+    final searchable = !_current.isCustom;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 4, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            if (logo != null) logo,
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.34),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  look.title ?? 'LOGSPY',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: t.accentText,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      // Spacing would break the joins of scripts like Arabic.
+                      letterSpacing: ui.rtl ? 0 : 1),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            if (!searchable)
+              const Spacer()
+            else
+              Expanded(
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(color: t.foreground, fontSize: 14),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: s.search,
+                    hintStyle: TextStyle(color: t.mutedForeground),
+                    isDense: true,
+                    filled: true,
+                    fillColor: t.muted,
+                    constraints: const BoxConstraints(minHeight: 48),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    prefixIcon: Icon(Icons.search, size: 20, color: t.mutedForeground),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            tooltip: s.clearSearch,
+                            onPressed: () => setState(_search.clear),
+                          ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(corner(t, 24)),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+            if (!LogSpyScope.of(context).embedded)
+              IconButton(
+                  icon: const Icon(Icons.close), tooltip: s.close, onPressed: ui.closeViewer),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabBar(LogSpyTheme t, Map<ViewerTab, int?> counts) {
+    final current = _current;
+    return Container(
+      decoration: BoxDecoration(border: Border(bottom: hairline(t))),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          children: [
+            for (final tab in _tabsOf(context.look))
+              Semantics(
+                button: true,
+                selected: _keyOf(tab) == _keyOf(current),
+                child: InkWell(
+                  onTap: () => _selectTab(tab),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                            color:
+                                _keyOf(tab) == _keyOf(current) ? t.accentText : Colors.transparent,
+                            width: 2.5),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (tab.icon != null) ...[
+                          Icon(
+                            tab.icon,
+                            size: 16,
+                            color:
+                                _keyOf(tab) == _keyOf(current) ? t.foreground : t.mutedForeground,
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(
+                          _tabLabel(context.ls, tab),
+                          style: TextStyle(
+                            color:
+                                _keyOf(tab) == _keyOf(current) ? t.foreground : t.mutedForeground,
+                            fontSize: 14,
+                            fontWeight:
+                                _keyOf(tab) == _keyOf(current) ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                        if (counts[_builtIn(tab)] != null) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            '${counts[_builtIn(tab)]}',
+                            style: TextStyle(
+                              color: _builtIn(tab) == ViewerTab.errors &&
+                                      (counts[ViewerTab.errors] ?? 0) > 0
+                                  ? t.destructive
+                                  : t.mutedForeground,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _toolbar(LogSpyTheme t) {
-    if (_selecting) {
+    final s = context.ls;
+    if (_selecting && _tab == ViewerTab.console) {
       return Container(
         decoration: BoxDecoration(border: Border(bottom: hairline(t))),
-        padding: const EdgeInsets.only(left: 14, right: 4),
+        padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
         child: Row(
           children: [
             Expanded(
               child: Text(
-                '${_selected.length} selected',
+                context.ui.fill(s.selectedCount, {'count': _selected.length}),
                 style: TextStyle(color: t.foreground, fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
             TextButton.icon(
               icon: const Icon(Icons.copy, size: 18),
-              label: const Text('Copy'),
+              label: Text(s.copy),
               onPressed: _copySelected,
             ),
             IconButton(
               icon: const Icon(Icons.close),
-              tooltip: 'Cancel selection',
+              tooltip: s.cancelSelection,
               onPressed: () => setState(() {
                 _selecting = false;
                 _selected.clear();
@@ -506,10 +628,13 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
     }
     final chips = <Widget>[
       if (_tab == ViewerTab.console) ...[
-        LsChip(label: 'All', selected: _level == null, onTap: () => setState(() => _level = null)),
+        LsChip(
+            label: s.filterAll,
+            selected: _level == null,
+            onTap: () => setState(() => _level = null)),
         for (final level in LogSpyLevel.values)
           LsChip(
-            label: level.name,
+            label: levelChipLabel(s, level),
             selected: _level == level,
             color: levelColor(t, level),
             onTap: () => setState(() => _level = _level == level ? null : level),
@@ -519,9 +644,9 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         for (final f in NetFilter.values)
           LsChip(
             label: switch (f) {
-              NetFilter.all => 'All',
-              NetFilter.failed => 'Failed',
-              NetFilter.pending => 'Pending',
+              NetFilter.all => s.filterAll,
+              NetFilter.failed => s.filterFailed,
+              NetFilter.pending => s.filterPending,
             },
             selected: _net == f,
             onTap: () => setState(() => _net = f),
@@ -535,18 +660,24 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       builder: (context, constraints) {
         final actions = <Widget>[
           IconButton(
-              icon: const Icon(Icons.copy_all_outlined), tooltip: 'Copy all', onPressed: _copyTab),
+              icon: const Icon(Icons.copy_all_outlined), tooltip: s.copyAll, onPressed: _copyTab),
           IconButton(
             icon: const Icon(Icons.file_download_outlined),
-            tooltip: 'Download this tab',
+            tooltip: s.downloadTab,
             onPressed: _downloadTab,
           ),
           IconButton(
               icon: const Icon(Icons.archive_outlined),
-              tooltip: 'Download all',
+              tooltip: s.downloadAll,
               onPressed: _downloadAll),
+          if (_tab == ViewerTab.network)
+            IconButton(
+              icon: const Icon(Icons.data_object),
+              tooltip: s.downloadHar,
+              onPressed: _downloadHar,
+            ),
           if (clearable)
-            IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Clear', onPressed: _clear),
+            IconButton(icon: const Icon(Icons.delete_outline), tooltip: s.clear, onPressed: _clear),
         ];
         if (chips.isNotEmpty && constraints.maxWidth < 560) {
           return Container(
@@ -561,25 +692,28 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
                     children: [
                       for (var i = 0; i < chips.length; i++)
                         Padding(
-                          padding: EdgeInsets.only(right: i == chips.length - 1 ? 0 : 6),
+                          padding: EdgeInsetsDirectional.only(end: i == chips.length - 1 ? 0 : 6),
                           child: chips[i],
                         ),
                     ],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 4, 2),
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 4, 2),
                   child: Row(
                     children: [
-                      Text(
-                        'Actions',
-                        style: TextStyle(
-                          color: t.mutedForeground,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Text(
+                          s.actions,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: t.mutedForeground,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       ...actions,
                     ],
                   ),
@@ -590,7 +724,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         }
         return Container(
           decoration: BoxDecoration(border: Border(bottom: hairline(t))),
-          padding: const EdgeInsets.only(left: 10, right: 2),
+          padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
           child: Row(
             children: [
               Expanded(
@@ -599,7 +733,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
                   child: Row(
                     children: [
                       for (final c in chips)
-                        Padding(padding: const EdgeInsets.only(right: 6), child: c),
+                        Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: c),
                     ],
                   ),
                 ),
@@ -617,5 +751,22 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         );
       },
     );
+  }
+}
+
+// A tab of the app's own. What its builder throws stays in the tab.
+class _CustomTab extends StatelessWidget {
+  const _CustomTab(this.tab, {super.key});
+
+  final LogSpyTab tab;
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      return tab.builder!(context);
+    } catch (error) {
+      reportUiError(context.runtime, 'Tab "${tab.id}"', error);
+      return LsEmpty(context.ui.fill(context.ls.tabFailed, {'error': plainError(error)}));
+    }
   }
 }

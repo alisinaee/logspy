@@ -10,6 +10,7 @@ workspace:
   - packages/logspy_dio
   - packages/logspy_talker
   - packages/logspy_mcp
+  - packages/logspy_cli
   - example
 
 dev_dependencies:

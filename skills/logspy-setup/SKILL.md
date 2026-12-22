@@ -107,7 +107,17 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=<lan-i
 On a phone use the computer's LAN address, not `localhost`. The Android emulator
 reaches the host at `10.0.2.2`.
 
-## 8. Check
+## 8. Optional: how it looks, and what testers can do
+
+Only when the user asks:
+
+- The on-device UI in the app's colours or language, other tabs, another button:
+  `LogSpyConfig.fromEnvironment(ui: const LogSpyUi(followAppTheme: true))`. See
+  docs/customization.md and `example/lib/looks/` for examples to copy.
+- A button for testers in the panel, such as "Clear cache":
+  `LogSpy.addAction('Clear cache', cache.clear)`. See docs/remote-control.md.
+
+## 9. Check
 
 ```bash
 dart run logspy:doctor --server <host:port>

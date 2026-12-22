@@ -13,7 +13,7 @@
     <header class="flex items-center justify-between gap-3 px-3 py-2 sm:px-4">
       <a class="nav-link -ml-1 gap-2 pr-3 text-fg" href="./">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        <span>Back<span class="hidden sm:inline"> to the demo</span></span>
+        <span class="whitespace-nowrap">Back<span class="hidden lg:inline"> to the demo</span></span>
       </a>
 
       <div class="seg tabs" role="tablist" aria-label="Show device or panel">
@@ -22,11 +22,12 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <a class="nav-link" href="./docs/">Docs</a>
+        <a class="nav-link !hidden sm:!inline-flex" href="./docs/">Docs</a>
         <button type="button" class="tour-toggle-btn" id="tour-toggle" aria-expanded="false">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8z"/></svg>
           <span>Tour</span>
         </button>
+        <a class="nav-link !hidden lg:!inline-flex" href="fleet.html">Many devices</a>
         <div class="hidden sm:block"><a class="wordmark" href="./" aria-label="LOGSPY home">
           <img src="./mark.svg" alt="" width="28" height="28" class="h-7 w-7" />
           <span>LOG<span>SPY</span></span>
@@ -56,56 +57,66 @@
               <div class="screen">
                 <span class="island" aria-hidden="true"></span>
                 <span class="punch" aria-hidden="true"></span>
-                <iframe id="device-frame" title="Test device running the demo app" src="app/?device=iphone" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+                <div class="phone-loading" id="phone-loading">
+                  <img src="./mark.svg" alt="" width="56" height="56" />
+                  <p class="phone-heading" id="phone-heading">Starting the app</p>
+                  <progress id="phone-progress" aria-labelledby="phone-heading"></progress>
+                  <p class="phone-status" id="phone-status"></p>
+                  <button type="button" class="btn" id="phone-retry" hidden>Try again</button>
+                </div>
+                <iframe id="device-frame" title="Test device running the demo app" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
               </div>
             </div>
           </div>
         </div>
       </section>
 
+      <section class="coach" id="coach" hidden aria-labelledby="coach-title" data-collapsed="false">
+        <div class="coach-head">
+          <button type="button" class="coach-count" id="coach-count" aria-expanded="false" aria-controls="coach-steps" aria-label="Step 1 of 10, show all steps">1 / 10</button>
+          <h2 class="coach-title" id="coach-title" tabindex="-1">Console with data</h2>
+          <button type="button" class="coach-quiet" id="coach-skip">Skip tour</button>
+          <button type="button" class="icon-btn" id="coach-collapse" aria-expanded="true" aria-label="Collapse the tour">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="coach-wait">
+          <p>The test phone is starting. The tour begins when it is ready.</p>
+          <a class="btn" href="fleet.html">Try many devices meanwhile</a>
+        </div>
+        <div class="coach-body">
+          <ol class="coach-steps" id="coach-steps" aria-label="Tour steps"></ol>
+          <p class="coach-task" id="coach-task"></p>
+          <p class="coach-note" id="coach-note"></p>
+          <p class="coach-result" id="coach-result" hidden><span aria-hidden="true">✓</span><span id="coach-result-text"></span></p>
+          <p class="coach-note" id="coach-hint"></p>
+          <div class="code-line">
+            <code id="coach-code" tabindex="0" aria-label="Code that enables this"></code>
+            <button type="button" class="copy-btn" id="coach-copy">Copy</button>
+          </div>
+          <div class="coach-actions">
+            <button type="button" class="btn" id="coach-show">Show me</button>
+            <button type="button" class="btn" id="coach-done" hidden>Done</button>
+            <span class="flex-1"></span>
+            <button type="button" class="coach-quiet" id="coach-back">Back</button>
+            <button type="button" class="btn btn-primary" id="coach-next" disabled>Next</button>
+            <a class="coach-quiet" id="coach-all" href="./docs/#features" hidden>All features</a>
+            <a class="btn btn-primary" id="coach-open-fleet" href="fleet.html?tour=1" hidden>Open Many devices</a>
+          </div>
+        </div>
+        <p class="sr-only" role="status" aria-live="polite" id="coach-live"></p>
+      </section>
+
       <section class="pane-panel" id="pane-panel" aria-label="LOGSPY panel">
-        <div class="flex items-center justify-between gap-3 border-b border-line py-1 pl-4 pr-2">
+        <div class="panel-head flex items-center justify-between gap-3 border-b border-line py-1 pl-4 pr-2">
           <h1 class="m-0 text-sm font-semibold text-white">LOGSPY panel</h1>
           <a class="nav-link gap-2 !text-fg" href="panel/#/room-list" target="_blank" rel="noopener">
             Open panel in new tab
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
           </a>
         </div>
-        <div class="tour-bar" id="tour-bar" hidden aria-label="Guided feature tour">
-          <div class="tour-head">
-            <div class="flex items-center gap-2">
-              <span class="tour-pkg-pill" id="tour-pkg">logspy</span>
-              <span class="text-xs font-semibold text-muted" id="tour-counter">1 / 8</span>
-              <strong class="text-sm text-white" id="tour-title">Console &amp; structured logs</strong>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" class="tour-nav-btn" id="tour-prev">Prev</button>
-              <button type="button" class="tour-nav-btn is-primary" id="tour-next">Next</button>
-              <button type="button" class="icon-btn !h-8 !w-8" id="tour-close" aria-label="Close guided tour">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-              </button>
-            </div>
-          </div>
-          <p class="tour-hint" id="tour-hint"></p>
-          <div class="tour-foot">
-            <div class="tour-pills" id="tour-pills" role="tablist" aria-label="Tour steps"></div>
-            <div class="tour-snippet-wrap">
-              <code class="tour-snippet" id="tour-code"></code>
-              <button type="button" class="copy-btn !min-h-7 !px-2.5 !text-xs" id="tour-copy">Copy</button>
-            </div>
-          </div>
-        </div>
-        <div class="guide" id="guide" role="note" aria-label="How to use the playground">
-          <ol>
-            <li><span class="step-num" aria-hidden="true">1</span>Tap a button in the phone</li>
-            <li><span class="step-num" aria-hidden="true">2</span>Watch events stream live</li>
-            <li><span class="step-num" aria-hidden="true">3</span>Open Console, Network, Errors&hellip;</li>
-          </ol>
-          <button type="button" class="icon-btn" id="guide-close" aria-label="Dismiss the guide">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-          </button>
-        </div>
-        <iframe id="panel-frame" title="LOGSPY panel" src="panel/#/room-list" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+        <iframe id="panel-frame" title="LOGSPY panel" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+        <p class="panel-wait">The panel opens as soon as the phone has its files.</p>
       </section>
     </main>
   </body>

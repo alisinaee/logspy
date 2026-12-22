@@ -24,10 +24,14 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying` or `LOGSPY is not connected`. |
 | Project, Room, LOGSPY | Your project name, the room id on the server and the LOGSPY version. |
 | Copy debug link | Copies the panel link for this device. Disabled until the room exists. |
+| Track this device | Switch. The same one the panel has. Off means nothing is captured. |
 | Keep logs on this device | Switch. The viewer and uploads need it on. |
 | View logs | Opens the viewer. |
 | Settings | What the device keeps (below). |
 | Upload logs | Opens the upload sheet. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
+| Start recording | Starts a recording. While it runs, the sheet shows its time with Save and Cancel, and the floating button shows a red ring. |
+| Actions | The actions the app added with `LogSpy.addAction`. Tap one to run it. |
+| Logs from the last run | Upload or discard what the previous run left. Only with `keepLastRun`. |
 
 ### Settings
 
@@ -60,6 +64,7 @@ The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route st
 | ------ | ---- |
 | Copy all | Copies the current tab as text, after search and filters. |
 | Download this tab | Saves the current tab as a text file. |
+| Download HAR | On the Network tab. Saves the requests shown as a `.har` file for Chrome DevTools, Charles or Proxyman. |
 | Download all | Saves every tab and LOGSPY's messages in one text file. |
 | Clear | Clears the console, requests, routes and errors. Not available on Storage and System. |
 
@@ -67,7 +72,7 @@ Long-press a console line to start selecting lines. Tap more lines, then choose 
 
 ### A request
 
-The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. Two buttons copy text:
+The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. A WebSocket shows its messages, with an arrow for sent and received. Two buttons copy text:
 
 - **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted.
 - **Copy request and response** copies everything about the call.
@@ -82,4 +87,4 @@ The detail page shows General, Request headers, Request body, Response headers a
 
 ## Theme
 
-The viewer has its own dark theme. It does not use your app's theme. Change the accent colour with `LogSpyTheme.dark(accent: ...)`.
+The viewer has its own dark theme. It does not use your app's theme unless you ask for it. [Customize the UI](customization.md) shows how to change its colours, texts, button, tabs and menu, or to make it follow your app's theme.
