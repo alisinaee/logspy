@@ -26,6 +26,11 @@ class LogSpyEndpoints {
             .replaceFirst(RegExp(r'^[a-z]+://', caseSensitive: false), '')
             .replaceFirst(RegExp(r'/+$'), '');
 
+  /// Whether [server] is written with `https://` or `wss://`, which asks for
+  /// TLS when the config does not say.
+  static bool hasTlsScheme(String server) =>
+      RegExp(r'^(https|wss)://', caseSensitive: false).hasMatch(server.trim());
+
   /// `host[:port][/path]` with any scheme and trailing slash removed.
   final String server;
 

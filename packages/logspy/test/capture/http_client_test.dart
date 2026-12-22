@@ -186,11 +186,11 @@ void main() {
       expect(runtime.store.requests[1].requestBody, '(stream)');
     });
 
-    test('claims the request so the dart:io capture skips it', () async {
+    test('leaves no claim for a client that does not use dart:io', () async {
       final client = LogSpyHttpClient(MockClient((_) async => http.Response('ok', 200)));
       final url = Uri.parse('https://api.test/claimed');
       await client.get(url);
-      expect(runtime.network.takeClaim('GET', url), isTrue);
+      expect(runtime.network.takeClaim('GET', url), isFalse);
     });
 
     test('ignored urls and the own server are forwarded but not recorded', () async {
