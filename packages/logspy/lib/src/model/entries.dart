@@ -148,6 +148,10 @@ class LogSpyNetworkEntry {
   /// Bumped on every change.
   int revision = 0;
 
+  /// Set when the request started before LOGSPY knew whether to track and the
+  /// answer was no: it is never stored or sent.
+  bool dropped = false;
+
   /// Resource kind, from the response content type.
   LogSpyNetworkKind get kind {
     final type = (contentType ?? '').toLowerCase();

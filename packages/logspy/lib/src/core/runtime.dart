@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../capture/console.dart';
 import '../capture/errors.dart';
@@ -18,6 +21,8 @@ import '../protocol/messages.dart';
 import '../recording/recorder.dart';
 import '../transport/room.dart';
 import '../transport/socket.dart';
+import 'actions.dart';
+import 'commands.dart';
 import 'config.dart';
 import 'ids.dart';
 import 'internal_log.dart';
@@ -26,13 +31,20 @@ import 'version.dart';
 /// The running LOGSPY instance. One per app. Everything public goes through
 /// `LogSpy`; add-ons use `package:logspy/integration.dart`.
 class LogSpyRuntime {
-  LogSpyRuntime._(this.config)
-      : endpoints = LogSpyEndpoints(
+  LogSpyRuntime._(
+    this.config, {
+    http.Client? httpClient,
+    LogSpyChannelFactory? channelFactory,
+  })  : endpoints = LogSpyEndpoints(
           config.server,
           ssl: config.ssl ??
               (LogSpyEndpoints.hasTlsScheme(config.server) ||
                   (platform.isWeb && platform.pageIsHttps)),
-        ) {
+        ),
+        tracking = ValueNotifier(config.tracking == LogSpyTracking.always),
+        _holding = config.tracking == LogSpyTracking.onDemand {
+    actions = LogSpyActions(this);
+    commands = LogSpyCommands(this);
     network = NetworkRecorder(this);
     console = ConsoleCapture(this);
     recorder = LogSpyRecorder(this);
@@ -44,6 +56,9 @@ class LogSpyRuntime {
       diagnostics: diagnostics,
       onRequest: _onPanelRequest,
       onDebuggerJoined: _sendClientInfo,
+      extraTags: roomTags,
+      httpClient: httpClient,
+      channelFactory: channelFactory,
     );
   }
 
@@ -64,10 +79,15 @@ class LogSpyRuntime {
 
   /// A runtime with no hooks, socket or timers, for widget and unit tests.
   /// With [activate] it also becomes [instance], so `LogSpy` and add-ons
-  /// see it.
+  /// see it. [httpClient] and [channelFactory] let a test drive the socket.
   @visibleForTesting
-  static LogSpyRuntime forTest(LogSpyConfig config, {bool activate = false}) {
-    final runtime = LogSpyRuntime._(config);
+  static LogSpyRuntime forTest(
+    LogSpyConfig config, {
+    bool activate = false,
+    http.Client? httpClient,
+    LogSpyChannelFactory? channelFactory,
+  }) {
+    final runtime = LogSpyRuntime._(config, httpClient: httpClient, channelFactory: channelFactory);
     if (activate) _instance = runtime;
     return runtime;
   }
@@ -116,6 +136,44 @@ class LogSpyRuntime {
   /// Whether capture is paused by [LogSpy.pause].
   bool paused = false;
 
+  /// SharedPreferences key for the choice in [LogSpyTracking.onDemand].
+  static const String trackingKey = 'logspy.tracking.v1';
+
+  /// Most events held while the saved tracking choice is being read.
+  static const int maxHeld = 300;
+
+  /// Whether this device is tracked. Apart from [paused]: capture needs both.
+  final ValueNotifier<bool> tracking;
+
+  // True in on-demand mode until the choice is known. Events are held.
+  bool _holding;
+  bool _choseTracking = false;
+  final ListQueue<void Function()> _held = ListQueue();
+  final Set<LogSpyNetworkEntry> _heldRequests = Set.identity();
+
+  /// Whether capture points should collect: not paused, and tracked or not
+  /// yet known to be untracked.
+  bool get accepting => !paused && (tracking.value || _holding);
+
+  /// The app's actions.
+  late final LogSpyActions actions;
+
+  /// Slash commands from the panel.
+  late final LogSpyCommands commands;
+
+  /// Notifies the on-device UI after tracking, recording or the actions
+  /// change. Later in the same tick, so a change made during a build is safe.
+  final ChangeNotifier changes = _Changes();
+  bool _changePending = false;
+
+  /// The id passed to `LogSpy.identify`.
+  String? get userId => _userId;
+  String? _userId;
+
+  /// The traits passed to `LogSpy.identify`.
+  Map<String, String> get traits => _traits;
+  Map<String, String> _traits = const {};
+
   /// Asks the viewer to open. The overlay listens.
   final ValueNotifier<int> openViewerRequests = ValueNotifier(0);
 
@@ -139,6 +197,8 @@ class LogSpyRuntime {
 
   void _uninstall() {
     _readyTimer?.cancel();
+    _held.clear();
+    _heldRequests.clear();
     safely(() {
       _errorHooks?.uninstall();
       console.uninstallDebugPrint();
@@ -190,6 +250,7 @@ class LogSpyRuntime {
     _readyTimer?.cancel();
     try {
       await store.loadSettings();
+      await loadTracking();
       system = await SystemSnapshot.collect().timeout(
         const Duration(seconds: 3),
         onTimeout: SystemSnapshot.fallback,
@@ -227,10 +288,136 @@ class LogSpyRuntime {
   }
 
   // ---------------------------------------------------------------------
+  // Tracking, identity and room tags
+
+  /// Tells the panel and the on-device UI that a tag may have changed.
+  /// Changes made in the same tick are sent once.
+  void changed() {
+    if (_changePending) return;
+    _changePending = true;
+    scheduleMicrotask(() {
+      _changePending = false;
+      safely(() {
+        socket.refreshTags();
+        (changes as _Changes).notify();
+      });
+    });
+  }
+
+  /// Turns tracking on or off. Leaves [paused] alone.
+  void setTracking(bool on) {
+    safely(() {
+      final remember = config.tracking == LogSpyTracking.onDemand;
+      if (remember) _choseTracking = true;
+      if (_holding) {
+        _settle(on);
+      } else if (on != tracking.value) {
+        if (!on) {
+          // What was printed before this moment still counts.
+          safely(console.flush);
+          recorder.stop();
+        }
+        tracking.value = on;
+        changed();
+      }
+      // Before the binding exists, loadTracking saves it.
+      if (remember && bindingReady) unawaited(_saveTracking());
+    });
+  }
+
+  Future<void> _saveTracking() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(trackingKey, tracking.value);
+    } catch (_) {}
+  }
+
+  /// Reads the saved choice in [LogSpyTracking.onDemand], then replays or
+  /// drops the held events. A choice made meanwhile wins and is saved.
+  @visibleForTesting
+  Future<void> loadTracking() async {
+    if (config.tracking != LogSpyTracking.onDemand) return;
+    if (_choseTracking) return _saveTracking();
+    var saved = false;
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(const Duration(seconds: 3));
+      saved = prefs.getBool(trackingKey) ?? false;
+    } catch (_) {}
+    if (_holding) safely(() => _settle(saved));
+  }
+
+  void _settle(bool on) {
+    _holding = false;
+    if (on) {
+      for (final publish in _held) {
+        safely(publish);
+      }
+      tracking.value = true;
+    } else {
+      console.discard();
+      for (final entry in _heldRequests) {
+        entry.dropped = true;
+      }
+    }
+    _held.clear();
+    _heldRequests.clear();
+    changed();
+  }
+
+  void _deliver(void Function() publish) {
+    if (!_holding) return publish();
+    _held.add(publish);
+    if (_held.length > maxHeld) _held.removeFirst();
+  }
+
+  /// Starts a recording, turning tracking on first if needed.
+  void startRecording() {
+    setTracking(true);
+    // Lines printed before this moment do not belong to the recording.
+    safely(console.flush);
+    safely(recorder.start);
+  }
+
+  /// Sets who is using the device. A null or blank [userId] forgets.
+  void identify(String? userId, {Map<String, String> traits = const {}}) {
+    safely(() {
+      final id = cutText(userId?.trim() ?? '', 80);
+      final kept = <String, String>{};
+      if (id.isNotEmpty) {
+        for (final trait in traits.entries) {
+          if (kept.length >= 10) break;
+          final key = cutText(trait.key.trim(), 40);
+          if (key.isNotEmpty) kept[key] = cutText(trait.value, 80);
+        }
+      }
+      _userId = id.isEmpty ? null : id;
+      _traits = Map.unmodifiable(kept);
+      changed();
+    });
+  }
+
+  /// The room tags besides `title`, `name` and `group`.
+  Map<String, String> roomTags() {
+    final started = recorder.startedAt;
+    final names = actions.names;
+    // Without these tags the panel shows no controls.
+    final control = config.remoteControl;
+    return {
+      if (control) 'tracking': tracking.value ? 'on' : 'off',
+      if (control && started != null) 'recording': '${started.millisecondsSinceEpoch}',
+      if (_userId != null) 'user': _userId!,
+      if (_traits.isNotEmpty) 'traits': jsonEncode(_traits),
+      if (control && names.isNotEmpty)
+        'actions': jsonEncode(names.take(LogSpyActions.maxListed).toList()),
+    };
+  }
+
+  // ---------------------------------------------------------------------
   // Output
 
   /// Records a console line and sends it to the panel. Dropped while
-  /// [paused], unless [ignorePause] says it was captured before the pause.
+  /// tracking is off, and while [paused] unless [ignorePause] says it was
+  /// captured before the pause.
   void emitLog({
     required LogSpyLevel level,
     required List<Object?> parts,
@@ -240,9 +427,11 @@ class LogSpyRuntime {
     bool ignorePause = false,
   }) {
     if (paused && !ignorePause) return;
+    if (!tracking.value && !_holding) return;
     safely(() {
       final id = randomId();
       final time = DateTime.now();
+      final route = currentRoute;
       final text = cleanPrinted(parts.map(safeToString).join(' '));
       final entry = LogSpyLogEntry(
         id: id,
@@ -253,54 +442,75 @@ class LogSpyRuntime {
         tag: tag,
         stackTrace: stackTrace,
       );
-      store.addLog(entry);
-      final logs = [
-        if (tag != null) atoms.encode('[$tag]'),
-        for (final p in parts) p is String ? atoms.encode(cleanPrinted(p)) : atoms.encode(p),
-        if (stackTrace != null && stackTrace.isNotEmpty) atoms.encode(stackTrace),
-      ];
-      final message = makeMessage('console', {
-        'id': id,
-        'logType': level.wireName,
-        'logs': logs,
-        'time': time.millisecondsSinceEpoch,
-        'url': currentRoute,
+      _deliver(() {
+        store.addLog(entry);
+        final logs = [
+          if (tag != null) atoms.encode('[$tag]'),
+          for (final p in parts) p is String ? atoms.encode(cleanPrinted(p)) : atoms.encode(p),
+          if (stackTrace != null && stackTrace.isNotEmpty) atoms.encode(stackTrace),
+        ];
+        final message = makeMessage('console', {
+          'id': id,
+          'logType': level.wireName,
+          'logs': logs,
+          'time': time.millisecondsSinceEpoch,
+          'url': route,
+        });
+        socket.broadcast(message);
+        if (_records || store.keeps(entry)) recorder.add('console', message['data'], time: time);
       });
-      socket.broadcast(message);
-      if (store.keeps(entry)) recorder.add('console', message['data']);
     });
   }
 
   /// Sends a request update to the panel and the viewer. Dropped while
-  /// [paused], unless [finishing] a request that started before the pause,
-  /// so its row does not stay pending.
+  /// [paused] or not tracked, unless [finishing] a request that started
+  /// before that, so its row does not stay pending.
   void emitNetwork(LogSpyNetworkEntry entry, {bool finishing = false}) {
-    if (paused && !finishing) return;
+    if (entry.dropped || (!finishing && !accepting)) return;
     safely(() {
-      entry.revision++;
-      store.upsertRequest(entry);
-      final data = entry.toWire();
-      socket.broadcast(makeMessage('network', data));
-      if (entry.isDone && store.settings.keepLogs) recorder.add('network', data);
+      if (!_holding) return _publishNetwork(entry);
+      // Held once; the entry carries its latest state when replayed.
+      if (_heldRequests.add(entry)) _deliver(() => _publishNetwork(entry));
     });
+  }
+
+  // A recording someone started keeps everything, whatever the device's
+  // "keep" settings say.
+  bool get _records => recorder.recording.value;
+
+  void _publishNetwork(LogSpyNetworkEntry entry) {
+    entry.revision++;
+    store.upsertRequest(entry);
+    final data = entry.toWire();
+    socket.broadcast(makeMessage('network', data));
+    if (entry.isDone && (_records || store.settings.keepLogs)) {
+      recorder.add('network', data, time: entry.endTime);
+    }
   }
 
   /// Records a navigation step. The panel reads it from a console marker.
   void emitRoute(LogSpyRouteEntry entry) {
     if (paused) return;
     safely(() {
+      // Followed even when not tracked, so later lines name the right page.
       if (entry.kind == 'page' && entry.operation != 'pop' && entry.operation != 'remove') {
         currentRoute = entry.address.isNotEmpty ? entry.address : entry.name;
       }
-      store.addRoute(entry);
-      final marker = makeMessage('console', {
-        'logType': 'debug',
-        'logs': [atoms.encode(entry.toMarker())],
-        'time': entry.time.millisecondsSinceEpoch,
-        'url': currentRoute,
+      if (!tracking.value && !_holding) return;
+      final route = currentRoute;
+      _deliver(() {
+        store.addRoute(entry);
+        final marker = makeMessage('console', {
+          'logType': 'debug',
+          'logs': [atoms.encode(entry.toMarker())],
+          'time': entry.time.millisecondsSinceEpoch,
+          'url': route,
+        });
+        socket.broadcast(marker);
+        if (_records || store.settings.keepLogs) {
+          recorder.add('console', marker['data'], time: entry.time);
+        }
       });
-      socket.broadcast(marker);
-      if (store.settings.keepLogs) recorder.add('console', marker['data']);
     });
   }
 
@@ -335,6 +545,7 @@ class LogSpyRuntime {
               request.from,
             );
           } else if (config.capture.storage &&
+              tracking.value &&
               (what == 'AppStorage' || what == 'asyncStorage' || what == 'mpStorage')) {
             unawaited(readStorage().then((data) {
               socket.reply(makeMessage('storage', data), request.from);
@@ -354,18 +565,7 @@ class LogSpyRuntime {
                 makeMessage('atom-getter-$id', atoms.encode(null), withId: false), request.from);
           }
         case 'debug':
-          socket.reply(
-            makeMessage('console', {
-              'logType': 'warn',
-              'logs': [
-                atoms.encode(
-                    'LOGSPY cannot run code sent from the panel: Dart does not evaluate code at runtime.')
-              ],
-              'time': DateTime.now().millisecondsSinceEpoch,
-              'url': currentRoute,
-            }),
-            request.from,
-          );
+          commands.handle(request.data, request.from);
       }
     });
   }
@@ -376,6 +576,17 @@ class LogSpyRuntime {
     if (room == null) return null;
     return endpoints.debugLink(address: room.address, project: config.project);
   }
+}
+
+class _Changes extends ChangeNotifier {
+  void notify() => notifyListeners();
+}
+
+/// [text] cut to [max] characters, never through a surrogate pair.
+String cutText(String text, int max) {
+  if (text.length <= max) return text;
+  final last = text.codeUnitAt(max - 1);
+  return text.substring(0, last >= 0xD800 && last <= 0xDBFF ? max - 1 : max);
 }
 
 /// The room name the panel parses: `{os}/{version} logspy/{logspyVersion}`.
