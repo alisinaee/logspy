@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?include_prereleases&label=pub&color=8B5CF6" alt="pub version"></a>
+  <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?label=pub&color=8B5CF6" alt="pub version"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/points/logspy" alt="pub points"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/likes/logspy" alt="pub likes"></a>
   <a href="https://github.com/alisinaee/logspy/actions/workflows/ci.yml"><img src="https://github.com/alisinaee/logspy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -32,7 +32,7 @@
   Pick a phone, tap around, and watch every log, request and error arrive in the panel.
 </p>
 
-> **Beta.** LOGSPY is in public beta (`1.0.0-beta.N`). The API can still change between betas; every change is listed in the [changelog](https://github.com/alisinaee/logspy/blob/main/packages/logspy/CHANGELOG.md) and [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md). See [Versioning](#versioning).
+> **Stable.** The public API follows [semantic versioning](https://semver.org): no breaking changes before `2.0.0`. Coming from a beta? Read [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
 A tester's phone shows a red screen. With LOGSPY you open a link on your laptop and see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens. No cable, no `adb logcat`, no "can you send me a screenshot".
 
@@ -397,11 +397,11 @@ LOGSPY is built so coding agents can set it up and read what your app is doing.
 
 LOGSPY follows [semantic versioning](https://semver.org) with pre-releases, the way Sentry and Dio do:
 
-- `1.0.0-beta.N`: public beta. Breaking changes are allowed between betas and are always listed in `MIGRATION.md`.
-- `1.0.0-rc.N`: release candidates. Only fixes.
-- `1.0.0`: stable. No breaking changes until `2.0.0`.
+- `1.0.0` and later: stable. A breaking change only comes with a new major version, `2.0.0`, and is listed in `MIGRATION.md`.
+- `x.y.0`: new features. `x.y.z`: fixes only.
+- `x.y.0-beta.N` and `x.y.0-rc.N`: previews of the next release. You only get them when you ask for one by its full version.
 
-All packages (`logspy`, `logspy_dio`, `logspy_talker`, `logspy_mcp`) share one version, like Talker's packages. Use the same version for all of them. To get betas, write the full version: `logspy: ^1.0.0-beta.1`.
+All packages (`logspy`, `logspy_dio`, `logspy_talker`, `logspy_mcp`) share one version, like Talker's packages. Use the same version for all of them, for example `logspy: ^1.0.0`.
 
 ## Troubleshooting
 

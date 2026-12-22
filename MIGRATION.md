@@ -1,11 +1,11 @@
 # Migration guide
 
-Breaking changes between LOGSPY versions, newest first. During the beta, read this before you move to a new beta.
+Breaking changes between LOGSPY versions, newest first. After `1.0.0` they only come with a new major version.
 
 How this file is kept (see [docs/versioning.md](docs/versioning.md)):
 
 - A breaking change goes under `## Unreleased` in the same pull request as the change. It is also marked **Breaking** in the changelog of each package it touches.
-- A release renames `## Unreleased` to `## <version>` (for example `## 1.0.0-beta.2`) and adds a new empty `## Unreleased` above it.
+- A release renames `## Unreleased` to `## <version>` (for example `## 2.0.0`) and adds a new empty `## Unreleased` above it.
 - Each entry says what changed, who is affected, and the exact edit to make, with before and after code.
 
 ## Unreleased

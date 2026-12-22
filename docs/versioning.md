@@ -1,30 +1,38 @@
 # Versioning and releases
 
-LOGSPY follows [semantic versioning](https://semver.org) with pre-releases, the way Sentry and Dio do. This page explains the stages, the shared version, the changelog rule and how a release is made.
+LOGSPY follows [semantic versioning](https://semver.org), with pre-releases for bigger changes, the way Sentry and Dio do. This page explains the stages, the shared version, the changelog rule and how a release is made.
 
 ## Stages
 
 | Version | Meaning |
 | ------- | ------- |
-| `1.0.0-beta.N` | Public beta. The API can change between betas. Every breaking change is listed in `MIGRATION.md` and the changelog. |
-| `1.0.0-rc.N` | Release candidates. Only fixes. |
-| `1.0.0` | Stable. No breaking change until `2.0.0`. |
+| `1.0.0`, `1.1.0`, … | Stable. No breaking change until `2.0.0`. A new minor version adds features, a patch version only fixes. |
+| `1.1.0-beta.N` | A preview of the next release. Its new API can still change between betas. |
+| `1.1.0-rc.N` | Release candidate. Only fixes. |
 
 A docs-only fix after a stable release can use a `+1` build suffix, such as `1.0.0+1`. It needs no code change.
 
-During the beta, `flutter pub add logspy` picks the newest beta because no stable version exists. In `pubspec.yaml` write the full version, so that pub accepts the pre-release:
+`flutter pub add logspy` picks the newest stable version. In `pubspec.yaml`:
 
 ```yaml
-logspy: ^1.0.0-beta.1
+logspy: ^1.0.0
 ```
 
-This takes later betas, release candidates and `1.0.0`. It never takes `2.0.0`.
+This takes every later `1.x` release and never `2.0.0`. To try a preview, write its full version, for example `logspy: ^1.1.0-beta.1`. Apps that were on `^1.0.0-beta.1` move to `1.0.0` with `flutter pub upgrade`.
+
+### What counts as the public API
+
+- everything exported by `package:logspy/logspy.dart`, `package:logspy/integration.dart`, `package:logspy_dio/logspy_dio.dart` and `package:logspy_talker/logspy_talker.dart`;
+- the `LOGSPY_*` build flags and the options of `logspy:setup`, `logspy:doctor` and `logspy_mcp`;
+- the names and parameters of the `logspy_mcp` tools.
+
+Files under `lib/src/`, the look of the viewer, the text of exports and log messages can change in any release.
 
 ## One version for all packages
 
 `logspy`, `logspy_dio`, `logspy_talker` and `logspy_mcp` always share one version. A release bumps all four, even when one has no change. The add-on packages depend on exactly the same `logspy` version (`logspy: ^<version>`). Use the same version for all of them in your app.
 
-The version is also in code. `packages/logspy/lib/src/core/version.dart` holds `logspyVersion`, which the device sends to the panel in its name, as in `android/14 logspy/1.0.0-beta.1`. The file is written by the tool below. Do not edit it.
+The version is also in code. `packages/logspy/lib/src/core/version.dart` holds `logspyVersion`, which the device sends to the panel in its name, as in `android/14 logspy/1.0.0`. `packages/logspy_mcp/lib/src/version.dart` holds the version the MCP server reports. Both files are written by the tool below. Do not edit them.
 
 ## The changelog
 
@@ -37,9 +45,9 @@ Each package has a `CHANGELOG.md`. Put a line under `## Unreleased` in the same 
 
 - Added `LogSpy.something`.
 
-## 1.0.0-beta.2 - 2026-12-20
+## 1.1.0 - 2027-01-20
 
-- Added the on-device viewer.
+- Added the thing before that.
 ```
 
 A change that breaks existing code gets a **Breaking** label in the changelog and a section in [MIGRATION.md](../MIGRATION.md). In `MIGRATION.md`, an upcoming breaking change goes under an `Unreleased` heading, and the release renames it. See that file for the style.
@@ -48,28 +56,28 @@ A change that breaks existing code gets a **Breaking** label in the changelog an
 
 ```bash
 dart run tool/version.dart check
-dart run tool/version.dart set 1.0.0-beta.2
+dart run tool/version.dart set 1.1.0
 ```
 
 `check` fails when any of these disagree:
 
 - the version in the four `pubspec.yaml` files;
 - the `logspy: ^<version>` dependency of `logspy_dio` and `logspy_talker`;
-- `version.dart`;
+- the two `version.dart` files;
 - a changelog that has neither a heading for the version nor `## Unreleased`.
 
 It prints `version drift: ...` for each problem and exits with 1. CI runs it on every pull request, so a drift never gets merged.
 
-`set <version>` writes the new version into all four pubspecs, the add-on dependencies and `version.dart`. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
+`set <version>` writes the new version into all four pubspecs, the add-on dependencies and both `version.dart` files. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
 
-The same commands exist as melos scripts: `melos run version:check` and `melos run version:set -- 1.0.0-beta.2`.
+The same commands exist as melos scripts: `melos run version:check` and `melos run version:set -- 1.1.0`.
 
 ## Make a release
 
 1. Make sure CI is green on `main`.
 2. Run `dart run tool/version.dart set <version>`, then `dart run tool/version.dart check`.
 3. Read the changelogs and `MIGRATION.md`. Commit and merge.
-4. Push a tag `v<version>`, for example `v1.0.0-beta.2`.
+4. Push a tag `v<version>`, for example `v1.1.0`.
 
 The tag starts the Release workflow. It:
 
