@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-22
 
 - New library `package:logspy_mcp/client.dart`: devices with parsed tags, commands, live events, recordings and bug reports.
 - New read tools `device_status`, `list_actions`, `wait_for` and `bug_report`, and prompts `diagnose_device` and `write_bug_report`.

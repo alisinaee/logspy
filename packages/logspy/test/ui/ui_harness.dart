@@ -48,10 +48,11 @@ Future<void> finish(WidgetTester tester) async {
   // A LogSpyViewer starts the runtime: let that finish, then stop the socket.
   await tester.pump(const Duration(seconds: 4));
   LogSpyRuntime.reset();
-  // LOGSPY's late check waits for a frame, then for five seconds.
+  // LOGSPY's late check waits for a frame, then for five seconds. In a browser
+  // a connection that gets no answer is given up after ten.
   tester.binding.scheduleFrame();
   await tester.pump();
-  await tester.pump(const Duration(seconds: 6));
+  await tester.pump(const Duration(seconds: 11));
 }
 
 Future<void> openViewer(WidgetTester tester, LogSpyRuntime runtime) async {

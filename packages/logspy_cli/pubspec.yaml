@@ -2,7 +2,7 @@ name: logspy_cli
 description: >-
   The logspy command line. Read live logs from Flutter devices on your LOGSPY
   server, control them, make bug reports and set up AI agents.
-version: 1.0.0
+version: 1.1.0
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_cli
 issue_tracker: https://github.com/alisinaee/logspy/issues
 documentation: https://github.com/alisinaee/logspy/tree/main/docs
@@ -28,7 +28,7 @@ executables:
 
 dependencies:
   args: '>=2.5.0 <3.0.0'
-  logspy_mcp: ^1.0.0
+  logspy_mcp: ^1.1.0
 
 dev_dependencies:
   lints: '>=5.0.0 <7.0.0'

@@ -11,7 +11,7 @@ void main() => LogSpy.run(
     );
 ```
 
-To change it while the app runs, call `LogSpy.setUi(const LogSpyUi(...))`. What is open updates at once.
+To change it while the app runs, call `LogSpy.setUi(const LogSpyUi(...))`. What is open updates at once. Call it after LOGSPY has started.
 
 The example app has a **Customize LOGSPY** page with the ten looks below. Each one is a small file in [`example/lib/looks/`](https://github.com/alisinaee/logspy/tree/main/example/lib/looks) that you can copy.
 
@@ -37,7 +37,7 @@ LogSpyUi(
 
 ## The button
 
-Change the letters, icon, size, first position and opacity:
+Change the letters, icon, size, first position and opacity. Once someone drags the button, their place wins:
 
 ```dart
 const LogSpyUi(

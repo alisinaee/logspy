@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-22
 
 - First version of the `logspy` command line: list devices and read their logs, errors, requests, routes, storage and system details.
 - Control devices: `track`, `record`, `actions` and `run`, plus `wait`, `report` and `recordings`.
