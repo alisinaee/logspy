@@ -38,7 +38,7 @@ class NetworkRecorder {
   /// Whether requests to [url] should be recorded at all.
   bool wants(Uri url) {
     final capture = runtime.config.capture;
-    if (!capture.network || runtime.paused) return false;
+    if (!capture.network || !runtime.accepting) return false;
     if (runtime.endpoints.owns(url)) return false;
     final text = url.toString();
     return !capture.ignoreUrls.any(text.contains);
@@ -210,7 +210,7 @@ class LogSpyNetworkCall {
 
   /// Replaces the request body once it is known (for streamed bodies).
   void requestBody(Object? body) {
-    if (entry.isDone || _recorder.runtime.paused) return;
+    if (entry.isDone || entry.dropped || !_recorder.runtime.accepting) return;
     final contentType = NetworkRecorder._header(entry.requestHeaders, 'content-type');
     entry.requestBody = _recorder._safeBody(
       NetworkRecorder.describeBody(
@@ -234,8 +234,8 @@ class LogSpyNetworkCall {
       ..status = status
       ..statusText = statusText ?? _reason(status)
       ..readyState = 2
-      // While paused the status is kept, the headers are not.
-      ..responseHeaders = _recorder.runtime.paused
+      // While not capturing the status is kept, the headers are not.
+      ..responseHeaders = !_recorder.runtime.accepting || entry.dropped
           ? const []
           : redactHeaders(
               headers,
@@ -269,6 +269,8 @@ class LogSpyNetworkCall {
             : 0;
     if (_recorder.runtime.paused) {
       entry.responseReason = 'LOGSPY was paused';
+    } else if (!_recorder.runtime.accepting || entry.dropped) {
+      entry.responseReason = 'Tracking was off';
     } else if (oversize || size > max) {
       entry
         ..responseBody = ''

@@ -183,7 +183,7 @@ void main() {
 
   test('the public calls do nothing when LOGSPY is off', () async {
     expect(LogSpy.lastRun, isNull);
-    expect(await LogSpy.uploadLastRun(note: 'n'), isFalse);
+    expect(await LogSpy.uploadLastRun(note: 'n'), 0);
     await LogSpy.discardLastRun();
   });
 }

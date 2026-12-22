@@ -18,6 +18,7 @@ import 'apps/lab_tab.dart';
 import 'apps/prefs_tab.dart';
 import 'apps/shop_tab.dart';
 import 'client.dart';
+import 'demo_actions.dart';
 import 'theme.dart';
 
 export 'client.dart' show client, dio, talker;
@@ -28,7 +29,11 @@ void main() => LogSpy.run(
     LogSpyTalker.attach(talker);
     await SentryFlutter.init(
       (options) => options.dsn = const String.fromEnvironment('SENTRY_DSN'),
-      appRunner: () => runApp(const ExampleApp()),
+      appRunner: () {
+        // In the app's zone, so what the actions print and throw is captured.
+        registerDemoActions();
+        runApp(const ExampleApp());
+      },
     );
   },
   config: demoConfig(),
@@ -51,6 +56,7 @@ class ExampleApp extends StatelessWidget {
     };
 
     return MaterialApp(
+      navigatorKey: rootNavigator,
       title: 'LOGSPY example',
       debugShowCheckedModeBanner: false,
       theme: base.copyWith(

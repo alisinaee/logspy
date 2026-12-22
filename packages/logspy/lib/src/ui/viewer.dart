@@ -247,7 +247,7 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
     final mq = MediaQuery.of(context);
     final wide = mq.size.width >= 720;
     final inner = ListenableBuilder(
-      listenable: Listenable.merge([runtime.store, runtime.diagnostics, ui]),
+      listenable: Listenable.merge([runtime.store, runtime.diagnostics, runtime.changes, ui]),
       builder: (context, _) => _body(context),
     );
     final panel = Material(
@@ -371,12 +371,31 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _topBar(t, ui),
+        if (!runtime.tracking.value) _trackingOffBanner(t),
         _tabBar(t, counts),
         _toolbar(t),
         Expanded(child: content),
       ],
     );
   }
+
+  Widget _trackingOffBanner(LogSpyTheme t) => ColoredBox(
+        color: t.muted,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 14, right: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text('Tracking is off', style: TextStyle(color: t.foreground, fontSize: 14)),
+              ),
+              TextButton(
+                onPressed: () => context.runtime.setTracking(true),
+                child: const Text('Start'),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _topBar(LogSpyTheme t, LogSpyUi ui) => Padding(
         padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
