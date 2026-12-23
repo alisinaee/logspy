@@ -3,6 +3,11 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## 1.1.1 - 2026-12-23
+
+- New pictures and clips in the README, all from the current version and in full colour. The code is the same as 1.1.0.
+- A clearer description on pub.dev.
+
 ## 1.1.0 - 2026-12-22
 
 **New: control a device from the panel**
