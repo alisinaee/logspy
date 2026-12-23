@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 - 2026-12-23
+
+- Version bump to match the other LOGSPY packages.
+
 ## 1.1.0 - 2026-12-22
 
 - New library `package:logspy_mcp/client.dart`: devices with parsed tags, commands, live events, recordings and bug reports.

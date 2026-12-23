@@ -7,7 +7,7 @@
 import { api, shortId, socketUrl, type Atom, type Message } from '../wire';
 import { script, type Call, type Persona, type Step } from './personas';
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const HISTORY = 400;
 const RECORDING = 2000;
 const NO_EVAL = 'LOGSPY cannot run code sent from the panel: Dart does not evaluate code at runtime. Type /help for what you can do.';
