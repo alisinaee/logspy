@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/demo.gif" alt="The LOGSPY playground showing the Shop mini-app inside an iPhone frame next to the live panel and on-device viewer" width="720">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/demo.gif" alt="A shop app on a phone next to the LOGSPY panel. Taps on the phone appear in the panel as logs, a network request and an error with its stack trace" width="720">
 </p>
 
 <p align="center">

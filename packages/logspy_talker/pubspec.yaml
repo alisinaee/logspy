@@ -2,7 +2,7 @@ name: logspy_talker
 description: >-
   Talker adapter for LOGSPY. Sends Talker logs, errors and HTTP entries to the
   LOGSPY panel without replacing your Talker observer.
-version: 1.1.0
+version: 1.1.1
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_talker
 issue_tracker: https://github.com/alisinaee/logspy/issues
 documentation: https://github.com/alisinaee/logspy/tree/main/docs
@@ -30,7 +30,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  logspy: ^1.1.0
+  logspy: ^1.1.1
   talker: '>=4.0.0 <6.0.0'
 
 dev_dependencies:
