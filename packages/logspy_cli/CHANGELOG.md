@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 - 2026-12-23
+
+- Version bump to match the other LOGSPY packages.
+
 ## 1.1.0 - 2026-12-22
 
 - First version of the `logspy` command line: list devices and read their logs, errors, requests, routes, storage and system details.
