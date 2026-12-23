@@ -70,8 +70,8 @@ jobs:
           - { os: ubuntu-latest, target: linux }
           - { os: ubuntu-latest, target: web }
           - { os: ubuntu-latest, target: apk }
-          - { os: macos-latest, target: ios }
-          - { os: macos-latest, target: macos }
+          # One machine for both: GitHub often has few free Macs.
+          - { os: macos-latest, target: ios and macos }
           - { os: windows-latest, target: windows }
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +91,9 @@ jobs:
         shell: bash
         run: |
           case "${{ matrix.target }}" in
-            ios) flutter build ios --debug --no-codesign ;;
+            "ios and macos")
+              flutter build ios --debug --no-codesign
+              flutter build macos --debug ;;
             apk) flutter build apk --debug ;;
             *) flutter build ${{ matrix.target }} --debug ;;
           esac

@@ -1,0 +1,69 @@
+name: Restart jobs that got no machine
+
+# GitHub cancels a job when it finds no free machine for it in about 15 minutes,
+# which happens with Macs, and the whole run then counts as failed. This
+# restarts such jobs. A run with a real failure is left alone.
+
+on:
+  workflow_run:
+    workflows: [CI, Live tests]
+    types: [completed]
+  # A restart made here may not trigger workflow_run again, so the latest runs
+  # on main are also looked at every hour.
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  checks: read
+
+concurrency:
+  group: restart
+  cancel-in-progress: false
+
+jobs:
+  restart:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Look for cancelled jobs and restart them
+        shell: bash
+        run: |
+          check() {
+            local run=$1 state jobs id conclusion name messages
+            state=$(gh api "repos/$REPO/actions/runs/$run" --jq '"\(.status) \(.conclusion) \(.run_attempt)"')
+            echo "Run $run: $state"
+            case "$state" in
+              "completed success "*) return ;;
+              "completed "*) ;;
+              *) return ;;
+            esac
+            if [ "${state##* }" -ge 10 ]; then echo "  Already tried 10 times."; return; fi
+            jobs=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.conclusion) \(.name)"')
+            if [ -z "$jobs" ]; then echo "  No job to restart."; return; fi
+            while read -r id conclusion name; do
+              messages=$(gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message')
+              if [ "$conclusion" != cancelled ] || [[ "$messages" != *"not acquired by Runner"* ]]; then
+                echo "  Left alone: $name was $conclusion for another reason."
+                return
+              fi
+            done <<< "$jobs"
+            gh api --silent -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs"
+            echo "  Restarted."
+          }
+
+          if [ -n "$RUN_ID" ]; then
+            check "$RUN_ID"
+          else
+            for workflow in ci.yml e2e.yml; do
+              latest=$(gh api "repos/$REPO/actions/workflows/$workflow/runs?branch=main&event=push&per_page=1" \
+                --jq '.workflow_runs[0].id // empty')
+              if [ -n "$latest" ]; then check "$latest"; fi
+            done
+          fi
