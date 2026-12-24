@@ -16,6 +16,10 @@ FlutterErrorDetails _details([Object? error]) => FlutterErrorDetails(
       context: ErrorDescription('while building Foo'),
     );
 
+class _NoNetwork implements Exception {
+  const _NoNetwork();
+}
+
 void main() {
   late LogSpyRuntime runtime;
   late FlutterExceptionHandler? savedFlutter;
@@ -90,6 +94,26 @@ void main() {
       PlatformDispatcher.instance.onError!('constant', StackTrace.current);
       expect(runtime.store.logs, hasLength(2), reason: 'two throws, two stacks');
       expect(previousPlatformCalls, ['constant', 'constant']);
+    });
+
+    test('a const error is recorded for every throw, once each', () {
+      final hooks = ErrorHooks.install(runtime);
+      final logspyHandler = PlatformDispatcher.instance.onError!;
+      PlatformDispatcher.instance.onError = logspyHandler.call;
+      hooks.check();
+      // Three requests that fail at the same time: all pass the zone first,
+      // then the dispatcher, which may bring another stack object.
+      for (var i = 0; i < 3; i++) {
+        hooks.recordUncaught(const _NoNetwork(), StackTrace.current);
+      }
+      expect(runtime.store.logs, hasLength(3));
+      for (var i = 0; i < 3; i++) {
+        PlatformDispatcher.instance.onError!(const _NoNetwork(), StackTrace.current);
+      }
+      expect(runtime.store.logs, hasLength(3));
+      // One more, thrown outside the zone.
+      PlatformDispatcher.instance.onError!(const _NoNetwork(), StackTrace.current);
+      expect(runtime.store.logs, hasLength(4));
     });
 
     test('works when there was no previous handler', () {

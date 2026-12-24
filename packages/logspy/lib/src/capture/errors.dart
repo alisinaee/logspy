@@ -24,17 +24,26 @@ class ErrorHooks {
   /// The owning runtime.
   final LogSpyRuntime runtime;
 
-  // An error can reach LOGSPY twice when a handler installed after LOGSPY
-  // (Sentry) calls the previous one and [check] wrapped it again. Errors
-  // already seen, by identity, are passed on but not recorded again.
-  final List<(Object, DateTime)> _seen = [];
+  // One error can reach LOGSPY more than once: from its zone, then from
+  // `PlatformDispatcher.onError`, and there again when [check] has wrapped a
+  // handler that calls the one before it (Sentry). Each way brings it once.
+  // So an object is new again when one way brings it more often than it was
+  // recorded, as with a const exception that is thrown a second time.
+  final List<_Sighting> _seen = [];
+  static const Object _zone = #zone;
 
-  bool _firstSighting(Object item) {
+  bool _isNew(Object error, Object way) {
     final now = DateTime.now();
-    _seen.removeWhere((e) => now.difference(e.$2) > const Duration(seconds: 5));
-    if (_seen.any((e) => identical(e.$1, item))) return false;
-    _seen.add((item, now));
-    if (_seen.length > 64) _seen.removeAt(0);
+    _seen.removeWhere((s) => now.difference(s.time) > const Duration(seconds: 5));
+    var sighting = _seen.where((s) => identical(s.error, error)).firstOrNull;
+    if (sighting == null) {
+      _seen.add(sighting = _Sighting(error, now));
+      if (_seen.length > 64) _seen.removeAt(0);
+    }
+    sighting.time = now;
+    final count = sighting.counts.update(way, (n) => n + 1, ifAbsent: () => 1);
+    if (count <= sighting.recorded) return false;
+    sighting.recorded = count;
     return true;
   }
 
@@ -46,9 +55,10 @@ class ErrorHooks {
   void _hookFlutter() {
     _previousFlutter = FlutterError.onError;
     final previous = _previousFlutter;
+    final way = Object();
     _ourFlutter = (FlutterErrorDetails details) {
       try {
-        if (_firstSighting(details)) {
+        if (_isNew(details, way)) {
           runtime.emitLog(
             level: LogSpyLevel.error,
             parts: [
@@ -70,21 +80,21 @@ class ErrorHooks {
     final dispatcher = PlatformDispatcher.instance;
     _previousPlatform = dispatcher.onError;
     final previous = _previousPlatform;
+    final way = Object();
     _ourPlatform = (Object error, StackTrace stack) {
-      recordUncaught(error, stack);
+      _recordUncaught(error, stack, way);
       return previous?.call(error, stack) ?? false;
     };
     dispatcher.onError = _ourPlatform;
   }
 
-  /// Records an uncaught error once, whether it arrives through
-  /// `PlatformDispatcher.onError`, LOGSPY's zone, or both.
-  void recordUncaught(Object error, StackTrace stack) {
+  /// Records an uncaught error of LOGSPY's zone. It is recorded once, also
+  /// when it goes on to `PlatformDispatcher.onError`.
+  void recordUncaught(Object error, StackTrace stack) => _recordUncaught(error, stack, _zone);
+
+  void _recordUncaught(Object error, StackTrace stack, Object way) {
     try {
-      // Error objects are unique per throw. A thrown constant (a string, a
-      // number) is not, so its stack trace is used instead.
-      final key = error is String || error is num || error is bool ? stack : error;
-      if (!_firstSighting(key)) return;
+      if (!_isNew(error, way)) return;
       runtime.emitLog(
         level: LogSpyLevel.error,
         parts: [safeToString(error)],
@@ -130,4 +140,15 @@ class ErrorHooks {
       PlatformDispatcher.instance.onError = _previousPlatform;
     }
   }
+}
+
+class _Sighting {
+  _Sighting(this.error, this.time);
+
+  final Object error;
+  DateTime time;
+
+  /// How often each way has brought it.
+  final Map<Object, int> counts = {};
+  int recorded = 0;
 }
