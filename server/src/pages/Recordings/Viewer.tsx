@@ -6,7 +6,9 @@ import {
   ChevronLeft,
   CircleAlert,
   Copy,
+  Cpu,
   Download,
+  Route,
   Terminal,
 } from 'lucide-react';
 import copy from 'copy-to-clipboard';
@@ -30,9 +32,13 @@ import {
 } from '@/components/NetworkTable/TypeFilter';
 import { Recording, TimelineMark, parseRecording } from '@/store/recording';
 import { message } from '@/utils/message';
-import { downloadRecording } from './utils';
+import { routesFromConsole } from '@/utils/device-session';
+import type { SpySystem } from '@huolala-tech/page-spy-types';
+import { RouteNode, RouteView } from '../Devtools/RoutePanel/RouteView';
+import { SystemView } from '../Devtools/SystemPanel/SystemView';
+import { downloadRecording, readSystem } from './utils';
 
-type Tab = 'console' | 'network';
+type Tab = 'console' | 'network' | 'routes' | 'system';
 type ConsoleFilter = 'all' | 'error' | 'warn';
 
 const BUCKETS = 48;
@@ -170,6 +176,7 @@ const Viewer = () => {
   const device = params.get('device') || '';
 
   const [recording, setRecording] = useState<Recording | null>(null);
+  const [system, setSystem] = useState<SpySystem.DataItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
@@ -201,7 +208,12 @@ const Viewer = () => {
     setError('');
     try {
       const raw = await requestGetLogFileContent(url);
-      setRecording(await parseRecording(raw));
+      const [parsed, details] = await Promise.all([
+        parseRecording(raw),
+        readSystem(raw),
+      ]);
+      setRecording(parsed);
+      setSystem(details);
     } catch (e: any) {
       setError(e?.message || 'Request failed');
     } finally {
@@ -218,6 +230,12 @@ const Viewer = () => {
     if (consoleFilter === 'all') return recording.console;
     return recording.console.filter((i) => i.logType === consoleFilter);
   }, [recording, consoleFilter]);
+
+  // Once for a recording: a long one has many console lines to read.
+  const routes = useMemo(
+    () => routesFromConsole(recording?.console || []) as RouteNode[],
+    [recording],
+  );
 
   // Scroll once the console list has mounted and measured itself.
   useEffect(() => {
@@ -416,9 +434,11 @@ const Viewer = () => {
               {recording.network.length}
             </span>
           </TabsTrigger>
+          <TabsTrigger value="routes">{t('devtool.menu.Routing')}</TabsTrigger>
+          <TabsTrigger value="system">{t('devtool.menu.System')}</TabsTrigger>
         </TabsList>
 
-        {tab === 'console' ? (
+        {tab === 'console' && (
           <div className="flex min-h-0 flex-1 flex-col">
             <PanelToolbar>
               {(['all', 'error', 'warn'] as ConsoleFilter[]).map((key) => (
@@ -451,7 +471,8 @@ const Viewer = () => {
               )}
             </div>
           </div>
-        ) : (
+        )}
+        {tab === 'network' && (
           <div className="flex min-h-0 flex-1 flex-col">
             <PanelToolbar
               search={
@@ -479,6 +500,32 @@ const Viewer = () => {
               onActivate={(row) => {
                 if (row.startTime) setCursor(Number(row.startTime));
               }}
+            />
+          </div>
+        )}
+        {tab === 'routes' && (
+          <div className="min-h-0 flex-1">
+            <RouteView
+              nodes={routes}
+              console={recording.console}
+              network={recording.network}
+              deviceId={device}
+              empty={
+                <PanelEmpty
+                  icon={<Route />}
+                  title={t('recordings.no-routes')}
+                />
+              }
+            />
+          </div>
+        )}
+        {tab === 'system' && (
+          <div className="min-h-0 flex-1">
+            <SystemView
+              data={system ? [system] : []}
+              empty={
+                <PanelEmpty icon={<Cpu />} title={t('recordings.no-system')} />
+              }
             />
           </div>
         )}

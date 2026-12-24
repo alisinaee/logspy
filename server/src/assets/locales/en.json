@@ -327,6 +327,8 @@
     "recordings": "Recordings"
   },
   "recordings": {
+    "no-routes": "This recording has no navigation steps.",
+    "no-system": "This recording has no system details.",
     "open": "Open",
     "download": "Download",
     "delete": "Delete",

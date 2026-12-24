@@ -1,3 +1,6 @@
+import type { SpySystem } from '@huolala-tech/page-spy-types';
+import { decodeItems } from '@/store/recording';
+import { isSystemItem, latestSystem } from './system-item';
 import dayjs from 'dayjs';
 import prettyBytes from 'pretty-bytes';
 import request from '@/apis/request';
@@ -92,3 +95,11 @@ export const downloadRecording = async (url: string, filename: string) => {
   anchor.remove();
   URL.revokeObjectURL(href);
 };
+
+/** The system details in a recording file, if it has any. */
+export const readSystem = async (
+  raw: unknown,
+): Promise<SpySystem.DataItem | null> =>
+  latestSystem(
+    await decodeItems(Array.isArray(raw) ? raw.filter(isSystemItem) : []),
+  );
