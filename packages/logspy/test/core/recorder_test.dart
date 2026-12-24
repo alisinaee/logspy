@@ -47,14 +47,16 @@ void main() {
   tearDown(LogSpyRuntime.reset);
 
   group('buffer', () {
-    test('add counts items and notifies', () {
+    test('add counts items and notifies once, later in the same tick', () async {
       var notified = 0;
       recorder.addListener(() => notified++);
       recorder.add('console', {'a': 1});
       recorder.add('network', {'b': 2});
       expect(recorder.length, 2);
-      expect(notified, 2);
       expect(recorder.hasUploadable, isTrue);
+      expect(notified, 0);
+      await Future<void>.value();
+      expect(notified, 1);
     });
 
     test('system items alone are not uploadable', () {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
@@ -39,6 +40,7 @@ class LogSpyRecorder extends ChangeNotifier {
   DateTime? _startedAt;
   int _round = 0;
   bool _saving = false;
+  bool _notifying = false;
 
   /// When the running recording started, or null.
   DateTime? get startedAt => _startedAt;
@@ -54,7 +56,7 @@ class LogSpyRecorder extends ChangeNotifier {
     _since = _startedAt = DateTime.now();
     recording.value = true;
     runtime.changed();
-    notifyListeners();
+    _changed();
   }
 
   /// Ends the recording without uploading. The items stay.
@@ -63,7 +65,7 @@ class LogSpyRecorder extends ChangeNotifier {
     _startedAt = null;
     recording.value = false;
     runtime.changed();
-    notifyListeners();
+    _changed();
   }
 
   /// Uploads with a [note] and ends the recording. See [upload].
@@ -100,7 +102,7 @@ class LogSpyRecorder extends ChangeNotifier {
       while (_items.length > maxItems || (_chars > maxChars && _items.length > 1)) {
         _chars -= _items.removeFirst().json.length;
       }
-      notifyListeners();
+      _changed();
     } catch (_) {}
   }
 
@@ -109,7 +111,19 @@ class LogSpyRecorder extends ChangeNotifier {
     _items.clear();
     _chars = 0;
     _since = DateTime.now();
-    notifyListeners();
+    _changed();
+  }
+
+  // Later in the same tick, once. A line can be logged while widgets build,
+  // and marking the open LOGSPY sheet for a rebuild then is an error. That
+  // error is logged too, so telling it at once would never end.
+  void _changed() {
+    if (_notifying || !hasListeners) return;
+    _notifying = true;
+    scheduleMicrotask(() {
+      _notifying = false;
+      notifyListeners();
+    });
   }
 
   /// Uploads the recording with a [title] and a required [note]. On success
@@ -202,7 +216,7 @@ class LogSpyRecorder extends ChangeNotifier {
     _items.removeWhere(uploaded.contains);
     _chars = _items.fold(0, (sum, i) => sum + i.json.length);
     _since = end;
-    notifyListeners();
+    _changed();
   }
 
   // Like DataHarbor: zlib bytes as a latin-1 string where zlib is available,

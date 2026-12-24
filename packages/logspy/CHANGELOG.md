@@ -3,6 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Fixed: a debug build froze when a widget threw an error or called `LogSpy.log` while building and the LOGSPY sheet was open ([#5](https://github.com/alisinaee/logspy/issues/5)).
+
 ## 1.1.1 - 2026-12-23
 
 - New pictures and clips in the README, all from the current version and in full colour. The code is the same as 1.1.0.
