@@ -66,3 +66,16 @@ export const describeUser = ({ userId, traits }: DeviceTags) => {
   ].filter(Boolean);
   return { name, details: details.join(' · ') };
 };
+
+/**
+ * Which app, project and user a room belongs to. Empty strings for what an old
+ * device does not send.
+ */
+export const deviceIdentity = (tags?: Record<string, unknown> | null) => {
+  // Also for a device without remote control, which has no `tracking` tag.
+  const device = parseDeviceTags({ ...tags, tracking: 'off' })!;
+  return {
+    app: text(tags?.title),
+    user: describeUser(device).name,
+  };
+};

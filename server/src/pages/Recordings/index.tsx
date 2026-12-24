@@ -1,11 +1,4 @@
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -138,14 +131,19 @@ const RowActions = ({
   );
 };
 
-const titleOf = (rec: Recording) => rec.logTitle.trim() || noteOf(rec);
+const titleOf = (rec: Recording) => rec.logTitle.trim();
 
+/** The note, unless it only repeats the title. */
 const descriptionOf = (rec: Recording) => {
-  const title = rec.logTitle.trim();
   const note = noteOf(rec);
-  if (!title || !note || note === title) return '';
-  return note;
+  return note === titleOf(rec) ? '' : note;
 };
+
+/** The upload's `title` is the app's; older ones may only name the project. */
+const appOf = (rec: Recording) => rec.title.trim() || rec.project;
+
+const projectOf = (rec: Recording) =>
+  rec.project === appOf(rec) ? '' : rec.project;
 
 const Description = ({ text }: { text: string }) => {
   const { t } = useTranslation();
@@ -153,7 +151,10 @@ const Description = ({ text }: { text: string }) => {
   const paragraphs = descriptionParagraphs(text);
   return (
     <div className="flex items-start gap-3 px-1 py-2">
-      <div dir="auto" className="min-w-0 flex-1 space-y-1 text-sm leading-6">
+      <div
+        dir="auto"
+        className="min-w-0 flex-1 space-y-1 text-sm leading-6 text-muted-foreground"
+      >
         {paragraphs.map((paragraph) => (
           <p key={paragraph} className="break-words">
             {paragraph}
@@ -163,7 +164,7 @@ const Description = ({ text }: { text: string }) => {
       <Button
         variant="outline"
         size="sm"
-        className="shrink-0"
+        className="h-11 shrink-0 md:h-7"
         onClick={() => {
           if (!copy(text)) return;
           setCopied(true);
@@ -185,11 +186,15 @@ const Title = ({ rec }: { rec: Recording }) => {
   if (!title) {
     return (
       <span className="text-muted-foreground">
-        {t('recordings.no-note', { defaultValue: 'No note' })}
+        {t('recordings.no-title', { defaultValue: 'No title' })}
       </span>
     );
   }
-  return <span className="block truncate font-medium">{title}</span>;
+  return (
+    <span dir="auto" className="block break-words font-medium">
+      {title}
+    </span>
+  );
 };
 
 const RecordingCard = ({
@@ -205,11 +210,17 @@ const RecordingCard = ({
     <div className="text-sm font-medium">
       <Title rec={rec} />
     </div>
+    {descriptionOf(rec) ? <Description text={descriptionOf(rec)} /> : null}
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <code className="max-w-full truncate font-mono text-foreground">
+      {appOf(rec) && (
+        <span dir="auto" className="truncate font-medium text-foreground">
+          {appOf(rec)}
+        </span>
+      )}
+      {projectOf(rec) && <span className="truncate">{projectOf(rec)}</span>}
+      <code className="max-w-full truncate font-mono">
         {rec.deviceId || '--'}
       </code>
-      {rec.project && <span className="truncate">{rec.project}</span>}
       <span>{formatSize(rec.size)}</span>
       <Platform userAgent={rec.userAgent} />
     </div>
@@ -220,7 +231,6 @@ const RecordingCard = ({
       <span aria-hidden="true"> · </span>
       <span className="font-mono">{formatAbsolute(rec.createdAt)}</span>
     </div>
-    {descriptionOf(rec) ? <Description text={descriptionOf(rec)} /> : null}
     <RowActions rec={rec} actions={actions} />
   </Card>
 );
@@ -256,10 +266,10 @@ const RecordingsTable = ({
       <TableHeader>
         <TableRow>
           <TableHead>
-            {t('recordings.note', { defaultValue: 'Note' })}
+            {t('recordings.title', { defaultValue: 'Title' })}
           </TableHead>
+          <TableHead>{t('recordings.app', { defaultValue: 'App' })}</TableHead>
           <TableHead>{t('common.device-id')}</TableHead>
-          <TableHead>{t('common.project')}</TableHead>
           <TableHead>{t('common.createdAt')}</TableHead>
           <TableHead>
             {t('recordings.size', { defaultValue: 'Size' })}
@@ -271,41 +281,34 @@ const RecordingsTable = ({
         {list.map((rec) => {
           const description = descriptionOf(rec);
           return (
-            <Fragment key={rec.fileId}>
-              <TableRow>
-                <TableCell className="max-w-56">
-                  <Title rec={rec} />
-                </TableCell>
-                <TableCell className="font-mono text-xs">
-                  {rec.deviceId || '--'}
-                </TableCell>
-                <TableCell>
-                  <div>{rec.project || '--'}</div>
-                  <div className="text-xs text-muted-foreground">
-                    <Platform userAgent={rec.userAgent} />
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div>{formatRelative(rec.createdAt, locale)}</div>
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {formatAbsolute(rec.createdAt)}
-                  </div>
-                </TableCell>
-                <TableCell>{formatSize(rec.size)}</TableCell>
-                <TableCell>
-                  <div className="flex justify-end">
-                    <RowActions rec={rec} actions={actions} compact />
-                  </div>
-                </TableCell>
-              </TableRow>
-              {description ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={6} className="bg-muted/30 py-1">
-                    <Description text={description} />
-                  </TableCell>
-                </TableRow>
-              ) : null}
-            </Fragment>
+            <TableRow key={rec.fileId}>
+              <TableCell className="min-w-56 max-w-md whitespace-normal">
+                <Title rec={rec} />
+                {description ? <Description text={description} /> : null}
+              </TableCell>
+              <TableCell className="whitespace-normal">
+                <div dir="auto">{appOf(rec) || '--'}</div>
+                <div className="text-xs text-muted-foreground">
+                  {projectOf(rec) && <div>{projectOf(rec)}</div>}
+                  <Platform userAgent={rec.userAgent} />
+                </div>
+              </TableCell>
+              <TableCell className="font-mono text-xs">
+                {rec.deviceId || '--'}
+              </TableCell>
+              <TableCell>
+                <div>{formatRelative(rec.createdAt, locale)}</div>
+                <div className="font-mono text-xs text-muted-foreground">
+                  {formatAbsolute(rec.createdAt)}
+                </div>
+              </TableCell>
+              <TableCell>{formatSize(rec.size)}</TableCell>
+              <TableCell>
+                <div className="flex justify-end">
+                  <RowActions rec={rec} actions={actions} compact />
+                </div>
+              </TableCell>
+            </TableRow>
           );
         })}
       </TableBody>
@@ -513,7 +516,7 @@ const Recordings = () => {
             )}
             placeholder={String(
               t('recordings.search-placeholder', {
-                defaultValue: 'Search note, project or title',
+                defaultValue: 'Search title, note, app or project',
               }),
             )}
           />

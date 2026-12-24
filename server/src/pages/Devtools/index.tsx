@@ -24,6 +24,10 @@ import {
   serializeDeviceSession,
   suggestDeviceLogName,
 } from '@/utils/device-session';
+import { getSpyRoom } from '@/apis';
+import { deviceIdentity } from '@/utils/device-tags';
+import { BRAND_NAME } from '@/utils/brand';
+import { useRequest } from 'ahooks';
 import { confirmLogFileName } from './save-log-dialog';
 import { message } from '@/utils/message';
 import { DeviceProvider, useDevice } from './device-context';
@@ -354,6 +358,24 @@ const useIsDesktop = (query = '(min-width: 768px)') => {
   return desktop;
 };
 
+/** The open device's app and user, which only the room list knows. */
+const useDeviceIdentity = (address: string) => {
+  const [identity, setIdentity] = useState({ address: '', app: '', user: '' });
+  useRequest(() => getSpyRoom(''), {
+    ready: !!address,
+    pollingInterval: 10000,
+    pollingWhenHidden: false,
+    refreshDeps: [address],
+    onSuccess: (res) => {
+      const room = res.data?.find((item) => item.address === address);
+      // Keep what was known once the device has left the list.
+      if (room) setIdentity({ address, ...deviceIdentity(room.tags) });
+    },
+    onError: () => undefined,
+  });
+  return identity.address === address ? identity : { app: '', user: '' };
+};
+
 const TopBar = memo(() => {
   const { t } = useTranslation('translation', { keyPrefix: 'devtool' });
   const { address = '' } = useSearch();
@@ -371,6 +393,19 @@ const TopBar = memo(() => {
   const isWide = useIsDesktop('(min-width: 1024px)');
   // On a phone the device state takes their place; both stay in the menu.
   const compact = !!useDevice() && !isDesktop;
+  const deviceId = address.split('#')[0];
+  const shortId = deviceId.slice(0, 4);
+  const { app, user } = useDeviceIdentity(deviceId);
+
+  // Two devices in two tabs must be told apart.
+  const tabName = [app || shortId, user].filter(Boolean).join(' · ');
+  useEffect(() => {
+    const before = document.title;
+    document.title = `${tabName} · ${BRAND_NAME}`;
+    return () => {
+      document.title = before;
+    };
+  }, [tabName]);
 
   const copyAllLogs = () => {
     try {
@@ -431,17 +466,31 @@ const TopBar = memo(() => {
           type="button"
           className="min-h-11 min-w-0 flex-1 rounded-lg px-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() => setInfoOpen(true)}
-          aria-label={String(t('device-info'))}
+          aria-label={`${tabName}, ${t('device-info')}`}
+          title={address}
         >
-          <div className="truncate font-mono text-sm font-semibold">
-            {address}
+          <div
+            dir="auto"
+            className={clsx(
+              'truncate text-sm font-semibold',
+              !app && 'font-mono',
+            )}
+          >
+            {app || shortId}
           </div>
           <div className="truncate text-xs text-muted-foreground">
-            {os && browser
-              ? `${os.name}${os.version ? ' ' + os.version : ''} · ${
-                  browser.name
-                } ${browser.version}`
-              : '\u00a0'}
+            {[
+              user,
+              os && browser
+                ? `${os.name}${os.version ? ' ' + os.version : ''} · ${
+                    browser.name
+                  } ${browser.version}`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            {app && <span className="ml-1.5 font-mono">{shortId}</span>}
+            {'\u00a0'}
           </div>
         </button>
 
@@ -566,11 +615,42 @@ const TopBar = memo(() => {
                 )}
               </div>
 
-              <div>
-                <div className="text-xs font-medium text-muted-foreground">
-                  {t('device-id')}
+              {[
+                [t('app'), app],
+                [t('user'), user],
+              ].map(
+                ([label, value]) =>
+                  value && (
+                    <div key={label}>
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {label}
+                      </div>
+                      <div dir="auto" className="break-words text-sm">
+                        {value}
+                      </div>
+                    </div>
+                  ),
+              )}
+
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-muted-foreground">
+                    {t('device-id')}
+                  </div>
+                  <div className="break-words font-mono text-sm">{address}</div>
                 </div>
-                <div className="break-words font-mono text-sm">{address}</div>
+                <Button
+                  variant="ghost"
+                  size="icon-touch"
+                  className="md:size-9"
+                  title={String(t('copy-id'))}
+                  aria-label={String(t('copy-id'))}
+                  onClick={() => {
+                    if (copy(address)) message.success(t('id-copied'));
+                  }}
+                >
+                  <Copy />
+                </Button>
               </div>
 
               {clientInfo && (
