@@ -12,40 +12,80 @@ import '../model/entries.dart';
 /// one navigator only; use `LogSpy.createNavigatorObserver()` for nested
 /// navigators.
 class LogSpyNavigatorObserver extends NavigatorObserver {
-  void _record(String operation, Route<dynamic>? route) {
+  // The routes of the navigator, bottom first. One step alone does not say
+  // which page is on top after it: the route below a popped page can be a
+  // dialog, and a route can be removed or replaced below the top.
+  final List<_Known> _routes = [];
+  NavigatorState? _followed;
+
+  void _record(String operation, Route<dynamic>? route, void Function(Route<dynamic>) follow) {
     final runtime = LogSpyRuntime.instance;
     if (runtime == null || route == null || !runtime.config.capture.routes) return;
     runtime.onBindingReady();
     runtime.safely(() {
-      runtime.emitRoute(LogSpyRouteEntry(
-        time: DateTime.now(),
-        operation: operation,
-        kind: kindOf(route),
-        name: nameOf(route),
-        address: addressOf(route),
-      ));
+      if (!identical(navigator, _followed)) {
+        // The app has built a new navigator with the same observer.
+        _followed = navigator;
+        _routes.clear();
+      }
+      final before = _page;
+      // A navigator inside the page may have gone on to a page of its own.
+      if (runtime.currentRoute.isNotEmpty) before?.shown = runtime.currentRoute;
+      follow(route);
+      final after = _page;
+      runtime.emitRoute(
+        LogSpyRouteEntry(
+          time: DateTime.now(),
+          operation: operation,
+          kind: kindOf(route),
+          name: nameOf(route),
+          address: addressOf(route),
+        ),
+        page: identical(before, after) ? null : after?.label,
+      );
     });
   }
 
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _record('push', route);
+  // The page on top, below any dialogs and sheets.
+  _Known? get _page {
+    for (final known in _routes.reversed) {
+      if (kindOf(known.route) == 'page') return known;
+    }
+    return null;
+  }
+
+  int _indexOf(Route<dynamic>? route) => _routes.indexWhere((k) => identical(k.route, route));
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    _record('pop', route);
-    final runtime = LogSpyRuntime.instance;
-    if (runtime != null && previousRoute != null && kindOf(previousRoute) == 'page') {
-      final address = addressOf(previousRoute);
-      runtime.currentRoute = address.isNotEmpty ? address : nameOf(previousRoute);
-    }
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _record('push', route, (route) {
+        if (previousRoute != null && _indexOf(previousRoute) < 0) {
+          // LOGSPY was started after this one was pushed.
+          _routes.add(_Known(previousRoute));
+        }
+        // With nothing below it, it is the lowest.
+        _routes.insert(_indexOf(previousRoute) + 1, _Known(route));
+      });
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _record('pop', route, (route) => _leave(route, previousRoute));
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _record('remove', route, (route) => _leave(route, previousRoute));
+
+  void _leave(Route<dynamic> route, Route<dynamic>? below) {
+    _routes.removeWhere((k) => identical(k.route, route));
+    if (below != null && _indexOf(below) < 0) _routes.insert(0, _Known(below));
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
-      _record('replace', newRoute);
-
-  @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _record('remove', route);
+      _record('replace', newRoute, (route) {
+        final index = _indexOf(oldRoute);
+        index < 0 ? _routes.add(_Known(route)) : _routes[index] = _Known(route);
+      });
 
   /// `page`, `dialog` or `sheet`.
   static String kindOf(Route<dynamic> route) {
@@ -66,5 +106,20 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
   static String addressOf(Route<dynamic> route) {
     final name = route.settings.name ?? '';
     return name.startsWith('/') ? wellFormed(name) : '';
+  }
+}
+
+class _Known {
+  _Known(this.route);
+
+  final Route<dynamic> route;
+
+  /// What the app was showing when something else came on top of this page.
+  String? shown;
+
+  String get label {
+    if (shown case final page?) return page;
+    final address = LogSpyNavigatorObserver.addressOf(route);
+    return address.isNotEmpty ? address : LogSpyNavigatorObserver.nameOf(route);
   }
 }

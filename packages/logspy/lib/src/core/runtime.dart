@@ -532,15 +532,15 @@ class LogSpyRuntime {
     }
   }
 
-  /// Records a navigation step. The panel reads it from a console marker.
-  void emitRoute(LogSpyRouteEntry entry) {
-    if (paused) return;
+  /// Records a navigation step, with the [page] that is on top after it when
+  /// that is another one than before. The panel reads the step from a console
+  /// marker.
+  void emitRoute(LogSpyRouteEntry entry, {String? page}) {
+    // Followed even while nothing is recorded, so later lines name the right
+    // page.
+    if (page != null) currentRoute = page;
+    if (!accepting) return;
     safely(() {
-      // Followed even when not tracked, so later lines name the right page.
-      if (entry.kind == 'page' && entry.operation != 'pop' && entry.operation != 'remove') {
-        currentRoute = entry.address.isNotEmpty ? entry.address : entry.name;
-      }
-      if (!tracking.value && !_holding) return;
       final route = currentRoute;
       _deliver(() {
         store.addRoute(entry);

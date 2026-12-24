@@ -67,7 +67,7 @@ Other points:
 - The viewer's **Clear** button does not empty the recording buffer. A successful upload removes what it sent. System info stays for later recordings, and anything logged while the upload was running goes into the next one.
 - Bodies follow `maxBodyBytes` and the redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
 
-The last item of an upload is a `meta` item with the device name, title, current route, start and end times, log title and note.
+The last item of an upload is a `meta` item with the device name, title, current route (empty while the app has paused LOGSPY), start and end times, log title and note.
 
 ## How it is sent
 

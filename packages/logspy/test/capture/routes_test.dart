@@ -203,6 +203,181 @@ void main() {
       await _finish(tester);
     });
   });
+
+  group('the current page', () {
+    late LogSpyRuntime runtime;
+    late NavigatorState navigator;
+
+    Future<void> start(WidgetTester tester) async {
+      runtime = _runtime();
+      final key = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(MaterialApp(
+        navigatorKey: key,
+        navigatorObservers: [LogSpyNavigatorObserver()],
+        initialRoute: '/list',
+        onGenerateInitialRoutes: (name) => [_page(name)],
+        onGenerateRoute: (settings) => _page(settings.name),
+      ));
+      navigator = key.currentState!;
+    }
+
+    void dialog() => unawaited_(showDialog<void>(
+          context: navigator.context,
+          routeSettings: const RouteSettings(name: '/sure'),
+          builder: (_) => const Dialog(),
+        ));
+
+    testWidgets('is the one below when a page opened from a dialog closes', (tester) async {
+      await start(tester);
+      dialog();
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/list');
+      unawaited_(navigator.pushNamed('/detail'));
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/detail');
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/list');
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/list');
+      await _finish(tester);
+    });
+
+    testWidgets('stays right when routes are removed and replaced', (tester) async {
+      await start(tester);
+      final [middle, top] = [_page('/middle'), _page('/top')];
+      unawaited_(navigator.push<void>(middle));
+      unawaited_(navigator.push<void>(top));
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/top');
+
+      final other = _page('/other');
+      navigator.replace(oldRoute: middle, newRoute: other);
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/top');
+
+      navigator.removeRoute(top);
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/other');
+
+      unawaited_(navigator.pushNamed('/end'));
+      navigator.removeRoute(other);
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/end');
+
+      unawaited_(navigator.pushNamedAndRemoveUntil('/login', (_) => false));
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/login');
+      await _finish(tester);
+    });
+
+    testWidgets('is known after a pause', (tester) async {
+      await start(tester);
+      runtime.paused = true;
+      unawaited_(navigator.pushNamed('/card'));
+      await tester.pumpAndSettle();
+      runtime.paused = false;
+      expect(runtime.currentRoute, '/card');
+      expect(runtime.store.routes.map((e) => e.name), ['/list']);
+      await _finish(tester);
+    });
+
+    testWidgets('is that of a navigator inside, also after a dialog or a page above both',
+        (tester) async {
+      await start(tester);
+      final inner = GlobalKey<NavigatorState>();
+      unawaited_(navigator.push<void>(MaterialPageRoute<void>(
+        builder: (_) => Navigator(
+          key: inner,
+          observers: [LogSpyNavigatorObserver()],
+          initialRoute: '/tab',
+          onGenerateInitialRoutes: (_, name) => [_page(name)],
+          onGenerateRoute: (settings) => _page(settings.name),
+        ),
+      )));
+      await tester.pumpAndSettle();
+      unawaited_(inner.currentState!.pushNamed('/tab/item'));
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/tab/item');
+
+      dialog();
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/tab/item');
+
+      unawaited_(navigator.pushNamed('/settings'));
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/settings');
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/tab/item');
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(runtime.currentRoute, '/list');
+      await _finish(tester);
+    });
+
+    testWidgets('follows pages given to the navigator as a list', (tester) async {
+      runtime = _runtime();
+      final observer = LogSpyNavigatorObserver();
+      Future<void> show(List<String> names) async {
+        await tester.pumpWidget(MaterialApp(
+          home: Navigator(
+            observers: [observer],
+            onDidRemovePage: (_) {},
+            pages: [
+              for (final name in names)
+                MaterialPage<void>(key: ValueKey(name), name: name, child: const SizedBox()),
+            ],
+          ),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      await show(['/a']);
+      expect(runtime.currentRoute, '/a');
+      await show(['/b']);
+      expect(runtime.currentRoute, '/b');
+      await show(['/a', '/b']);
+      expect(runtime.currentRoute, '/b');
+      await show(['/a', '/b', '/c']);
+      expect(runtime.currentRoute, '/c');
+      await show(['/a']);
+      expect(runtime.currentRoute, '/a');
+      await _finish(tester);
+    });
+
+    testWidgets('starts again with a new navigator', (tester) async {
+      runtime = _runtime();
+      final observer = LogSpyNavigatorObserver();
+      for (final name in ['/one', '/two']) {
+        await tester.pumpWidget(MaterialApp(
+          key: ValueKey(name),
+          navigatorObservers: [observer],
+          initialRoute: name,
+          onGenerateInitialRoutes: (name) => [_page(name)],
+          onGenerateRoute: (settings) => _page(settings.name),
+        ));
+        await tester.pumpAndSettle();
+        expect(runtime.currentRoute, name);
+      }
+      await _finish(tester);
+    });
+
+    test('is found when LOGSPY starts after the first pages', () {
+      runtime = _runtime();
+      final observer = LogSpyNavigatorObserver();
+      final [list, item] = [_page('/list'), _page('/item')];
+      observer.didPop(item, list);
+      expect(runtime.currentRoute, '/list');
+      observer.didPush(item, list);
+      expect(runtime.currentRoute, '/item');
+      LogSpyRuntime.reset();
+    });
+  });
 }
 
 /// Lets the runtime's start-up (device info timeout, failed room create) run

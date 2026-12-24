@@ -156,22 +156,22 @@ void main() {
   });
 
   group('emitRoute', () {
-    test('page routes update currentRoute; pops and dialogs do not', () {
+    test('records the step and follows the page, also while paused', () {
       final r = LogSpyRuntime.forTest(_config);
-      LogSpyRouteEntry route(String op, String kind, String name, [String address = '']) =>
-          LogSpyRouteEntry(
-              time: DateTime(2024), operation: op, kind: kind, name: name, address: address);
-      r.emitRoute(route('push', 'page', 'Home', '/home'));
+      final step = LogSpyRouteEntry(
+          time: DateTime(2024), operation: 'push', kind: 'page', name: 'Home', address: '/home');
+      r.emitRoute(step, page: '/home');
       expect(r.currentRoute, '/home');
-      r.emitRoute(route('push', 'page', 'Unnamed'));
-      expect(r.currentRoute, 'Unnamed');
-      r.emitRoute(route('push', 'dialog', 'Dlg', '/dlg'));
-      expect(r.currentRoute, 'Unnamed');
-      r.emitRoute(route('pop', 'page', 'Unnamed'));
-      r.emitRoute(route('remove', 'page', 'X', '/x'));
-      expect(r.currentRoute, 'Unnamed');
-      expect(r.store.routes, hasLength(5));
-      expect(r.socket.historyLength, 5);
+      r.emitRoute(step);
+      expect(r.currentRoute, '/home');
+      expect(r.store.routes, hasLength(2));
+      expect(r.socket.historyLength, 2);
+
+      r.paused = true;
+      r.emitRoute(step, page: '/card');
+      expect(r.currentRoute, '/card');
+      expect(r.store.routes, hasLength(2));
+      expect(r.socket.historyLength, 2);
     });
   });
 

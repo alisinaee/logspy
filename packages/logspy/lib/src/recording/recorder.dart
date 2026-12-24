@@ -156,7 +156,8 @@ class LogSpyRecorder extends ChangeNotifier {
       note: note,
       start: _since,
       end: end,
-      url: runtime.currentRoute,
+      // A page opened during the app's pause stays on the device.
+      url: runtime.paused ? '' : runtime.currentRoute,
     );
     // A recording started during the upload keeps its own start and goes on.
     final same = round == _round;

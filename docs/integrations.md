@@ -155,7 +155,7 @@ void main() {
 
 `MaterialApp.router` takes the builder too: `builder: LogSpy.overlay`.
 
-Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove.
+Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove. Every console line also carries the page on top. With one observer per navigator, that is the page of the inner navigator, such as the open tab's.
 
 ## How LOGSPY stays out of the way
 
