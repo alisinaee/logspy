@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -209,6 +210,14 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
 class _LogSpyLayer extends StatelessWidget {
   const _LogSpyLayer();
 
+  // How light the icons in the status bar have to be. Null leaves them: under a
+  // light sheet the app is dimmed, but still there.
+  Brightness? _icons(BuildContext context) {
+    if (context.lt.brightness == Brightness.dark) return Brightness.light;
+    final fills = context.ui.viewerOpen && !LogSpyViewerPanel.isPanelOn(MediaQuery.sizeOf(context));
+    return fills ? Brightness.dark : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ui = context.ui;
@@ -223,6 +232,7 @@ class _LogSpyLayer extends StatelessWidget {
           if (ui.viewerOpen || ui.sheet != LogSpySheet.none)
             _Front(
               key: const ValueKey('logspy-front'),
+              icons: _icons(context),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -244,9 +254,13 @@ class _LogSpyLayer extends StatelessWidget {
   }
 }
 
-/// What covers the app, and has the keyboard as long as it does.
+/// What covers the app, and has the keyboard and the status bar as long as it
+/// does.
 class _Front extends StatefulWidget {
-  const _Front({super.key, required this.child});
+  const _Front({super.key, required this.icons, required this.child});
+
+  /// For the icons in the status bar. Null leaves them as they are.
+  final Brightness? icons;
 
   final Widget child;
 
@@ -255,7 +269,17 @@ class _Front extends StatefulWidget {
 }
 
 class _FrontState extends State<_Front> {
+  static bool get _hasStatusBar =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
   final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'LOGSPY');
+
+  // How the app had the status bar, if it ever said so.
+  // ignore: invalid_use_of_visible_for_testing_member
+  final SystemUiOverlayStyle? _before = SystemChrome.latestStyle;
+  bool _changedIcons = false;
 
   @override
   void initState() {
@@ -266,14 +290,50 @@ class _FrontState extends State<_Front> {
     });
   }
 
+  // Now, not in dispose: in this frame the page of the app is asked for its
+  // style, and that one counts.
+  @override
+  void deactivate() {
+    if (_changedIcons) {
+      SystemChrome.setSystemUIOverlayStyle(
+        (_before ?? const SystemUiOverlayStyle()).copyWith(
+          // Else what Android and iOS start with.
+          statusBarIconBrightness: _before?.statusBarIconBrightness ?? Brightness.light,
+          statusBarBrightness: _before?.statusBarBrightness ??
+              WidgetsBinding.instance.platformDispatcher.platformBrightness,
+        ),
+      );
+    }
+    super.deactivate();
+  }
+
   @override
   void dispose() {
     _scope.dispose();
     super.dispose();
   }
 
-  // To a screen reader the app is as covered as it is to the eye.
   @override
-  Widget build(BuildContext context) =>
-      BlockSemantics(child: FocusScope(node: _scope, child: widget.child));
+  Widget build(BuildContext context) {
+    final icons = _hasStatusBar ? widget.icons : null;
+    if (icons != null) _changedIcons = true;
+    // To a screen reader the app is as covered as it is to the eye.
+    return BlockSemantics(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (icons != null)
+            AnnotatedRegion<SystemUiOverlayStyle>(
+              key: const ValueKey('logspy-status-bar'),
+              value: SystemUiOverlayStyle(
+                statusBarIconBrightness: icons,
+                statusBarBrightness: icons == Brightness.dark ? Brightness.light : Brightness.dark,
+              ),
+              child: const SizedBox.expand(),
+            ),
+          FocusScope(key: const ValueKey('logspy-focus'), node: _scope, child: widget.child),
+        ],
+      ),
+    );
+  }
 }

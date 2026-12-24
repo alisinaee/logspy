@@ -2,7 +2,6 @@ import 'dart:async';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../capture/storage.dart';
 import '../core/config.dart';
@@ -79,6 +78,10 @@ String _tabLabel(LogSpyStrings s, LogSpyTab tab) => switch (_builtIn(tab)) {
 class LogSpyViewerPanel extends StatefulWidget {
   /// Creates the viewer.
   const LogSpyViewerPanel({super.key});
+
+  /// Whether the viewer is a panel above the app on a screen of this [size]. A
+  /// phone on its side has the width, but no height to give away.
+  static bool isPanelOn(Size size) => size.width >= 720 && size.height >= 480;
 
   @override
   State<LogSpyViewerPanel> createState() => _LogSpyViewerState();
@@ -301,8 +304,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     final ui = context.ui;
     final mq = MediaQuery.of(context);
     final embedded = LogSpyScope.of(context).embedded;
-    // A phone on its side has the width, but no height to give away.
-    final wide = !embedded && mq.size.width >= 720 && mq.size.height >= 480;
+    final wide = !embedded && LogSpyViewerPanel.isPanelOn(mq.size);
     final inner = ListenableBuilder(
       listenable: Listenable.merge([runtime.store, runtime.diagnostics, runtime.changes, ui]),
       builder: (context, _) => _body(context),
@@ -325,7 +327,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       ),
     );
     // What only keeps touches from the app is nothing to read out.
-    final viewer = GestureDetector(
+    return GestureDetector(
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       onTap: wide ? ui.closeViewer : () {},
@@ -348,15 +350,6 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
               ),
             )
           : panel,
-    );
-    if (embedded) return viewer;
-    // A light viewer over a dark app needs dark status bar icons. An empty
-    // style changes nothing.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: t.brightness == Brightness.light
-          ? SystemUiOverlayStyle.dark
-          : const SystemUiOverlayStyle(),
-      child: viewer,
     );
   }
 
