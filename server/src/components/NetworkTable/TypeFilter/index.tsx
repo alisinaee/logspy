@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FilterChip } from '@/components/panel';
 import { ResolvedNetworkInfo } from '@/utils';
@@ -44,6 +45,25 @@ export const useTypeFilters = (
         present.has(type as RequestKind),
     );
   }, [data, value]);
+
+export const FailedFilter = ({
+  active,
+  onChange,
+}: {
+  active: boolean;
+  onChange: (active: boolean) => void;
+}) => {
+  const { t } = useTranslation();
+  return (
+    <FilterChip
+      active={active}
+      onClick={() => onChange(!active)}
+      icon={<CircleAlert aria-hidden />}
+    >
+      {t('network.filter-failed')}
+    </FilterChip>
+  );
+};
 
 interface Props {
   data: ResolvedNetworkInfo[];

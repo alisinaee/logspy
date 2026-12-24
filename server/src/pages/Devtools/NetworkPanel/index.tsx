@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { useSocketMessageStore } from '@/store/socket-message';
 import { NetworkTable } from '@/components/NetworkTable';
 import {
+  FailedFilter,
   TypeFilter,
   useKindLabel,
   useTypeFilters,
 } from '@/components/NetworkTable/TypeFilter';
+import { useFailedFilter } from '@/components/NetworkTable/useFailedFilter';
 import { PanelToolbar, SearchField } from '@/components/panel';
 import { SectionLogActions } from '../SectionLogActions';
 import { useTrackingOffEmpty } from '../device-context';
@@ -41,6 +43,7 @@ const NetworkPanel = memo(() => {
   );
 
   const kindLabel = useKindLabel();
+  const { failedOnly, setFailedOnly } = useFailedFilter();
   const typeFilters = useTypeFilters(networkMsg, networkType);
 
   return (
@@ -58,7 +61,10 @@ const NetworkPanel = memo(() => {
             <DropdownMenuContent align="end" className="min-w-40">
               <DropdownMenuItem
                 className="min-h-11"
-                onClick={() => setNetworkType('All')}
+                onClick={() => {
+                  setNetworkType('All');
+                  setFailedOnly(false);
+                }}
               >
                 Select all
               </DropdownMenuItem>
@@ -72,6 +78,13 @@ const NetworkPanel = memo(() => {
                   {kindLabel(key)}
                 </DropdownMenuCheckboxItem>
               ))}
+              <DropdownMenuCheckboxItem
+                className="min-h-11"
+                checked={failedOnly}
+                onCheckedChange={setFailedOnly}
+              >
+                {t('network.filter-failed')}
+              </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
         }
@@ -92,12 +105,14 @@ const NetworkPanel = memo(() => {
           value={networkType}
           onChange={setNetworkType}
         />
+        <FailedFilter active={failedOnly} onChange={setFailedOnly} />
       </PanelToolbar>
       <NetworkTable
         data={networkMsg}
         empty={trackingOff}
         filterKeyword={networkKeyword}
         filterType={networkType}
+        failedOnly={failedOnly}
         cookie={storageMsg.cookie}
         onMatchState={setMatch}
         searchStepRef={searchStepRef}

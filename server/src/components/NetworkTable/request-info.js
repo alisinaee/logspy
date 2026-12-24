@@ -1,6 +1,7 @@
 /**
- * What the Network table knows about a request: what kind it is. Plain
- * functions, so that request-info.selftest.mjs can run them.
+ * What the Network table knows about a request: its kind, name, size and
+ * whether it failed. Plain functions, so that request-info.selftest.mjs can run
+ * them.
  */
 
 // What a client says when it only knows how the request was made.
@@ -50,4 +51,72 @@ export function requestKind(row) {
   if (/script/.test(type)) return 'js';
   if (/audio|video|font/.test(type)) return 'media';
   return 'other';
+}
+
+const statusNumber = (status) => {
+  const code = Number.parseInt(status, 10);
+  return Number.isNaN(code) ? null : code;
+};
+
+/**
+ * A WebSocket has 101 or 200 while it is open, 400 after an error, and at the
+ * end the code it was closed with. Same words as `statusLabel` of logspy_mcp.
+ *
+ * @returns {{state: 'pending'|'open'|'error'|'closed', code: number}}
+ */
+export function socketState(row) {
+  const code = statusNumber(row.status) || 0;
+  if (!code) return { state: 'pending', code };
+  if (code < 400) return { state: 'open', code };
+  return { state: code < 1000 ? 'error' : 'closed', code };
+}
+
+// A normal close: 1000, 1001 or no code.
+const NORMAL_CLOSE = [1000, 1001, 1005];
+
+/** The same rule as `isFailed` of logspy_mcp. */
+export function isFailed(row) {
+  if (Number(row.readyState) !== 4) return false;
+  const status = statusNumber(row.status);
+  if (row.requestType === 'websocket') {
+    return status !== null && status >= 400 && !NORMAL_CLOSE.includes(status);
+  }
+  // The JavaScript SDK cannot tell how loading a resource of a page went.
+  if (row.responseType === 'resource' && !status) return false;
+  return status === null || status === 0 || status >= 400;
+}
+
+export const methodLabel = (row) =>
+  row.requestType === 'websocket' ? 'WS' : row.method;
+
+/** Milliseconds from start to end, or null while the request runs. */
+export function durationOf(row) {
+  if (Number(row.readyState) !== 4) return null;
+  let cost = Number(row.costTime);
+  if (!(cost > 0) && row.startTime && row.endTime) {
+    cost = Number(row.endTime) - Number(row.startTime);
+  }
+  return cost >= 0 ? cost : null;
+}
+
+/** The path with its query, and the host apart from it. */
+export function requestName(url) {
+  const text = String(url || '');
+  try {
+    const { protocol, host, pathname, search } = new URL(text);
+    if (/^(https?|wss?):$/.test(protocol)) {
+      return { name: pathname + search, host };
+    }
+  } catch (e) {
+    // A relative address is a name already.
+  }
+  // A data URL can be megabytes long, and only its start can be seen.
+  return { name: text.slice(0, 300), host: '' };
+}
+
+export function semanticSize(size) {
+  if (size < 1024) return `${size} B`;
+  const oneMB = 1024 * 1024;
+  if (size < oneMB) return `${(size / 1024).toFixed(1)} kB`;
+  return `${(size / oneMB).toFixed(1)} MB`;
 }

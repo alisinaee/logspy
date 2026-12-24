@@ -1,4 +1,7 @@
 import { getObjectKeys, ResolvedNetworkInfo } from '@/utils';
+import { isFailed, semanticSize, socketState } from './request-info';
+
+export { semanticSize };
 
 export function downloadFile(filename: string, url: string) {
   const aTag = document.createElement('a');
@@ -31,20 +34,29 @@ export function dataUrlToBlob(data: string) {
     };
   }
 }
-export function semanticSize(size: number) {
-  if (size < 1024) return `${size} Byte`;
-  const oneMB = 1024 * 1024;
-  if (size < oneMB) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / oneMB).toFixed(1)} MB`;
-}
-
 export interface StatusInfo {
   status: 'unknown' | 'pending' | 'success' | 'error' | 'redirect';
   text: 'Unknown' | 'Pending' | 'Failed' | string | number;
+  /** Set for a WebSocket, which has a state instead of an HTTP status. */
+  socket?: ReturnType<typeof socketState>;
 }
 export function getStatusInfo(row: ResolvedNetworkInfo): StatusInfo {
   let statusType: StatusInfo['status'] = 'unknown';
   let statusText: StatusInfo['text'] = 'Unknown';
+
+  if (row.requestType === 'websocket') {
+    const socket = socketState(row);
+    if (socket.state === 'pending') statusType = 'pending';
+    else if (isFailed(row)) statusType = 'error';
+    else if (socket.state === 'open') statusType = 'success';
+    const words = {
+      pending: 'Pending',
+      open: 'Open',
+      error: 'Error',
+      closed: `Closed ${socket.code}`,
+    };
+    return { status: statusType, text: words[socket.state], socket };
+  }
 
   const { readyState, status, responseType } = row;
   const code = Number(status);

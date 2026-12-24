@@ -23,7 +23,11 @@ import {
 } from '@/components/panel';
 import { ConsoleList, groupConsoleItems } from '@/components/ConsoleList';
 import { NetworkTable } from '@/components/NetworkTable';
-import { NetworkType, TypeFilter } from '@/components/NetworkTable/TypeFilter';
+import {
+  FailedFilter,
+  NetworkType,
+  TypeFilter,
+} from '@/components/NetworkTable/TypeFilter';
 import { Recording, TimelineMark, parseRecording } from '@/store/recording';
 import { message } from '@/utils/message';
 import { downloadRecording } from './utils';
@@ -174,6 +178,7 @@ const Viewer = () => {
   const [consoleFilter, setConsoleFilter] = useState<ConsoleFilter>('all');
   const [networkType, setNetworkType] = useState<NetworkType>('All');
   const [networkKeyword, setNetworkKeyword] = useState('');
+  const [failedOnly, setFailedOnly] = useState(false);
   const [target, setTarget] = useState<{ id: string; nonce: number } | null>(
     null,
   );
@@ -464,10 +469,12 @@ const Viewer = () => {
                 value={networkType}
                 onChange={setNetworkType}
               />
+              <FailedFilter active={failedOnly} onChange={setFailedOnly} />
             </PanelToolbar>
             <NetworkTable
               data={recording.network}
               filterType={networkType}
+              failedOnly={failedOnly}
               filterKeyword={networkKeyword}
               onActivate={(row) => {
                 if (row.startTime) setCursor(Number(row.startTime));
