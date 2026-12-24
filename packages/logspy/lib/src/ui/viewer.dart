@@ -112,6 +112,12 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   @override
   void initState() {
     super.initState();
+    final scope = LogSpyScope.read(context);
+    final requested = scope.ui.takeRequestedTab();
+    if (requested != null &&
+        _tabsOf(scope.look).any((tab) => _keyOf(tab) == _keyOf(requested))) {
+      _tabKey = _keyOf(requested);
+    }
     unawaited(_loadStorage());
   }
 
@@ -368,7 +374,14 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     final storageItems = _storageItems();
 
     final s = context.ls;
+    final requested = ui.takeRequestedTab();
+    if (requested != null && _tabsOf(context.look).any((tab) => _keyOf(tab) == _keyOf(requested))) {
+      _tabKey = _keyOf(requested);
+    }
     final current = _current;
+    if (_builtIn(current) == ViewerTab.errors && store.unseenErrorCount > 0) {
+      scheduleMicrotask(store.markErrorsSeen);
+    }
     final searching = _query.isNotEmpty;
     // While searching they tell which tabs have the matches.
     final counts = <ViewerTab, int?>{

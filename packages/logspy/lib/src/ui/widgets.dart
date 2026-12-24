@@ -44,6 +44,8 @@ class LogSpyController extends ChangeNotifier {
   /// Whether the viewer is open.
   bool viewerOpen = false;
 
+  LogSpyTab? _requestedTab;
+
   /// The request whose detail page is open.
   String? detailId;
 
@@ -104,6 +106,19 @@ class LogSpyController extends ChangeNotifier {
     viewerOpen = true;
     sheet = _from = LogSpySheet.none;
     _changed();
+  }
+
+  /// Opens the viewer directly on [tab] and closes any sheet.
+  void openViewerAt(LogSpyTab tab) {
+    _requestedTab = tab;
+    openViewer();
+  }
+
+  /// Returns and clears the tab requested by [openViewerAt], if any.
+  LogSpyTab? takeRequestedTab() {
+    final tab = _requestedTab;
+    _requestedTab = null;
+    return tab;
   }
 
   /// Closes the viewer.
@@ -786,6 +801,7 @@ class LsAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.primary = false,
+    this.destructive = false,
   });
 
   /// Leading icon.
@@ -800,6 +816,9 @@ class LsAction extends StatelessWidget {
   /// Whether to use the filled accent style.
   final bool primary;
 
+  /// Whether to highlight the action with the error colour.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final child = Row(
@@ -810,9 +829,19 @@ class LsAction extends StatelessWidget {
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],
     );
-    return primary
-        ? FilledButton(onPressed: onPressed, child: child)
-        : OutlinedButton(onPressed: onPressed, child: child);
+    if (primary) return FilledButton(onPressed: onPressed, child: child);
+    if (destructive) {
+      final t = context.lt;
+      return OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: t.destructive,
+          side: BorderSide(color: t.destructive.withValues(alpha: 0.6)),
+        ),
+        child: child,
+      );
+    }
+    return OutlinedButton(onPressed: onPressed, child: child);
   }
 }
 

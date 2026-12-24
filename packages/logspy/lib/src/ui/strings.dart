@@ -49,6 +49,10 @@ class LogSpyStrings {
     this.keepLogs = 'Keep logs on this device',
     this.keepLogsHint = 'Needed for the viewer and for uploads.',
     this.viewLogs = 'View logs',
+    this.viewErrorsOne = 'View 1 error',
+    this.viewErrorsMany = 'View {count} errors',
+    this.viewNewErrorsOne = 'View 1 new error',
+    this.viewNewErrorsMany = 'View {count} new errors',
     this.settings = 'Settings',
     this.uploadLogs = 'Upload logs',
     this.uploadLogsNothing = 'Upload logs (nothing yet)',
@@ -302,6 +306,18 @@ class LogSpyStrings {
 
   /// The sheet: `View logs`
   final String viewLogs;
+
+  /// The sheet: `View 1 error`
+  final String viewErrorsOne;
+
+  /// The sheet: `View {count} errors`
+  final String viewErrorsMany;
+
+  /// The sheet: `View 1 new error`
+  final String viewNewErrorsOne;
+
+  /// The sheet: `View {count} new errors`
+  final String viewNewErrorsMany;
 
   /// The sheet: `Settings`
   final String settings;

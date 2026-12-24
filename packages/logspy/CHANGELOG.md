@@ -5,6 +5,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Fixed: the error badge on the floating button never went down and the sheet had no shortcut to errors. The button now counts unseen errors, viewing Errors clears the count, and the sheet links straight to Errors ([#46](https://github.com/alisinaee/logspy/issues/46)).
 - Fixed: Routes, Storage and System showed their empty-state messages when only the search hid entries. They now say that nothing matches your search ([#64](https://github.com/alisinaee/logspy/issues/64)).
 - Fixed: a recording saved from the panel or by an agent was only called `Recording`. It now gets the same `Recording HH:mm` default title as uploads from the device ([#66](https://github.com/alisinaee/logspy/issues/66)).
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), README (badges, comparison table, support links), and `example/main.dart`.

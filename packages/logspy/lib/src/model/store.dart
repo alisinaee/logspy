@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,6 +114,7 @@ class LogSpyStore extends ChangeNotifier {
   int _bodyTotal = 0;
   final ListQueue<LogSpyRouteEntry> _routes = ListQueue();
   LogSpySettings _settings = const LogSpySettings();
+  int _unseenErrors = 0;
   Timer? _notifyTimer;
   bool _disposed = false;
 
@@ -121,6 +123,16 @@ class LogSpyStore extends ChangeNotifier {
 
   /// Errors only, oldest first.
   List<LogSpyLogEntry> get errors => List.unmodifiable(_logs.where((e) => e.isError));
+
+  /// Errors added since the Errors tab was last opened.
+  int get unseenErrorCount => math.min(_unseenErrors, _logs.where((e) => e.isError).length);
+
+  /// Marks all current errors as seen.
+  void markErrorsSeen() {
+    if (_unseenErrors == 0) return;
+    _unseenErrors = 0;
+    _schedule(now: true);
+  }
 
   /// Requests, oldest first.
   List<LogSpyNetworkEntry> get requests => List.unmodifiable(_requests);
@@ -161,6 +173,7 @@ class LogSpyStore extends ChangeNotifier {
   void addLog(LogSpyLogEntry entry) {
     if (!keeps(entry)) return;
     _logs.add(entry);
+    if (entry.isError) _unseenErrors++;
     while (_logs.length > maxLogs) {
       _logs.removeFirst();
     }
@@ -233,6 +246,7 @@ class LogSpyStore extends ChangeNotifier {
     _bodySizes.clear();
     _bodyTotal = 0;
     _routes.clear();
+    _unseenErrors = 0;
     _schedule(now: true);
   }
 
