@@ -131,6 +131,93 @@ void main() {
     });
   });
 
+  group('the text Flutter prints for an error', () {
+    late List<String> printed;
+
+    setUp(() {
+      printed = [];
+      debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+      FlutterError.onError = FlutterError.presentError;
+      FlutterError.resetErrorCount();
+      runtime.console.installDebugPrint();
+    });
+
+    List<String> texts() => [for (final e in runtime.store.logs) e.text];
+
+    test('is printed, and not a second entry', () async {
+      ErrorHooks.install(runtime);
+      FlutterError.onError!(_details());
+      FlutterError.onError!(_details(StateError('again')));
+      await Future<void>.delayed(Duration.zero);
+      expect(printed, hasLength(2));
+      expect(printed.first, startsWith('══╡ EXCEPTION CAUGHT BY WIDGETS LIBRARY'));
+      expect(printed.last, startsWith('Another exception was thrown: '));
+      expect(texts(), [contains('widget broke'), contains('again')]);
+    });
+
+    test('is left out with a reporter in between, whose own output stays', () async {
+      FlutterError.onError = (details) {
+        debugPrint('report 42 sent');
+        FlutterError.presentError(details);
+      };
+      final hooks = ErrorHooks.install(runtime);
+      // Sentry, set up after LOGSPY: it calls the handler that was there.
+      final before = FlutterError.onError!;
+      FlutterError.onError = (details) {
+        previousFlutterCalls.add(details);
+        before(details);
+      };
+      hooks.check();
+      FlutterError.onError!(_details());
+      await Future<void>.delayed(Duration.zero);
+      expect(previousFlutterCalls, hasLength(1));
+      expect(printed, hasLength(2));
+      expect(texts(), [contains('widget broke'), 'report 42 sent']);
+    });
+
+    test('is recorded when the app prints an error itself', () async {
+      ErrorHooks.install(runtime);
+      FlutterError.dumpErrorToConsole(_details());
+      await Future<void>.delayed(Duration.zero);
+      expect(texts().single, startsWith('══╡ EXCEPTION CAUGHT BY WIDGETS LIBRARY'));
+    });
+
+    test('has facts that are in the entry', () {
+      ErrorHooks.install(runtime);
+      FlutterError.onError!(FlutterErrorDetails(
+        exception: StateError('no image'),
+        library: 'image resource service',
+        context: ErrorDescription('resolving an image codec'),
+        informationCollector: () => [
+          DiagnosticsProperty<String>('Image provider', 'NetworkImage("https://a.test/1.png")'),
+          ErrorSpacer(),
+          ErrorHint('Check the address.'),
+        ],
+      ));
+      expect(
+        texts().single,
+        'Bad state: no image\n'
+        'Thrown resolving an image codec.\n'
+        'Image provider: NetworkImage("https://a.test/1.png")\n'
+        'Check the address.',
+      );
+    });
+
+    test('is known in a release build too: the error, then its stack', () {
+      final details = FlutterErrorDetails(
+        exception: StateError('no image'),
+        stack:
+            StackTrace.fromString('#0      load (package:a/a.dart:1:2)\n#1      main (b.dart:3)'),
+      );
+      expect(isErrorDump('Bad state: no image', details), isTrue);
+      expect(isErrorDump('#0      load (package:a/a.dart:1:2)', details), isTrue);
+      expect(isErrorDump('#1      main (b.dart:3)\n(elided 2 frames)', details), isTrue);
+      expect(isErrorDump('retrying', details), isFalse);
+      expect(isErrorDump('', details), isFalse);
+      expect(isErrorDump('Another exception was thrown: x', details), isTrue);
+    });
+  });
+
   group('PlatformDispatcher.onError', () {
     test('records an uncaught error and respects the previous true', () {
       ErrorHooks.install(runtime);

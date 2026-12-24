@@ -6,6 +6,7 @@ import '../core/config.dart';
 import '../core/runtime.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
+import 'errors.dart';
 
 /// Captures `print` (through a zone) and `debugPrint` (by wrapping the
 /// global callback), without changing what the app prints.
@@ -36,6 +37,9 @@ class ConsoleCapture {
   Timer? _boxTimer;
   Timer? _boxDeadline;
 
+  // The error that the app's own handler is dealing with now.
+  FlutterErrorDetails? _handling;
+
   DebugPrintCallback? _previousDebugPrint;
   DebugPrintCallback? _ourDebugPrint;
 
@@ -60,7 +64,9 @@ class ConsoleCapture {
         // A superseded wrapper only passes through.
         if (message != null && identical(ours, _ourDebugPrint)) {
           _expectPrinted(message, wrapWidth);
-          if (runtime.accepting) _queue(message, LogSpySource.debugPrint);
+          final handling = _handling;
+          final isCopy = handling != null && isErrorDump(message, handling);
+          if (runtime.accepting && !isCopy) _queue(message, LogSpySource.debugPrint);
         }
       } catch (_) {}
       previous(message, wrapWidth: wrapWidth);
@@ -88,6 +94,19 @@ class ConsoleCapture {
       debugPrint = _previousDebugPrint!;
     }
     _ourDebugPrint = null;
+  }
+
+  /// Runs [handler], the app's own handler of an error that LOGSPY has
+  /// recorded. The text Flutter prints for the error is not recorded again.
+  /// Whatever else the handler prints is.
+  void whileHandling(FlutterErrorDetails details, void Function() handler) {
+    final outer = _handling;
+    _handling = details;
+    try {
+      handler();
+    } finally {
+      _handling = outer;
+    }
   }
 
   /// Whether `debugPrint` is still LOGSPY's wrapper.

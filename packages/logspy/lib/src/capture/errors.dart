@@ -61,19 +61,41 @@ class ErrorHooks {
         if (_isNew(details, way)) {
           runtime.emitLog(
             level: LogSpyLevel.error,
-            parts: [
-              details.exceptionAsString(),
-              if (details.context != null) safeToString(details.context),
-            ],
+            parts: [_describe(details)],
             source: LogSpySource.flutterError,
             tag: details.library,
             stackTrace: details.stack?.toString(),
           );
         }
       } catch (_) {}
-      if (previous != null) previous(details);
+      if (previous != null) {
+        runtime.console.whileHandling(details, () => previous(details));
+      }
     };
     FlutterError.onError = _ourFlutter;
+  }
+
+  // The error, where it was thrown, and in a debug build what else Flutter
+  // knows about it: the image, the widget that caused it and its line.
+  static String _describe(FlutterErrorDetails details) {
+    final lines = [details.exceptionAsString()];
+    if (details.context case final context?) lines.add('Thrown ${safeToString(context)}.');
+    final collect = details.informationCollector;
+    if (kDebugMode && collect != null) {
+      try {
+        var facts = collect();
+        for (final transform in FlutterErrorDetails.propertiesTransformers) {
+          facts = transform(facts);
+        }
+        final renderer =
+            TextTreeRenderer(wrapWidthProperties: 100, maxDescendentsTruncatableNode: 5);
+        for (final fact in facts) {
+          final text = renderer.render(fact).trimRight();
+          if (text.isNotEmpty) lines.add(text);
+        }
+      } catch (_) {}
+    }
+    return lines.join('\n');
   }
 
   void _hookPlatform() {
@@ -140,6 +162,21 @@ class ErrorHooks {
       PlatformDispatcher.instance.onError = _previousPlatform;
     }
   }
+}
+
+/// Whether [message] is the text, or a part of it, that
+/// `FlutterError.dumpErrorToConsole` prints for [details].
+bool isErrorDump(String message, FlutterErrorDetails details) {
+  if (message.startsWith('══╡ EXCEPTION CAUGHT BY ') ||
+      message.startsWith('Another exception was thrown: ')) {
+    return true;
+  }
+  // Outside debug builds it is the error, and then the stack.
+  if (message.isEmpty) return false;
+  if (message == details.exception.toString()) return true;
+  final stack = details.stack?.toString() ?? '';
+  final firstLine = message.split('\n').first.trim();
+  return firstLine.isNotEmpty && stack.contains(firstLine);
 }
 
 class _Sighting {
