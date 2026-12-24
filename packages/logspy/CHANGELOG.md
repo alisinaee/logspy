@@ -5,6 +5,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), README (badges, comparison table, support links), and `example/main.dart`.
 - Fixed: a debug build froze when a widget threw an error or called `LogSpy.log` while building and the LOGSPY sheet was open ([#5](https://github.com/alisinaee/logspy/issues/5)).
 - Fixed: the device still sent its stored values to the panel while the app had called `LogSpy.pause()` ([#7](https://github.com/alisinaee/logspy/issues/7)).
 - Fixed: a request stayed pending for good, and was missing from recordings, when the app cancelled the response, took only a part of it, never read an empty one, followed a redirect itself or opened a `dart:io` WebSocket. It now finishes with the part that was read and a note ([#8](https://github.com/alisinaee/logspy/issues/8)).

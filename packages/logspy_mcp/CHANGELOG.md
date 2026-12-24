@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added a screenshot, and expanded the README with badges, a live preview, and package family links.
 - Fixed: `list_recordings` and `get_recording` showed the name of the app as the title of a recording. They now show the title it was saved with, and the app on its own ([#20](https://github.com/alisinaee/logspy/issues/20)).
 - Fixed: cURL commands sent the note of a body that the device did not keep, images and multipart forms as text. Missing bodies are now a comment, forms use `--form`, and `HEAD` requests use `--head` ([#17](https://github.com/alisinaee/logspy/issues/17)).
 - Fixed: a WebSocket was shown with its close code as if that were an HTTP status, and even a normal close counted as a failed request. It is now `WS open` or `WS closed 4000`. The JSON summary of a request has its `type` ([#39](https://github.com/alisinaee/logspy/issues/39)).

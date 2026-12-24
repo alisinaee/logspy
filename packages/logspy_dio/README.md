@@ -1,8 +1,24 @@
 # logspy_dio
 
-Dio interceptor for [LOGSPY](https://github.com/alisinaee/logspy). Every Dio
-request shows up in the LOGSPY panel and the on-device viewer, with headers,
-bodies, status and timing.
+<p>
+  <a href="https://pub.dev/packages/logspy_dio"><img src="https://img.shields.io/pub/v/logspy_dio?label=pub&color=8B5CF6" alt="pub version"></a>
+  <a href="https://pub.dev/packages/logspy_dio/score"><img src="https://img.shields.io/pub/points/logspy_dio" alt="pub points"></a>
+  <a href="https://pub.dev/packages/logspy_dio/score"><img src="https://img.shields.io/pub/likes/logspy_dio" alt="pub likes"></a>
+  <a href="https://pub.dev/packages/logspy_dio/score"><img src="https://img.shields.io/pub/dm/logspy_dio?color=8B5CF6" alt="pub monthly downloads"></a>
+  <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
+Read-only Dio logger and HTTP network inspector interceptor for [LOGSPY](https://github.com/alisinaee/logspy). Every Dio request shows up live in the LOGSPY web panel and the on-device viewer with headers, bodies, status codes, timing, cURL copy, and HAR export.
+
+<p>
+  <b><a href="https://alisinaee.github.io/logspy/">Try the live demo</a></b>
+  &nbsp;&middot;&nbsp;
+  <b><a href="https://alisinaee.github.io/logspy/docs/">Documentation</a></b>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/network.gif" alt="Live Dio HTTP requests, headers, bodies and cURL export in the LOGSPY web panel" width="680">
+</p>
 
 ## Install
 
@@ -10,12 +26,29 @@ bodies, status and timing.
 flutter pub add logspy logspy_dio
 ```
 
-## Use
+## Quick start
 
 ```dart
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:logspy/logspy.dart';
 import 'package:logspy_dio/logspy_dio.dart';
 
-dio.interceptors.add(LogSpyDioInterceptor());
+void main() {
+  final dio = Dio();
+  dio.interceptors.add(LogSpyDioInterceptor()); // add it last
+
+  LogSpy.run(() => runApp(const MyApp()));
+}
+
+// In MyApp:
+// MaterialApp(builder: LogSpy.overlay, ...)
+```
+
+Run with LOGSPY enabled (use your machine's LAN IP on a physical device):
+
+```sh
+flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
 ## Rules
@@ -28,4 +61,18 @@ dio.interceptors.add(LogSpyDioInterceptor());
   attempt is its own row.
 - Sensitive headers such as `Authorization` are redacted by LOGSPY.
 
-See the main README for setup: https://github.com/alisinaee/logspy
+## LOGSPY package family
+
+| Package | What it is |
+| --- | --- |
+| [`logspy`](https://pub.dev/packages/logspy) | Core SDK: console, errors, network, navigation, on-device viewer, and recordings. |
+| [`logspy_dio`](https://pub.dev/packages/logspy_dio) | Read-only Dio interceptor (this package). |
+| [`logspy_talker`](https://pub.dev/packages/logspy_talker) | Sends Talker logs, errors, and HTTP entries to LOGSPY. |
+| [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | MCP server for Claude Code, Codex, and Cursor. |
+| [`logspy_cli`](https://pub.dev/packages/logspy_cli) | The `logspy` command line for terminals, scripts, and agents. |
+
+## Support LOGSPY
+
+If `logspy_dio` helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_dio)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.
+
+See the main README for full setup: https://github.com/alisinaee/logspy

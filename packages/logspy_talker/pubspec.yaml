@@ -1,17 +1,25 @@
 name: logspy_talker
 description: >-
-  Talker adapter for LOGSPY. Sends Talker logs, errors and HTTP entries to the
-  LOGSPY panel without replacing your Talker observer.
+  Talker logger integration for LOGSPY. Streams Talker logs, errors,
+  Riverpod/Bloc events, and HTTP calls to the web panel and viewer without
+  replacing observers.
 version: 1.1.1
+homepage: https://alisinaee.github.io/logspy/
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_talker
 issue_tracker: https://github.com/alisinaee/logspy/issues
-documentation: https://github.com/alisinaee/logspy/tree/main/docs
+documentation: https://alisinaee.github.io/logspy/docs/
 topics:
   - talker
   - logging
   - debugging
-  - remote-debugging
   - devtools
+  - remote-debugging
+
+screenshots:
+  - description: On-device viewer Console tab with Talker log levels, tags and structured data.
+    path: screenshots/viewer-console.webp
+  - description: Talker logs and errors streamed live to the LOGSPY web panel.
+    path: screenshots/panel-console.webp
 
 platforms:
   android:

@@ -1,17 +1,25 @@
 name: logspy_dio
 description: >-
-  Dio interceptor for LOGSPY. Shows every Dio request in the LOGSPY panel and
-  on-device viewer. Read-only, works next to other interceptors.
+  Read-only Dio logger and HTTP network inspector interceptor for LOGSPY.
+  Streams every Dio request, header, body, and error to the web panel and
+  on-device viewer.
 version: 1.1.1
+homepage: https://alisinaee.github.io/logspy/
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_dio
 issue_tracker: https://github.com/alisinaee/logspy/issues
-documentation: https://github.com/alisinaee/logspy/tree/main/docs
+documentation: https://alisinaee.github.io/logspy/docs/
 topics:
   - dio
+  - http
+  - inspector
   - logging
   - debugging
-  - network
-  - remote-debugging
+
+screenshots:
+  - description: On-device viewer Network tab showing Dio requests with status codes and timing.
+    path: screenshots/viewer-network.webp
+  - description: Live Dio HTTP requests, headers, bodies and cURL export in the LOGSPY web panel.
+    path: screenshots/network.gif
 
 platforms:
   android:

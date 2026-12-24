@@ -1,17 +1,23 @@
 name: logspy_cli
 description: >-
-  The logspy command line. Read live logs from Flutter devices on your LOGSPY
-  server, control them, make bug reports and set up AI agents.
+  Flutter remote debugging CLI for LOGSPY. Stream live logs, errors, and HTTP
+  network traffic from any device, record bugs, generate reports, and set up
+  AI agents.
 version: 1.1.1
+homepage: https://alisinaee.github.io/logspy/
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_cli
 issue_tracker: https://github.com/alisinaee/logspy/issues
-documentation: https://github.com/alisinaee/logspy/tree/main/docs
+documentation: https://alisinaee.github.io/logspy/docs/
 topics:
   - cli
   - debugging
   - logging
-  - remote-debugging
+  - devtools
   - ai
+
+screenshots:
+  - description: Streaming live Flutter device logs, errors and network requests from the terminal.
+    path: screenshots/cli.gif
 
 platforms:
   linux:

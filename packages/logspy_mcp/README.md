@@ -1,6 +1,24 @@
 # logspy_mcp
 
-An MCP server that lets AI agents (Claude Code, Codex, Cursor) read live data from devices connected to your LOGSPY server: console lines, errors, network calls, navigation steps, system details and uploaded recordings.
+<p>
+  <a href="https://pub.dev/packages/logspy_mcp"><img src="https://img.shields.io/pub/v/logspy_mcp?label=pub&color=8B5CF6" alt="pub version"></a>
+  <a href="https://pub.dev/packages/logspy_mcp/score"><img src="https://img.shields.io/pub/points/logspy_mcp" alt="pub points"></a>
+  <a href="https://pub.dev/packages/logspy_mcp/score"><img src="https://img.shields.io/pub/likes/logspy_mcp" alt="pub likes"></a>
+  <a href="https://pub.dev/packages/logspy_mcp/score"><img src="https://img.shields.io/pub/dm/logspy_mcp?color=8B5CF6" alt="pub monthly downloads"></a>
+  <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
+An MCP server that lets AI agents (Claude Code, Codex, Cursor) read live data from devices connected to your [LOGSPY](https://github.com/alisinaee/logspy) server: console lines, errors, network calls, navigation steps, system details and uploaded recordings.
+
+<p>
+  <b><a href="https://alisinaee.github.io/logspy/">Try the live demo</a></b>
+  &nbsp;&middot;&nbsp;
+  <b><a href="https://alisinaee.github.io/logspy/docs/">Documentation</a></b>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/ai-agents.gif" alt="AI agent inspecting a live Flutter device and writing a bug report via logspy_mcp" width="680">
+</p>
 
 It is read-only by default. It joins a device's room as a debugger and listens. With `--allow-control` it can also turn tracking on and off, record and run the app's actions.
 
@@ -107,3 +125,17 @@ Text from devices is wrapped in `<device-data-…>` tags and the server tells th
 - **Redaction:** Tool errors, stderr logs and bug reports strip `Bearer`/`Basic` credentials, `secret=`/`password=`/`token=`/`api_key=` parameters, raw JWTs, URL user-info passwords and secret header lines.
 - **Safe cURL and recordings:** Generated cURL commands shell-quote unusual HTTP methods and omit multipart filenames that contain path traversal or curl option characters. Compressed recording items are capped at 16 MB decompressed per item.
 - **Server exposure:** `logspy_mcp` can read everything the devices send: console output, URLs, headers, request and response bodies, and app storage. Anything an agent reads is sent to its model provider. Keep your LOGSPY server on a private network behind TLS and a password, and only connect agents you trust to servers whose data you are willing to share with them.
+
+## LOGSPY package family
+
+| Package | What it is |
+| --- | --- |
+| [`logspy`](https://pub.dev/packages/logspy) | Core SDK: console, errors, network, navigation, on-device viewer, and recordings. |
+| [`logspy_dio`](https://pub.dev/packages/logspy_dio) | Read-only Dio interceptor. |
+| [`logspy_talker`](https://pub.dev/packages/logspy_talker) | Sends Talker logs, errors, and HTTP entries to LOGSPY. |
+| [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | MCP server for Claude Code, Codex, and Cursor (this package). |
+| [`logspy_cli`](https://pub.dev/packages/logspy_cli) | The `logspy` command line for terminals, scripts, and agents. |
+
+## Support LOGSPY
+
+If `logspy_mcp` helps your workflow, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_mcp)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.

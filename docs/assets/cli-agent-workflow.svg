@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="446" viewBox="0 0 880 446" role="img" aria-label="LOGSPY CLI and AI agent workflow: terminal scripts use logspy_cli while Claude Code, Codex, and Cursor use logspy_mcp and three Agent Skills with read-only tools by default and opt-in --allow-control to inspect live Flutter devices and output bug reports">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#110F1A"/>
+      <stop offset="100%" stop-color="#0B0A10"/>
+    </linearGradient>
+    <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#34D399"/>
+    </marker>
+    <style>
+      .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .mono{font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+      .title{fill:#F4F4F5;font-size:17px;font-weight:700}
+      .sub{fill:#A1A1AA;font-size:11.5px}
+      .h{fill:#F4F4F5;font-size:12.5px;font-weight:700}
+      .muted{fill:#A1A1AA;font-size:9.8px}
+      .card{fill:#16141F;stroke:#2E2A40;stroke-width:1.25}
+      .chipE{fill:#143127;stroke:#10B981;stroke-width:0.9}
+      .chipA{fill:#33240F;stroke:#F59E0B;stroke-width:0.9}
+      .chipV{fill:#261D42;stroke:#7C3AED;stroke-width:0.9}
+    </style>
+  </defs>
+
+  <rect width="880" height="446" rx="18" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="444.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="134" height="22" rx="11" fill="#231B3D" stroke="#7C3AED" stroke-width="1"/>
+  <text class="sans" x="91" y="34.5" text-anchor="middle" fill="#C4B5FD" font-size="9.5" font-weight="700" letter-spacing="0.7">CLI &amp; AI AGENTS</text>
+  <text class="sans title" x="170" y="36">Terminal Automation &amp; AI Agent Debugging Loop</text>
+  <text class="sans sub" x="24" y="59">Inspect live Flutter apps from shells, CI pipelines, or Claude Code, Codex &amp; Cursor — read-only unless you opt in.</text>
+
+  <!-- Col 1: Callers (x=24..258, w=234) -->
+  <!-- CLI Card -->
+  <rect class="card" x="24" y="76" width="234" height="148" rx="13"/>
+  <circle cx="42" cy="98" r="4.5" fill="#38BDF8"/>
+  <text class="sans h" x="54" y="103">logspy_cli (Terminal / CI)</text>
+  <text class="mono" x="40" y="124" fill="#7DD3FC" font-size="9.8">logspy devices</text>
+  <text class="mono" x="40" y="141" fill="#7DD3FC" font-size="9.8">logspy logs u_82 --follow</text>
+  <text class="mono" x="40" y="158" fill="#7DD3FC" font-size="9.8">logspy wait u_82 --error</text>
+  <text class="mono" x="40" y="175" fill="#7DD3FC" font-size="9.8">logspy report u_82 --out bug.md</text>
+  <text class="sans muted" x="40" y="201">Stable --json · Exit codes 0/1/2/3/64</text>
+
+  <!-- AI Agent Card -->
+  <rect class="card" x="24" y="238" width="234" height="184" rx="13"/>
+  <circle cx="42" cy="260" r="4.5" fill="#A78BFA"/>
+  <text class="sans h" x="54" y="265">AI Coding Agents</text>
+  <text class="sans muted" x="40" y="283">Claude Code · Codex · Cursor</text>
+  <rect x="40" y="294" width="202" height="24" rx="6" fill="#1E1733" stroke="#6D28D9" stroke-width="1"/>
+  <text class="mono" x="141" y="309.5" text-anchor="middle" fill="#DDD6FE" font-size="9.8">logspy agent install</text>
+
+  <text class="sans muted" x="40" y="336" font-weight="700">Installs MCP + 3 Agent Skills:</text>
+  <rect class="chipV" x="40" y="344" width="96" height="22" rx="5"/><text class="mono" x="88" y="358.5" text-anchor="middle" fill="#DDD6FE" font-size="9.2">logspy-setup</text>
+  <rect class="chipV" x="144" y="344" width="98" height="22" rx="5"/><text class="mono" x="193" y="358.5" text-anchor="middle" fill="#DDD6FE" font-size="9.2">logspy-debug</text>
+  <rect class="chipV" x="40" y="372" width="96" height="22" rx="5"/><text class="mono" x="88" y="386.5" text-anchor="middle" fill="#DDD6FE" font-size="9.2">logspy-cli</text>
+  <rect class="chipV" x="144" y="372" width="98" height="22" rx="5"/><text class="mono" x="193" y="386.5" text-anchor="middle" fill="#A1A1AA" font-size="9.2">llms-full.txt</text>
+  <text class="sans muted" x="40" y="411">Prompts: diagnose_device · bug_report</text>
+
+  <!-- Col 2: Tool Surface & Guardrails (x=296..608, w=312) -->
+  <rect class="card" x="296" y="76" width="312" height="346" rx="13"/>
+  <text class="sans h" x="312" y="100">logspy_mcp Tool Surface</text>
+  <text class="sans muted" x="312" y="116">In-memory cache: 2,000 logs &amp; 1,000 reqs/device</text>
+
+  <!-- Read-Only Box -->
+  <rect x="310" y="128" width="284" height="148" rx="10" fill="#0F241E" stroke="#10B981" stroke-width="1.3"/>
+  <text class="sans" x="322" y="147" fill="#6EE7B7" font-size="10.8" font-weight="700">Read-Only Tools  (Enabled by Default)</text>
+
+  <g class="mono" font-size="9.3" fill="#D1FAE5">
+    <rect class="chipE" x="322" y="156" width="84" height="22" rx="5"/><text x="364" y="170.5" text-anchor="middle">list_devices</text>
+    <rect class="chipE" x="412" y="156" width="84" height="22" rx="5"/><text x="454" y="170.5" text-anchor="middle">read_console</text>
+    <rect class="chipE" x="502" y="156" width="80" height="22" rx="5"/><text x="542" y="170.5" text-anchor="middle">read_errors</text>
+
+    <rect class="chipE" x="322" y="184" width="84" height="22" rx="5"/><text x="364" y="198.5" text-anchor="middle">read_network</text>
+    <rect class="chipE" x="412" y="184" width="84" height="22" rx="5"/><text x="454" y="198.5" text-anchor="middle">get_request</text>
+    <rect class="chipE" x="502" y="184" width="80" height="22" rx="5"/><text x="542" y="198.5" text-anchor="middle">read_routes</text>
+
+    <rect class="chipE" x="322" y="212" width="84" height="22" rx="5"/><text x="364" y="226.5" text-anchor="middle">read_system</text>
+    <rect class="chipE" x="412" y="212" width="84" height="22" rx="5"/><text x="454" y="226.5" text-anchor="middle">wait_for</text>
+    <rect class="chipE" x="502" y="212" width="80" height="22" rx="5"/><text x="542" y="226.5" text-anchor="middle">bug_report</text>
+
+    <rect class="chipE" x="322" y="240" width="126" height="22" rx="5"/><text x="385" y="254.5" text-anchor="middle">list_recordings</text>
+    <rect class="chipE" x="456" y="240" width="126" height="22" rx="5"/><text x="519" y="254.5" text-anchor="middle">get_recording</text>
+  </g>
+
+  <!-- Opt-In Control Box -->
+  <rect x="310" y="286" width="284" height="82" rx="10" fill="#261D0F" stroke="#F59E0B" stroke-width="1.2"/>
+  <text class="sans" x="322" y="305" fill="#FCD34D" font-size="10.8" font-weight="700">Control Tools  (Opt-In: --allow-control)</text>
+
+  <g class="mono" font-size="9.3" fill="#FEF3C7">
+    <rect class="chipA" x="322" y="314" width="84" height="22" rx="5"/><text x="364" y="328.5" text-anchor="middle">set_tracking</text>
+    <rect class="chipA" x="412" y="314" width="88" height="22" rx="5"/><text x="456" y="328.5" text-anchor="middle">start_record</text>
+    <rect class="chipA" x="506" y="314" width="76" height="22" rx="5"/><text x="544" y="328.5" text-anchor="middle">run_action</text>
+
+    <rect class="chipA" x="322" y="340" width="126" height="22" rx="5"/><text x="385" y="354.5" text-anchor="middle">save_recording</text>
+    <rect class="chipA" x="456" y="340" width="126" height="22" rx="5"/><text x="519" y="354.5" text-anchor="middle">cancel_recording</text>
+  </g>
+
+  <!-- Security Guardrail Bar -->
+  <rect x="310" y="378" width="284" height="32" rx="7" fill="#29131B" stroke="#F43F5E" stroke-width="1"/>
+  <text class="sans" x="452" y="397.5" text-anchor="middle" fill="#FDA4AF" font-size="9.8" font-weight="600">Device text tagged untrusted · Auth via LOGSPY_PASSWORD</text>
+
+  <!-- Col 3: Server, Devices & Output (x=646..856, w=210) -->
+  <rect class="card" x="646" y="76" width="210" height="104" rx="13"/>
+  <text class="sans h" x="662" y="100">LOGSPY Server</text>
+  <text class="sans muted" x="662" y="118">1 WebSocket per watched device</text>
+  <text class="sans muted" x="662" y="134">Auto-closes after 10m idle</text>
+  <text class="sans muted" x="662" y="150">Bearer token auth on password</text>
+  <text class="sans muted" x="662" y="166">Streams history flush on join</text>
+
+  <rect class="card" x="646" y="196" width="210" height="86" rx="13"/>
+  <text class="sans h" x="662" y="220">Live Flutter Devices</text>
+  <text class="sans muted" x="662" y="238">Matched by address, user id,</text>
+  <text class="sans muted" x="662" y="253">or device title (e.g. u_82)</text>
+  <text class="sans muted" x="662" y="269">Protected by remoteControl flag</text>
+
+  <rect x="646" y="298" width="210" height="124" rx="13" fill="#0F241E" stroke="#10B981" stroke-width="1.3"/>
+  <text class="sans" x="662" y="322" fill="#6EE7B7" font-size="12.5" font-weight="700">Debug Deliverables</text>
+  <text class="sans muted" x="662" y="343">• Root-cause error diagnosis</text>
+  <text class="sans muted" x="662" y="361">• Markdown report + failed cURL</text>
+  <text class="sans muted" x="662" y="379">• Saved team replay recording</text>
+  <text class="sans muted" x="662" y="397">• Automated CI failure artifact</text>
+
+  <!-- Connector Arrows -->
+  <path d="M258 150 H290" stroke="#38BDF8" stroke-width="1.8" fill="none" marker-end="url(#arrS)"/>
+  <path d="M258 330 H290" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+
+  <path d="M610 140 H640" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-start="url(#arrV)" marker-end="url(#arrV)"/>
+  <path d="M751 180 V192" stroke="#38BDF8" stroke-width="1.6" fill="none" marker-start="url(#arrS)" marker-end="url(#arrS)"/>
+  <path d="M608 358 H640" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
+</svg>

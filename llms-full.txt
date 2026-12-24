@@ -13,6 +13,8 @@
   <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?label=pub&color=8B5CF6" alt="pub version"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/points/logspy" alt="pub points"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/likes/logspy" alt="pub likes"></a>
+  <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/dm/logspy?color=8B5CF6" alt="pub monthly downloads"></a>
+  <a href="https://github.com/alisinaee/logspy"><img src="https://img.shields.io/github/stars/alisinaee/logspy?style=flat&color=8B5CF6" alt="GitHub stars"></a>
   <a href="https://github.com/alisinaee/logspy/actions/workflows/ci.yml"><img src="https://github.com/alisinaee/logspy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/platforms-android%20%7C%20ios%20%7C%20web%20%7C%20macos%20%7C%20windows%20%7C%20linux-blue" alt="platforms">
   <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
@@ -41,6 +43,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 ## Contents
 
 - [Features](#features)
+- [How LOGSPY compares](#how-logspy-compares)
 - [Platforms](#platforms)
 - [Packages](#packages)
 - [Quick start](#quick-start)
@@ -86,6 +89,19 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 Also: storage and system details, WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
 
 And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
+
+## How LOGSPY compares
+
+| Capability | LOGSPY | On-device inspectors (Alice / Chucker) | Talker | Proxy tools (Charles / Proxyman) | Flutter DevTools |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Remote browser panel (no USB cable) | ✓ | – | – | – | – |
+| On-device viewer | ✓ | ✓ | ✓ | – | – |
+| No MITM SSL certificate setup | ✓ | ✓ | ✓ | – | ✓ |
+| Multi-device fleet & bug recordings | ✓ | – | – | – | – |
+| Console, HTTP, routes & storage in one place | ✓ | HTTP only | Logs / HTTP | HTTP only | Separate tabs |
+| AI agent MCP server & CLI | ✓ | – | – | – | – |
+
+Already using Talker? Keep it — attach [`logspy_talker`](https://pub.dev/packages/logspy_talker) to stream Talker logs, errors, and HTTP entries alongside your existing observers.
 
 ## Platforms
 
@@ -508,6 +524,12 @@ logspy/
 ├── tool/                    version sync and token generation
 └── llms.txt, llms-full.txt  docs for models
 ```
+
+## Support LOGSPY
+
+If LOGSPY helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy)** and a **star on [GitHub](https://github.com/alisinaee/logspy)** — it helps other Flutter developers discover the project.
+
+You can also explore and like the companion packages: [`logspy_dio`](https://pub.dev/packages/logspy_dio), [`logspy_talker`](https://pub.dev/packages/logspy_talker), [`logspy_mcp`](https://pub.dev/packages/logspy_mcp), and [`logspy_cli`](https://pub.dev/packages/logspy_cli).
 
 ## Contributing and license
 

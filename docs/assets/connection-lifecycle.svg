@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="530" viewBox="0 0 880 530" role="img" aria-label="LOGSPY WebSocket protocol lifecycle: room creation, socket join, 5-second ping/pong heartbeat with exponential backoff retry, late-joining debugger history flush, and on-demand atom-detail expansion">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#110F1A"/>
+      <stop offset="100%" stop-color="#0B0A10"/>
+    </linearGradient>
+    <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#34D399"/>
+    </marker>
+    <marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#F59E0B"/>
+    </marker>
+    <style>
+      .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .mono{font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+      .title{fill:#F4F4F5;font-size:17px;font-weight:700}
+      .sub{fill:#A1A1AA;font-size:11.5px}
+      .lane{fill:#F4F4F5;font-size:12.5px;font-weight:700}
+      .step{fill:#F4F4F5;font-size:10.5px;font-weight:600}
+      .note{fill:#A1A1AA;font-size:9.8px}
+      .phase{font-size:9.2px;font-weight:700;letter-spacing:.7px}
+    </style>
+  </defs>
+
+  <rect width="880" height="530" rx="18" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="528.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="150" height="22" rx="11" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1"/>
+  <text class="sans" x="99" y="34.5" text-anchor="middle" fill="#7DD3FC" font-size="9.5" font-weight="700" letter-spacing="0.7">WIRE LIFECYCLE</text>
+  <text class="sans title" x="186" y="36">Room Connection, Heartbeat &amp; Late-Join History Flush</text>
+  <text class="sans sub" x="24" y="59">Messages stay buffered on the device until a debugger opens the room, so nothing before you looked is lost.</text>
+
+  <!-- Phase Bands -->
+  <rect x="24" y="128" width="832" height="120" rx="10" fill="#151221" stroke="#262138" stroke-width="1"/>
+  <text class="sans phase" x="36" y="145" fill="#A78BFA">PHASE 1 · STARTUP &amp; ROOM JOIN</text>
+
+  <rect x="24" y="256" width="832" height="96" rx="10" fill="#131622" stroke="#21293E" stroke-width="1"/>
+  <text class="sans phase" x="36" y="273" fill="#7DD3FC">PHASE 2 · LIVE STREAM, HEARTBEAT &amp; RETRY</text>
+
+  <rect x="24" y="360" width="832" height="150" rx="10" fill="#111B19" stroke="#1E362E" stroke-width="1"/>
+  <text class="sans phase" x="36" y="377" fill="#6EE7B7">PHASE 3 · LATE DEBUGGER JOIN &amp; ON-DEMAND REPLAY</text>
+
+  <!-- Swimlane Lifelines (x=176, 464, 744) -->
+  <line x1="176" y1="116" x2="176" y2="504" stroke="#4C3685" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="464" y1="116" x2="464" y2="504" stroke="#1D5B7E" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <line x1="744" y1="116" x2="744" y2="504" stroke="#1F6650" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- Swimlane Headers -->
+  <rect x="76" y="76" width="200" height="40" rx="10" fill="#1E1733" stroke="#7C3AED" stroke-width="1.4"/>
+  <text class="sans lane" x="176" y="95" text-anchor="middle">Flutter App (LOGSPY)</text>
+  <text class="sans note" x="176" y="109" text-anchor="middle">Buffer: 5,000 msgs · 5,000 atoms</text>
+
+  <rect x="364" y="76" width="200" height="40" rx="10" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.4"/>
+  <text class="sans lane" x="464" y="95" text-anchor="middle">LOGSPY Server (:6752)</text>
+  <text class="sans note" x="464" y="109" text-anchor="middle">Room registry &amp; WS broker</text>
+
+  <rect x="644" y="76" width="200" height="40" rx="10" fill="#0F241E" stroke="#10B981" stroke-width="1.4"/>
+  <text class="sans lane" x="744" y="95" text-anchor="middle">Panel / CLI / MCP</text>
+  <text class="sans note" x="744" y="109" text-anchor="middle">Joins room as Debugger</text>
+
+  <!-- Phase 1 Steps -->
+  <rect x="44" y="153" width="264" height="22" rx="6" fill="#231B3D" stroke="#6D28D9" stroke-width="1"/>
+  <text class="sans" x="176" y="167.5" text-anchor="middle" fill="#DDD6FE" font-size="9.8">Waits for WidgetsFlutterBinding (never calls ensureInitialized)</text>
+
+  <path d="M178 193 H457" stroke="#A78BFA" stroke-width="1.75" fill="none" marker-end="url(#arrV)"/>
+  <text class="mono" x="318" y="187" text-anchor="middle" fill="#E4E4E7" font-size="10">1. POST /api/v1/room/create  (device, project, secret)</text>
+
+  <path d="M462 213 H183" stroke="#38BDF8" stroke-width="1.75" stroke-dasharray="4 3" fill="none" marker-end="url(#arrS)"/>
+  <text class="mono" x="318" y="208" text-anchor="middle" fill="#7DD3FC" font-size="10">2. 200 OK  →  { data.address }</text>
+
+  <path d="M178 236 H457" stroke="#A78BFA" stroke-width="1.75" fill="none" marker-end="url(#arrV)"/>
+  <text class="mono" x="318" y="230" text-anchor="middle" fill="#E4E4E7" font-size="10">3. WS /api/v1/ws/room/join?forceCreate=true  →  updateRoomInfo</text>
+
+  <!-- Phase 2 Steps -->
+  <path d="M178 296 H457" stroke="#38BDF8" stroke-width="1.75" fill="none" marker-end="url(#arrS)"/>
+  <text class="mono" x="318" y="290" text-anchor="middle" fill="#E4E4E7" font-size="10">4. broadcast { console | network | system }</text>
+  <rect x="492" y="282" width="346" height="24" rx="6" fill="#1C2233" stroke="#334155" stroke-width="1"/>
+  <text class="sans" x="665" y="297.5" text-anchor="middle" fill="#CBD5E1" font-size="9.8">Also cached locally in ring buffer while no debugger is open</text>
+
+  <path d="M183 331 H457" stroke="#F59E0B" stroke-width="1.75" fill="none" marker-start="url(#arrA)" marker-end="url(#arrA)"/>
+  <text class="mono" x="318" y="325" text-anchor="middle" fill="#FCD34D" font-size="10">5. ping / pong every 5s  (10s silence → offline)</text>
+  <rect x="492" y="317" width="346" height="24" rx="6" fill="#261D0F" stroke="#B45309" stroke-width="1"/>
+  <text class="sans" x="665" y="332.5" text-anchor="middle" fill="#FDE68A" font-size="9.8">Reconnect backoff: 2s × 1.5 up to 30s · instant retry on foreground</text>
+
+  <!-- Phase 3 Steps -->
+  <path d="M742 396 H471" stroke="#34D399" stroke-width="1.75" fill="none" marker-end="url(#arrE)"/>
+  <text class="mono" x="606" y="390" text-anchor="middle" fill="#A7F3D0" font-size="10">6. Join room (userId=Debugger)</text>
+
+  <path d="M462 414 H183" stroke="#34D399" stroke-width="1.75" stroke-dasharray="4 3" fill="none" marker-end="url(#arrE)"/>
+  <text class="mono" x="318" y="408" text-anchor="middle" fill="#A7F3D0" font-size="10">7. join notice  →  App replies client-info</text>
+
+  <path d="M742 438 H183" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
+  <rect x="330" y="423" width="268" height="19" rx="5" fill="#0F241E" stroke="#10B981" stroke-width="1"/>
+  <text class="mono" x="464" y="435.5" text-anchor="middle" fill="#6EE7B7" font-size="9.8">8. debugger-online { latestId }</text>
+
+  <path d="M178 466 H737" stroke="#A78BFA" stroke-width="2" fill="none" marker-end="url(#arrV)"/>
+  <rect x="284" y="451" width="360" height="19" rx="5" fill="#231B3D" stroke="#7C3AED" stroke-width="1"/>
+  <text class="sans" x="464" y="463.5" text-anchor="middle" fill="#DDD6FE" font-size="10" font-weight="600">9. History flush: every buffered message after latestId</text>
+
+  <path d="M183 494 H737" stroke="#38BDF8" stroke-width="1.7" stroke-dasharray="5 3" fill="none" marker-start="url(#arrS)" marker-end="url(#arrS)"/>
+  <rect x="272" y="479" width="384" height="19" rx="5" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1"/>
+  <text class="mono" x="464" y="491.5" text-anchor="middle" fill="#7DD3FC" font-size="9.6">10. On-demand: atom-detail (objects) · refresh (system / storage)</text>
+</svg>
