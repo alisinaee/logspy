@@ -198,7 +198,7 @@ One log line can reach LOGSPY by more than one road.
 - `debugPrint` output also ends up in `print`, at about 12 KB per second. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, and drops one `print` copy of it. It forgets a line when no copies came for 10 seconds, and the oldest lines above 4 million characters. Only whole lines match.
 - Flutter prints each error it reports with `debugPrint`. LOGSPY has recorded the error by then, together with the widget or image Flutter names, and leaves this text out. What your own handler prints is recorded.
 - Talker prints each entry and also sends it on its stream. LOGSPY drops the printed copy that matches a line it already got from the stream, within 2 seconds.
-- Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first.
+- Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first. What is recorded in the meantime waits behind it, so the order stays that of your app.
 - Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry. A very long or unclosed box is sent in pieces; see [Memory limits](configuration.md#memory-limits).
 
 ### One row per request

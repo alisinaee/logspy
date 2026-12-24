@@ -412,6 +412,9 @@ class LogSpyRuntime {
     changed();
   }
 
+  // For what is listed together with printed lines.
+  void _inOrder(void Function() publish) => console.inOrder(() => _deliver(publish));
+
   void _deliver(void Function() publish) {
     if (!_holding) return publish();
     _held.add(publish);
@@ -465,32 +468,35 @@ class LogSpyRuntime {
 
   /// Records a console line and sends it to the panel. Dropped while
   /// tracking is off, and while [paused] unless [ignorePause] says it was
-  /// captured before the pause.
+  /// captured before the pause. [time] and [page] are those of the line, when
+  /// it was not written just now.
   void emitLog({
     required LogSpyLevel level,
     required List<Object?> parts,
     required LogSpySource source,
     String? tag,
     String? stackTrace,
+    DateTime? time,
+    String? page,
     bool ignorePause = false,
   }) {
     if (paused && !ignorePause) return;
     if (!tracking.value && !_holding) return;
     safely(() {
       final id = randomId();
-      final time = DateTime.now();
-      final route = currentRoute;
+      final writtenAt = time ?? DateTime.now();
+      final route = page ?? currentRoute;
       final text = wellFormed(cleanPrinted(parts.map(safeToString).join(' ')));
       final entry = LogSpyLogEntry(
         id: id,
-        time: time,
+        time: writtenAt,
         level: level,
         text: text,
         source: source,
         tag: tag == null ? null : wellFormed(tag),
         stackTrace: stackTrace,
       );
-      _deliver(() {
+      _inOrder(() {
         store.addLog(entry);
         final logs = [
           if (tag != null) atoms.encode('[$tag]'),
@@ -501,11 +507,13 @@ class LogSpyRuntime {
           'id': id,
           'logType': level.wireName,
           'logs': logs,
-          'time': time.millisecondsSinceEpoch,
+          'time': writtenAt.millisecondsSinceEpoch,
           'url': route,
         });
         socket.broadcast(message);
-        if (_records || store.keeps(entry)) recorder.add('console', message['data'], time: time);
+        if (_records || store.keeps(entry)) {
+          recorder.add('console', message['data'], time: writtenAt);
+        }
       });
     });
   }
@@ -552,7 +560,7 @@ class LogSpyRuntime {
     if (!accepting) return;
     safely(() {
       final route = currentRoute;
-      _deliver(() {
+      _inOrder(() {
         store.addRoute(entry);
         final marker = makeMessage('console', {
           'logType': 'debug',
