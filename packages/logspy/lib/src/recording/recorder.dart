@@ -181,12 +181,14 @@ class LogSpyRecorder extends ChangeNotifier {
         {'type': item.type, 'timestamp': item.timestamp, 'data': _pack(item.json)},
     ];
     final deviceName = buildDeviceName(runtime.system);
+    // As in the device list: the app name when the config has no title.
+    final app = runtime.socket.title;
     items.add({
       'type': 'meta',
       'timestamp': end.millisecondsSinceEpoch,
       'data': _pack(jsonEncode({
         'ua': deviceName,
-        'title': runtime.config.title ?? '',
+        'title': app,
         'url': url,
         'startTime': start.millisecondsSinceEpoch,
         'endTime': end.millisecondsSinceEpoch,
@@ -196,7 +198,7 @@ class LogSpyRecorder extends ChangeNotifier {
     });
     final uri = runtime.endpoints.uploadLog({
       'project': runtime.config.project,
-      'title': runtime.config.title ?? '',
+      'title': app,
       'deviceId': runtime.socket.room?.address ?? '',
       'userAgent': deviceName,
       'logTitle': title,

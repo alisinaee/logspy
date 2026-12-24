@@ -166,6 +166,27 @@ void main() {
       expect(meta['endTime'] as int, greaterThanOrEqualTo(meta['startTime']! as int));
     });
 
+    test('without a title in the config the app name is sent', () async {
+      runtime = LogSpyRuntime.forTest(const LogSpyConfig(server: 'x:1', enabled: true));
+      Future<(String?, Object?)> titles() async {
+        runtime.recorder.add('console', {'a': 1});
+        late http.Request seen;
+        await _withClient(
+          () => runtime.recorder.upload(title: 't', note: 'n'),
+          MockClient((request) async {
+            seen = request;
+            return http.Response('{}', 200);
+          }),
+        );
+        final meta = _unpack(_items(seen).last['data'])! as Map<String, Object?>;
+        return (seen.url.queryParameters['title'], meta['title']);
+      }
+
+      expect(await titles(), ('Flutter app', 'Flutter app'));
+      runtime.socket.retitle('Shop');
+      expect(await titles(), ('Shop', 'Shop'));
+    });
+
     test('a successful upload removes only what was uploaded and keeps system', () async {
       recorder.add('system', {'os': 'x'});
       recorder.add('console', {'a': 1});
