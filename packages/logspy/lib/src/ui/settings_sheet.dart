@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/config.dart';
 import '../model/entries.dart';
 import '../model/store.dart';
+import 'network_tab.dart';
 import 'strings.dart';
 import 'widgets.dart';
 
@@ -15,13 +16,6 @@ String _levelLabel(LogSpyStrings s, LogSpyLevel l) => switch (l) {
       LogSpyLevel.info => s.levelInfo,
       LogSpyLevel.warn => s.levelWarn,
       LogSpyLevel.error => s.levelError,
-    };
-
-String _kindLabel(LogSpyStrings s, LogSpyNetworkKind k) => switch (k) {
-      LogSpyNetworkKind.api => s.kindApi,
-      LogSpyNetworkKind.image => s.kindImage,
-      LogSpyNetworkKind.media => s.kindMedia,
-      LogSpyNetworkKind.other => s.kindOther,
     };
 
 /// What the device keeps.
@@ -90,7 +84,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(_kindLabel(strings, kind),
+              title: Text(kindLabel(strings, kind),
                   style: TextStyle(color: t.foreground, fontSize: 15)),
               value: s.networkKinds.contains(kind),
               onChanged: (v) {

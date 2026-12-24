@@ -154,7 +154,12 @@ class LogSpyStrings {
     this.timeTaken = 'Time taken',
     this.started = 'Started',
     this.kind = 'Kind',
-    this.madeBy = 'Made by',
+    this.madeBy = 'Client',
+    this.failedAfter = 'Failed after {status}',
+    this.copyRequestBody = 'Copy request body',
+    this.copyResponseBody = 'Copy response body',
+    this.bodyCopied = 'Body copied',
+    this.showAll = 'Show all',
     this.error = 'Error',
     this.requestHeaders = 'Request headers',
     this.requestBody = 'Request body',
@@ -164,7 +169,7 @@ class LogSpyStrings {
     this.noRequestBody = 'No request body.',
     this.noResponseBody = 'No response body.',
     this.waitingForResponse = 'Waiting for the response.',
-    this.truncated = 'Showing the first {count} characters. Copy the request to get all of it.',
+    this.truncated = 'Showing the first {count} characters. Copy the body to get all of it.',
     this.badImage = 'This image could not be shown.',
     this.downloading = 'Downloading {name}',
     this.downloadFailed = 'Could not start the download.',
@@ -601,8 +606,23 @@ class LogSpyStrings {
   /// A request: `Kind`
   final String kind;
 
-  /// A request: `Made by`
+  /// A request, the package it was made with: `Client`
   final String madeBy;
+
+  /// A request that broke off, with the status it had: `Failed after {status}`
+  final String failedAfter;
+
+  /// A request: `Copy request body`
+  final String copyRequestBody;
+
+  /// A request: `Copy response body`
+  final String copyResponseBody;
+
+  /// A request: `Body copied`
+  final String bodyCopied;
+
+  /// A request, under the first lines of a long body: `Show all`
+  final String showAll;
 
   /// A request: `Error`
   final String error;
@@ -631,7 +651,7 @@ class LogSpyStrings {
   /// A request: `Waiting for the response.`
   final String waitingForResponse;
 
-  /// A request: `Showing the first {count} characters. Copy the request to get all of it.`
+  /// A request: `Showing the first {count} characters. Copy the body to get all of it.`
   final String truncated;
 
   /// A request: `This image could not be shown.`

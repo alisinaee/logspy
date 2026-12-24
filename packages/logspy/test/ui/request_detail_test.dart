@@ -59,7 +59,7 @@ void main() {
         .map((w) => w.data ?? '')
         .where((text) => text.startsWith('{'));
     final before = bodies().toList();
-    expect(before, ['{\n  "a": 1\n}', '{\n  "b": [\n    1,\n    2\n  ]\n}']);
+    expect(before, ['{\n  "b": [\n    1,\n    2\n  ]\n}', '{\n  "a": 1\n}']);
 
     await _log(tester, runtime);
     for (final (i, text) in bodies().indexed) {

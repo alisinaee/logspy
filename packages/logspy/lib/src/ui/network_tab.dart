@@ -35,6 +35,14 @@ Color statusColor(LogSpyTheme t, LogSpyNetworkEntry e) {
   return t.mutedForeground;
 }
 
+/// What [kind] is called in the settings and on the page of a request.
+String kindLabel(LogSpyStrings s, LogSpyNetworkKind kind) => switch (kind) {
+      LogSpyNetworkKind.api => s.kindApi,
+      LogSpyNetworkKind.image => s.kindImage,
+      LogSpyNetworkKind.media => s.kindMedia,
+      LogSpyNetworkKind.other => s.kindOther,
+    };
+
 /// The method, or what stands in its place.
 String methodText(LogSpyNetworkEntry e) => e is LogSpyWebSocketEntry ? 'WS' : e.method;
 

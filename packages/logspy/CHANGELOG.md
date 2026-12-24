@@ -43,6 +43,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: Back closed all of LOGSPY from Settings, from Upload and while selecting lines. It now goes one step, and Settings and Upload have a back arrow ([#40](https://github.com/alisinaee/logspy/issues/40)).
 - Fixed: in a narrow window the last tabs and filters could not be reached with a mouse, and the tab that was chosen could stay out of view. Both rows can now be dragged, and the chosen tab comes into view ([#41](https://github.com/alisinaee/logspy/issues/41)).
 - While you search, the numbers on the tabs are the matches in each of them ([#42](https://github.com/alisinaee/logspy/issues/42)).
+- The page of a request has the bodies above the headers, each with a copy button, and no empty cards. A long body shows its first lines, with **Show all** under them. Fixed on it: a failure was stated twice, as `Failed Failed`, and *Kind* and *Made by* showed words from LOGSPY's code ([#43](https://github.com/alisinaee/logspy/issues/43)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

@@ -19,6 +19,9 @@ const _allowed = <String>{
   'system', '{count}', '{code}', ' : runtime.config.timeZone.label}', r'LOGSPY: $logspyVersion',
   // In place of a method, for a WebSocket.
   'WS',
+  // Methods, and what a request was made with.
+  'POST', 'PUT', 'PATCH', 'io', 'dio', 'http', 'websocket',
+  'HttpClient (dart:io)', 'Dio', 'package:http', 'WebSocket',
   // The note of an uploaded last run, for whoever opens it in the panel.
   'Logs from the last run, which ended with an error', 'Logs from the last run',
   // For developers: an assert, LOGSPY's own messages and error prefixes.
