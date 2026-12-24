@@ -167,7 +167,6 @@ class ConsoleList extends StatefulWidget {
     this.expanded = false,
     this.selecting = false,
     this.selected = const {},
-    this.onStartSelect,
     this.onToggleSelect,
   });
 
@@ -189,10 +188,7 @@ class ConsoleList extends StatefulWidget {
   /// Ids of selected lines.
   final Set<String> selected;
 
-  /// Starts selection with a line.
-  final void Function(String id)? onStartSelect;
-
-  /// Toggles a line.
+  /// Selects a line, or takes it out again. The first one starts selecting.
   final void Function(String id)? onToggleSelect;
 
   @override
@@ -246,7 +242,7 @@ class _ConsoleListState extends State<ConsoleList> {
           selecting: widget.selecting,
           selected: widget.selected.contains(e.id),
           onTap: () => widget.selecting && select != null ? select(e.id) : _toggle(e),
-          onLongPress: widget.onStartSelect == null ? null : () => widget.onStartSelect!(e.id),
+          onLongPress: select == null || widget.selecting ? null : () => select(e.id),
         );
       },
     );

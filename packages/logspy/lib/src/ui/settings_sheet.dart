@@ -56,6 +56,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
         );
     return LsSheet(
       title: strings.settings,
+      onBack: ui.backToSheet,
       onClose: ui.closeSheet,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -18,6 +18,7 @@ class LogSpyStrings {
     this.textDirection,
     this.terms = const {},
     this.close = 'Close',
+    this.back = 'Back',
     this.cancel = 'Cancel',
     this.done = 'Done',
     this.copy = 'Copy',
@@ -198,6 +199,9 @@ class LogSpyStrings {
 
   /// Shared: `Close`
   final String close;
+
+  /// Shared: `Back`
+  final String back;
 
   /// Shared: `Cancel`
   final String cancel;

@@ -101,8 +101,6 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   final TextEditingController _search = TextEditingController();
   LogSpyLevel? _level;
   NetFilter _net = NetFilter.all;
-  bool _selecting = false;
-  final Set<String> _selected = {};
   // Where the list of each tab was left.
   final Map<ViewerTab, LsListPlace> _places = {};
   List<MapEntry<String, String>>? _storage;
@@ -259,31 +257,20 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
 
   void _clear() {
     context.runtime.store.clear();
-    setState(() {
-      _selecting = false;
-      _selected.clear();
-      _places.clear();
-    });
-    context.ui.toast(context.ls.logsCleared);
+    setState(_places.clear);
+    context.ui
+      ..stopSelecting()
+      ..toast(context.ls.logsCleared);
   }
 
   void _copySelected() {
     final runtime = context.runtime;
-    final picked = runtime.store.logs.where((e) => _selected.contains(e.id));
+    final ui = context.ui;
+    final picked = runtime.store.logs.where((e) => ui.selected.contains(e.id));
     final text = consoleText(runtime, picked);
-    setState(() {
-      _selecting = false;
-      _selected.clear();
-    });
+    ui.stopSelecting();
     if (text.isEmpty) return;
     unawaited(copyText(context, text, context.ls.copiedLines));
-  }
-
-  void _toggle(String id) {
-    setState(() {
-      if (!_selected.remove(id)) _selected.add(id);
-      if (_selected.isEmpty) _selecting = false;
-    });
   }
 
   void _setLevel(LogSpyLevel? level) => setState(() {
@@ -292,11 +279,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       });
 
   void _selectTab(LogSpyTab tab) {
-    setState(() {
-      _tabKey = _keyOf(tab);
-      _selecting = false;
-      _selected.clear();
-    });
+    setState(() => _tabKey = _keyOf(tab));
+    context.ui.stopSelecting();
   }
 
   @override
@@ -400,13 +384,9 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           entries: consoleItems.reversed.toList(),
           place: _place(ViewerTab.console),
           emptyText: searching || _level != null ? s.consoleNoMatch : s.consoleEmpty,
-          selecting: _selecting,
-          selected: _selected,
-          onStartSelect: (id) => setState(() {
-            _selecting = true;
-            _selected.add(id);
-          }),
-          onToggleSelect: _toggle,
+          selecting: ui.selecting,
+          selected: ui.selected,
+          onToggleSelect: ui.toggleSelected,
         );
       case ViewerTab.network:
         content = NetworkList(
@@ -617,7 +597,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
 
   Widget _toolbar(LogSpyTheme t) {
     final s = context.ls;
-    if (_selecting && _tab == ViewerTab.console) {
+    final ui = context.ui;
+    if (ui.selecting && _tab == ViewerTab.console) {
       return Container(
         decoration: BoxDecoration(border: Border(bottom: hairline(t))),
         padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
@@ -625,7 +606,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           children: [
             Expanded(
               child: Text(
-                context.ui.fill(s.selectedCount, {'count': _selected.length}),
+                ui.fill(s.selectedCount, {'count': ui.selected.length}),
                 style: TextStyle(color: t.foreground, fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
@@ -637,10 +618,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
             IconButton(
               icon: const Icon(Icons.close),
               tooltip: s.cancelSelection,
-              onPressed: () => setState(() {
-                _selecting = false;
-                _selected.clear();
-              }),
+              onPressed: ui.stopSelecting,
             ),
           ],
         ),

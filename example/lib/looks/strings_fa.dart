@@ -6,6 +6,7 @@ import 'package:logspy/logspy.dart';
 const LogSpyStrings stringsFa = LogSpyStrings(
   textDirection: TextDirection.rtl,
   close: 'بستن',
+  back: 'بازگشت',
   cancel: 'لغو',
   done: 'تمام',
   copy: 'کپی',

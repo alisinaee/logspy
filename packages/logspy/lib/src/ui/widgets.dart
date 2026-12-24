@@ -37,11 +37,20 @@ class LogSpyController extends ChangeNotifier {
   /// The open sheet.
   LogSpySheet sheet = LogSpySheet.none;
 
+  // The sheet that the open one was opened from.
+  LogSpySheet _from = LogSpySheet.none;
+
   /// Whether the viewer is open.
   bool viewerOpen = false;
 
   /// The request whose detail page is open.
   String? detailId;
+
+  /// Whether console lines are being selected.
+  bool selecting = false;
+
+  /// Ids of the selected lines.
+  final Set<String> selected = {};
 
   /// The message in the toast, if any.
   String? toastText;
@@ -68,20 +77,31 @@ class LogSpyController extends ChangeNotifier {
 
   /// Opens [value] above everything else.
   void openSheet(LogSpySheet value) {
+    _from = sheet;
     sheet = value;
     _changed();
   }
 
   /// Closes the open sheet.
   void closeSheet() {
-    sheet = LogSpySheet.none;
+    sheet = _from = LogSpySheet.none;
     _changed();
   }
+
+  /// Goes back to the sheet that the open one was opened from. Null when there
+  /// is none.
+  VoidCallback? get backToSheet => _from == LogSpySheet.none
+      ? null
+      : () {
+          sheet = _from;
+          _from = LogSpySheet.none;
+          _changed();
+        };
 
   /// Opens the viewer and closes any sheet.
   void openViewer() {
     viewerOpen = true;
-    sheet = LogSpySheet.none;
+    sheet = _from = LogSpySheet.none;
     _changed();
   }
 
@@ -89,6 +109,21 @@ class LogSpyController extends ChangeNotifier {
   void closeViewer() {
     viewerOpen = false;
     detailId = null;
+    stopSelecting();
+  }
+
+  /// Selects the line with this [id], or takes it out again. The first one
+  /// starts selecting, and without any it ends.
+  void toggleSelected(String id) {
+    if (!selected.remove(id)) selected.add(id);
+    selecting = selected.isNotEmpty;
+    _changed();
+  }
+
+  /// Ends selecting.
+  void stopSelecting() {
+    selecting = false;
+    selected.clear();
     _changed();
   }
 
@@ -111,14 +146,21 @@ class LogSpyController extends ChangeNotifier {
     _changed();
   }
 
-  /// Closes the top-most layer. True when something was closed.
+  /// Whether the viewer has a step to go back to before it closes.
+  bool get viewerHasStep => detailId != null || selecting;
+
+  /// Goes back one step. True when there was one.
   bool handleBack() {
     if (sheet != LogSpySheet.none) {
-      closeSheet();
+      (backToSheet ?? closeSheet)();
       return true;
     }
     if (detailId != null) {
       showDetail(null);
+      return true;
+    }
+    if (selecting) {
+      stopSelecting();
       return true;
     }
     if (viewerOpen) {
@@ -343,11 +385,15 @@ class LsSheet extends StatelessWidget {
     required this.title,
     required this.onClose,
     required this.child,
+    this.onBack,
     this.leading,
   });
 
   /// Shown before the heading.
   final Widget? leading;
+
+  /// Goes back to where the sheet was opened from. Null shows no arrow.
+  final VoidCallback? onBack;
 
   /// The heading.
   final String title;
@@ -404,9 +450,17 @@ class LsSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: cutout.add(const EdgeInsetsDirectional.only(start: 16, end: 4)),
+                        padding: cutout.add(
+                          EdgeInsetsDirectional.only(start: onBack == null ? 16 : 4, end: 4),
+                        ),
                         child: Row(
                           children: [
+                            if (onBack != null)
+                              IconButton(
+                                icon: const Icon(Icons.arrow_back),
+                                tooltip: context.ls.back,
+                                onPressed: onBack,
+                              ),
                             if (leading != null) leading!,
                             Expanded(
                               child: Semantics(

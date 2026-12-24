@@ -111,6 +111,7 @@ class _UploadSheetState extends State<UploadSheet> {
     final done = _done;
     return LsSheet(
       title: s.uploadLogs,
+      onBack: ui.backToSheet,
       onClose: ui.closeSheet,
       child: done != null
           ? Column(

@@ -66,6 +66,16 @@ void main() {
     expect(sheet, findsOneWidget);
     await _press(tester, LogicalKeyboardKey.escape);
     expect(sheet, findsNothing);
+
+    runtime.recorder.add('console', {'logs': <Object>[]});
+    await tester.tap(button);
+    await settle(tester);
+    await tester.tap(find.text('Upload logs'));
+    await settle(tester);
+    await tester.tap(find.byType(TextField).last);
+    await settle(tester);
+    await _press(tester, LogicalKeyboardKey.escape);
+    expect(sheet, findsOneWidget);
     await finish(tester);
   });
 
