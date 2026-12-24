@@ -183,6 +183,7 @@ void main() {
       await client.send(streamed).then((r) => r.stream.drain<void>());
       await _settle();
       expect(runtime.store.requests[0].requestBody, 'name=a\nfile=@f.bin (3 bytes)');
+      expect(runtime.store.requests[0].requestHeaders.single.value, 'multipart/form-data');
       expect(runtime.store.requests[1].requestBody, '(stream)');
     });
 

@@ -46,7 +46,8 @@ void main() {
     expect(sent.request!.url.toString(), url);
     await client.post(Uri.parse(url), body: {'client_secret': 'SECRET-form'});
     final multipart = http.MultipartRequest('POST', Uri.parse(url))
-      ..fields['pwd'] = 'SECRET-multi\nSECRET-line';
+      ..fields['pwd'] = 'SECRET-multi\nSECRET-line'
+      ..fields['client_secret'] = 'SECRET-key\nSECRET-last==\nSECRET-end';
     await (await client.send(multipart)).stream.drain<void>();
     final call = runtime.network.start(method: 'GET', url: Uri.parse(url), source: 'x')!;
     call.fail(StateError('no route to $url'));

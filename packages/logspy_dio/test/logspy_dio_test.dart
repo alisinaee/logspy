@@ -173,6 +173,39 @@ void main() {
     }
   });
 
+  for (final (name, base) in [
+    ('with the default content type', BaseOptions()),
+    // Dio puts the real type there after the interceptors ran.
+    ('when the app asks for JSON', BaseOptions(contentType: Headers.jsonContentType)),
+  ]) {
+    test('a secret form field is hidden as a whole $name', () async {
+      final runtime = _on();
+      final sent = _Spy();
+      final dio = Dio(base..baseUrl = 'http://example.test')
+        ..httpClientAdapter = _FakeAdapter()
+        ..interceptors.addAll([LogSpyDioInterceptor(), sent]);
+      final form = FormData.fromMap({
+        'full name': 'Sara',
+        'password': 'abc&SECRET=1',
+        'client_secret': '-----BEGIN KEY-----\nSECRETlast==\nSECRET',
+        'avatar': MultipartFile.fromBytes([1, 2, 3], filename: 'me.png'),
+      });
+      await dio.post<dynamic>('/ok', data: form);
+      await dio.post<dynamic>('/ok', data: FormData.fromMap({'password': 'abc&SECRET'}));
+
+      final rows = runtime.store.requests;
+      expect(
+        rows.first.requestBody,
+        'full name=Sara\npassword=<redacted>\nclient_secret=<redacted>\navatar=@me.png (3 bytes)',
+      );
+      expect(rows.last.requestBody, 'password=<redacted>');
+      for (final row in rows) {
+        final types = row.requestHeaders.where((h) => h.key.toLowerCase() == 'content-type');
+        expect(types.map((h) => h.value), ['multipart/form-data']);
+      }
+    });
+  }
+
   test('a secret response field is redacted, the app still reads it', () async {
     final runtime = LogSpyRuntime.forTest(
       const LogSpyConfig(

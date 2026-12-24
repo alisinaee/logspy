@@ -6,6 +6,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 ## Unreleased
 
 - Fixed: a debug build froze when a widget threw an error or called `LogSpy.log` while building and the LOGSPY sheet was open ([#5](https://github.com/alisinaee/logspy/issues/5)).
+- New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23
 

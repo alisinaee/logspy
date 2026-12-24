@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: parts of secret fields in multipart forms could be recorded in plain text, when the value had several lines or when the app sets a JSON content type ([#6](https://github.com/alisinaee/logspy/issues/6)).
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.
