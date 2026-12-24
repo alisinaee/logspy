@@ -1725,7 +1725,7 @@ There are two ways to make one:
 2. Tap the floating button, then **Upload logs**.
 3. Edit the **Title** if you like. The default is `Recording HH:mm`, in the time zone you set in `LogSpyConfig`.
 4. Write a **Note**. It is required. Say what others should look for.
-5. Tap **Upload**. On success the sheet says `Uploaded N items`, and the device starts a new recording.
+5. Tap **Upload**. On success the sheet says `Uploaded N items`, and the device starts a new recording. You can close the sheet meanwhile: a message then tells how it ended.
 
 If the upload fails, the sheet shows the reason and says `Your logs are still on the device. Try again.` Nothing is lost.
 
