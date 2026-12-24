@@ -250,6 +250,8 @@ export const useSocketMessageStore = create<SocketMessage>()(
             data.html,
             data.location.href,
           );
+          // The device's page can be gone by now.
+          if (get().socket !== socket) return;
           set((state) => {
             state.pageMsg = {
               // eslint-disable-next-line no-new-wrappers

@@ -673,19 +673,16 @@ export default function Devtools() {
   const navigate = useNavigate();
   const { search } = useLocation();
 
-  const [socket, initSocket, resetSocket] = useSocketMessageStore(
-    useShallow((state) => [state.socket, state.initSocket, state.resetSocket]),
+  const [initSocket, resetSocket] = useSocketMessageStore(
+    useShallow((state) => [state.initSocket, state.resetSocket]),
   );
 
+  // Connected only while this page shows this device. A framed panel can open
+  // another one in place.
   useEffect(() => {
-    if (socket) {
-      // Navigating in place (framed panel) can open another device.
-      const open = new URL(socket.socketUrl).searchParams.get('address');
-      if (address && open !== address.split('#')[0]) resetSocket();
-      return;
-    }
     initSocket({ address, secret });
-  }, [address, initSocket, resetSocket, secret, socket]);
+    return () => resetSocket();
+  }, [address, initSocket, resetSocket, secret]);
 
   const hashKey = useMemo<MenuType>(() => {
     const value = hash.slice(1);
