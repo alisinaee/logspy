@@ -5,15 +5,19 @@ import 'package:flutter/material.dart';
 
 import '../model/entries.dart';
 import 'export.dart';
+import 'live_list.dart';
 import 'widgets.dart';
 
 /// The Routes tab: a timeline of navigation. [entries] are newest first.
 class RoutesList extends StatelessWidget {
   /// Creates the list.
-  const RoutesList({super.key, required this.entries});
+  const RoutesList({super.key, required this.entries, required this.place});
 
   /// Steps, newest first.
   final List<LogSpyRouteEntry> entries;
+
+  /// Where the list is.
+  final LsListPlace place;
 
   @override
   Widget build(BuildContext context) {
@@ -21,13 +25,15 @@ class RoutesList extends StatelessWidget {
     if (entries.isEmpty) return LsEmpty(s.routesEmpty);
     final t = context.lt;
     final runtime = context.runtime;
-    final bottom = MediaQuery.paddingOf(context).bottom + 16;
     final line = t.border.withValues(alpha: 0.4);
-    return ListView.builder(
-      padding: EdgeInsets.only(bottom: bottom, top: 4),
-      itemCount: entries.length,
-      itemBuilder: (context, i) {
-        final e = entries[i];
+    return LsNewestFirst(
+      key: ObjectKey(place),
+      entries: entries,
+      place: place,
+      keyOf: ObjectKey.new,
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 16, top: 4),
+      itemBuilder: (context, shown, i) {
+        final e = shown[i];
         final removed = e.operation == 'pop' || e.operation == 'remove' || e.operation == 'close';
         final color = removed ? t.warning : t.success;
         return IntrinsicHeight(
@@ -46,7 +52,7 @@ class RoutesList extends StatelessWidget {
                     ),
                     Expanded(
                         child: Container(
-                            width: 2, color: i == entries.length - 1 ? Colors.transparent : line)),
+                            width: 2, color: i == shown.length - 1 ? Colors.transparent : line)),
                   ],
                 ),
               ),

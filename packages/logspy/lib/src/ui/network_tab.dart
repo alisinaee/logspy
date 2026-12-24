@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../model/entries.dart';
 import 'export.dart';
+import 'live_list.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -64,11 +65,19 @@ String requestHost(LogSpyNetworkEntry e) =>
 /// The Network list. [entries] are newest first.
 class NetworkList extends StatelessWidget {
   /// Creates the list.
-  const NetworkList(
-      {super.key, required this.entries, required this.emptyText, required this.onOpen});
+  const NetworkList({
+    super.key,
+    required this.entries,
+    required this.place,
+    required this.emptyText,
+    required this.onOpen,
+  });
 
   /// Requests, newest first.
   final List<LogSpyNetworkEntry> entries;
+
+  /// Where the list is.
+  final LsListPlace place;
 
   /// Shown when [entries] is empty.
   final String emptyText;
@@ -82,15 +91,16 @@ class NetworkList extends StatelessWidget {
     final t = context.lt;
     final runtime = context.runtime;
     final s = context.ls;
-    final bottom = MediaQuery.paddingOf(context).bottom + 16;
-    return ListView.builder(
-      padding: EdgeInsets.only(bottom: bottom),
-      itemCount: entries.length,
-      itemBuilder: (context, i) {
-        final e = entries[i];
+    return LsNewestFirst(
+      key: ObjectKey(place),
+      entries: entries,
+      place: place,
+      keyOf: (e) => ValueKey(e.id),
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 16),
+      itemBuilder: (context, shown, i) {
+        final e = shown[i];
         final color = statusColor(t, e);
         return InkWell(
-          key: ValueKey(e.id),
           onTap: () => onOpen(e),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),

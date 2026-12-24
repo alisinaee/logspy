@@ -58,6 +58,8 @@ The viewer is full screen on a phone and a centred panel when the window is 720 
 
 Every tab has a search box. The Console tab has level chips: All, debug, log, info, warn, error. The Network tab has All, Failed and Pending.
 
+The newest entry is on top. When you scroll down, open a line or select lines, the list stays as it is, and a button above it says how much is new. Tap it, or go back to the top, to follow the newest entries again.
+
 The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped.
 
 ### Toolbar

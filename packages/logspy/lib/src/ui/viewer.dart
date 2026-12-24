@@ -11,6 +11,7 @@ import '../model/entries.dart';
 import 'console_tab.dart';
 import 'customization.dart';
 import 'export.dart';
+import 'live_list.dart';
 import 'network_detail.dart';
 import 'network_tab.dart';
 import 'other_tabs.dart';
@@ -99,6 +100,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   NetFilter _net = NetFilter.all;
   bool _selecting = false;
   final Set<String> _selected = {};
+  // Where the list of each tab was left.
+  final Map<ViewerTab, LsListPlace> _places = {};
   List<MapEntry<String, String>>? _storage;
   bool _storageLoading = false;
   String? _storageError;
@@ -118,6 +121,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   }
 
   String get _query => _search.text.trim().toLowerCase();
+
+  LsListPlace _place(ViewerTab tab) => _places[tab] ??= LsListPlace();
 
   Future<void> _loadStorage() async {
     final runtime = LogSpyScope.read(context).runtime;
@@ -252,6 +257,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     setState(() {
       _selecting = false;
       _selected.clear();
+      _places.clear();
     });
     context.ui.toast(context.ls.logsCleared);
   }
@@ -274,6 +280,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       if (_selected.isEmpty) _selecting = false;
     });
   }
+
+  void _setLevel(LogSpyLevel? level) => setState(() {
+        _level = level;
+        _places.remove(ViewerTab.console);
+      });
 
   void _selectTab(LogSpyTab tab) {
     setState(() {
@@ -391,6 +402,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       case ViewerTab.console:
         content = ConsoleList(
           entries: consoleItems.reversed.toList(),
+          place: _place(ViewerTab.console),
           emptyText: searching || _level != null ? s.consoleNoMatch : s.consoleEmpty,
           selecting: _selecting,
           selected: _selected,
@@ -403,14 +415,17 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       case ViewerTab.network:
         content = NetworkList(
           entries: networkItems.reversed.toList(),
+          place: _place(ViewerTab.network),
           emptyText: searching || _net != NetFilter.all ? s.networkNoMatch : s.networkEmpty,
           onOpen: (e) => ui.showDetail(e.id),
         );
       case ViewerTab.routes:
-        content = RoutesList(entries: routeItems.reversed.toList());
+        content =
+            RoutesList(entries: routeItems.reversed.toList(), place: _place(ViewerTab.routes));
       case ViewerTab.errors:
         content = ConsoleList(
           entries: errorItems.reversed.toList(),
+          place: _place(ViewerTab.errors),
           expanded: true,
           emptyText: searching ? s.errorsNoMatch : s.errorsEmpty,
         );
@@ -492,7 +507,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
               Expanded(
                 child: TextField(
                   controller: _search,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(_places.clear),
                   style: TextStyle(color: t.foreground, fontSize: 14),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
@@ -510,7 +525,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
                         : IconButton(
                             icon: const Icon(Icons.clear, size: 18),
                             tooltip: s.clearSearch,
-                            onPressed: () => setState(_search.clear),
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _places.clear();
+                            }),
                           ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(corner(t, 24)),
@@ -634,16 +652,13 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     }
     final chips = <Widget>[
       if (_tab == ViewerTab.console) ...[
-        LsChip(
-            label: s.filterAll,
-            selected: _level == null,
-            onTap: () => setState(() => _level = null)),
+        LsChip(label: s.filterAll, selected: _level == null, onTap: () => _setLevel(null)),
         for (final level in LogSpyLevel.values)
           LsChip(
             label: levelChipLabel(s, level),
             selected: _level == level,
             color: levelColor(t, level),
-            onTap: () => setState(() => _level = _level == level ? null : level),
+            onTap: () => _setLevel(_level == level ? null : level),
           ),
       ],
       if (_tab == ViewerTab.network)
@@ -655,7 +670,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
               NetFilter.pending => s.filterPending,
             },
             selected: _net == f,
-            onTap: () => setState(() => _net = f),
+            onTap: () => setState(() {
+              _net = f;
+              _places.remove(ViewerTab.network);
+            }),
           ),
     ];
     final clearable = _tab == ViewerTab.console ||

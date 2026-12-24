@@ -79,6 +79,7 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   filterAll: 'همه',
   filterFailed: 'ناموفق',
   filterPending: 'در انتظار',
+  newEntries: '{count} مورد جدید',
   chipDebug: 'اشکال‌زدایی',
   chipLog: 'عادی',
   chipInfo: 'اطلاعات',

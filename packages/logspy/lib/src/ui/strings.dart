@@ -91,6 +91,7 @@ class LogSpyStrings {
     this.filterAll = 'All',
     this.filterFailed = 'Failed',
     this.filterPending = 'Pending',
+    this.newEntries = '{count} new',
     this.chipDebug = 'debug',
     this.chipLog = 'log',
     this.chipInfo = 'info',
@@ -414,6 +415,9 @@ class LogSpyStrings {
 
   /// Viewer: `Pending`
   final String filterPending;
+
+  /// Viewer, above a list that is being read: `{count} new`
+  final String newEntries;
 
   /// Viewer: `debug`
   final String chipDebug;
