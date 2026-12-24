@@ -94,7 +94,8 @@ class NetworkRecorder {
   static String _key(String method, Uri url) => '${method.toUpperCase()} ${url.removeFragment()}';
 
   /// Starts recording a request, or returns null when it should not be
-  /// recorded.
+  /// recorded. [startTime] is when the app opened it, when that was not just
+  /// now.
   LogSpyNetworkCall? start({
     required String method,
     required Uri url,
@@ -102,6 +103,7 @@ class NetworkRecorder {
     Iterable<MapEntry<String, String>> headers = const [],
     Object? body,
     bool claimIo = false,
+    DateTime? startTime,
   }) {
     if (!wants(url)) return null;
     if (claimIo) claim(method, url);
@@ -119,7 +121,7 @@ class NetworkRecorder {
       id: randomId(),
       method: method.toUpperCase(),
       url: safeUrl,
-      startTime: DateTime.now(),
+      startTime: startTime ?? DateTime.now(),
       source: source,
       requestHeaders:
           redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),

@@ -392,6 +392,40 @@ void main() {
     });
   });
 
+  group('time', () {
+    const slow = Duration(milliseconds: 150);
+
+    HttpClient slowClient(Future<ConnectionTask<Socket>> Function(Uri url) connect) {
+      install();
+      final client = HttpClient()
+        ..connectionFactory = (url, proxyHost, proxyPort) async {
+          await Future<void>.delayed(slow);
+          return connect(url);
+        };
+      addTearDown(() => client.close(force: true));
+      return client;
+    }
+
+    test('counts the time it took to connect', () async {
+      final client = slowClient((url) => Socket.startConnect(url.host, url.port));
+      final before = DateTime.now();
+      await _fetch(client, 'GET', server.url('/text'));
+      final row = runtime.store.requests.single;
+      expect(row.duration, greaterThanOrEqualTo(slow));
+      expect(row.startTime.difference(before), lessThan(slow));
+    });
+
+    test('counts the time until a connection failed', () async {
+      final client = slowClient((_) => throw const SocketException('no route'));
+      final before = DateTime.now();
+      await expectLater(client.getUrl(server.url('/text')), throwsA(isA<SocketException>()));
+      final row = runtime.store.requests.single;
+      expect(row.error, contains('no route'));
+      expect(row.duration, greaterThanOrEqualTo(slow));
+      expect(row.startTime.difference(before), lessThan(slow));
+    });
+  });
+
   // Every one of these used to stay pending for good, and was missing from
   // recordings.
   group('a response that is not read to the end', () {

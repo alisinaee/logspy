@@ -56,12 +56,14 @@ class _CapturingClient implements HttpClient {
     String method,
     Uri Function() url,
   ) {
+    // Finding, reaching and greeting the server is a part of the request.
+    final opened = DateTime.now();
     return opening.then((request) {
       try {
         if (!_recorder.wants(request.uri) || _recorder.takeClaim(request.method, request.uri)) {
           return request;
         }
-        return _CapturingRequest(request, _recorder);
+        return _CapturingRequest(request, _recorder, opened);
       } catch (_) {
         return request;
       }
@@ -71,7 +73,7 @@ class _CapturingClient implements HttpClient {
       try {
         final uri = url();
         if (_recorder.wants(uri) && !_recorder.takeClaim(method, uri)) {
-          _recorder.start(method: method, url: uri, source: 'io')?.fail(error);
+          _recorder.start(method: method, url: uri, source: 'io', startTime: opened)?.fail(error);
         }
       } catch (_) {}
       Error.throwWithStackTrace(error, stack);
@@ -187,10 +189,11 @@ class _CapturingClient implements HttpClient {
 }
 
 class _CapturingRequest implements HttpClientRequest {
-  _CapturingRequest(this._inner, this._recorder);
+  _CapturingRequest(this._inner, this._recorder, this._opened);
 
   final HttpClientRequest _inner;
   final NetworkRecorder _recorder;
+  final DateTime _opened;
   final BytesBuilder _body = BytesBuilder();
   bool _bodyOver = false;
   bool _bodyStreamed = false;
@@ -254,6 +257,7 @@ class _CapturingRequest implements HttpClientRequest {
         source: 'io',
         headers: headers,
         body: body,
+        startTime: _opened,
       ));
     } catch (_) {
       _holder = LogSpyNetworkCallHolder(null);
