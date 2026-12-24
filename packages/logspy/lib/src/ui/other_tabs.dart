@@ -73,12 +73,12 @@ class RoutesList extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        e.name.isEmpty ? s.unnamed : e.name,
-                        textDirection: e.name.isEmpty ? null : TextDirection.ltr,
+                        e.isNamed ? e.name : s.unnamed,
+                        textDirection: e.isNamed ? TextDirection.ltr : null,
                         style: TextStyle(
                             color: t.foreground, fontSize: 14, fontWeight: FontWeight.w600),
                       ),
-                      if (e.address.isNotEmpty)
+                      if (e.address.isNotEmpty && e.address != e.name)
                         Text(e.address,
                             textDirection: TextDirection.ltr,
                             style: monoStyle(t, size: 12, color: t.mutedForeground)),

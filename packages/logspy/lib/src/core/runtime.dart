@@ -533,8 +533,7 @@ class LogSpyRuntime {
   }
 
   /// Records a navigation step, with the [page] that is on top after it when
-  /// that is another one than before. The panel reads the step from a console
-  /// marker.
+  /// that is known. The panel reads the step from a console marker.
   void emitRoute(LogSpyRouteEntry entry, {String? page}) {
     // Followed even while nothing is recorded, so later lines name the right
     // page.

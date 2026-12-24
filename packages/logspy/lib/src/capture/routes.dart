@@ -1,7 +1,10 @@
 // ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../core/runtime.dart';
+import '../format/redact_body.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
 
@@ -12,79 +15,66 @@ import '../model/entries.dart';
 /// one navigator only; use `LogSpy.createNavigatorObserver()` for nested
 /// navigators.
 class LogSpyNavigatorObserver extends NavigatorObserver {
-  // The routes of the navigator, bottom first. One step alone does not say
-  // which page is on top after it: the route below a popped page can be a
-  // dialog, and a route can be removed or replaced below the top.
-  final List<_Known> _routes = [];
-  NavigatorState? _followed;
+  // From version 17, go_router tells the observers of the router about the
+  // navigators of its shells too. So one step can come from two observers, and
+  // an observer hears of navigators that are not its own.
+  static final Expando<Set<String>> _recorded = Expando('LOGSPY steps');
 
-  void _record(String operation, Route<dynamic>? route, void Function(Route<dynamic>) follow) {
+  // For routes that are in no navigator.
+  final _Stack _loose = _Stack(null);
+
+  void _record(
+    String operation,
+    Route<dynamic>? route,
+    void Function(_Stack stack, Route<dynamic> route) follow,
+  ) {
     final runtime = LogSpyRuntime.instance;
     if (runtime == null || route == null || !runtime.config.capture.routes) return;
     runtime.onBindingReady();
     runtime.safely(() {
-      if (!identical(navigator, _followed)) {
-        // The app has built a new navigator with the same observer.
-        _followed = navigator;
-        _routes.clear();
-      }
-      final before = _page;
-      // A navigator inside the page may have gone on to a page of its own.
-      if (runtime.currentRoute.isNotEmpty) before?.shown = runtime.currentRoute;
-      follow(route);
-      final after = _page;
+      // A route is pushed, popped, removed or put in place once.
+      if (!(_recorded[route] ??= {}).add(operation)) return;
+      final owner = route.navigator ?? navigator;
+      final stack = owner == null ? _loose : _Stack.of(owner);
+      follow(stack, route);
+      stack.step = ++_Stack._steps;
       runtime.emitRoute(
         LogSpyRouteEntry(
           time: DateTime.now(),
           operation: operation,
           kind: kindOf(route),
           name: nameOf(route),
+          isNamed: isNamed(route),
           address: addressOf(route),
         ),
-        page: identical(before, after) ? null : after?.label,
+        page: owner == null ? _loose.page : _Stack.pageOnDisplay(),
       );
     });
   }
 
-  // The page on top, below any dialogs and sheets.
-  _Known? get _page {
-    for (final known in _routes.reversed) {
-      if (kindOf(known.route) == 'page') return known;
-    }
-    return null;
-  }
-
-  int _indexOf(Route<dynamic>? route) => _routes.indexWhere((k) => identical(k.route, route));
-
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _record('push', route, (route) {
-        if (previousRoute != null && _indexOf(previousRoute) < 0) {
-          // LOGSPY was started after this one was pushed.
-          _routes.add(_Known(previousRoute));
-        }
+      _record('push', route, (stack, route) {
+        // LOGSPY was started after the one below was pushed.
+        if (previousRoute != null && !stack.has(previousRoute)) stack.routes.add(previousRoute);
         // With nothing below it, it is the lowest.
-        _routes.insert(_indexOf(previousRoute) + 1, _Known(route));
+        final below = previousRoute == null ? -1 : stack.routes.indexOf(previousRoute);
+        stack.routes.insert(below + 1, route);
       });
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _record('pop', route, (route) => _leave(route, previousRoute));
+      _record('pop', route, (stack, route) => stack.leave(route, previousRoute));
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _record('remove', route, (route) => _leave(route, previousRoute));
-
-  void _leave(Route<dynamic> route, Route<dynamic>? below) {
-    _routes.removeWhere((k) => identical(k.route, route));
-    if (below != null && _indexOf(below) < 0) _routes.insert(0, _Known(below));
-  }
+      _record('remove', route, (stack, route) => stack.leave(route, previousRoute));
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
-      _record('replace', newRoute, (route) {
-        final index = _indexOf(oldRoute);
-        index < 0 ? _routes.add(_Known(route)) : _routes[index] = _Known(route);
+      _record('replace', newRoute, (stack, route) {
+        final index = oldRoute == null ? -1 : stack.routes.indexOf(oldRoute);
+        index < 0 ? stack.routes.add(route) : stack.routes[index] = route;
       });
 
   /// `page`, `dialog` or `sheet`.
@@ -104,31 +94,190 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
   static String _typeOf(Route<dynamic> route) =>
       route.runtimeType.toString().replaceAll(RegExp('<.*>'), '');
 
-  /// The route name, or its type when unnamed.
-  static String nameOf(Route<dynamic> route) {
-    final name = route.settings.name;
-    if (name != null && name.isNotEmpty) return wellFormed(name);
-    return _typeOf(route);
+  /// The route's name, or what is known in place of one: the widget of a
+  /// [Page], or a class of the app. Otherwise `Unnamed page` and the like.
+  static String nameOf(Route<dynamic> route) => _nameOf(route) ?? 'Unnamed ${kindOf(route)}';
+
+  /// Whether [nameOf] has more to say than the kind of route.
+  static bool isNamed(Route<dynamic> route) => _nameOf(route) != null;
+
+  static String? _nameOf(Route<dynamic> route) {
+    final settings = route.settings;
+    final name = settings.name;
+    if (name != null && name.isNotEmpty) return wellFormed(_filled(name, settings.arguments));
+    if (!_classesHaveNames) return null;
+    final widget = _childOf(settings);
+    if (widget != null && widget is! Builder) return '${widget.runtimeType}';
+    final type = _typeOf(route);
+    return _commonRoutes.contains(type) ? null : type;
   }
 
-  /// The route's path, when the name looks like one.
+  // Not in a minified or obfuscated build.
+  static final bool _classesHaveNames = '$NavigatorObserver' == 'NavigatorObserver';
+
+  static const Set<String> _commonRoutes = {
+    'MaterialPageRoute',
+    'CupertinoPageRoute',
+    'PageRouteBuilder',
+    '_PageBasedMaterialPageRoute',
+    '_PageBasedCupertinoPageRoute',
+    '_CustomTransitionPageRoute',
+    'DialogRoute',
+    'RawDialogRoute',
+    'CupertinoDialogRoute',
+    'ModalBottomSheetRoute',
+    'CupertinoModalPopupRoute',
+    'CupertinoSheetRoute',
+  };
+
+  static Widget? _childOf(RouteSettings settings) {
+    if (settings is MaterialPage) return settings.child;
+    if (settings is CupertinoPage) return settings.child;
+    if (settings is! Page) return null;
+    // Pages of the app and of routers have it too, as a rule.
+    try {
+      // ignore: avoid_dynamic_calls
+      final Object? child = (settings as dynamic).child;
+      return child is Widget ? child : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The route's path, when its name or the key of its [Page] looks like one.
   static String addressOf(Route<dynamic> route) {
-    final name = route.settings.name ?? '';
-    return name.startsWith('/') ? wellFormed(name) : '';
+    final settings = route.settings;
+    var path = settings.name ?? '';
+    if (!path.startsWith('/') && settings is Page) {
+      // go_router: the name is that of the last part, the key is the full path.
+      if (settings.key case ValueKey<String>(:final value)) path = value;
+    }
+    return path.startsWith('/') ? wellFormed(_filled(path, settings.arguments)) : '';
+  }
+
+  // As go_router writes a parameter: `:id`, or with a pattern `:id(\d+)`.
+  static final RegExp _parameter = RegExp(r':(\w+)(\((?:\\.|[^\\()])+\))?');
+
+  // `product/:id` with the id, which go_router passes along as an argument.
+  static String _filled(String path, Object? arguments) {
+    if (arguments is! Map || !path.contains(':')) return path;
+    final secret = SecretNames(
+      LogSpyRuntime.instance?.config.capture.redactQueryParams ?? const {},
+    );
+    return path.replaceAllMapped(_parameter, (m) {
+      final value = arguments[m[1]];
+      if (value == null) return m[0]!;
+      return secret.contains(m[1]!) ? redacted : '$value';
+    });
   }
 }
 
-class _Known {
-  _Known(this.route);
+/// The routes of one navigator, bottom first. One step alone does not say which
+/// page is on top after it: the route below a popped page can be a dialog, and
+/// a route can be removed or replaced below the top.
+class _Stack {
+  _Stack(this.navigator);
 
-  final Route<dynamic> route;
+  static final Map<NavigatorState, _Stack> _all = Map.identity();
+  static int _steps = 0;
+  static bool _watching = false;
 
-  /// What the app was showing when something else came on top of this page.
-  String? shown;
+  final NavigatorState? navigator;
+  final List<Route<dynamic>> routes = [];
 
-  String get label {
-    if (shown case final page?) return page;
-    final address = LogSpyNavigatorObserver.addressOf(route);
-    return address.isNotEmpty ? address : LogSpyNavigatorObserver.nameOf(route);
+  /// The navigator around this one, and the route in it that has this one.
+  _Stack? parent;
+  Route<dynamic>? holder;
+
+  /// The number of its last step.
+  int step = 0;
+
+  static _Stack of(NavigatorState navigator) {
+    final known = _all[navigator];
+    if (known != null) return known;
+    final stack = _Stack(navigator);
+    var outer = navigator.context.findAncestorStateOfType<NavigatorState>();
+    while (outer != null && !_all.containsKey(outer)) {
+      outer = outer.context.findAncestorStateOfType<NavigatorState>();
+    }
+    stack.parent = _all[outer];
+    stack.holder = stack.parent?.routes.lastOrNull;
+    _all[navigator] = stack;
+    if (stack.parent != null) _watch();
+    return stack;
+  }
+
+  bool has(Route<dynamic> route) => routes.contains(route);
+
+  void leave(Route<dynamic> route, Route<dynamic>? below) {
+    routes.remove(route);
+    if (below != null && !has(below)) routes.insert(0, below);
+  }
+
+  int get _topIndex => routes.lastIndexWhere((r) => LogSpyNavigatorObserver.kindOf(r) == 'page');
+
+  /// The page on top, below any dialogs and sheets.
+  String? get page {
+    final index = _topIndex;
+    if (index < 0) return null;
+    final address = LogSpyNavigatorObserver.addressOf(routes[index]);
+    return address.isNotEmpty ? address : LogSpyNavigatorObserver.nameOf(routes[index]);
+  }
+
+  // Whether [route] is the page on top, or a dialog or sheet above it.
+  bool _shows(Route<dynamic>? route) => route == null || routes.indexOf(route) >= _topIndex;
+
+  // Whether nothing around this navigator hides it. Tabs that are not open are
+  // kept in the tree like that.
+  bool get _isOpen {
+    var open = true;
+    navigator!.context.visitAncestorElements((element) {
+      if (element is StatefulElement && identical(element.state, parent?.navigator)) return false;
+      open = switch (element.widget) {
+        TickerMode(:final enabled) => enabled,
+        Offstage(:final offstage) => !offstage,
+        Visibility(:final visible) => visible,
+        _ => true,
+      };
+      return open;
+    });
+    return open;
+  }
+
+  /// The page the user sees: that of the innermost navigator.
+  static String? pageOnDisplay() {
+    _all.removeWhere((navigator, _) => !navigator.mounted);
+    _Stack? at;
+    while (true) {
+      _Stack? next;
+      var nextIsOpen = false;
+      for (final stack in _all.values) {
+        if (!identical(stack.parent, at) || stack._topIndex < 0) continue;
+        if (at != null && !at._shows(stack.holder)) continue;
+        final isOpen = stack._isOpen;
+        // Side by side, the one that was used last.
+        if (next == null || (isOpen == nextIsOpen ? stack.step > next.step : isOpen)) {
+          next = stack;
+          nextIsOpen = isOpen;
+        }
+      }
+      if (next == null) return at?.page;
+      at = next;
+    }
+  }
+
+  // Going to a tab that is still there opens no page, so no observer hears of
+  // it. It takes a frame, though.
+  static void _watch() {
+    if (_watching) return;
+    _watching = true;
+    WidgetsBinding.instance.addPersistentFrameCallback((_) {
+      final runtime = LogSpyRuntime.instance;
+      if (runtime == null || _all.length < 2) return;
+      runtime.safely(() {
+        final page = pageOnDisplay();
+        if (page != null) runtime.currentRoute = page;
+      });
+    });
   }
 }

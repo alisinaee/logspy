@@ -316,7 +316,7 @@ void main() {
 
 ### Routers and builders
 
-- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`.
+- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before version 17, shells and tabs need [their own observers](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#routers-and-builders).
 - **auto_route:** `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])`.
 - **Nested navigators:** one observer per navigator: `LogSpy.createNavigatorObserver()`.
 - **An existing `builder`:** `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))`.

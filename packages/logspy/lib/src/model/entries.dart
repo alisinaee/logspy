@@ -244,6 +244,7 @@ class LogSpyRouteEntry {
     required this.operation,
     required this.kind,
     required this.name,
+    this.isNamed = true,
     this.address = '',
   });
 
@@ -258,6 +259,9 @@ class LogSpyRouteEntry {
 
   /// Route name or a description of the route.
   final String name;
+
+  /// Whether [name] says more than the [kind], such as `Unnamed page`.
+  final bool isNamed;
 
   /// URL or path, when the router knows it.
   final String address;

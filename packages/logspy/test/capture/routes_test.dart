@@ -1,4 +1,6 @@
 // ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -63,10 +65,43 @@ void main() {
       });
     });
 
-    test('nameOf prefers the route name, then the type', () {
+    test('nameOf is the name of the route', () {
       expect(LogSpyNavigatorObserver.nameOf(_page('/settings')), '/settings');
-      expect(LogSpyNavigatorObserver.nameOf(_page(null)), 'MaterialPageRoute');
-      expect(LogSpyNavigatorObserver.nameOf(_page('')), 'MaterialPageRoute');
+      expect(LogSpyNavigatorObserver.isNamed(_page('/settings')), isTrue);
+    });
+
+    test('nameOf without a name says what is known, and no class of the framework', () {
+      Widget none(BuildContext _) => const SizedBox();
+      final names = <Route<Object?>, String>{
+        _page(null): 'Unnamed page',
+        _page(''): 'Unnamed page',
+        PageRouteBuilder<void>(pageBuilder: (_, __, ___) => const SizedBox()): 'Unnamed page',
+        RawDialogRoute<void>(pageBuilder: (_, __, ___) => const SizedBox()): 'Unnamed dialog',
+        ModalBottomSheetRoute<void>(builder: none, isScrollControlled: false): 'Unnamed sheet',
+        CupertinoModalPopupRoute<void>(builder: none): 'Unnamed dialog',
+        // The app's own classes say more.
+        _BottomTabRoute(): '_BottomTabRoute',
+      };
+      names.forEach((route, name) {
+        expect(LogSpyNavigatorObserver.nameOf(route), name, reason: '${route.runtimeType}');
+      });
+      expect(LogSpyNavigatorObserver.isNamed(_page(null)), isFalse);
+      expect(LogSpyNavigatorObserver.isNamed(_BottomTabRoute()), isTrue);
+    });
+
+    test('nameOf fills in the parameters that a router passes along', () {
+      Route<void> route(String name, Object? arguments) => MaterialPageRoute<void>(
+            settings: RouteSettings(name: name, arguments: arguments),
+            builder: (_) => const SizedBox(),
+          );
+      String nameOf(String name, Object? arguments) =>
+          LogSpyNavigatorObserver.nameOf(route(name, arguments));
+      expect(nameOf('product/:id', {'id': '240', 'from': 'home'}), 'product/240');
+      expect(nameOf('/a/:b/c/:d_e', {'b': '1', 'd_e': '2'}), '/a/1/c/2');
+      expect(nameOf('/a/:b', {'c': '1'}), '/a/:b');
+      expect(nameOf('/a/:b', null), '/a/:b');
+      expect(nameOf('/a/:b', 'x'), '/a/:b');
+      expect(LogSpyNavigatorObserver.addressOf(route('/a/:b', {'b': '1'})), '/a/1');
     });
 
     test('addressOf only for names that look like paths', () {
@@ -177,10 +212,10 @@ void main() {
         'push page /', // initialRoute '/home' first builds '/'
         'push page /home',
         'push page /profile',
-        'push dialog DialogRoute',
-        'pop dialog DialogRoute',
-        'push sheet ModalBottomSheetRoute',
-        'pop sheet ModalBottomSheetRoute',
+        'push dialog Unnamed dialog',
+        'pop dialog Unnamed dialog',
+        'push sheet Unnamed sheet',
+        'pop sheet Unnamed sheet',
         'pop page /profile',
       ]);
 
@@ -202,9 +237,9 @@ void main() {
       expect(entries[2].toMarker(),
           startsWith('[ROUTE]\x1fpush\x1fpage\x1f/profile\x1f/profile\x1f\x1f'));
       expect(entries[3].toMarker(),
-          startsWith('[ROUTE]\x1fpush\x1fdialog\x1fDialogRoute\x1f\x1f\x1f'));
+          startsWith('[ROUTE]\x1fpush\x1fdialog\x1fUnnamed dialog\x1f\x1f\x1f'));
       expect(entries[5].toMarker(),
-          startsWith('[ROUTE]\x1fpush\x1fsheet\x1fModalBottomSheetRoute\x1f\x1f\x1f'));
+          startsWith('[ROUTE]\x1fpush\x1fsheet\x1fUnnamed sheet\x1f\x1f\x1f'));
       expect(runtime.socket.historyLength, entries.length);
 
       await _finish(tester);
@@ -347,6 +382,132 @@ void main() {
       await _finish(tester);
     });
 
+    group('with tabs, as go_router builds them', () {
+      final branches = [GlobalKey<NavigatorState>(), GlobalKey<NavigatorState>()];
+
+      // Since version 17, go_router passes the steps of the inner navigators on
+      // to the observers of the router.
+      Future<void> startTabs(WidgetTester tester, {required bool ownObservers}) async {
+        runtime = _runtime();
+        final root = LogSpyNavigatorObserver();
+        final own = [
+          for (final _ in branches) [if (ownObservers) LogSpyNavigatorObserver()],
+        ];
+        final key = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(MaterialApp(
+          navigatorKey: key,
+          navigatorObservers: [root],
+          home: _Tabs(
+            builder: (index) => Navigator(
+              key: branches[index],
+              observers: [
+                ...own[index],
+                _Merged([root])
+              ],
+              onGenerateInitialRoutes: (_, __) => [_page('/tab$index')],
+              onGenerateRoute: (settings) => _page(settings.name),
+            ),
+          ),
+        ));
+        navigator = key.currentState!;
+        await tester.pumpAndSettle();
+      }
+
+      List<String> steps() => [
+            for (final e in runtime.store.routes) '${e.operation} ${e.kind} ${e.name}',
+          ];
+
+      for (final ownObservers in [true, false]) {
+        final how = ownObservers ? 'an observer for each navigator' : 'one observer for all';
+        testWidgets('each step is recorded once, with $how', (tester) async {
+          await startTabs(tester, ownObservers: ownObservers);
+          unawaited_(branches[0].currentState!.pushNamed('/item'));
+          await tester.pumpAndSettle();
+          branches[0].currentState!.pop();
+          await tester.pumpAndSettle();
+          unawaited_(branches[0].currentState!.pushReplacementNamed('/other'));
+          await tester.pumpAndSettle();
+          expect(steps(), [
+            'push page /',
+            'push page /tab0',
+            'push page /item',
+            'pop page /item',
+            'replace page /other',
+          ]);
+          expect(runtime.socket.historyLength, 5);
+          await _finish(tester);
+        });
+
+        testWidgets('the page is that of the open tab, with $how', (tester) async {
+          await startTabs(tester, ownObservers: ownObservers);
+          expect(runtime.currentRoute, '/tab0');
+          unawaited_(branches[0].currentState!.pushNamed('/item'));
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/item');
+
+          tester.state<_TabsState>(find.byType(_Tabs)).open(1);
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/tab1');
+          unawaited_(branches[1].currentState!.pushNamed('/found'));
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/found');
+
+          // Above the tabs, and back.
+          unawaited_(navigator.push<void>(_page('/settings')));
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/settings');
+          navigator.pop();
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/found');
+
+          branches[1].currentState!.pop();
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/tab1');
+
+          // A tab that is still there. No page is opened or closed.
+          tester.state<_TabsState>(find.byType(_Tabs)).open(0);
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/item');
+          branches[0].currentState!.pop();
+          await tester.pumpAndSettle();
+          expect(runtime.currentRoute, '/tab0');
+          await _finish(tester);
+        });
+      }
+    });
+
+    testWidgets('has the name of its widget when it is given as a Page', (tester) async {
+      runtime = _runtime();
+      await tester.pumpWidget(MaterialApp(
+        home: Navigator(
+          observers: [LogSpyNavigatorObserver()],
+          onDidRemovePage: (_) {},
+          pages: const [
+            MaterialPage<void>(child: _ProductPage()),
+            CupertinoPage<void>(child: _ProductPage()),
+            _OtherPage(child: _ProductPage()),
+            MaterialPage<void>(
+              key: ValueKey('/shop/product/:id'),
+              name: 'product/:id',
+              arguments: {'id': '240'},
+              child: _ProductPage(),
+            ),
+          ],
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect([
+        for (final e in runtime.store.routes) '${e.name} ${e.address}'.trim(),
+      ], [
+        '_ProductPage',
+        '_ProductPage',
+        '_ProductPage',
+        'product/240 /shop/product/240',
+      ]);
+      expect(runtime.currentRoute, '/shop/product/240');
+      await _finish(tester);
+    });
+
     testWidgets('follows pages given to the navigator as a list', (tester) async {
       runtime = _runtime();
       final observer = LogSpyNavigatorObserver();
@@ -405,6 +566,92 @@ void main() {
       LogSpyRuntime.reset();
     });
   });
+}
+
+/// Like go_router's own: tells other observers about the steps of a navigator
+/// that is not theirs.
+class _Merged extends NavigatorObserver {
+  _Merged(this.observers);
+
+  final List<NavigatorObserver> observers;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    for (final o in observers) {
+      o.didPush(route, previousRoute);
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    for (final o in observers) {
+      o.didPop(route, previousRoute);
+    }
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    for (final o in observers) {
+      o.didRemove(route, previousRoute);
+    }
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    for (final o in observers) {
+      o.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+    }
+  }
+}
+
+/// Tabs that are built when they are first opened, and then kept, like
+/// `StatefulShellRoute.indexedStack`.
+class _Tabs extends StatefulWidget {
+  const _Tabs({required this.builder});
+
+  final Widget Function(int index) builder;
+
+  @override
+  State<_Tabs> createState() => _TabsState();
+}
+
+class _TabsState extends State<_Tabs> {
+  int _index = 0;
+  final Map<int, Widget> _built = {};
+
+  void open(int index) => setState(() => _index = index);
+
+  @override
+  Widget build(BuildContext context) {
+    _built[_index] ??= widget.builder(_index);
+    return Stack(children: [
+      for (final MapEntry(key: index, value: tab) in _built.entries)
+        Offstage(
+          key: ValueKey(index),
+          offstage: index != _index,
+          child: TickerMode(enabled: index == _index, child: tab),
+        ),
+    ]);
+  }
+}
+
+class _ProductPage extends StatelessWidget {
+  const _ProductPage();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class _OtherPage extends Page<void> {
+  const _OtherPage({required this.child});
+
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => PageRouteBuilder<void>(
+        settings: this,
+        pageBuilder: (_, __, ___) => child,
+      );
 }
 
 /// Lets the runtime's start-up (device info timeout, failed room create) run

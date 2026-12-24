@@ -318,7 +318,7 @@ void main() {
 
 ### Routers and builders
 
-- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`.
+- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before version 17, shells and tabs need [their own observers](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#routers-and-builders).
 - **auto_route:** `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])`.
 - **Nested navigators:** one observer per navigator: `LogSpy.createNavigatorObserver()`.
 - **An existing `builder`:** `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))`.
@@ -1069,7 +1069,7 @@ void main() {
 | Case | Code |
 | ---- | ---- |
 | `MaterialApp` | `navigatorObservers: [LogSpy.navigatorObserver]` |
-| go_router | `GoRouter(observers: [LogSpy.navigatorObserver], ...)` |
+| go_router | `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before version 17, also `observers: [LogSpy.createNavigatorObserver()]` in each `ShellRoute` and `StatefulShellBranch` |
 | auto_route | `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])` |
 | Nested navigators | One observer per navigator: `LogSpy.createNavigatorObserver()` |
 | Existing `builder` | `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))` |
@@ -1078,7 +1078,11 @@ void main() {
 
 `MaterialApp.router` takes the builder too: `builder: LogSpy.overlay`.
 
-Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove. Every console line also carries the page on top. With one observer per navigator, that is the page of the inner navigator, such as the open tab's.
+From version 17, go_router tells the observers of the router about its shells too. Observers in the branches do no harm then: LOGSPY records each step once.
+
+Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove. Every console line also carries the page on top. With nested navigators, that is the page of the inner one, such as the open tab's. Going back to a tab that is still loaded opens no page, so it is no step of its own, but the lines after it carry the page of that tab.
+
+A page is listed by the name in its `RouteSettings`. With go_router, that is the name or path of the `GoRoute`, with its parameters filled in, as in `product/240`. A page without a name is listed by the widget of its `Page`, or as `Unnamed page`. Give dialogs and sheets a name with `routeSettings: RouteSettings(name: '/filter')`.
 
 ## How LOGSPY stays out of the way
 
