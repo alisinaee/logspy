@@ -15,6 +15,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: console lines and recordings could name the wrong page after a dialog, `Navigator.removeRoute`, `Navigator.replace` or a page opened during `LogSpy.pause()`. With nested navigators, closing a dialog or a page of the outer one now goes back to the page inside ([#13](https://github.com/alisinaee/logspy/issues/13)).
 - Fixed: a page was recorded as a sheet or a dialog when the type of its result had such a word in its name, as in `MaterialPageRoute<SheetResult>` ([#14](https://github.com/alisinaee/logspy/issues/14)).
 - Fixed: an uncaught `const` exception that was thrown several times in a few seconds showed as one line ([#15](https://github.com/alisinaee/logspy/issues/15)).
+- Fixed: a request body over `maxBodyBytes` sent with `LogSpyHttpClient` was recorded as empty. It now shows a note with its size, as with Dio ([#16](https://github.com/alisinaee/logspy/issues/16)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

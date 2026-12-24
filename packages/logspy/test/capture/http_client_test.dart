@@ -207,6 +207,25 @@ void main() {
       expect(row.responseReason, 'Exceed maximum limit');
     });
 
+    test('a request body over maxBodyBytes is noted with its size', () async {
+      runtime = LogSpyRuntime.forTest(
+        const LogSpyConfig(
+          enabled: true,
+          server: 'srv:6752',
+          capture: LogSpyCapture(maxBodyBytes: 1024),
+        ),
+        activate: true,
+      );
+      late http.Request sent;
+      final client = LogSpyHttpClient(MockClient((request) async {
+        sent = request;
+        return http.Response('ok', 200);
+      }));
+      await client.post(Uri.parse('https://api.test/import'), body: 'x' * 2048);
+      expect(sent.body, hasLength(2048));
+      expect(runtime.store.requests.single.requestBody, '(text, 2.0 KB, over the limit)');
+    });
+
     test('multipart and streamed requests are described, not dumped', () async {
       final client = LogSpyHttpClient(MockClient((_) async => http.Response('ok', 200)));
       final multipart = http.MultipartRequest('POST', Uri.parse('https://api.test/up'))

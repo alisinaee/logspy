@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
@@ -198,9 +199,9 @@ class NetworkRecorder {
   /// size note.
   static String describeBytes(List<int> bytes, {String? contentType, required int max}) {
     final type = (contentType ?? '').toLowerCase();
-    if (bytes.length > max) return '';
+    final size = _size(bytes.length);
     if (type.startsWith('image/')) {
-      if (bytes.length > 512 * 1024) return '(image, ${_size(bytes.length)})';
+      if (bytes.length > math.min(max, 512 * 1024)) return '(image, $size)';
       final mime = type.split(';').first.trim();
       return 'data:$mime;base64,${base64Encode(bytes)}';
     }
@@ -211,13 +212,14 @@ class NetworkRecorder {
         type.contains('javascript') ||
         type.contains('urlencoded');
     if (textual) {
+      if (bytes.length > max) return '(text, $size, over the limit)';
       try {
         return utf8.decode(bytes);
       } catch (_) {
         if (type.isNotEmpty) return utf8.decode(bytes, allowMalformed: true);
       }
     }
-    return '(binary, ${_size(bytes.length)})';
+    return '(binary, $size)';
   }
 
   static String _size(int bytes) => bytes < 1024

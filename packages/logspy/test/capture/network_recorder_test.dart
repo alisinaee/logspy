@@ -249,9 +249,13 @@ void main() {
           '(binary, 3.0 MB)');
     });
 
-    test('over the limit gives an empty string', () {
-      expect(NetworkRecorder.describeBytes(List.filled(11, 65), contentType: 'text/plain', max: 10),
-          '');
+    test('over the limit gives a size note', () {
+      String note(String? type) =>
+          NetworkRecorder.describeBytes(List.filled(11, 65), contentType: type, max: 10);
+      expect(note('text/plain'), '(text, 11 B, over the limit)');
+      expect(note(null), '(text, 11 B, over the limit)');
+      expect(note('image/png'), '(image, 11 B)');
+      expect(note('application/zip'), '(binary, 11 B)');
     });
   });
 
