@@ -523,74 +523,23 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   }
 
   Widget _tabBar(LogSpyTheme t, Map<ViewerTab, int?> counts) {
-    final current = _current;
+    final current = _keyOf(_current);
     return Container(
       decoration: BoxDecoration(border: Border(bottom: hairline(t))),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: LsScrollRow(
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Row(
-          children: [
-            for (final tab in _tabsOf(context.look))
-              Semantics(
-                button: true,
-                selected: _keyOf(tab) == _keyOf(current),
-                child: InkWell(
-                  onTap: () => _selectTab(tab),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                            color:
-                                _keyOf(tab) == _keyOf(current) ? t.accentText : Colors.transparent,
-                            width: 2.5),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (tab.icon != null) ...[
-                          Icon(
-                            tab.icon,
-                            size: 16,
-                            color:
-                                _keyOf(tab) == _keyOf(current) ? t.foreground : t.mutedForeground,
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(
-                          _tabLabel(context.ls, tab),
-                          style: TextStyle(
-                            color:
-                                _keyOf(tab) == _keyOf(current) ? t.foreground : t.mutedForeground,
-                            fontSize: 14,
-                            fontWeight:
-                                _keyOf(tab) == _keyOf(current) ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                        ),
-                        if (counts[_builtIn(tab)] != null) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '${counts[_builtIn(tab)]}',
-                            style: TextStyle(
-                              color: _builtIn(tab) == ViewerTab.errors &&
-                                      (counts[ViewerTab.errors] ?? 0) > 0
-                                  ? t.destructive
-                                  : t.mutedForeground,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        children: [
+          for (final tab in _tabsOf(context.look))
+            _TabButton(
+              key: ValueKey(_keyOf(tab)),
+              label: _tabLabel(context.ls, tab),
+              icon: tab.icon,
+              count: counts[_builtIn(tab)],
+              alarming: _builtIn(tab) == ViewerTab.errors,
+              selected: _keyOf(tab) == current,
+              onTap: () => _selectTab(tab),
+            ),
+        ],
       ),
     );
   }
@@ -683,18 +632,15 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                LsScrollRow(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < chips.length; i++)
-                        Padding(
-                          padding: EdgeInsetsDirectional.only(end: i == chips.length - 1 ? 0 : 6),
-                          child: chips[i],
-                        ),
-                    ],
-                  ),
+                  children: [
+                    for (var i = 0; i < chips.length; i++)
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(end: i == chips.length - 1 ? 0 : 6),
+                        child: chips[i],
+                      ),
+                  ],
                 ),
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 4, 2),
@@ -726,14 +672,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           child: Row(
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final c in chips)
-                        Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: c),
-                    ],
-                  ),
+                child: LsScrollRow(
+                  children: [
+                    for (final c in chips)
+                      Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: c),
+                  ],
                 ),
               ),
               if (chips.isNotEmpty)
@@ -748,6 +691,113 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           ),
         );
       },
+    );
+  }
+}
+
+// The button of a tab. It comes into view when its tab is chosen.
+class _TabButton extends StatefulWidget {
+  const _TabButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.count,
+    required this.alarming,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData? icon;
+
+  /// How many entries the tab has. Null shows none.
+  final int? count;
+
+  /// Whether any entry at all is bad news.
+  final bool alarming;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_TabButton> createState() => _TabButtonState();
+}
+
+class _TabButtonState extends State<_TabButton> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected) _comeIntoView(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_TabButton old) {
+    super.didUpdateWidget(old);
+    if (widget.selected && !old.selected) {
+      _comeIntoView(MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200));
+    }
+  }
+
+  // In the middle, so that the tabs next to it show too. Scrollable.ensureVisible
+  // would also move the app's page around a LogSpyViewer.
+  void _comeIntoView(Duration duration) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final button = mounted ? context.findRenderObject() : null;
+        if (button == null) return;
+        unawaited(Scrollable.of(context)
+            .position
+            .ensureVisible(button, alignment: 0.5, duration: duration, curve: Curves.easeOut));
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.lt;
+    final count = widget.count;
+    final color = widget.selected ? t.foreground : t.mutedForeground;
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: InkWell(
+        onTap: widget.onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                  color: widget.selected ? t.accentText : Colors.transparent, width: 2.5),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null) ...[
+                Icon(widget.icon, size: 16, color: color),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                widget.label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              if (count != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    color: widget.alarming && count > 0 ? t.destructive : t.mutedForeground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

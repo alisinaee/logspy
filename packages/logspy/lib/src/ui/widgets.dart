@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -507,6 +508,30 @@ class LsSheet extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A row that scrolls sideways when it needs more room than there is: by touch,
+/// with a trackpad, and by dragging it with a mouse too.
+class LsScrollRow extends StatelessWidget {
+  /// Creates a row.
+  const LsScrollRow({super.key, required this.children, this.padding});
+
+  /// What is in the row.
+  final List<Widget> children;
+
+  /// Room around [children], inside of what scrolls.
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context)
+            .copyWith(dragDevices: PointerDeviceKind.values.toSet(), scrollbars: false),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: padding,
+          child: Row(children: children),
+        ),
+      );
 }
 
 /// A filter chip with a 48 dp touch target.

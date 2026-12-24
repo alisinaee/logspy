@@ -41,6 +41,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: on the dark viewer over a light app the icons of the status bar stayed dark. They now suit LOGSPY while it is open, and your app again after that ([#38](https://github.com/alisinaee/logspy/issues/38)).
 - Fixed: a WebSocket that the server closed with an error code was a green `GET 200`. It is now listed as `WS` with `Open` or `Closed 4000`, and the reason. Any end but a normal close counts as failed ([#39](https://github.com/alisinaee/logspy/issues/39)).
 - Fixed: Back closed all of LOGSPY from Settings, from Upload and while selecting lines. It now goes one step, and Settings and Upload have a back arrow ([#40](https://github.com/alisinaee/logspy/issues/40)).
+- Fixed: in a narrow window the last tabs and filters could not be reached with a mouse, and the tab that was chosen could stay out of view. Both rows can now be dragged, and the chosen tab comes into view ([#41](https://github.com/alisinaee/logspy/issues/41)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23
