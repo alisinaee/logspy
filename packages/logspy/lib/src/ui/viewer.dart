@@ -74,7 +74,7 @@ String _tabLabel(LogSpyStrings s, LogSpyTab tab) => switch (_builtIn(tab)) {
       ViewerTab.system => s.tabSystem,
     };
 
-/// The on-device log viewer. Full screen on phones, a centred panel on wide
+/// The on-device log viewer. Full screen on phones, a centred panel on large
 /// screens; inside `LogSpyViewer` it fills its parent.
 class LogSpyViewerPanel extends StatefulWidget {
   /// Creates the viewer.
@@ -301,7 +301,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     final ui = context.ui;
     final mq = MediaQuery.of(context);
     final embedded = LogSpyScope.of(context).embedded;
-    final wide = !embedded && mq.size.width >= 720;
+    // A phone on its side has the width, but no height to give away.
+    final wide = !embedded && mq.size.width >= 720 && mq.size.height >= 480;
     final inner = ListenableBuilder(
       listenable: Listenable.merge([runtime.store, runtime.diagnostics, runtime.changes, ui]),
       builder: (context, _) => _body(context),

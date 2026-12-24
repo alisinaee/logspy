@@ -1385,7 +1385,7 @@ Settings are saved on the device with `shared_preferences`.
 
 ## The viewer
 
-The viewer is full screen on a phone and a centred panel when the window is 720 logical pixels wide or more. It has six tabs:
+The viewer is full screen on a phone and a centred panel when the window is at least 720 logical pixels wide and 480 high. It has six tabs:
 
 | Tab | Shows |
 | --- | ----- |

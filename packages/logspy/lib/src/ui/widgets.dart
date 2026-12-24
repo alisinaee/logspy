@@ -358,10 +358,18 @@ class LsSheet extends StatelessWidget {
   /// The content, scrolls when tall.
   final Widget child;
 
+  static const double _maxWidth = 560;
+
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
     final mq = MediaQuery.of(context);
+    // How far a cutout at the side reaches into the sheet.
+    final beside = math.max(0.0, (mq.size.width - _maxWidth) / 2);
+    final cutout = EdgeInsets.only(
+      left: math.max(0, mq.padding.left - beside),
+      right: math.max(0, mq.padding.right - beside),
+    );
     final keyboard = mq.viewInsets.bottom;
     final maxHeight = math.max(200.0, mq.size.height - mq.padding.top - keyboard - 16);
     final bottomInset = keyboard > 0 ? 0.0 : mq.padding.bottom;
@@ -379,7 +387,7 @@ class LsSheet extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.only(bottom: keyboard),
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 560, maxHeight: maxHeight),
+              constraints: BoxConstraints(maxWidth: _maxWidth, maxHeight: maxHeight),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 excludeFromSemantics: true,
@@ -396,7 +404,7 @@ class LsSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+                        padding: cutout.add(const EdgeInsetsDirectional.only(start: 16, end: 4)),
                         child: Row(
                           children: [
                             if (leading != null) leading!,
@@ -424,8 +432,15 @@ class LsSheet extends StatelessWidget {
                       Divider(height: 1, color: t.border.withValues(alpha: 0.35)),
                       Flexible(
                         child: SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-                          child: child,
+                          padding: cutout + EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+                          // A ListTile would keep clear of the cutout wherever
+                          // it is.
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            removeLeft: true,
+                            removeRight: true,
+                            child: child,
+                          ),
                         ),
                       ),
                     ],
