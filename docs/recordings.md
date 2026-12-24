@@ -71,7 +71,7 @@ The last item of an upload is a `meta` item with the device name, title, current
 
 ## How it is sent
 
-The device sends one `POST /api/v1/log/upload` as `multipart/form-data`. The query holds `project`, `title`, `deviceId`, `userAgent`, `logTitle` and `remark`. The file field is named `log` and the file is named `<time in ms>.json`. The request times out after 60 seconds.
+The device sends one `POST /api/v1/log/upload` as `multipart/form-data`. The query holds `project`, `title`, `deviceId`, `userAgent`, `logTitle` and `remark`. The file field is named `log` and the file is named `<time in ms>.json`. The upload fails when it does not finish in 60 seconds, and only one runs at a time.
 
 The file is a JSON array of items `{ type, timestamp, data }`. This is the panel's recording format, so the panel's recording viewer reads it unchanged.
 

@@ -824,7 +824,8 @@ String plainError(Object error) {
     'Exception: ',
     'Bad state: ',
     'Invalid argument(s): ',
-    'Invalid argument: '
+    'Invalid argument: ',
+    'TimeoutException: ',
   ]) {
     if (text.startsWith(prefix)) text = text.substring(prefix.length);
   }

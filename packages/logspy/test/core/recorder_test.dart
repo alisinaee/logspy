@@ -1,15 +1,18 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:logspy/src/core/config.dart';
 import 'package:logspy/src/core/runtime.dart';
 import 'package:logspy/src/recording/recorder.dart';
+import 'package:logspy/src/ui/widgets.dart' show plainError;
 
 const LogSpyConfig _config =
     LogSpyConfig(enabled: true, server: 'srv:1', project: 'proj', title: 'My App');
@@ -230,6 +233,55 @@ void main() {
         throwsA(isA<http.ClientException>()),
       );
       expect(recorder.length, 1);
+    });
+
+    test('a second upload is refused while one runs, whoever asks for it', () async {
+      recorder.add('console', {'a': 1});
+      final answer = Completer<http.Response>();
+      var calls = 0;
+      await _withClient(() async {
+        final first = recorder.upload(title: 't', note: 'n');
+        expect(recorder.isSaving, isTrue);
+        final busy = throwsA(isA<StateError>()
+            .having((e) => e.message, 'message', 'The recording is already being saved.'));
+        await expectLater(recorder.upload(title: 't', note: 'n'), busy);
+        await expectLater(recorder.save(note: 'n'), busy);
+        answer.complete(http.Response('{}', 200));
+        expect(await first, 1);
+      }, MockClient((_) {
+        calls++;
+        return answer.future;
+      }));
+      expect(calls, 1);
+      expect(recorder.isSaving, isFalse);
+    });
+
+    test('an answer that stalls fails after 60 seconds and the recording can be sent again', () {
+      fakeAsync((async) {
+        recorder.add('console', {'a': 1});
+        // ignore: close_sinks
+        final body = StreamController<List<int>>();
+        Object? error;
+        http.runWithClient(
+          () => recorder.upload(title: 't', note: 'n').then<void>((_) {}, onError: (Object e) {
+            error = e;
+          }),
+          () => MockClient.streaming((_, __) async => http.StreamedResponse(body.stream, 200)),
+        );
+        async.elapse(const Duration(seconds: 59));
+        expect(error, isNull);
+        async.elapse(const Duration(seconds: 2));
+        expect(plainError(error!), 'The upload did not finish in 60 seconds.');
+        expect(recorder.length, 1);
+
+        int? sent;
+        http.runWithClient(
+          () => recorder.save(note: 'n').then((count) => sent = count),
+          () => MockClient((_) async => http.Response('{}', 200)),
+        );
+        async.flushMicrotasks();
+        expect(sent, 1);
+      });
     });
 
     test('the injected client is the only one used (no real network)', () async {

@@ -24,6 +24,7 @@ const _allowed = <String>{
   // For developers: an assert, LOGSPY's own messages and error prefixes.
   'LogSpyScope missing', 'The button builder', 'The open shortcut',
   'Exception: ', 'Bad state: ', 'Invalid argument(s): ', 'Invalid argument: ',
+  'TimeoutException: ',
 };
 
 // The text files LOGSPY writes are for developers and stay English.

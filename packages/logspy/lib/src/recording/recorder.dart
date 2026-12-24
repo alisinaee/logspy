@@ -45,7 +45,7 @@ class LogSpyRecorder extends ChangeNotifier {
   /// When the running recording started, or null.
   DateTime? get startedAt => _startedAt;
 
-  /// Whether [save] is uploading.
+  /// Whether the recording is being uploaded.
   bool get isSaving => _saving;
 
   /// Starts a recording: empties the buffer except system info.
@@ -69,15 +69,9 @@ class LogSpyRecorder extends ChangeNotifier {
   }
 
   /// Uploads with a [note] and ends the recording. See [upload].
-  Future<int> save({required String note, String? title}) async {
-    if (_saving) throw StateError('The recording is already being saved.');
-    _saving = true;
-    try {
-      final name = title?.trim() ?? '';
-      return await upload(title: name.isEmpty ? 'Recording' : name, note: note);
-    } finally {
-      _saving = false;
-    }
+  Future<int> save({required String note, String? title}) {
+    final name = title?.trim() ?? '';
+    return upload(title: name.isEmpty ? 'Recording' : name, note: note);
   }
 
   /// Items waiting for upload.
@@ -138,10 +132,21 @@ class LogSpyRecorder extends ChangeNotifier {
   /// Uploads the recording with a [title] and a required [note]. On success
   /// the uploaded items are removed (system info stays for later recordings)
   /// and items added during the upload are kept, and a running recording
-  /// ends. Throws a readable message on failure and keeps the buffer.
+  /// ends. Throws a readable message on failure and keeps the buffer. A second
+  /// upload is refused until the first one ends.
   Future<int> upload({required String title, required String note}) async {
+    if (_saving) throw StateError('The recording is already being saved.');
     if (note.trim().isEmpty) throw ArgumentError('Add a note before uploading.');
     if (!hasUploadable) throw StateError('Nothing to upload yet.');
+    _saving = true;
+    try {
+      return await _upload(title, note);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<int> _upload(String title, String note) async {
     final round = _round;
     final end = DateTime.now();
     final snapshot = _items.toList();
@@ -203,9 +208,13 @@ class LogSpyRecorder extends ChangeNotifier {
         filename: '${end.millisecondsSinceEpoch}.json',
       ));
     final client = http.Client();
+    Future<http.Response> exchange() async => http.Response.fromStream(await client.send(request));
     try {
-      final response = await http.Response.fromStream(
-        await client.send(request).timeout(const Duration(seconds: 60)),
+      // Reading the answer counts too, or a server that stalls in the middle
+      // of it would hold the recording for good.
+      final response = await exchange().timeout(
+        const Duration(seconds: 60),
+        onTimeout: () => throw TimeoutException('The upload did not finish in 60 seconds.'),
       );
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw StateError('Upload failed: HTTP ${response.statusCode}');

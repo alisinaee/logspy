@@ -33,7 +33,10 @@ void main() {
     expect(LogSpy.lastRun, isNotNull);
 
     server.uploadStatus = 200;
-    expect(await LogSpy.uploadLastRun(note: 'why', title: 'Crash'), 1);
+    final sending = LogSpy.uploadLastRun(note: 'why', title: 'Crash');
+    await expectLater(LogSpy.uploadLastRun(note: 'too'), throwsStateError);
+    expect(await sending, 1);
+    expect(server.uploads, hasLength(2));
     final items = server.uploadedItems(1);
     expect(items, contains('"type":"console"'));
     expect(items, contains('crash'));

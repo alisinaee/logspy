@@ -78,6 +78,7 @@ class LastRunKeeper extends ChangeNotifier {
   AppLifecycleListener? _lifecycle;
   LogSpyLastRun? _lastRun;
   List<_Item> _lastItems = const [];
+  bool _sending = false;
 
   /// The previous run, once [start] has read it.
   LogSpyLastRun? get lastRun => _lastRun;
@@ -224,17 +225,23 @@ class LastRunKeeper extends ChangeNotifier {
     final run = _lastRun;
     if (run == null) return 0;
     if (note.trim().isEmpty) throw ArgumentError('Add a note before uploading.');
-    final count = await runtime.recorder.send(
-      _lastItems,
-      title: title ?? 'Last run',
-      note: note,
-      start: run.startedAt,
-      end: run.endedAt,
-      url: '',
-    );
-    // A newer one cannot appear while running, so this removes what was sent.
-    await discard();
-    return count;
+    if (_sending) throw StateError('The logs of the last run are already being sent.');
+    _sending = true;
+    try {
+      final count = await runtime.recorder.send(
+        _lastItems,
+        title: title ?? 'Last run',
+        note: note,
+        start: run.startedAt,
+        end: run.endedAt,
+        url: '',
+      );
+      // A newer one cannot appear while running, so this removes what was sent.
+      await discard();
+      return count;
+    } finally {
+      _sending = false;
+    }
   }
 
   /// Removes the previous run.
