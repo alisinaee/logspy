@@ -32,6 +32,7 @@ import { buildCurlCommand, responseLogText } from './body-codec';
 import { NetworkDetail } from './NetworkDetail';
 import { StatusCode } from './StatusCode';
 import { NetworkType, RESOURCE_TYPE } from './TypeFilter';
+import { resourceKind } from './TypeFilter/resource-kind';
 import { useElementSize } from './useElementSize';
 
 type SortKey = 'name' | 'method' | 'status' | 'requestType' | 'costTime';
@@ -300,7 +301,7 @@ export const NetworkTable = ({
     }
     const filtered = removeDuplicatedData.filter(
       (msg) =>
-        RESOURCE_TYPE.get(filterType)?.(msg.requestType) &&
+        RESOURCE_TYPE.get(filterType)?.(resourceKind(msg)) &&
         msg.url.toLocaleLowerCase().includes(keyword),
     );
     if (!sort) return filtered;
