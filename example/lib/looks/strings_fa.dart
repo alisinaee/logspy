@@ -80,6 +80,8 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   filterFailed: 'ناموفق',
   filterPending: 'در انتظار',
   newEntries: '{count} مورد جدید',
+  socketOpen: 'باز',
+  socketClosed: 'بسته شد {code}',
   chipDebug: 'اشکال‌زدایی',
   chipLog: 'عادی',
   chipInfo: 'اطلاعات',

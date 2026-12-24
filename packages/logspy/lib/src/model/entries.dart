@@ -179,6 +179,9 @@ class LogSpyNetworkEntry {
   /// Whether the request has finished, well or badly.
   bool get isDone => readyState == 4;
 
+  /// Whether the request is still under way.
+  bool get isPending => !isDone;
+
   /// Whether the request failed or returned an error status.
   bool get isFailed => isDone && (error != null || status == 0 || status >= 400);
 

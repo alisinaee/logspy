@@ -183,6 +183,7 @@ void main() {
       expect(map(failed.single), {
         'id': 'n1',
         'time': '2026-12-14T06:00:00.100Z',
+        'type': null,
         'method': 'GET',
         'url': 'https://api.test/items?page=1',
         'status': 500,
@@ -194,6 +195,27 @@ void main() {
         (await ok(['network', addr, '--search', 'login'])).out,
         isNot(contains('items')),
       );
+    });
+
+    test('network says how a WebSocket was closed', () async {
+      h.fake.history = [
+        for (final code in [200, 1000, 4000])
+          FakeServer.frame('network', {
+            'id': 's$code',
+            'method': 'GET',
+            'url': 'wss://api.test/$code',
+            'requestType': 'websocket',
+            'readyState': 4,
+            'status': code,
+          }),
+      ];
+      final all = (await ok(['network', addr])).out;
+      expect(all, contains(RegExp(r'WS +open .*/200')));
+      expect(all, contains(RegExp(r'WS +closed 1000 .*/1000')));
+      expect(all, contains(RegExp(r'WS +closed 4000 .*/4000')));
+      expect(all, isNot(contains('GET')));
+      final failed = (await ok(['network', addr, '--failed'])).out;
+      expect(failed.trim().split('\n'), [contains('/4000')]);
     });
 
     test('network --follow prints a request once, when it finishes', () async {

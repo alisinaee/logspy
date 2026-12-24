@@ -88,6 +88,15 @@ class _NetworkDetailState extends State<NetworkDetail> {
     );
   }
 
+  // The short text, and what the server said with it.
+  String _status(BuildContext context, LogSpyNetworkEntry e) {
+    final said = switch (e) {
+      LogSpyWebSocketEntry() => e.closeReason ?? '',
+      _ => e.isPending ? '' : e.statusText,
+    };
+    return '${statusText(context.ls, e)} $said'.trimRight();
+  }
+
   Widget _muted(BuildContext context, String text) =>
       Text(text, style: TextStyle(color: context.lt.mutedForeground, fontSize: 13));
 
@@ -135,7 +144,7 @@ class _NetworkDetailState extends State<NetworkDetail> {
                   onPressed: widget.onBack),
               Expanded(
                 child: Text(
-                  '${e.method} ${requestPath(e)}',
+                  '${methodText(e)} ${requestPath(e)}',
                   textDirection: TextDirection.ltr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -177,10 +186,8 @@ class _NetworkDetailState extends State<NetworkDetail> {
                 child: Column(
                   children: [
                     LsKv(s.url, e.url.toString()),
-                    LsKv(s.method, e.method),
-                    LsKv(s.status,
-                        '${statusText(s, e)}${e.statusText.isEmpty || !e.isDone ? '' : ' ${e.statusText}'}',
-                        valueColor: color),
+                    LsKv(s.method, methodText(e)),
+                    LsKv(s.status, _status(context, e), valueColor: color),
                     if (e.duration != null)
                       LsKv(s.timeTaken, durationLabel(e.duration, s), code: false),
                     LsKv(s.started, formatClock(runtime, e.startTime)),

@@ -92,6 +92,8 @@ class LogSpyStrings {
     this.filterFailed = 'Failed',
     this.filterPending = 'Pending',
     this.newEntries = '{count} new',
+    this.socketOpen = 'Open',
+    this.socketClosed = 'Closed {code}',
     this.chipDebug = 'debug',
     this.chipLog = 'log',
     this.chipInfo = 'info',
@@ -418,6 +420,12 @@ class LogSpyStrings {
 
   /// Viewer, above a list that is being read: `{count} new`
   final String newEntries;
+
+  /// Network, a WebSocket: `Open`
+  final String socketOpen;
+
+  /// Network, a WebSocket and the code it was closed with: `Closed {code}`
+  final String socketClosed;
 
   /// Viewer: `debug`
   final String chipDebug;

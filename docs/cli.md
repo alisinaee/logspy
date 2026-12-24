@@ -26,7 +26,7 @@ logspy devices
 logspy status u_82                     # tracking, recording, user, OS
 logspy logs u_82 --follow              # live console, Ctrl+C to stop
 logspy errors u_82                     # errors with stack traces
-logspy network u_82 --failed           # requests without an answer, or status 400 and up
+logspy network u_82 --failed           # no answer, status 400 and up, or a socket that broke
 logspy request u_82 <id> --curl        # one request as cURL
 logspy routes u_82                     # the screens the user went through
 logspy storage u_82

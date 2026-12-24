@@ -174,18 +174,20 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       ];
 
   List<LogSpyNetworkEntry> _networkItems(
-          Iterable<LogSpyNetworkEntry> all, bool Function(LogSpyNetworkEntry) shows) =>
-      [
-        for (final e in all)
-          if (shows(e) &&
-              switch (_net) {
-                NetFilter.all => true,
-                NetFilter.failed => e.isFailed,
-                NetFilter.pending => !e.isDone,
-              } &&
-              _matches([e.url.toString(), e.method, statusLabel(e), '${e.status}']))
-            e,
-      ];
+      Iterable<LogSpyNetworkEntry> all, bool Function(LogSpyNetworkEntry) shows) {
+    final s = context.ls;
+    return [
+      for (final e in all)
+        if (shows(e) &&
+            switch (_net) {
+              NetFilter.all => true,
+              NetFilter.failed => e.isFailed,
+              NetFilter.pending => e.isPending,
+            } &&
+            _matches([e.url.toString(), methodText(e), e.statusLine, statusText(s, e)]))
+          e,
+    ];
+  }
 
   List<LogSpyRouteEntry> _routeItems(Iterable<LogSpyRouteEntry> all) => [
         for (final e in all)

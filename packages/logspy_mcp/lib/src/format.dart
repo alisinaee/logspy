@@ -138,15 +138,35 @@ String bodyText(Object? body) {
 /// True once the request has its answer, or failed.
 bool isFinished(Map<String, Object?> r) => toInt(r['readyState']) == 4;
 
-/// Failed means finished with status 0 (network error) or >= 400.
+/// A WebSocket is a row of its own kind. Its status is 101 or 200 while it is
+/// open, 400 after an error, and at the end the code it was closed with.
+bool _isWebSocket(Map<String, Object?> r) => r['requestType'] == 'websocket';
+
+/// Failed means finished with status 0 (network error) or >= 400. For a
+/// WebSocket it is an error, or anything but a normal close: 1000, 1001 or no
+/// code.
 bool isFailed(Map<String, Object?> r) {
   if (!isFinished(r)) return false;
   final s = toInt(r['status']);
+  if (_isWebSocket(r)) {
+    return s != null && s >= 400 && !const {1000, 1001, 1005}.contains(s);
+  }
   return s == null || s == 0 || s >= 400;
 }
 
+/// The method of a request, or `WS` for a WebSocket.
+String methodLabel(Map<String, Object?> r) =>
+    _isWebSocket(r) ? 'WS' : '${r['method'] ?? '?'}';
+
+/// The status in short: `200`, `pending`, `ERR` without an answer, and `open`
+/// or `closed 4000` for a WebSocket.
 String statusLabel(Map<String, Object?> r) {
   final s = toInt(r['status']);
+  if (_isWebSocket(r)) {
+    if (s == null || s == 0) return 'pending';
+    if (s < 400) return 'open';
+    return s < 1000 ? 'ERR' : 'closed $s';
+  }
   if (!isFinished(r)) return s == null || s == 0 ? 'pending' : '$s...';
   if (s == null || s == 0) return 'ERR';
   return '$s';
@@ -166,7 +186,7 @@ String durationLabel(Map<String, Object?> r) {
 /// One summary line for a request, with its id for `get_request`.
 String networkLine(Map<String, Object?> r) {
   final fail = isFailed(r) ? ' FAILED' : '';
-  return '${formatTime(r['startTime'])} ${r['method'] ?? '?'} '
+  return '${formatTime(r['startTime'])} ${methodLabel(r)} '
       '${statusLabel(r)} ${durationLabel(r)} ${r['url'] ?? ''}$fail '
       '(id: ${r['id']})';
 }
@@ -258,7 +278,7 @@ String truncateBody(String body) {
 String describeRequest(Map<String, Object?> r) {
   final b =
       StringBuffer()
-        ..writeln('${r['method'] ?? '?'} ${r['url'] ?? ''}')
+        ..writeln('${methodLabel(r)} ${r['url'] ?? ''}')
         ..writeln('id: ${r['id']}')
         ..writeln('type: ${r['requestType'] ?? '-'}')
         ..writeln(

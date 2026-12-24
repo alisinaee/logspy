@@ -16,9 +16,9 @@ const _allowed = <String>{
   // Keys, ids, placeholder names and words that come with the data.
   'logspy.button.v1', 'left', 'data', 'name', 'count', 'time', 'error', 'server', 'title', 'status',
   'path', 'pop', 'remove', 'close', 'console', 'network', 'routes', 'errors', 'storage',
-  'system', '{count}', ' : runtime.config.timeZone.label}', r'LOGSPY: $logspyVersion',
-  // statusLabel stays English for the search box; statusText is what shows.
-  'Pending', 'Failed',
+  'system', '{count}', '{code}', ' : runtime.config.timeZone.label}', r'LOGSPY: $logspyVersion',
+  // In place of a method, for a WebSocket.
+  'WS',
   // The note of an uploaded last run, for whoever opens it in the panel.
   'Logs from the last run, which ended with an error', 'Logs from the last run',
   // For developers: an assert, LOGSPY's own messages and error prefixes.

@@ -290,7 +290,6 @@ class _SocketLog {
         entry
           ..error = redactUrlsInText(safeToString(error), params)
           ..statusText = 'WebSocket Error'
-          ..wireStatus = 400
           ..readyState = 4
           ..endTime = runtime.network.now();
         _emit(finishing: true);
@@ -300,14 +299,13 @@ class _SocketLog {
         if (_closed) return;
         _reportSkipped();
         _closed = true;
-        final given = reason != null && reason.isNotEmpty;
         entry
-          ..statusText = entry.error != null
-              ? entry.statusText
-              : given
-                  ? redactUrlsInText(reason, runtime.config.capture.redactQueryParams)
-                  : 'Connection Closed'
-          ..wireStatus = entry.error != null ? 400 : code ?? 1005
+          ..closeCode = code ?? 1005
+          ..closeReason = reason == null || reason.isEmpty
+              ? null
+              : redactUrlsInText(reason, runtime.config.capture.redactQueryParams);
+        if (entry.error == null) entry.statusText = entry.closeReason ?? 'Connection Closed';
+        entry
           ..readyState = 4
           ..endTime = runtime.network.now();
         _emit(finishing: true);
