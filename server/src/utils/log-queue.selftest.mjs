@@ -3,6 +3,7 @@ import {
   addTags,
   createBatcher,
   createLogIndex,
+  readingWindow,
   saveLogs,
 } from './log-queue.js';
 
@@ -109,5 +110,19 @@ saveLogs(storage, 'key', list, []);
 const kept = JSON.parse(stored).consoleMsg;
 assert(kept.length > 0 && kept.length < SHOWN_LINES, `kept ${kept.length}`);
 assert(kept[kept.length - 1].id === 'line-19999', 'newest line kept');
+
+// A reader who has scrolled up keeps every line above them.
+const all = [1, 2, 3, 4].map(line);
+const following = readingWindow(all, all, null, true, 3);
+assert(following.shown.length === 3 && !following.anchor, 'newest lines');
+let reading = readingWindow(all, all, null, false, 3);
+assert(reading.shown[0] === all[1] && reading.unseen === 0, 'start reading');
+const more = all.concat([5, 6, 7].map(line));
+reading = readingWindow(more, more, reading.anchor, false, 3);
+assert(reading.shown[0] === all[1], 'first line moved');
+assert(reading.shown.length === 6 && reading.unseen === 3, 'new lines');
+const odd = more.filter((item) => item.time % 2);
+reading = readingWindow(odd, more, reading.anchor, false, 3);
+assert(reading.unseen === 2, `filtered new lines: ${reading.unseen}`);
 
 console.log('log-queue self-test ok');

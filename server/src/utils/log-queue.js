@@ -180,3 +180,26 @@ export function saveLogs(storage, key, consoleMsg, networkMsg) {
     }
   }
 }
+
+/**
+ * The lines the console shows of those that pass its filters (`rows`, out of
+ * `all`). While it follows, these are the newest ones. Once the reader has
+ * scrolled up, `anchor` keeps the first line in place, so that nothing above
+ * the reader is dropped, and counts the lines that came in since.
+ */
+export function readingWindow(rows, all, anchor, following, max = SHOWN_LINES) {
+  const newest = rows.length > max ? rows.slice(-max) : rows;
+  if (following || !rows.length) {
+    return { shown: newest, anchor: null, unseen: 0 };
+  }
+  let start = anchor ? rows.indexOf(anchor.first) : -1;
+  if (start < 0) start = rows.length - newest.length;
+  let seen = anchor ? all.lastIndexOf(anchor.last) : -1;
+  if (seen < 0) seen = all.length - 1;
+  const fresh = new Set(all.slice(seen + 1));
+  return {
+    shown: start ? rows.slice(start) : rows,
+    anchor: { first: rows[start], last: all[seen] },
+    unseen: fresh.size ? rows.filter((row) => fresh.has(row)).length : 0,
+  };
+}

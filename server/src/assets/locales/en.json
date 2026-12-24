@@ -118,6 +118,8 @@
   },
   "console": {
     "run": "Run",
+    "new-lines_one": "{{count}} new line",
+    "new-lines_other": "{{count}} new lines",
     "placeholder": "Executable code",
     "newContent": "New content",
     "auto-scroll-on": "Auto Scroll On",
