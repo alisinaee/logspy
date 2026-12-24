@@ -109,6 +109,18 @@ void main() {
       expect(LogSpyNavigatorObserver.addressOf(_page('home')), '');
       expect(LogSpyNavigatorObserver.addressOf(_page(null)), '');
     });
+
+    test('secret query and fragment params in route names and paths are redacted', () {
+      final r = _page('/auth/callback?access_token=SECRET1&tab=1#id_token=SECRET2');
+      expect(
+        LogSpyNavigatorObserver.nameOf(r),
+        '/auth/callback?access_token=<redacted>&tab=1#id_token=<redacted>',
+      );
+      expect(
+        LogSpyNavigatorObserver.addressOf(r),
+        '/auth/callback?access_token=<redacted>&tab=1#id_token=<redacted>',
+      );
+    });
   });
 
   group('observer without navigation', () {

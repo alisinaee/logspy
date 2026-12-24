@@ -32,12 +32,26 @@ const PagePanel = () => {
         html.toString(),
         'text/html',
       );
+      newDoc
+        .querySelectorAll(
+          'script, base, iframe, object, embed, meta[http-equiv="refresh" i], meta[http-equiv="content-security-policy" i]',
+        )
+        .forEach((node) => node.remove());
+      const csp = newDoc.createElement('meta');
+      csp.setAttribute('http-equiv', 'Content-Security-Policy');
+      csp.setAttribute(
+        'content',
+        "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;",
+      );
+      newDoc.head.prepend(csp);
       const htmlAttrs = Array.from(newDoc.documentElement.attributes);
 
       frameDocument.documentElement.innerHTML =
         newDoc.documentElement.innerHTML;
       htmlAttrs.forEach(({ name, value }) => {
-        frameDocument.documentElement.setAttribute(name, value);
+        if (!name.toLowerCase().startsWith('on')) {
+          frameDocument.documentElement.setAttribute(name, value);
+        }
       });
 
       insertStyle(

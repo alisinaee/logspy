@@ -5,6 +5,7 @@
 - Fixed: `logspy recordings` showed the name of the app as the title of a recording. It now shows the title it was saved with, and the app in a column of its own ([#20](https://github.com/alisinaee/logspy/issues/20)).
 - Fixed: `logspy setup` and `logspy doctor` did not use the server saved with `logspy use` ([#19](https://github.com/alisinaee/logspy/issues/19)).
 - Fixed: `logspy network` showed a WebSocket with its close code as if that were an HTTP status, and `--failed` listed every closed one. It is now `WS open` or `WS closed 4000`. With `--json` each request has its `type` ([#39](https://github.com/alisinaee/logspy/issues/39)).
+- Hardened `logspy report`, cURL output and recording decoding through `logspy_mcp` (expanded secret redaction, quoted HTTP methods, safe multipart filenames and a 16 MB decompression cap per recording item).
 
 ## 1.1.1 - 2026-12-23
 

@@ -36,7 +36,7 @@ import { routesFromConsole } from '@/utils/device-session';
 import type { SpySystem } from '@huolala-tech/page-spy-types';
 import { RouteNode, RouteView } from '../Devtools/RoutePanel/RouteView';
 import { SystemView } from '../Devtools/SystemPanel/SystemView';
-import { downloadRecording, readSystem } from './utils';
+import { downloadRecording, logFileUrl, readSystem } from './utils';
 
 type Tab = 'console' | 'network' | 'routes' | 'system';
 type ConsoleFilter = 'all' | 'error' | 'warn';
@@ -172,7 +172,8 @@ const Timeline = ({ recording, cursor, onJump }: TimelineProps) => {
 const Viewer = () => {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const url = params.get('url') || '';
+  const fileId = params.get('fileId') || '';
+  const url = fileId ? logFileUrl(fileId) : params.get('url') || '';
   const device = params.get('device') || '';
 
   const [recording, setRecording] = useState<Recording | null>(null);

@@ -26,14 +26,28 @@ class FileLastRunStore extends LastRunStore {
     if (given != null) return given;
     var base = Directory.systemTemp.path;
     final environment = Platform.environment;
+    var scope = '';
     if (Platform.isLinux) {
       final home = environment['HOME'];
-      base = environment['XDG_CACHE_HOME'] ?? (home == null ? base : '$home/.cache');
+      final xdgCache = environment['XDG_CACHE_HOME'];
+      final xdgRuntime = environment['XDG_RUNTIME_DIR'];
+      if (xdgCache != null && xdgCache.isNotEmpty) {
+        base = xdgCache;
+      } else if (home != null && home.isNotEmpty) {
+        base = '$home/.cache';
+      } else if (xdgRuntime != null && xdgRuntime.isNotEmpty) {
+        base = xdgRuntime;
+      } else {
+        // Shared /tmp fallback: isolate per user/process.
+        final user = (environment['USER'] ?? environment['LOGNAME'] ?? '$pid')
+            .replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
+        scope = '-$user';
+      }
     }
     // Desktop folders are shared between apps, so the executable names one.
     final app =
         Platform.isAndroid || Platform.isIOS ? '' : '-${_hash(Platform.resolvedExecutable)}';
-    return Directory('$base${Platform.pathSeparator}logspy$app');
+    return Directory('$base${Platform.pathSeparator}logspy$scope$app');
   }
 
   static String _hash(String text) {
@@ -52,6 +66,7 @@ class FileLastRunStore extends LastRunStore {
   @override
   Future<String?> read(String slot) async {
     final file = _file(slot);
+    if (await FileSystemEntity.isLink(file.path)) return null;
     if (!await file.exists()) return null;
     return file.readAsString();
   }
@@ -60,8 +75,15 @@ class FileLastRunStore extends LastRunStore {
   Future<void> write(String slot, String text) async {
     final file = _file(slot);
     await file.parent.create(recursive: true);
+    if (await FileSystemEntity.isLink(file.parent.path) ||
+        await FileSystemEntity.isLink(file.path)) {
+      return;
+    }
     // Written aside and renamed, so a crash leaves the old file whole.
     final next = File('${file.path}.tmp');
+    if (await FileSystemEntity.isLink(next.path)) {
+      await Link(next.path).delete();
+    }
     await next.writeAsString(text, flush: true);
     await next.rename(file.path);
   }

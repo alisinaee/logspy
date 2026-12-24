@@ -38,10 +38,10 @@ export const toRecording = (log: I.SpyLog): Recording => {
 };
 
 export const logFileUrl = (fileId: string) =>
-  `${request.defaultPrefix}/log/download?fileId=${fileId}`;
+  `${request.defaultPrefix}/log/download?${new URLSearchParams({ fileId }).toString()}`;
 
 export const viewerPath = (rec: Pick<Recording, 'fileId' | 'deviceId'>) => {
-  const params = new URLSearchParams({ url: logFileUrl(rec.fileId) });
+  const params = new URLSearchParams({ fileId: rec.fileId });
   if (rec.deviceId) params.set('device', rec.deviceId);
   return `/recordings/view?${params.toString()}`;
 };

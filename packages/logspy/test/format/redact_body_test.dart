@@ -177,5 +177,32 @@ void main() {
     ]);
     expect(redactUrlsInText('failed: uri=https://a.test/x?pwd=SECRET, errno 1', _keys),
         'failed: uri=https://a.test/x?pwd=<redacted>, errno 1');
+    expect(redactUrlsInText('failed: https://alice:SECRET@a.test/x', const {}),
+        'failed: https://alice:<redacted>@a.test/x');
+  });
+
+  test('expanded default secret keys and multipart header variants', () {
+    expect(
+      _r('{"newPassword":"s1","csrfToken":"s2","jwt":"s3","otp":"1234","cvv":"999","authorization":"Bearer x","sessionId":"s4","safe":"ok"}'),
+      '{"newPassword":"<redacted>","csrfToken":"<redacted>","jwt":"<redacted>",'
+      '"otp":"<redacted>","cvv":"<redacted>","authorization":"<redacted>",'
+      '"sessionId":"<redacted>","safe":"ok"}',
+    );
+    const multipartWithParam =
+        '--b\r\nContent-Disposition: form-data; name="password"; charset=utf-8\r\n\r\n'
+        'SECRET\r\n--b\r\n'
+        'Content-Disposition: form-data; filename="doc.txt"; name="secret"\r\n\r\n'
+        'FILE_BYTES\r\n--b--';
+    final out = _r(multipartWithParam, type: 'multipart/form-data; boundary=b')!;
+    expect(out, isNot(contains('SECRET')));
+    expect(out, contains('<redacted>'));
+    expect(out, contains('FILE_BYTES'));
+  });
+
+  test('redactUrl still hides userinfo password when names is empty', () {
+    final url = redactUrl(Uri.parse('https://alice:SECRET@a.test/p?token=keep'), const {});
+    expect('$url', isNot(contains('SECRET')));
+    expect(url.userInfo, 'alice:%3Credacted%3E');
+    expect(url.queryParameters['token'], 'keep');
   });
 }

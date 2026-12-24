@@ -25,13 +25,13 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change.
 
-**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
 
-**Bodies.** The fields `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `token`, `api_key` and `apikey` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
+**Bodies.** The fields `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
 
-**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, and in error messages.
+**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, in route paths, and in Flutter and uncaught error messages. Passwords in URL user-info (`user:pass@host`) are always hidden too.
 
-**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced.
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
 
 Add your own:
 

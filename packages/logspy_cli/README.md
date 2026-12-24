@@ -62,4 +62,4 @@ Results go to stdout, everything else to stderr.
 
 ## Safety
 
-Text from devices is untrusted. Terminal control codes are removed before printing. Passwords and room secrets are never printed or saved. Output can still hold personal data and tokens your app logs, so mind where you paste it.
+Text from devices is untrusted. Terminal control codes are removed before printing, generated cURL commands quote unusual HTTP methods and omit unsafe multipart filenames, and compressed recording items are capped at 16 MB when decoded. Passwords, room secrets, `Bearer`/`Basic` tokens, raw JWTs and secret header lines are scrubbed from errors and `logspy report`. Output can still hold personal data your app logs, so mind where you paste it.

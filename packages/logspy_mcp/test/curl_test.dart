@@ -52,4 +52,22 @@ void main() {
       "curl --head 'https://api.test/upload'",
     );
   });
+
+  test('unsafe method is quoted and unsafe form filenames are omitted', () {
+    final curl = _curl(
+      [
+        ['a', '(file name="../../etc/passwd" size=3)'],
+        ['b', '(file name="/etc/shadow" size=3)'],
+        ['c', '(file name="x.png;type=text/plain" size=3)'],
+        ['ok', '(file name="good.png" size=3)'],
+      ],
+      type: 'multipart/form-data',
+      method: 'POST; whoami',
+    );
+    expect(curl, contains("curl -X 'POST; WHOAMI' 'https://api.test/upload'"));
+    expect(curl, contains("--form 'ok=@good.png'"));
+    expect(curl, contains('# File not captured: a, b, c.'));
+    expect(curl, isNot(contains('passwd')));
+    expect(curl, isNot(contains('shadow')));
+  });
 }

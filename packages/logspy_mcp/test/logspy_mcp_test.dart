@@ -341,6 +341,16 @@ void main() {
       'uri = ws://h/join?address=a&secret=*** Authorization: Bearer ***',
     );
     expect(redact('serving https://me:pw@h:1'), 'serving https://***@h:1');
+    expect(
+      redact('Basic dXNlcjpwYXNz api_key=XYZ Cookie: sid=123\nX-Api-Key: k999'),
+      'Basic *** api_key=*** Cookie: sid=123\nX-Api-Key: ***',
+    );
+    expect(
+      redact(
+        'Cookie: sid=123\nAuthorization: CustomToken\neyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF123456',
+      ),
+      'Cookie: ***\nAuthorization: ***\n***',
+    );
   });
 
   test('the library exports only the entry point', () {
@@ -357,6 +367,13 @@ void main() {
       expect(decodeItemData({'b': 1}), {'b': 1});
       expect(decodeItemData('not zlib'), isNull);
       expect(() => decodeRecording({'x': 1}), throwsA(isA<LogspyException>()));
+    });
+
+    test('compressed item over the size cap is rejected safely', () {
+      final huge = latin1.decode(
+        zlib.encode(utf8.encode(jsonEncode({'a': 'x' * 50000}))),
+      );
+      expect(decodeItemData(huge, maxBytes: 1024), isNull);
     });
   });
 

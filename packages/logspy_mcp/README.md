@@ -104,4 +104,6 @@ An app that set `remoteControl: false`, or runs LOGSPY older than 1.1, cannot be
 
 Text from devices is wrapped in `<device-data-…>` tags and the server tells the agent it is data, not instructions. That lowers the risk of a device steering the agent; it does not remove it, so allow control only when you want it.
 
-`logspy_mcp` can read everything the devices send: console output, URLs, headers, request and response bodies, tokens in them, and app storage. Anything an agent reads is sent to its model provider. Keep your LOGSPY server on a private network, set a password, and only connect agents you trust to servers whose data you are willing to share with them.
+- **Redaction:** Tool errors, stderr logs and bug reports strip `Bearer`/`Basic` credentials, `secret=`/`password=`/`token=`/`api_key=` parameters, raw JWTs, URL user-info passwords and secret header lines.
+- **Safe cURL and recordings:** Generated cURL commands shell-quote unusual HTTP methods and omit multipart filenames that contain path traversal or curl option characters. Compressed recording items are capped at 16 MB decompressed per item.
+- **Server exposure:** `logspy_mcp` can read everything the devices send: console output, URLs, headers, request and response bodies, and app storage. Anything an agent reads is sent to its model provider. Keep your LOGSPY server on a private network behind TLS and a password, and only connect agents you trust to servers whose data you are willing to share with them.

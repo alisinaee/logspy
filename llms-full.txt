@@ -370,9 +370,9 @@ LogSpy.run(
 | --------------------- | ------- | ------- |
 | `print`, `debugPrint`, `errors`, `network`, `routes`, `storage` | `true` | Turn each source off. |
 | `ioHttpClient` | `true` | Record `HttpClient` on native platforms. |
-| `redactHeaders` | auth, cookie and API key headers | Shown as `<redacted>`. |
-| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret` and similar | Shown as `<redacted>` in bodies, URLs and stored values. |
-| `redactor` | none | Your own function for anything else. |
+| `redactHeaders` | auth, cookie, API key, CSRF and session headers | Shown as `<redacted>`. |
+| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret`, `jwt`, `session_id`, `csrf_token`, `otp`, `pin`, `cvv` and similar | Shown as `<redacted>` in bodies, URLs, route paths, errors and stored values. |
+| `redactor` | none | Your own function for bodies, WebSocket messages and stored values. |
 | `maxBodyBytes` | 2 MB | Larger bodies are not kept. |
 | `ignoreUrls` | none | Requests whose URL contains any of these are skipped. |
 
@@ -448,9 +448,10 @@ logspy agent install        # Claude Code, Codex or Cursor; shows every file fir
 ## Security and privacy
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
-- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords and tokens in JSON and form bodies, in URLs and in stored values are replaced too; add names with `redactBodyKeys`. Console lines are not: use `LogSpy.pause()` around sensitive screens.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in Flutter/uncaught errors and in stored values; custom `redactor` callbacks run on bodies, WebSockets and `SharedPreferences` too. Console lines are not redacted: use `LogSpy.pause()` around sensitive screens.
+- **Safe exports:** **Copy cURL** keeps redacted headers hidden, shell-quotes unusual HTTP methods and omits multipart filenames that contain path traversal or curl option characters.
 - **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
-- **Keep the server private.** Run it on your network or VPN, or behind the panel password. Use `LOGSPY_SECRET` to lock single devices.
+- **Keep the server private.** Run it on your network or VPN behind TLS and the panel password. Use `LOGSPY_SECRET` to lock single devices. Full details in [Security and privacy](https://github.com/alisinaee/logspy/blob/main/docs/security.md).
 
 ## Versioning
 
@@ -2507,13 +2508,13 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change.
 
-**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
 
-**Bodies.** The fields `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `token`, `api_key` and `apikey` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
+**Bodies.** The fields `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
 
-**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, and in error messages.
+**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, in route paths, and in Flutter and uncaught error messages. Passwords in URL user-info (`user:pass@host`) are always hidden too.
 
-**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced.
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
 
 Add your own:
 

@@ -129,6 +129,23 @@ void main() {
       FlutterError.onError!(_details(_Throws()));
       expect(previousFlutterCalls, hasLength(1));
     });
+
+    test('redacts URL secrets in Flutter and uncaught errors', () {
+      ErrorHooks.install(runtime);
+      FlutterError.onError!(_details(
+        StateError('failed https://u:PASS@api.test/cb?access_token=SECRET1#id_token=SECRET2'),
+      ));
+      PlatformDispatcher.instance.onError!(
+        StateError('boom https://api.test/x?api_key=SECRET3'),
+        StackTrace.empty,
+      );
+      final texts = [for (final e in runtime.store.logs) e.text];
+      expect(texts.join('\n'), isNot(contains('SECRET')));
+      expect(texts.join('\n'), isNot(contains('PASS')));
+      expect(texts.first,
+          contains('https://u:<redacted>@api.test/cb?access_token=<redacted>#id_token=<redacted>'));
+      expect(texts.last, contains('https://api.test/x?api_key=<redacted>'));
+    });
   });
 
   group('the text Flutter prints for an error', () {

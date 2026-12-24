@@ -52,6 +52,12 @@ docker run -d -p 6752:6752 -v "$PWD/config.json:/app/config.json" ghcr.io/alisin
 
 The server writes to `config.json` when you set a password through the environment, so a mounted file must be writable.
 
+## Production security
+
+- Run the container behind TLS (`https`/`wss`) and a VPN or reverse-proxy authentication; do not expose port `6752` directly to the public internet without a password and TLS.
+- Set both `AUTH_PASSWORD` and a random `JWT_SECRET`, and restrict `corsConfig.allowOrigins` in `config.json` to your own app origins.
+- The Docker image runs as a non-root user (`logspy`) on a pinned Alpine base. Recordings load only from the server's own API origin (by `fileId`), the page preview iframe enforces a strict CSP, and copied cURL commands quote unusual HTTP methods and reject unsafe multipart filenames.
+
 ## Build from source
 
 You need Node 20, Yarn 1 and Docker.

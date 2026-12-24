@@ -5,6 +5,9 @@
 - Fixed: `list_recordings` and `get_recording` showed the name of the app as the title of a recording. They now show the title it was saved with, and the app on its own ([#20](https://github.com/alisinaee/logspy/issues/20)).
 - Fixed: cURL commands sent the note of a body that the device did not keep, images and multipart forms as text. Missing bodies are now a comment, forms use `--form`, and `HEAD` requests use `--head` ([#17](https://github.com/alisinaee/logspy/issues/17)).
 - Fixed: a WebSocket was shown with its close code as if that were an HTTP status, and even a normal close counted as a failed request. It is now `WS open` or `WS closed 4000`. The JSON summary of a request has its `type` ([#39](https://github.com/alisinaee/logspy/issues/39)).
+- Fixed: cURL output left unusual HTTP methods unquoted and emitted multipart filenames with path traversal or curl option characters. Unsafe methods are now quoted and unsafe filenames are omitted as comments.
+- Fixed: decoding a compressed recording item had no decompressed size limit. Items expanding past 16 MB are now rejected safely.
+- Hardened `redact()` to also hide `Basic` credentials, `api_key=`/`pwd=`, raw JWTs and inline secret header lines.
 
 ## 1.1.1 - 2026-12-23
 

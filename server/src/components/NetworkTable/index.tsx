@@ -483,9 +483,17 @@ export const NetworkTable = ({
         case 'copy-link':
           copied(row.url);
           break;
-        case 'open-in-new-tab':
-          window.open(row.url);
+        case 'open-in-new-tab': {
+          try {
+            const parsed = new URL(row.url);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              window.open(parsed.href, '_blank', 'noopener,noreferrer');
+            }
+          } catch (e) {
+            /* ignore invalid or non-http(s) URLs */
+          }
           break;
+        }
         case 'copy-cURL':
           copied(buildCurlCommand(row, cookie));
           break;

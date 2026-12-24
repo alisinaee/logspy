@@ -46,6 +46,10 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - The page of a request has the bodies above the headers, each with a copy button, and no empty cards. A long body shows its first lines, with **Show all** under them. Fixed on it: a failure was stated twice, as `Failed Failed`, and *Kind* and *Made by* showed words from LOGSPY's code ([#43](https://github.com/alisinaee/logspy/issues/43)).
 - Fixed: after an upload a message covered the **Done** button. It now comes up only when you closed the sheet before the upload had ended, and then for a failure too ([#44](https://github.com/alisinaee/logspy/issues/44)).
 - In a browser, and with `ioHttpClient` off, the empty Network tab says which requests LOGSPY can see there ([#45](https://github.com/alisinaee/logspy/issues/45)).
+- Fixed: secret query, fragment and user-info credentials in route paths and in Flutter or uncaught error messages were recorded in plain text. They are now redacted like network URLs.
+- Fixed: `SharedPreferences` values bypassed custom `redactor` callbacks, raw multipart headers with extra parameters could skip redaction, and default secret keys and headers missed common auth, session and payment names (`authorization`, `cookie`, `jwt`, `session_id`, `csrf_token`, `otp`, `pin`, `cvv`, password-change fields and `X-Csrf-Token` / `X-Session-*`).
+- Fixed: **Copy cURL** left unusual HTTP methods unquoted and emitted multipart filenames containing path traversal or curl option characters. Unsafe methods are now quoted and unsafe filenames are omitted as comments.
+- Hardened internal IDs to use `Random.secure()` and Linux `keepLastRun` fallback storage to avoid shared temp folders and symlinks.
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

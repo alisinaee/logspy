@@ -193,6 +193,28 @@ String networkLine(Map<String, Object?> r) {
 
 String shellQuote(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
+final _httpMethodToken = RegExp(r'^[A-Za-z0-9_-]+$');
+
+String _safeMethod(String method) =>
+    _httpMethodToken.hasMatch(method) ? method : shellQuote(method);
+
+String _safeFormFileName(String raw) {
+  final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '').trim();
+  if (cleaned.isEmpty ||
+      cleaned.contains('/') ||
+      cleaned.contains(r'\') ||
+      cleaned.contains(';') ||
+      cleaned == '.' ||
+      cleaned == '..' ||
+      cleaned.startsWith('~') ||
+      cleaned.startsWith('-') ||
+      cleaned.startsWith('@') ||
+      cleaned.startsWith('<')) {
+    return '';
+  }
+  return cleaned;
+}
+
 // What a device writes in place of a request body it did not keep.
 final _bodyNote = RegExp(
   r'^\((?:stream|(?:binary|image), [\d.]+ [KM]?B|(?:text|json), [\d.]+ \w+, over the limit'
@@ -222,7 +244,7 @@ String curlFor(Map<String, Object?> r) {
   // With `-X HEAD`, curl waits for a body that never comes.
   final head = method == 'HEAD';
   final buf = StringBuffer(
-    'curl ${head ? '--head' : '-X $method'} '
+    'curl ${head ? '--head' : '-X ${_safeMethod(method)}'} '
     '${shellQuote('${r['url'] ?? ''}')}',
   );
   for (final h in headers) {
@@ -246,10 +268,13 @@ String curlFor(Map<String, Object?> r) {
       final file = _formFile.firstMatch('$value');
       if (file == null) {
         buf.write(' --form-string ${shellQuote('$name=$value')}');
-      } else if ((file[1] ?? '').isEmpty) {
-        lost.add('$name');
       } else {
-        buf.write(' --form ${shellQuote('$name=@${file[1]}')}');
+        final safeName = _safeFormFileName(file[1] ?? '');
+        if (safeName.isEmpty) {
+          lost.add('$name');
+        } else {
+          buf.write(' --form ${shellQuote('$name=@$safeName')}');
+        }
       }
     }
     return lost.isEmpty

@@ -83,6 +83,22 @@ for (const [payload, type] of [
 const head = buildCurlCommand({ url: 'https://example.test/', method: 'HEAD' });
 assert(head === "curl --head 'https://example.test/'", head);
 
+const unsafeCurl = buildCurlCommand({
+  url: 'https://example.test/upload',
+  method: 'POST; id',
+  requestHeader: [['content-type', 'multipart/form-data']],
+  requestPayload: [
+    ['traversal', '(file name="../../etc/passwd" size=4)'],
+    ['abs', '(file name="/etc/shadow" size=4)'],
+    ['semi', '(file name="a.png;type=text/plain" size=4)'],
+    ['good', '(file name="ok.png" size=4)'],
+  ],
+});
+assert(unsafeCurl.startsWith("curl -X 'POST; id' 'https://example.test/upload'"), unsafeCurl);
+assert(unsafeCurl.includes("--form 'good=@ok.png'"), unsafeCurl);
+assert(!unsafeCurl.includes('passwd') && !unsafeCurl.includes('shadow'), unsafeCurl);
+assert(unsafeCurl.includes('# file not captured: traversal; file not captured: abs; file not captured: semi'), unsafeCurl);
+
 assert(shellQuote("a'b") === "'a'\\''b'", shellQuote("a'b"));
 
 const redacted = redactSecrets({

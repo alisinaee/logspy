@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../core/config.dart';
 import '../core/runtime.dart';
 import '../format/redact_body.dart';
 import '../format/text.dart';
@@ -104,7 +105,9 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
   static String? _nameOf(Route<dynamic> route) {
     final settings = route.settings;
     final name = settings.name;
-    if (name != null && name.isNotEmpty) return wellFormed(_filled(name, settings.arguments));
+    if (name != null && name.isNotEmpty) {
+      return wellFormed(_redactRoute(_filled(name, settings.arguments)));
+    }
     if (!_classesHaveNames) return null;
     final widget = _childOf(settings);
     if (widget != null && widget is! Builder) return '${widget.runtimeType}';
@@ -152,7 +155,13 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
       // go_router: the name is that of the last part, the key is the full path.
       if (settings.key case ValueKey<String>(:final value)) path = value;
     }
-    return path.startsWith('/') ? wellFormed(_filled(path, settings.arguments)) : '';
+    return path.startsWith('/') ? wellFormed(_redactRoute(_filled(path, settings.arguments))) : '';
+  }
+
+  static String _redactRoute(String value) {
+    final params = LogSpyRuntime.instance?.config.capture.redactQueryParams ??
+        LogSpyCapture.defaultRedactedQueryParams;
+    return redactUrlsInText(value, params);
   }
 
   // As go_router writes a parameter: `:id`, or with a pattern `:id(\d+)`.

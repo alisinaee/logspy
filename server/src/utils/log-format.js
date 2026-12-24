@@ -12,11 +12,46 @@ const BODY_NOTE_REGEX =
 export const shellQuote = (value) =>
   `'${String(value ?? '').replace(/'/g, `'\\''`)}'`;
 
+const HTTP_METHOD_TOKEN = /^[A-Za-z0-9_-]+$/;
+
+const safeMethod = (method) => {
+  const value = String(method || 'GET');
+  return HTTP_METHOD_TOKEN.test(value) ? value : shellQuote(value);
+};
+
+const safeFormFileName = (raw) => {
+  const cleaned = String(raw ?? '')
+    .replace(/[\x00-\x1F\x7F]/g, '')
+    .trim();
+  if (
+    !cleaned ||
+    cleaned.includes('/') ||
+    cleaned.includes('\\') ||
+    cleaned.includes(';') ||
+    cleaned === '.' ||
+    cleaned === '..' ||
+    cleaned.startsWith('~') ||
+    cleaned.startsWith('-') ||
+    cleaned.startsWith('@') ||
+    cleaned.startsWith('<')
+  ) {
+    return '';
+  }
+  return cleaned;
+};
+
 const SECRET_HEADER_NAMES = new Set([
   'authorization',
   'proxy-authorization',
   'cookie',
   'set-cookie',
+  'x-api-key',
+  'x-auth-token',
+  'x-access-token',
+  'x-csrf-token',
+  'x-xsrf-token',
+  'x-session-token',
+  'x-session-id',
 ]);
 
 const HEADER_KEYS = new Set([
@@ -85,7 +120,7 @@ export const buildCurlCommand = (row, cookie) => {
   // With -X HEAD, curl waits for a body that never comes.
   const isHead = String(method || '').toUpperCase() === 'HEAD';
   const lines = [
-    `curl ${isHead ? '--head' : `-X ${method || 'GET'}`} ${shellQuote(url || '')}`,
+    `curl ${isHead ? '--head' : `-X ${safeMethod(method)}`} ${shellQuote(url || '')}`,
   ];
   const contentType = contentTypeOf(requestHeader);
   const isMultipart = contentType.includes('multipart/form-data');
@@ -120,11 +155,12 @@ export const buildCurlCommand = (row, cookie) => {
           lines.push(`  --form-string ${shellQuote(`${key}=${value}`)}`);
           return;
         }
-        if (!fileName) {
+        const safeName = safeFormFileName(fileName);
+        if (!safeName) {
           notes.push(`file not captured: ${key}`);
           return;
         }
-        lines.push(`  --form ${shellQuote(`${key}=@${fileName}`)}`);
+        lines.push(`  --form ${shellQuote(`${key}=@${safeName}`)}`);
       });
     } else if (contentType.includes('application/x-www-form-urlencoded')) {
       requestPayload.forEach(([key, value]) => {

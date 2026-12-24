@@ -61,4 +61,17 @@ void main() {
     );
     expect(await _read({'token': 'abc123'}, keys: const {}), {'token': 'abc123'});
   });
+
+  test('custom redactor runs on stored values', () async {
+    SharedPreferences.setMockInitialValues({'card': '4111222233334444', 'ok': 'hello'});
+    final data = await readStorage(
+      redactKeys: LogSpyCapture.defaultRedactedBodyKeys,
+      redactor: (body, _) => body.replaceAll(RegExp(r'\b\d{16}\b'), '<card>'),
+    );
+    final map = {
+      for (final item in data['data']! as List<Object?>)
+        (item! as Map<String, Object?>)['name']: (item as Map<String, Object?>)['value'],
+    };
+    expect(map, {'card': '<card>', 'ok': 'hello'});
+  });
 }

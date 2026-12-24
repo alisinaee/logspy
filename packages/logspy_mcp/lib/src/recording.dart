@@ -1,8 +1,43 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'api.dart';
 import 'format.dart';
+
+/// Most bytes one compressed recording item may expand to.
+const int maxDecodedItemBytes = 16 * 1024 * 1024;
+
+class _DecompressionLimitExceeded implements Exception {
+  const _DecompressionLimitExceeded();
+}
+
+class _BoundedByteSink implements Sink<List<int>> {
+  _BoundedByteSink(this.builder, this.maxBytes);
+
+  final BytesBuilder builder;
+  final int maxBytes;
+  int _total = 0;
+
+  @override
+  void add(List<int> data) {
+    _total += data.length;
+    if (_total > maxBytes) throw const _DecompressionLimitExceeded();
+    builder.add(data);
+  }
+
+  @override
+  void close() {}
+}
+
+List<int> _zlibDecodeBounded(List<int> bytes, int maxBytes) {
+  final builder = BytesBuilder(copy: false);
+  final sink = _BoundedByteSink(builder, maxBytes);
+  final input = ZLibDecoder().startChunkedConversion(sink);
+  input.add(bytes);
+  input.close();
+  return builder.takeBytes();
+}
 
 /// One item of a recording file with its `data` decoded.
 class RecordingItem {
@@ -13,12 +48,16 @@ class RecordingItem {
 }
 
 /// `data` is a plain object or a zlib-compressed latin-1 string of JSON.
-Map<String, Object?>? decodeItemData(Object? data) {
+Map<String, Object?>? decodeItemData(
+  Object? data, {
+  int maxBytes = maxDecodedItemBytes,
+}) {
   if (data is Map) return data.cast<String, Object?>();
   if (data is! String) return null;
   try {
     final bytes = [for (final c in data.codeUnits) c & 255];
-    final json = jsonDecode(utf8.decode(zlib.decode(bytes)));
+    final decoded = _zlibDecodeBounded(bytes, maxBytes);
+    final json = jsonDecode(utf8.decode(decoded));
     return json is Map ? json.cast<String, Object?>() : null;
   } catch (_) {
     return null;

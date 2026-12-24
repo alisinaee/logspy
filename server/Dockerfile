@@ -21,9 +21,14 @@ COPY backend/main.go ./
 COPY --from=client /src/dist ./dist
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
 
-FROM alpine:latest
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates \
+  && adduser -D -H -u 10001 logspy \
+  && mkdir -p /app/data /app/log \
+  && chown -R logspy:logspy /app
 WORKDIR /app
-COPY --from=backend /app/main /app/main
+COPY --from=backend --chown=logspy:logspy /app/main /app/main
+USER logspy
 # Panel and API share this port. Logs live in /app/log, the database in /app/data.
 EXPOSE 6752
 CMD ["/app/main"]

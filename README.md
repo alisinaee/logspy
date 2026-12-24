@@ -368,9 +368,9 @@ LogSpy.run(
 | --------------------- | ------- | ------- |
 | `print`, `debugPrint`, `errors`, `network`, `routes`, `storage` | `true` | Turn each source off. |
 | `ioHttpClient` | `true` | Record `HttpClient` on native platforms. |
-| `redactHeaders` | auth, cookie and API key headers | Shown as `<redacted>`. |
-| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret` and similar | Shown as `<redacted>` in bodies, URLs and stored values. |
-| `redactor` | none | Your own function for anything else. |
+| `redactHeaders` | auth, cookie, API key, CSRF and session headers | Shown as `<redacted>`. |
+| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret`, `jwt`, `session_id`, `csrf_token`, `otp`, `pin`, `cvv` and similar | Shown as `<redacted>` in bodies, URLs, route paths, errors and stored values. |
+| `redactor` | none | Your own function for bodies, WebSocket messages and stored values. |
 | `maxBodyBytes` | 2 MB | Larger bodies are not kept. |
 | `ignoreUrls` | none | Requests whose URL contains any of these are skipped. |
 
@@ -446,9 +446,10 @@ logspy agent install        # Claude Code, Codex or Cursor; shows every file fir
 ## Security and privacy
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
-- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords and tokens in JSON and form bodies, in URLs and in stored values are replaced too; add names with `redactBodyKeys`. Console lines are not: use `LogSpy.pause()` around sensitive screens.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in Flutter/uncaught errors and in stored values; custom `redactor` callbacks run on bodies, WebSockets and `SharedPreferences` too. Console lines are not redacted: use `LogSpy.pause()` around sensitive screens.
+- **Safe exports:** **Copy cURL** keeps redacted headers hidden, shell-quotes unusual HTTP methods and omits multipart filenames that contain path traversal or curl option characters.
 - **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
-- **Keep the server private.** Run it on your network or VPN, or behind the panel password. Use `LOGSPY_SECRET` to lock single devices.
+- **Keep the server private.** Run it on your network or VPN behind TLS and the panel password. Use `LOGSPY_SECRET` to lock single devices. Full details in [Security and privacy](https://github.com/alisinaee/logspy/blob/main/docs/security.md).
 
 ## Versioning
 

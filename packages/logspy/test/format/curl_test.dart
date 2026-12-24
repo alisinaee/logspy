@@ -117,6 +117,27 @@ void main() {
     expect(buildCurl(_entry(method: 'GET', body: '')), isNot(contains('--data-raw')));
   });
 
+  test('unsafe method is shell-quoted and unsafe form filenames are not emitted', () {
+    final curl = buildCurl(_entry(
+      method: 'POST; id',
+      headers: const [MapEntry('Content-Type', 'multipart/form-data')],
+    )..requestForm = const [
+        LogSpyFormField.file('traversal', '../../etc/passwd', 12),
+        LogSpyFormField.file('absolute', '/etc/shadow', 12),
+        LogSpyFormField.file('semi', 'a.png;type=text/plain', 12),
+        LogSpyFormField.file('ok', 'photo.jpg', 12),
+      ]);
+    expect(curl, startsWith("curl -X 'POST; id' 'https://api.example.com/v1/items?a=1'"));
+    expect(curl, contains("--form 'ok=@photo.jpg'"));
+    expect(curl, isNot(contains('passwd')));
+    expect(curl, isNot(contains('shadow')));
+    expect(curl, isNot(contains('type=text/plain')));
+    expect(
+        curl,
+        contains(
+            '# file not captured: traversal; file not captured: absolute; file not captured: semi'));
+  });
+
   group('describeRequest', () {
     test('a finished request lists everything', () {
       final e = _entry(

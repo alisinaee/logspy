@@ -7,6 +7,30 @@ String shellQuote(String value) => "'${value.replaceAll("'", r"'\''")}'";
 
 const Set<String> _skipHeaders = {'content-length', 'host', 'connection'};
 
+final RegExp _httpMethodToken = RegExp(r'^[A-Za-z0-9_-]+$');
+
+String _safeMethod(String method) =>
+    _httpMethodToken.hasMatch(method) ? method : shellQuote(method);
+
+/// Accepts only a plain filename without path segments or curl form separators
+/// so a crafted upload cannot make curl read an arbitrary local file.
+String _safeFormFileName(String raw) {
+  final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '').trim();
+  if (cleaned.isEmpty ||
+      cleaned.contains('/') ||
+      cleaned.contains(r'\') ||
+      cleaned.contains(';') ||
+      cleaned == '.' ||
+      cleaned == '..' ||
+      cleaned.startsWith('~') ||
+      cleaned.startsWith('-') ||
+      cleaned.startsWith('@') ||
+      cleaned.startsWith('<')) {
+    return '';
+  }
+  return cleaned;
+}
+
 /// A cURL command that repeats [request]. Redacted headers stay redacted. A
 /// comment says what LOGSPY does not have.
 String buildCurl(LogSpyNetworkEntry request) {
@@ -15,7 +39,8 @@ String buildCurl(LogSpyNetworkEntry request) {
   // With `-X HEAD`, curl waits for a body that never comes.
   final head = request.method == 'HEAD';
   final lines = [
-    'curl ${head ? '--head' : '-X ${request.method}'} ${shellQuote(request.url.toString())}',
+    'curl ${head ? '--head' : '-X ${_safeMethod(request.method)}'} '
+        '${shellQuote(request.url.toString())}',
   ];
   for (final h in request.requestHeaders) {
     final name = h.key.toLowerCase();
@@ -31,10 +56,13 @@ String buildCurl(LogSpyNetworkEntry request) {
     for (final field in form) {
       if (field.size == null) {
         lines.add('  --form-string ${shellQuote('${field.name}=${field.value}')}');
-      } else if (field.value.isEmpty) {
-        notes.add('file not captured: ${field.name}');
       } else {
-        lines.add('  --form ${shellQuote('${field.name}=@${field.value}')}');
+        final safeName = _safeFormFileName(field.value);
+        if (safeName.isEmpty) {
+          notes.add('file not captured: ${field.name}');
+        } else {
+          lines.add('  --form ${shellQuote('${field.name}=@$safeName')}');
+        }
       }
     }
   } else if (requestBodyNote(request) case final note?) {

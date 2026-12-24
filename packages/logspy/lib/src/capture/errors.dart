@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/config.dart';
 import '../core/runtime.dart';
+import '../format/redact_body.dart';
 import '../model/entries.dart';
 import '../protocol/atoms.dart';
 
@@ -59,9 +60,10 @@ class ErrorHooks {
     _ourFlutter = (FlutterErrorDetails details) {
       try {
         if (_isNew(details, way)) {
+          final params = runtime.config.capture.redactQueryParams;
           runtime.emitLog(
             level: LogSpyLevel.error,
-            parts: [_describe(details)],
+            parts: [redactUrlsInText(_describe(details), params)],
             source: LogSpySource.flutterError,
             tag: details.library,
             stackTrace: details.stack?.toString(),
@@ -117,9 +119,10 @@ class ErrorHooks {
   void _recordUncaught(Object error, StackTrace stack, Object way) {
     try {
       if (!_isNew(error, way)) return;
+      final params = runtime.config.capture.redactQueryParams;
       runtime.emitLog(
         level: LogSpyLevel.error,
-        parts: [safeToString(error)],
+        parts: [redactUrlsInText(safeToString(error), params)],
         source: LogSpySource.uncaughtError,
         tag: 'uncaught',
         stackTrace: stack.toString(),

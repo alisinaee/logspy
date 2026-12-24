@@ -124,7 +124,8 @@ String _redactLines(String text, SecretNames names) {
 }
 
 final RegExp _part = RegExp(
-  r'(\bname="([^"]*)"\r?\n(?:[^\r\n]+\r?\n)*\r?\n)([\s\S]*?)(?=\r?\n--|$)',
+  r'((?:^|\r?\n)content-disposition:(?![^\r\n]*\bfilename=)[^\r\n]*\bname="([^"]*)"[^\r\n]*\r?\n(?:[^\r\n]+\r?\n)*\r?\n)([\s\S]*?)(?=\r?\n--|$)',
+  caseSensitive: false,
 );
 
 /// A raw multipart body. File parts carry a `filename` and are not matched.
@@ -231,19 +232,22 @@ String _redactJson(String s, SecretNames keys) {
 /// [url] with the values of the [names] query parameters replaced, in the query
 /// and in a `#a=b` fragment. A password in the user info is hidden too.
 Uri redactUrl(Uri url, Set<String> names) {
-  if (names.isEmpty) return url;
+  final hasUserPass = url.userInfo.contains(':');
+  if (names.isEmpty && !hasUserPass) return url;
   try {
-    final secret = SecretNames(names);
     var out = url;
-    if (url.hasQuery) {
-      final query = _redactPairs(url.query, secret);
-      if (query != url.query) out = out.replace(query: query);
+    if (names.isNotEmpty) {
+      final secret = SecretNames(names);
+      if (url.hasQuery) {
+        final query = _redactPairs(url.query, secret);
+        if (query != url.query) out = out.replace(query: query);
+      }
+      if (url.hasFragment) {
+        final fragment = _redactPairs(url.fragment, secret);
+        if (fragment != url.fragment) out = out.replace(fragment: fragment);
+      }
     }
-    if (url.hasFragment) {
-      final fragment = _redactPairs(url.fragment, secret);
-      if (fragment != url.fragment) out = out.replace(fragment: fragment);
-    }
-    if (url.userInfo.contains(':')) {
+    if (hasUserPass) {
       out = out.replace(userInfo: '${url.userInfo.split(':').first}:$redacted');
     }
     return out;
@@ -252,15 +256,26 @@ Uri redactUrl(Uri url, Set<String> names) {
   }
 }
 
-/// [text] with `?name=value` pairs hidden, for URLs quoted inside headers
-/// (`Referer`, `Location`) and error messages.
+/// [text] with `?name=value` pairs and URL user-info passwords hidden, for
+/// URLs quoted inside headers (`Referer`, `Location`), routes and errors.
 String redactUrlsInText(String text, Set<String> names) {
-  if (names.isEmpty || !text.contains('=')) return text;
+  var out = text;
+  if (out.contains('://') && out.contains('@')) {
+    out = out.replaceAllMapped(
+      _userInfoInText,
+      (m) => '${m[1]}://${m[2]}:$redacted@',
+    );
+  }
+  if (names.isEmpty || !out.contains('=')) return out;
   final secret = SecretNames(names);
-  return text.replaceAllMapped(
+  return out.replaceAllMapped(
     _pairInText,
     (m) => secret.contains(_decode(m[2]!)) ? '${m[1]}$redacted' : m[0]!,
   );
 }
 
+final RegExp _userInfoInText = RegExp(
+  r'(https?|wss?)://([^:/?#\s@]+):[^/?#\s@]+@',
+  caseSensitive: false,
+);
 final RegExp _pairInText = RegExp(r'''([?&#;]([^=?&#;\s'"<>,)]+)=)[^&#;\s'"<>,)]+''');
