@@ -71,6 +71,37 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('the numbers tell where the matches of a search are', (tester) async {
+    screen(tester, const Size(900, 800));
+    final runtime = uiRuntime();
+    await tester.pumpWidget(overlayApp(runtime));
+    fill(runtime);
+    await openViewer(tester, runtime);
+    String? number(String tab) {
+      final row = find.ancestor(of: find.text(tab), matching: find.byType(Row)).first;
+      final texts = tester.widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)));
+      return texts.length == 1 ? null : texts.last.data;
+    }
+
+    expect([number('Console'), number('Network'), number('Routes')], ['5', '1', '1']);
+    await tester.enterText(find.byType(TextField), 'v1/products');
+    await settle(tester);
+    expect(find.textContaining('Nothing matches'), findsOneWidget);
+    expect([number('Console'), number('Network'), number('Routes')], ['0', '1', '0']);
+
+    // As many as the list then shows.
+    await tester.tap(find.text('Network'));
+    await settle(tester);
+    await tester.tap(find.text('Pending'));
+    await settle(tester);
+    expect(number('Network'), '0');
+    await tester.tap(find.byTooltip('Clear search'));
+    await settle(tester);
+    expect([number('Console'), number('Network'), number('Routes')], ['5', '1', '1']);
+    expect(number('System'), isNull);
+    await finish(tester);
+  });
+
   testWidgets('a page of the app around a LogSpyViewer does not move', (tester) async {
     screen(tester, const Size(380, 400));
     uiRuntime();

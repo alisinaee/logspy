@@ -365,16 +365,18 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
 
     final s = context.ls;
     final current = _current;
+    final searching = _query.isNotEmpty;
+    // While searching they tell which tabs have the matches.
     final counts = <ViewerTab, int?>{
-      ViewerTab.console: store.logs.length,
-      ViewerTab.network: store.requests.where(store.showsRequest).length,
-      ViewerTab.routes: store.routes.length,
-      ViewerTab.errors: store.errors.length,
-      ViewerTab.storage: _storage?.length,
+      ViewerTab.console: searching ? consoleItems.length : store.logs.length,
+      ViewerTab.network:
+          searching ? networkItems.length : store.requests.where(store.showsRequest).length,
+      ViewerTab.routes: routeItems.length,
+      ViewerTab.errors: errorItems.length,
+      ViewerTab.storage: _storage == null ? null : storageItems.length,
       ViewerTab.system: null,
     };
 
-    final searching = _query.isNotEmpty;
     final Widget content;
     switch (_builtIn(current)) {
       case null:
