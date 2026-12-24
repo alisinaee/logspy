@@ -9,8 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Terminal } from 'lucide-react';
 import { PanelEmpty } from '@/components/panel';
 import { useTrackingOffEmpty } from '../../../device-context';
-
-const MAX_VISIBLE = 2000;
+import { SHOWN_LINES, lineText, tagsOf } from '@/utils/log-queue.js';
 
 export const MainContent = memo(() => {
   const { t } = useTranslation();
@@ -68,24 +67,14 @@ export const MainContent = memo(() => {
     const logLevels = consoleFilter.current;
     const keyword = consoleKeywordFilter.current.trim();
     const disabledTags = consoleDisabledTags.current;
-    const textOf = (item: (typeof data)[number]) =>
-      (item.logs || [])
-        .map((log) =>
-          typeof log.value === 'string'
-            ? log.value
-            : JSON.stringify(log.value ?? ''),
-        )
-        .join(' ');
     return data.filter((item) => {
       if (logLevels.length && !logLevels.includes(item.logType)) return false;
-      const text = textOf(item);
+      if (!keyword && !disabledTags.length) return true;
+      const text = lineText(item);
       if (keyword && text.indexOf(keyword) === -1) return false;
       if (disabledTags.length) {
-        const tags = text.match(/\[([A-Z0-9_]+)\]/g) || [];
-        if (
-          tags.length &&
-          tags.every((tag) => disabledTags.includes(tag.slice(1, -1)))
-        ) {
+        const tags = tagsOf(text);
+        if (tags.length && tags.every((tag) => disabledTags.includes(tag))) {
           return false;
         }
       }
@@ -95,9 +84,9 @@ export const MainContent = memo(() => {
   }, [isUpdated]);
 
   // Low-end phones: only render the newest entries.
-  const isCapped = filteredList.length > MAX_VISIBLE;
+  const isCapped = filteredList.length > SHOWN_LINES;
   const consoleDataList = useMemo(
-    () => (isCapped ? filteredList.slice(-MAX_VISIBLE) : filteredList),
+    () => (isCapped ? filteredList.slice(-SHOWN_LINES) : filteredList),
     [filteredList, isCapped],
   );
 
@@ -210,7 +199,7 @@ export const MainContent = memo(() => {
       {isCapped && (
         <div className="shrink-0 border-b border-border px-3 py-1 text-center text-xs text-muted-foreground">
           {t('console.showing-latest', {
-            count: MAX_VISIBLE,
+            count: SHOWN_LINES,
             defaultValue: 'Showing latest {{count}}',
           })}
         </div>

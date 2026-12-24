@@ -26,14 +26,14 @@ export const HeaderActions = () => {
   const [
     changeConsoleMsgFilter,
     setConsoleMsgKeywordFilter,
-    consoleMsg,
+    tags,
     disabledTags,
     setConsoleDisabledTags,
   ] = useSocketMessageStore(
     useShallow((state) => [
       state.setConsoleMsgTypeFilter,
       state.setConsoleMsgKeywordFilter,
-      state.consoleMsg,
+      state.consoleTags,
       state.consoleDisabledTags,
       state.setConsoleDisabledTags,
     ]),
@@ -96,22 +96,6 @@ export const HeaderActions = () => {
       icon: DebugSvg,
     },
   ];
-
-  const tags = useMemo(() => {
-    const found = new Set<string>();
-    consoleMsg.forEach((item) => {
-      const text = (item.logs || [])
-        .map((log) =>
-          typeof log.value === 'string'
-            ? log.value
-            : JSON.stringify(log.value ?? ''),
-        )
-        .join(' ');
-      const matches = text.match(/\[([A-Z0-9_]+)\]/g);
-      matches?.forEach((tag) => found.add(tag.slice(1, -1)));
-    });
-    return [...found].sort();
-  }, [consoleMsg]);
 
   const toggleTag = (tag: string) => {
     const next = disabledTags.includes(tag)

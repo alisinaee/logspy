@@ -17,7 +17,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --ext .js,.jsx,.ts,.tsx ./src",
-    "test": "node --no-warnings src/utils/log-format.selftest.mjs && node --no-warnings src/components/NetworkTable/request-info.selftest.mjs"
+    "test": "node --no-warnings src/utils/log-format.selftest.mjs && node --no-warnings src/components/NetworkTable/request-info.selftest.mjs && node --no-warnings src/utils/log-queue.selftest.mjs"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^7.19.1",

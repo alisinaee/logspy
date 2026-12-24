@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 import { ConnectStatus, ConnectDetail } from './ConnectStatus';
 import { useSocketMessageStore } from '@/store/socket-message';
 import '@huolala-tech/react-json-view/dist/style.css';
-import { throttle } from 'lodash-es';
 import { CUSTOM_EVENT } from '@/store/socket-message/socket';
 import { SpyClient } from '@huolala-tech/page-spy-types';
 import { isBrowser, isLogspy } from '@/store/platform-config';
@@ -124,21 +123,14 @@ const useDevtoolsBadge = (active: MenuType) => {
     Routing: false,
   });
 
-  useEventListener(
-    CUSTOM_EVENT.NewMessageComing,
-    throttle((evt) => {
-      const { detail } = evt as CustomEvent;
-      const type = `${(detail as string)[0].toUpperCase()}${detail.slice(
-        1,
-      )}` as MenuType;
-      if (type !== active) {
-        setBadge((prev) => ({
-          ...prev,
-          [type]: true,
-        }));
-      }
-    }, 100),
-  );
+  // Fires for every message: an unchanged badge must not render the page again.
+  useEventListener(CUSTOM_EVENT.NewMessageComing, (evt) => {
+    const { detail } = evt as CustomEvent<string>;
+    const type = `${detail[0].toUpperCase()}${detail.slice(1)}` as MenuType;
+    if (type !== active) {
+      setBadge((prev) => (prev[type] ? prev : { ...prev, [type]: true }));
+    }
+  });
 
   useEffect(() => {
     setBadge((prev) => ({
