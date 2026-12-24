@@ -89,17 +89,26 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
 
   /// `page`, `dialog` or `sheet`.
   static String kindOf(Route<dynamic> route) {
-    final type = route.runtimeType.toString().toLowerCase();
-    if (type.contains('sheet') || type.contains('bottom')) return 'sheet';
+    final type = _typeOf(route).toLowerCase();
+    if (route is ModalBottomSheetRoute ||
+        type.contains('sheet') ||
+        (route is! PageRoute && type.contains('bottom'))) {
+      return 'sheet';
+    }
     if (route is PopupRoute || type.contains('dialog')) return 'dialog';
     return 'page';
   }
+
+  // Without the type of its result: a `MaterialPageRoute<DialogResult>` is a
+  // page.
+  static String _typeOf(Route<dynamic> route) =>
+      route.runtimeType.toString().replaceAll(RegExp('<.*>'), '');
 
   /// The route name, or its type when unnamed.
   static String nameOf(Route<dynamic> route) {
     final name = route.settings.name;
     if (name != null && name.isNotEmpty) return wellFormed(name);
-    return route.runtimeType.toString().replaceAll(RegExp(r'<.*>'), '');
+    return _typeOf(route);
   }
 
   /// The route's path, when the name looks like one.

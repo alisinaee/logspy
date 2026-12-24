@@ -13,6 +13,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: **Upload logs** on the device and saving the recording from the panel at the same moment sent the recording twice, and a server that stalled in the middle of its answer blocked every later upload until the app restarted ([#11](https://github.com/alisinaee/logspy/issues/11)).
 - Fixed: a text cut in the middle of an emoji, by the app or by LOGSPY, was missing from the viewer and reported an error to the app's crash reporter. LOGSPY now cuts before the emoji and shows `�` for a half one ([#12](https://github.com/alisinaee/logspy/issues/12)).
 - Fixed: console lines and recordings could name the wrong page after a dialog, `Navigator.removeRoute`, `Navigator.replace` or a page opened during `LogSpy.pause()`. With nested navigators, closing a dialog or a page of the outer one now goes back to the page inside ([#13](https://github.com/alisinaee/logspy/issues/13)).
+- Fixed: a page was recorded as a sheet or a dialog when the type of its result had such a word in its name, as in `MaterialPageRoute<SheetResult>` ([#14](https://github.com/alisinaee/logspy/issues/14)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

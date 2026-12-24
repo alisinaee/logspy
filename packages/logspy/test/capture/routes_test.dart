@@ -24,6 +24,16 @@ Route<void> _page(String? name) => MaterialPageRoute<void>(
       builder: (_) => const SizedBox(),
     );
 
+class _SheetResult {}
+
+class _BottomItem {}
+
+class _DialogResult {}
+
+class _BottomTabRoute extends MaterialPageRoute<void> {
+  _BottomTabRoute() : super(builder: (_) => const SizedBox());
+}
+
 void main() {
   tearDown(LogSpyRuntime.reset);
 
@@ -34,6 +44,23 @@ void main() {
     test('kindOf for a PageRouteBuilder is a page', () {
       final route = PageRouteBuilder<void>(pageBuilder: (_, __, ___) => const SizedBox());
       expect(LogSpyNavigatorObserver.kindOf(route), 'page');
+    });
+
+    test('kindOf looks at the route and not at the type of its result', () {
+      final kinds = <Route<Object?>, String>{
+        MaterialPageRoute<_SheetResult>(builder: (_) => const SizedBox()): 'page',
+        MaterialPageRoute<List<_BottomItem>>(builder: (_) => const SizedBox()): 'page',
+        MaterialPageRoute<_DialogResult>(builder: (_) => const SizedBox()): 'page',
+        _BottomTabRoute(): 'page',
+        RawDialogRoute<_SheetResult>(pageBuilder: (_, __, ___) => const SizedBox()): 'dialog',
+        ModalBottomSheetRoute<_DialogResult>(
+          builder: (_) => const SizedBox(),
+          isScrollControlled: false,
+        ): 'sheet',
+      };
+      kinds.forEach((route, kind) {
+        expect(LogSpyNavigatorObserver.kindOf(route), kind, reason: '${route.runtimeType}');
+      });
     });
 
     test('nameOf prefers the route name, then the type', () {
