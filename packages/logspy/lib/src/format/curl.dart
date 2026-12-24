@@ -51,7 +51,7 @@ String buildCurl(LogSpyNetworkEntry request) {
 String describeRequest(LogSpyNetworkEntry r) {
   final out = StringBuffer()
     ..writeln('${r.method} ${r.url}')
-    ..writeln('Status: ${r.status} ${r.statusText}'.trimRight());
+    ..writeln('Status: ${r.statusLine}');
   final d = r.duration;
   if (d != null) out.writeln('Time: ${d.inMilliseconds} ms');
   if (r.requestHeaders.isNotEmpty) {
@@ -72,7 +72,7 @@ String describeRequest(LogSpyNetworkEntry r) {
   if (body != null && body.isNotEmpty && !body.startsWith('data:')) {
     out.writeln('\nResponse body:\n$body');
     if (r.error == null && r.responseReason != null) out.writeln('\n(${r.responseReason})');
-  } else if (r.responseReason != null) {
+  } else if (r.error == null && r.responseReason != null) {
     out.writeln('\nResponse body: ${r.responseReason}');
   }
   if (r is LogSpyWebSocketEntry && r.messages.isNotEmpty) {

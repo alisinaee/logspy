@@ -143,7 +143,22 @@ void main() {
       final e = _entry()
         ..error = 'SocketException'
         ..readyState = 4;
-      expect(describeRequest(e), contains('Error: SocketException'));
+      expect(
+        describeRequest(e),
+        'POST https://api.example.com/v1/items?a=1\nStatus: Failed\n\nError: SocketException',
+      );
+    });
+
+    test('a response that broke off tells both: the failure and the answer', () {
+      final e = _entry()
+        ..status = 200
+        ..statusText = 'OK'
+        ..error = 'Connection closed'
+        ..responseReason = 'Connection closed'
+        ..readyState = 4;
+      final text = describeRequest(e);
+      expect(text, contains('Status: Failed after 200 OK\n'));
+      expect('Connection closed'.allMatches(text), hasLength(1));
     });
 
     test('image data urls are left out and reasons are shown', () {

@@ -445,6 +445,26 @@ void main() {
       expect(call.entry.statusText, 'Internal Server Error');
     });
 
+    test('a response that breaks off is failed for everyone, not 200 OK', () {
+      final call = open()..headers(status: 200, headers: const [MapEntry('etag', '"1"')]);
+      call.fail('Connection closed while receiving data');
+      expect(call.entry.isFailed, isTrue);
+      final wire = call.entry.toWire();
+      expect(wire['status'], 0);
+      expect(wire['statusText'], 'Failed');
+      expect(wire['responseReason'], 'Connection closed while receiving data (after 200 OK)');
+      expect(wire['responseHeader'], [
+        ['etag', '"1"'],
+      ]);
+      expect(wire['readyState'], 4);
+    });
+
+    test('an error status stays as it is when the client throws for it', () {
+      final call = open()..fail('DioException [bad response]', status: 404);
+      expect(call.entry.toWire()['status'], 404);
+      expect(call.entry.toWire()['responseReason'], 'DioException [bad response]');
+    });
+
     test('requestBody replaces the body until done', () {
       final call = open(method: 'POST');
       call.requestBody({'late': true});

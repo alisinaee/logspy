@@ -182,6 +182,18 @@ class LogSpyNetworkEntry {
   /// Whether the request failed or returned an error status.
   bool get isFailed => isDone && (error != null || status == 0 || status >= 400);
 
+  /// Whether the server had answered with a good status when the request
+  /// failed, for example because the connection was lost.
+  bool get brokeOff => error != null && status > 0 && status < 400;
+
+  /// The status as a line of text, such as `200 OK` or `Failed after 200 OK`.
+  String get statusLine {
+    if (!isDone && status == 0) return statusText;
+    final answer = status == 0 ? '' : '$status $statusText'.trimRight();
+    if (answer.isEmpty) return 'Failed';
+    return brokeOff ? 'Failed after $answer' : answer;
+  }
+
   /// Time taken, once done.
   Duration? get duration => endTime?.difference(startTime);
 
@@ -200,11 +212,15 @@ class LogSpyNetworkEntry {
       'requestPayload': requestForm?.map((f) => f.toWire()).toList() ?? requestBody,
       'postData': requestBody,
       'withCredentials': false,
-      'status': status,
-      'statusText': statusText,
+      // The panel, the command line and AI tools know a failed request by its
+      // status alone.
+      'status': brokeOff ? 0 : status,
+      'statusText': brokeOff ? 'Failed' : statusText,
       'readyState': readyState,
       'response': responseBody ?? '',
-      'responseReason': responseReason,
+      'responseReason': brokeOff
+          ? '$responseReason (after ${'$status $statusText'.trimRight()})'
+          : responseReason,
       'responseType': kind == LogSpyNetworkKind.image ? 'blob' : 'text',
       'responseHeader': responseHeaders.isEmpty
           ? null

@@ -86,6 +86,10 @@ class LogSpyWebSocketEntry extends LogSpyNetworkEntry {
   @override
   bool get isFailed => error != null;
 
+  // The wire has a status of its own for that.
+  @override
+  bool get brokeOff => false;
+
   @override
   Map<String, Object?> toWire() {
     final message = pending;

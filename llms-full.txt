@@ -2223,6 +2223,7 @@ Rules:
 - `requestPayload` is the body as text. A multipart form is a list of `[name, value]` pairs, with `(file name="me.png" size=3)` as the value of a file. `postData` has the same form as lines of text.
 - A request body that was not kept is a note such as `(binary, 3 B)`, `(stream)` or `(text, 3.0 MB, over the limit)`.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
+- A request that failed has `status` 0, and `responseReason` holds the error. This is also so when the server had begun to answer. The reason then ends with that answer, such as `(after 200 OK)`.
 - A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
 - When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.
 - The same `id` is sent again for each state change. The panel updates the row.
