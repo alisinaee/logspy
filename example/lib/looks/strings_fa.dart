@@ -104,6 +104,8 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   consoleEmpty: 'هنوز خطی در کنسول نیست. خروجی print، debugPrint و LogSpy.log اینجا دیده می‌شود.',
   consoleNoMatch: 'موردی پیدا نشد. جستجو یا صافی سطح را پاک کنید.',
   networkEmpty: 'هنوز درخواستی نیست. درخواست‌های برنامه اینجا دیده می‌شوند.',
+  networkEmptyWrapped:
+      'هنوز درخواستی نیست. LOGSPY اینجا فقط درخواست‌هایی را می‌بیند که با logspy_dio، LogSpyHttpClient یا LogSpyWebSocketChannel فرستاده شوند.',
   networkNoMatch: 'درخواستی پیدا نشد. جستجو یا صافی را پاک کنید.',
   errorsEmpty: 'هنوز خطایی نیست. خرابی‌ها و خطاهای ثبت‌شده اینجا دیده می‌شوند.',
   errorsNoMatch: 'خطایی با این جستجو پیدا نشد.',

@@ -117,6 +117,8 @@ class LogSpyStrings {
         'No console lines yet. print, debugPrint and LogSpy.log output appears here.',
     this.consoleNoMatch = 'Nothing matches. Clear the search or the level filter.',
     this.networkEmpty = 'No requests yet. Requests appear here as the app makes them.',
+    this.networkEmptyWrapped =
+        'No requests yet. Here LOGSPY can only see requests made with logspy_dio, LogSpyHttpClient or LogSpyWebSocketChannel.',
     this.networkNoMatch = 'No requests match. Clear the search or the filter.',
     this.errorsEmpty = 'No errors yet. Crashes and error logs appear here.',
     this.errorsNoMatch = 'No errors match your search.',
@@ -498,6 +500,10 @@ class LogSpyStrings {
 
   /// Empty lists: `No requests yet. Requests appear here as the app makes them.`
   final String networkEmpty;
+
+  /// Viewer, on the web and where `ioHttpClient` is off: `No requests yet. Here
+  /// LOGSPY can only see requests made with logspy_dio, …`
+  final String networkEmptyWrapped;
 
   /// Empty lists: `No requests match. Clear the search or the filter.`
   final String networkNoMatch;

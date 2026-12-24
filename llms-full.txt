@@ -897,7 +897,7 @@ Setup changes nothing. Three things matter:
 
 1. **https pages need an https server.** A page served over `https` cannot open a plain `ws://` socket or call `http://` (mixed content). LOGSPY turns SSL on by itself when the page is served over `https`. The server must then really speak TLS. Set `LOGSPY_SSL=true` to force it, or `LOGSPY_SSL=false` to force it off.
 2. **CORS.** The browser sends the page's origin to the server. The server must answer `Access-Control-Allow-Origin` with `*` or with your page's origin. Test it with `dart run logspy:doctor --server host:port --origin https://your-page.example`. The default origin is `http://localhost:8080`.
-3. **No `dart:io`.** On the web there is no `HttpClient`, so LOGSPY cannot see every request. Requests made through Dio with `logspy_dio`, or through `LogSpyHttpClient`, are recorded. Plain `package:http` calls and `Image.network` are not recorded on the web unless you wrap them.
+3. **No `dart:io`.** On the web there is no `HttpClient`, so LOGSPY cannot see every request. Requests made through Dio with `logspy_dio`, or through `LogSpyHttpClient`, are recorded. Plain `package:http` calls and `Image.network` are not recorded on the web unless you wrap them. The viewer's Network tab says so while it is empty.
 
 Other web notes:
 

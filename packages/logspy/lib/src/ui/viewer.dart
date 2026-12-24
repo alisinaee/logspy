@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -394,7 +395,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
         content = NetworkList(
           entries: networkItems.reversed.toList(),
           place: _place(ViewerTab.network),
-          emptyText: searching || _net != NetFilter.all ? s.networkNoMatch : s.networkEmpty,
+          emptyText: searching || _net != NetFilter.all
+              ? s.networkNoMatch
+              : !kIsWeb && runtime.config.capture.ioHttpClient
+                  ? s.networkEmpty
+                  : s.networkEmptyWrapped,
           onOpen: (e) => ui.showDetail(e.id),
         );
       case ViewerTab.routes:

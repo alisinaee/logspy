@@ -45,6 +45,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - While you search, the numbers on the tabs are the matches in each of them ([#42](https://github.com/alisinaee/logspy/issues/42)).
 - The page of a request has the bodies above the headers, each with a copy button, and no empty cards. A long body shows its first lines, with **Show all** under them. Fixed on it: a failure was stated twice, as `Failed Failed`, and *Kind* and *Made by* showed words from LOGSPY's code ([#43](https://github.com/alisinaee/logspy/issues/43)).
 - Fixed: after an upload a message covered the **Done** button. It now comes up only when you closed the sheet before the upload had ended, and then for a failure too ([#44](https://github.com/alisinaee/logspy/issues/44)).
+- In a browser, and with `ioHttpClient` off, the empty Network tab says which requests LOGSPY can see there ([#45](https://github.com/alisinaee/logspy/issues/45)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23
