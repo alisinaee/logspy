@@ -7,6 +7,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 - Fixed: a debug build froze when a widget threw an error or called `LogSpy.log` while building and the LOGSPY sheet was open ([#5](https://github.com/alisinaee/logspy/issues/5)).
 - Fixed: the device still sent its stored values to the panel while the app had called `LogSpy.pause()` ([#7](https://github.com/alisinaee/logspy/issues/7)).
+- Fixed: a request stayed pending for good, and was missing from recordings, when the app cancelled the response, took only a part of it, never read an empty one, followed a redirect itself or opened a `dart:io` WebSocket. It now finishes with the part that was read and a note ([#8](https://github.com/alisinaee/logspy/issues/8)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

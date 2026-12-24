@@ -114,7 +114,7 @@ Map<String, Object?> _response(LogSpyNetworkEntry e) {
       'mimeType': e.contentType ?? '',
       if (body.isNotEmpty) 'text': body,
       if (base64) 'encoding': 'base64',
-      if (body.isEmpty && e.responseReason != null) 'comment': e.responseReason,
+      if (e.responseReason != null) 'comment': e.responseReason,
     },
     'redirectURL': _header(e.responseHeaders, 'location') ?? '',
     'headersSize': -1,

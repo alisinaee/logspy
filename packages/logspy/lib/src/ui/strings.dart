@@ -187,9 +187,10 @@ class LogSpyStrings {
   final TextDirection? textDirection;
 
   /// Translations for short words that come with the data: route steps (`push`,
-  /// `pop`, `page`, `dialog`, `sheet`), request kinds (`api`, `image`) and the
-  /// names on the System tab (`Device`, `Screen`, `Locale`). A word that is not
-  /// here is shown as it is.
+  /// `pop`, `page`, `dialog`, `sheet`), request kinds (`api`, `image`), the
+  /// names on the System tab (`Device`, `Screen`, `Locale`) and why a response
+  /// body is missing or cut (`Exceed maximum limit`). A word that is not here
+  /// is shown as it is.
   final Map<String, String> terms;
 
   /// Shared: `Close`

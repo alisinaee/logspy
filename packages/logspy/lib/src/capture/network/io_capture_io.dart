@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import '../../core/runtime.dart';
 import 'recorder.dart';
+import 'response_tap.dart';
 
 HttpOverrides? _previous;
 _LogSpyHttpOverrides? _ours;
@@ -223,7 +224,8 @@ class _CapturingRequest implements HttpClientRequest {
         response.headers.forEach((name, values) => headers.add(MapEntry(name, values.join(', '))));
         call.headers(
             status: response.statusCode, statusText: response.reasonPhrase, headers: headers);
-        return _CapturingResponse(response, _holder!, _max);
+        if (hasNoBody(_inner.method, response.statusCode, response.contentLength)) call.complete();
+        return _CapturingResponse(response, call, _max);
       } catch (_) {
         return response;
       }
@@ -373,41 +375,13 @@ class LogSpyNetworkCallHolder {
 }
 
 class _CapturingResponse extends Stream<List<int>> implements HttpClientResponse {
-  _CapturingResponse(this._inner, this._holder, this._max);
+  _CapturingResponse(this._inner, this._call, this._max);
 
   final HttpClientResponse _inner;
-  final LogSpyNetworkCallHolder _holder;
+  final LogSpyNetworkCall _call;
   final int _max;
 
-  late final Stream<List<int>> _stream = () {
-    final buffer = BytesBuilder();
-    var over = false;
-    return _inner.transform<List<int>>(StreamTransformer.fromHandlers(
-      handleData: (chunk, sink) {
-        try {
-          if (!over) {
-            if (buffer.length + chunk.length > _max) {
-              over = true;
-              buffer.clear();
-            } else {
-              buffer.add(chunk);
-            }
-          }
-        } catch (_) {}
-        sink.add(chunk);
-      },
-      handleError: (error, stack, sink) {
-        _holder.call?.fail(error);
-        sink.addError(error, stack);
-      },
-      handleDone: (sink) {
-        try {
-          _holder.call?.complete(body: over ? null : buffer.takeBytes(), oversize: over);
-        } catch (_) {}
-        sink.close();
-      },
-    ));
-  }();
+  late final Stream<List<int>> _stream = tapResponse(_inner, _call, _max);
 
   @override
   StreamSubscription<List<int>> listen(
@@ -429,7 +403,11 @@ class _CapturingResponse extends Stream<List<int>> implements HttpClientResponse
   @override
   List<Cookie> get cookies => _inner.cookies;
   @override
-  Future<Socket> detachSocket() => _inner.detachSocket();
+  Future<Socket> detachSocket() {
+    _call.complete(reason: tookConnection);
+    return _inner.detachSocket();
+  }
+
   @override
   HttpHeaders get headers => _inner.headers;
   @override
@@ -439,8 +417,11 @@ class _CapturingResponse extends Stream<List<int>> implements HttpClientResponse
   @override
   String get reasonPhrase => _inner.reasonPhrase;
   @override
-  Future<HttpClientResponse> redirect([String? method, Uri? url, bool? followLoops]) =>
-      _inner.redirect(method, url, followLoops);
+  Future<HttpClientResponse> redirect([String? method, Uri? url, bool? followLoops]) {
+    _call.complete(reason: stoppedReading);
+    return _inner.redirect(method, url, followLoops);
+  }
+
   @override
   List<RedirectInfo> get redirects => _inner.redirects;
   @override

@@ -62,6 +62,17 @@ class _TestServer {
       case '/big':
         response.headers.contentType = ContentType.text;
         response.write('z' * 5000);
+      case '/old':
+        response.statusCode = HttpStatus.found;
+        response.headers.set(HttpHeaders.locationHeader, '/text');
+        response.write('moved');
+      case '/empty':
+        response.statusCode = HttpStatus.noContent;
+      case '/socket':
+        // ignore: close_sinks
+        final socket = await WebSocketTransformer.upgrade(request);
+        socket.listen(socket.add);
+        return;
       default:
         response.statusCode = HttpStatus.notFound;
         response.headers.contentType = ContentType.text;
@@ -378,6 +389,99 @@ void main() {
       expect(row.isDone, isTrue);
       expect(row.isFailed, isTrue);
       expect(row.error, isNotNull);
+    });
+  });
+
+  // Every one of these used to stay pending for good, and was missing from
+  // recordings.
+  group('a response that is not read to the end', () {
+    late HttpClient client;
+
+    setUp(() {
+      install();
+      client = HttpClient();
+      addTearDown(() => client.close(force: true));
+    });
+
+    Future<HttpClientResponse> open(String path, {String method = 'GET'}) async {
+      final request = await client.openUrl(method, server.url(path));
+      request.followRedirects = false;
+      return request.close();
+    }
+
+    test('cancelled: done, with the part that was read', () async {
+      final response = await open('/stream');
+      final got = <String>[];
+      late final StreamSubscription<List<int>> reading;
+      reading = response.listen((chunk) {
+        got.add(utf8.decode(chunk));
+        unawaited(reading.cancel());
+      });
+      await _settle();
+      final row = runtime.store.requests.single;
+      expect(got, ['alpha;']);
+      expect(row.isDone, isTrue);
+      expect(row.status, 200);
+      expect(row.isFailed, isFalse);
+      expect(row.responseBody, 'alpha;');
+      expect(row.responseReason, 'The app stopped reading the response');
+      expect(runtime.recorder.length, 1);
+    });
+
+    test('first, take and an early break count as cancelled', () async {
+      expect(utf8.decode(await (await open('/stream')).first), 'alpha;');
+      await (await open('/stream')).take(1).drain<void>();
+      await for (final _ in await open('/stream')) {
+        break;
+      }
+      await _settle();
+      expect(runtime.store.requests, hasLength(3));
+      expect(runtime.store.requests.every((r) => r.isDone), isTrue);
+    });
+
+    test('a redirect the app follows itself', () async {
+      final response = await open('/old');
+      final next = await response.redirect();
+      expect(await utf8.decodeStream(next), 'hello text');
+      final row = runtime.store.requests.single;
+      expect(row.isDone, isTrue);
+      expect(row.status, 302);
+    });
+
+    test('a WebSocket', () async {
+      final socket = await WebSocket.connect(
+        'ws://127.0.0.1:${server.server.port}/socket',
+        customClient: client,
+      );
+      socket.add('hi');
+      expect(await socket.first, 'hi');
+      await socket.close();
+      final row = runtime.store.requests.single;
+      expect(row.isDone, isTrue);
+      expect(row.status, 101);
+      expect(row.isFailed, isFalse);
+    });
+
+    test('nothing to read: done as soon as the status is known', () async {
+      expect((await open('/text', method: 'HEAD')).statusCode, 200);
+      expect((await open('/empty')).statusCode, 204);
+      expect(runtime.store.requests.map((r) => r.isDone), [true, true]);
+    });
+
+    test('pausing and resuming still holds the data back', () async {
+      final response = await open('/stream');
+      final got = StringBuffer();
+      final ended = Completer<void>();
+      // ignore: cancel_subscriptions
+      final reading = response.transform(utf8.decoder).listen(got.write, onDone: ended.complete);
+      reading.pause();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(got.toString(), isEmpty);
+      expect(runtime.store.requests.single.isDone, isFalse);
+      reading.resume();
+      await ended.future;
+      expect(got.toString(), 'alpha;beta;gamma');
+      expect(runtime.store.requests.single.responseReason, isNull);
     });
   });
 

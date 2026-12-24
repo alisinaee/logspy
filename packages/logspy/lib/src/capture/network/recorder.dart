@@ -272,12 +272,14 @@ class LogSpyNetworkCall {
   /// value.
   ///
   /// Set [oversize] when the body was larger than the limit and not kept.
+  /// [reason] says why the body is missing or only the part that was read.
   void complete({
     Object? body,
     int? status,
     String? statusText,
     Iterable<MapEntry<String, String>>? headers,
     bool oversize = false,
+    String? reason,
   }) {
     if (entry.isDone) return;
     if (status != null && entry.readyState < 2) {
@@ -296,15 +298,22 @@ class LogSpyNetworkCall {
     } else if (oversize || size > max) {
       entry
         ..responseBody = ''
-        ..responseReason = 'Exceed maximum limit';
+        ..responseReason = reason ?? 'Exceed maximum limit';
+    } else if (reason != null && entry.kind == LogSpyNetworkKind.image) {
+      // A part of an image cannot be shown.
+      entry
+        ..responseBody = ''
+        ..responseReason = reason;
     } else {
-      entry.responseBody = _recorder._safeBody(
-        body is List<int>
-            ? NetworkRecorder.describeBytes(body, contentType: entry.contentType, max: max)
-            : NetworkRecorder.describeBody(body, contentType: entry.contentType, max: max),
-        entry.url,
-        entry.contentType,
-      );
+      entry
+        ..responseReason = reason
+        ..responseBody = _recorder._safeBody(
+          body is List<int>
+              ? NetworkRecorder.describeBytes(body, contentType: entry.contentType, max: max)
+              : NetworkRecorder.describeBody(body, contentType: entry.contentType, max: max),
+          entry.url,
+          entry.contentType,
+        );
     }
     entry
       ..readyState = 4

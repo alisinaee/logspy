@@ -51,6 +51,7 @@ String describeRequest(LogSpyNetworkEntry r) {
   final body = r.responseBody;
   if (body != null && body.isNotEmpty && !body.startsWith('data:')) {
     out.writeln('\nResponse body:\n$body');
+    if (r.error == null && r.responseReason != null) out.writeln('\n(${r.responseReason})');
   } else if (r.responseReason != null) {
     out.writeln('\nResponse body: ${r.responseReason}');
   }

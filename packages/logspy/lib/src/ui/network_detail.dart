@@ -189,7 +189,19 @@ class NetworkDetail extends StatelessWidget {
                                 e.responseReason ??
                                 (e.isDone ? s.noResponseBody : s.waitingForResponse),
                           )
-                        : _text(context, _pretty(resBody)),
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Only a part of the body arrived.
+                              if (e.error == null && e.responseReason != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: _muted(
+                                      context, s.terms[e.responseReason] ?? e.responseReason!),
+                                ),
+                              _text(context, _pretty(resBody)),
+                            ],
+                          ),
               ),
             ],
           ),
