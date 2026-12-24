@@ -75,7 +75,7 @@ String storageText(Iterable<MapEntry<String, String>> items) =>
 
 /// Device facts as text.
 String systemText(LogSpyRuntime runtime) {
-  final system = runtime.system;
+  final system = runtime.system?.refreshed();
   final out = StringBuffer();
   if (system != null) {
     system.sections.forEach((title, values) {

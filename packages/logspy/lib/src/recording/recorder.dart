@@ -91,15 +91,22 @@ class LogSpyRecorder extends ChangeNotifier {
       final json = jsonEncode(data, toEncodable: (v) => v.toString());
       final timestamp = (time ?? DateTime.now()).millisecondsSinceEpoch;
       onItem?.call(type, timestamp, json);
-      _items.add(_Item(type, timestamp, json));
-      _chars += json.length;
+      if (type == 'system') {
+        // Newer facts replace the older ones.
+        _items.removeWhere((i) => i.type == 'system');
+        _items.addFirst(_Item(type, timestamp, json));
+        _chars = _items.fold(0, (sum, i) => sum + i.json.length);
+      } else {
+        _items.add(_Item(type, timestamp, json));
+        _chars += json.length;
+      }
       _trim();
       _changed();
     } catch (_) {}
   }
 
-  // The oldest go first, but system info stays: the device records it once,
-  // and later recordings need it too. The newest item always stays.
+  // The oldest go first, but system info stays: later recordings need it too.
+  // The newest item always stays.
   void _trim() {
     while (_items.length > maxItems || _chars > maxChars) {
       final oldest = _items.firstWhere((i) => i.type != 'system', orElse: () => _items.first);
@@ -149,6 +156,7 @@ class LogSpyRecorder extends ChangeNotifier {
   Future<int> _upload(String title, String note) async {
     final round = _round;
     final end = DateTime.now();
+    runtime.recordSystem();
     final snapshot = _items.toList();
     final count = await send(
       [for (final i in snapshot) (type: i.type, timestamp: i.timestamp, json: i.json)],

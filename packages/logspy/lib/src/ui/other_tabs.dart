@@ -212,7 +212,7 @@ class SystemList extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.lt;
     final runtime = context.runtime;
-    final system = runtime.system;
+    final system = runtime.system?.refreshed();
     final s = context.ls;
     String term(String word) => s.terms[word] ?? word;
     final bottom = MediaQuery.paddingOf(context).bottom + 16;

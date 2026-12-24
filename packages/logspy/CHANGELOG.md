@@ -32,6 +32,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: with go_router 17 or newer and an observer in each branch, every navigation step was recorded twice ([#30](https://github.com/alisinaee/logspy/issues/30)).
 - Fixed: pages without a name were listed by a class of the framework, `_PageBasedMaterialPageRoute`, or as `minified:IV` in a web release. They now have the name of their widget where it is known, or are `Unnamed page`. Paths of go_router are listed with their parameters: `product/240` and not `product/:id` ([#31](https://github.com/alisinaee/logspy/issues/31)).
 - Console lines carry the page of the open tab, also after going back to a tab that was still loaded ([#30](https://github.com/alisinaee/logspy/issues/30)).
+- Fixed: on Android the System tab and recordings showed a screen of 0 × 0 dp. The screen, its settings and the address of a web page are now those of the moment you look ([#32](https://github.com/alisinaee/logspy/issues/32)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

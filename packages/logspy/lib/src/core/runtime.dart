@@ -134,7 +134,8 @@ class LogSpyRuntime {
   /// The end of this run and of the previous one, when LOGSPY is running.
   LastRunKeeper? lastRun;
 
-  /// Device facts, once known.
+  /// Device facts, once known. [SystemSnapshot.refreshed] has the screen as it
+  /// is now.
   SystemSnapshot? system;
 
   /// The name of the route on top, for the console `url` field.
@@ -299,16 +300,26 @@ class LogSpyRuntime {
     }
     // Not awaited: connecting does not wait for the disk.
     unawaited(lastRun?.start());
-    safely(() => recorder.add('system', system!.toWire(_deviceName)));
+    recordSystem();
     socket.start(_deviceName);
     safely(() {
-      _lifecycle = AppLifecycleListener(onResume: socket.retryNow);
+      _lifecycle = AppLifecycleListener(onResume: () {
+        socket.retryNow();
+        recordSystem();
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _errorHooks?.check();
         Timer(const Duration(seconds: 5), () => _errorHooks?.check());
       });
     });
   }
+
+  /// Puts the device facts, as they are now, in the place of those the
+  /// recording has.
+  void recordSystem() => safely(() {
+        final now = system?.refreshed();
+        if (now != null) recorder.add('system', now.toWire(_deviceName));
+      });
 
   /// Records an error that reached LOGSPY's zone uncaught. On the web this is
   /// the only way to see them: Flutter web never calls
@@ -584,7 +595,8 @@ class LogSpyRuntime {
           final what = request.data;
           if (what == 'system') {
             socket.reply(
-              makeMessage('system', (system ?? SystemSnapshot.fallback()).toWire(_deviceName)),
+              makeMessage(
+                  'system', (system ?? SystemSnapshot.fallback()).refreshed().toWire(_deviceName)),
               request.from,
             );
           } else if (_sharesStorage &&
