@@ -312,8 +312,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
         child: inner,
       ),
     );
+    // What only keeps touches from the app is nothing to read out.
     final viewer = GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: wide ? ui.closeViewer : () {},
       child: wide
           ? ColoredBox(
@@ -324,7 +326,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 720),
                     child: GestureDetector(
-                        behavior: HitTestBehavior.opaque, onTap: () {}, child: panel),
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      onTap: () {},
+                      child: panel,
+                    ),
                   ),
                 ),
               ),

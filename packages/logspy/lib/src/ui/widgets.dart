@@ -370,6 +370,7 @@ class LsSheet extends StatelessWidget {
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onTap: onClose,
           child: ColoredBox(color: scrimColor(t)),
         ),
@@ -381,6 +382,7 @@ class LsSheet extends StatelessWidget {
               constraints: BoxConstraints(maxWidth: 560, maxHeight: maxHeight),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
                 onTap: () {},
                 child: Material(
                   color: t.card,
@@ -439,7 +441,7 @@ class LsSheet extends StatelessWidget {
 }
 
 /// A filter chip with a 48 dp touch target.
-class LsChip extends StatelessWidget {
+class LsChip extends StatefulWidget {
   /// Creates a chip.
   const LsChip(
       {super.key, required this.label, required this.selected, required this.onTap, this.color});
@@ -457,36 +459,64 @@ class LsChip extends StatelessWidget {
   final Color? color;
 
   @override
+  State<LsChip> createState() => _LsChipState();
+}
+
+class _LsChipState extends State<LsChip> {
+  bool _focused = false;
+
+  Object? _activate(Intent _) {
+    widget.onTap();
+    return null;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.lt;
-    final c = color ?? t.accentText;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? c.withValues(alpha: 0.18) : t.muted,
-                borderRadius: BorderRadius.circular(corner(t, 17)),
-                border: Border.all(color: selected ? c : t.border.withValues(alpha: 0.35)),
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: selected ? c : t.mutedForeground,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+    final selected = widget.selected;
+    final c = widget.color ?? t.accentText;
+    return FocusableActionDetector(
+      mouseCursor: SystemMouseCursors.click,
+      onShowFocusHighlight: (value) => setState(() => _focused = value),
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: _activate),
+        ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(onInvoke: _activate),
+      },
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: widget.label,
+        onTap: widget.onTap,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? c.withValues(alpha: 0.18) : t.muted,
+                  borderRadius: BorderRadius.circular(corner(t, 17)),
+                  border: Border.all(color: selected ? c : t.border.withValues(alpha: 0.35)),
+                ),
+                foregroundDecoration: _focused
+                    ? BoxDecoration(
+                        borderRadius: BorderRadius.circular(corner(t, 17)),
+                        border: Border.all(color: t.foreground, width: 2),
+                      )
+                    : null,
+                child: Text(
+                  widget.label,
+                  style: TextStyle(
+                    color: selected ? c : t.mutedForeground,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),

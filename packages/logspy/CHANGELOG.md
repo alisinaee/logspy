@@ -35,6 +35,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: on Android the System tab and recordings showed a screen of 0 × 0 dp. The screen, its settings and the address of a web page are now those of the moment you look ([#32](https://github.com/alisinaee/logspy/issues/32)).
 - Fixed: lines from `print` and `debugPrint` were listed after `LogSpy.log` lines, errors and pages that came later, with the time and the page of a moment too late. Everything is now in the order the app wrote it ([#33](https://github.com/alisinaee/logspy/issues/33)).
 - Fixed: with LOGSPY open, keys went to the app behind it, and Escape in one of its text fields threw. Escape now goes back one step, Tab stays in LOGSPY, and your app gets its focus back afterwards ([#34](https://github.com/alisinaee/logspy/issues/34)).
+- Fixed: a screen reader read the app behind LOGSPY, met buttons without a name, and could not use the filters of the viewer. The filters can be reached with Tab, too ([#35](https://github.com/alisinaee/logspy/issues/35)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

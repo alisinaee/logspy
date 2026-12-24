@@ -272,6 +272,8 @@ class _FrontState extends State<_Front> {
     super.dispose();
   }
 
+  // To a screen reader the app is as covered as it is to the eye.
   @override
-  Widget build(BuildContext context) => FocusScope(node: _scope, child: widget.child);
+  Widget build(BuildContext context) =>
+      BlockSemantics(child: FocusScope(node: _scope, child: widget.child));
 }

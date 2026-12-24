@@ -38,6 +38,11 @@ Future<void> _open(WidgetTester tester) async {
   await _settle(tester);
 }
 
+Future<void> _close(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Close'));
+  await _settle(tester);
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -49,10 +54,13 @@ void main() {
     await tester.tap(find.text('Track this device'));
     await _settle(tester);
     expect(runtime.tracking.value, isFalse);
+    await _close(tester);
     expect(find.bySemanticsLabel(RegExp('tracking off')), findsOneWidget);
+    await _open(tester);
     await tester.tap(find.text('Track this device'));
     await _settle(tester);
     expect(runtime.tracking.value, isTrue);
+    await _close(tester);
     expect(find.bySemanticsLabel(RegExp('tracking off')), findsNothing);
     await _finish(tester);
   });
@@ -75,8 +83,10 @@ void main() {
     expect(find.byType(LsElapsed), findsOneWidget);
     expect(find.byKey(const ValueKey('logspy-recording-dot')), findsOneWidget);
     expect(find.byKey(const ValueKey('logspy-button-recording')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(', recording')), findsOneWidget);
     expect(find.textContaining('Upload logs'), findsNothing);
+    await _close(tester);
+    expect(find.bySemanticsLabel(RegExp(', recording')), findsOneWidget);
+    await _open(tester);
 
     await tester.tap(find.text('Save recording'));
     await _settle(tester);
