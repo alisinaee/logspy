@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logspy/src/capture/network/recorder.dart';
 import 'package:logspy/src/format/curl.dart';
 import 'package:logspy/src/model/entries.dart';
+import 'package:logspy/src/model/form_field.dart';
 
 LogSpyNetworkEntry _entry({
   String method = 'POST',
@@ -55,12 +57,59 @@ void main() {
     expect(curl, contains('Authorization: <redacted>'));
   });
 
-  test('a binary or streamed body becomes a note, not data', () {
-    for (final body in ['(binary, 3 B)', '(stream)']) {
-      final curl = buildCurl(_entry(body: body));
+  test('what LOGSPY did not keep becomes a comment, not data', () {
+    final big = List.filled(600 * 1024, 65);
+    for (final (body, type) in [
+      ('(stream)', null),
+      ('(body over the 2048 KB limit)', null),
+      (NetworkRecorder.describeBytes([1, 2, 3], contentType: 'application/zip', max: 9), null),
+      (NetworkRecorder.describeBytes(big, contentType: 'image/png', max: 9), 'image/png'),
+      (NetworkRecorder.describeBytes(big, contentType: 'text/plain', max: 9), 'text/plain'),
+      (NetworkRecorder.describeBody('x' * 10, max: 9), 'text/plain'),
+      (NetworkRecorder.describeBody({'a': 'x' * 10}, max: 9), 'application/json'),
+    ]) {
+      final curl = buildCurl(_entry(
+        headers: [if (type != null) MapEntry('Content-Type', type)],
+        body: body,
+      ));
       expect(curl, isNot(contains('--data-raw')), reason: body);
-      expect(curl, contains('# body not captured: $body'));
+      expect(curl, contains('\n# body not captured: $body'));
     }
+  });
+
+  test('an image is data only when the app sent it as text', () {
+    String curl(String type) => buildCurl(_entry(
+          headers: [MapEntry('Content-Type', type)],
+          body: 'data:image/png;base64,AQID',
+        ));
+    expect(curl('image/png'), endsWith('\n# body not captured: (image/png)'));
+    expect(curl('text/plain'), contains("--data-raw 'data:image/png;base64,AQID'"));
+  });
+
+  test('a form is sent as a form', () {
+    final curl = buildCurl(_entry(
+      headers: const [MapEntry('Content-Type', 'multipart/form-data'), MapEntry('X-A', 'b')],
+      body: 'text for people',
+    )..requestForm = const [
+        LogSpyFormField('note', '@home;\nx=1'),
+        LogSpyFormField.file('avatar', 'me.png', 3),
+        LogSpyFormField.file('blob', '', 9),
+      ]);
+    expect(
+      curl,
+      "curl -X POST 'https://api.example.com/v1/items?a=1' \\\n"
+      "  -H 'X-A: b' \\\n"
+      "  --form-string 'note=@home;\nx=1' \\\n"
+      "  --form 'avatar=@me.png'\n"
+      '# file not captured: blob',
+    );
+  });
+
+  test('a HEAD request does not wait for a body', () {
+    expect(
+      buildCurl(_entry(method: 'HEAD')),
+      "curl --head 'https://api.example.com/v1/items?a=1'",
+    );
   });
 
   test('no body means no data flag', () {

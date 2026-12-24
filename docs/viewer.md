@@ -74,7 +74,7 @@ Long-press a console line to start selecting lines. Tap more lines, then choose 
 
 The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. A WebSocket shows its messages, with an arrow for sent and received. Two buttons copy text:
 
-- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted.
+- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted. A body that LOGSPY did not keep is left out, and a comment under the command says so. A multipart form names its files, so run the command in the folder that has them.
 - **Copy request and response** copies everything about the call.
 
 ### Where downloads go

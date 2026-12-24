@@ -47,7 +47,9 @@ void main() {
     await client.post(Uri.parse(url), body: {'client_secret': 'SECRET-form'});
     final multipart = http.MultipartRequest('POST', Uri.parse(url))
       ..fields['pwd'] = 'SECRET-multi\nSECRET-line'
-      ..fields['client_secret'] = 'SECRET-key\nSECRET-last==\nSECRET-end';
+      ..fields['client_secret'] = 'SECRET-key\nSECRET-last==\nSECRET-end'
+      ..fields['payload'] = '{"user":"ali","password":"SECRET-nested"}'
+      ..fields['text'] = 'hi\ntoken=SECRET-inside';
     await (await client.send(multipart)).stream.drain<void>();
     final call = runtime.network.start(method: 'GET', url: Uri.parse(url), source: 'x')!;
     call.fail(StateError('no route to $url'));

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/config.dart';
+import 'form_field.dart';
 
 /// Where a console entry came from.
 enum LogSpySource {
@@ -118,6 +119,9 @@ class LogSpyNetworkEntry {
   /// Request body as text, or a description for binary bodies.
   String? requestBody;
 
+  /// The fields of a multipart form. [requestBody] has them as lines.
+  List<LogSpyFormField>? requestForm;
+
   /// 0 until headers arrive, and for failed requests.
   int status = 0;
 
@@ -193,7 +197,7 @@ class LogSpyNetworkEntry {
       'requestHeader': [
         for (final h in requestHeaders) [h.key, h.value],
       ],
-      'requestPayload': requestBody,
+      'requestPayload': requestForm?.map((f) => f.toWire()).toList() ?? requestBody,
       'postData': requestBody,
       'withCredentials': false,
       'status': status,

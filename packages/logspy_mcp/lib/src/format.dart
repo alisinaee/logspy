@@ -173,23 +173,76 @@ String networkLine(Map<String, Object?> r) {
 
 String shellQuote(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
-/// A cURL command that repeats the request. A body over [maxBodyBytes] is left
-/// out, with a comment line saying so: a cut body must not be sent.
+// What a device writes in place of a request body it did not keep.
+final _bodyNote = RegExp(
+  r'^\((?:stream|(?:binary|image), [\d.]+ [KM]?B|(?:text|json), [\d.]+ \w+, over the limit'
+  r'|body over the \d+ KB limit)\)$',
+);
+
+// A file in the fields of a form, such as `(file name="me.png" size=3)`.
+final _formFile = RegExp(r'^\(file\b(?:.*?\bname="([^"]*)")?.*\)$');
+
+/// A cURL command that repeats the request. What the device did not keep, and a
+/// body over [maxBodyBytes], is left out with a comment line saying so: neither
+/// a note nor a cut body must be sent.
 String curlFor(Map<String, Object?> r) {
+  final method = '${r['method'] ?? 'GET'}'.toUpperCase();
+  final headers = headerEntries(r['requestHeader']);
+  final contentType =
+      headers
+          .where((h) => h.key.toLowerCase() == 'content-type')
+          .map((h) => h.value.toLowerCase())
+          .firstOrNull ??
+      '';
+  final payload = r['requestPayload'];
+  final form =
+      payload is List && contentType.startsWith('multipart/')
+          ? payload.whereType<List<Object?>>().where((f) => f.length == 2)
+          : null;
+  // With `-X HEAD`, curl waits for a body that never comes.
+  final head = method == 'HEAD';
   final buf = StringBuffer(
-    'curl -X ${r['method'] ?? 'GET'} '
+    'curl ${head ? '--head' : '-X $method'} '
     '${shellQuote('${r['url'] ?? ''}')}',
   );
-  for (final h in headerEntries(r['requestHeader'])) {
+  for (final h in headers) {
+    // curl adds it for a form, with the boundary it uses.
+    if (form != null && h.key.toLowerCase() == 'content-type') continue;
     buf.write(' -H ${shellQuote('${h.key}: ${h.value}')}');
   }
-  final body = bodyText(r['postData'] ?? r['requestPayload']);
+  final body = bodyText(r['postData'] ?? payload);
+  if (body.isEmpty) return buf.toString();
+  if (head) {
+    return '# Request body left out: curl sends none with --head.\n$buf';
+  }
   final size = utf8.encode(body).length;
   if (size > maxBodyBytes) {
     return '# Request body ($size bytes) left out: over the '
         '${maxBodyBytes ~/ 1024} KB limit.\n$buf';
   }
-  if (body.isNotEmpty) buf.write(' --data-raw ${shellQuote(body)}');
+  if (form != null) {
+    final lost = <String>[];
+    for (final [name, value] in form) {
+      final file = _formFile.firstMatch('$value');
+      if (file == null) {
+        buf.write(' --form-string ${shellQuote('$name=$value')}');
+      } else if ((file[1] ?? '').isEmpty) {
+        lost.add('$name');
+      } else {
+        buf.write(' --form ${shellQuote('$name=@${file[1]}')}');
+      }
+    }
+    return lost.isEmpty
+        ? '$buf'
+        : '# File not captured: ${lost.join(', ')}.\n$buf';
+  }
+  if (_bodyNote.hasMatch(body)) {
+    return '# Request body not captured: $body.\n$buf';
+  }
+  if (contentType.startsWith('image/') && body.startsWith('data:image/')) {
+    return '# Request body not captured: ${body.split(';').first.substring(5)}.\n$buf';
+  }
+  buf.write(' --data-raw ${shellQuote(body)}');
   return buf.toString();
 }
 

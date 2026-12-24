@@ -11,6 +11,7 @@ import '../../format/redact.dart';
 import '../../format/redact_body.dart';
 import '../../format/text.dart';
 import '../../model/entries.dart';
+import '../../model/form_field.dart';
 import '../../protocol/atoms.dart';
 import 'form_body.dart';
 
@@ -127,33 +128,47 @@ class NetworkRecorder {
       source: source,
       requestHeaders:
           redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
-      requestBody: _requestBody(body, safeUrl, _header(headers, 'content-type')),
     );
+    _setRequestBody(entry, body);
     runtime.emitNetwork(entry);
     return LogSpyNetworkCall._(this, entry);
   }
 
-  String? _requestBody(Object? body, Uri url, String? contentType) => _safeBody(
-        describeBody(
-          body is LogSpyFormBody ? _describeForm(body) : body,
-          contentType: contentType,
-          max: runtime.config.capture.maxBodyBytes,
-        ),
-        url,
-        contentType,
-      );
+  void _setRequestBody(LogSpyNetworkEntry entry, Object? body) {
+    final max = runtime.config.capture.maxBodyBytes;
+    final contentType = _header(entry.requestHeaders, 'content-type');
+    var form = body is LogSpyFormBody ? _formFields(body, entry.url) : null;
+    final lines = form?.join('\n');
+    final text = _safeBody(
+      describeBody(lines ?? body, contentType: contentType, max: max),
+      entry.url,
+      contentType,
+    );
+    if (lines != null && lines.length > max) form = null;
+    // What was hidden in the text, for example by the app's redactor, must not
+    // come back with the fields.
+    if (form != null && text != lines) form = LogSpyFormField.parse(text ?? '');
+    entry
+      ..requestBody = text
+      ..requestForm = form == null || form.isEmpty ? null : form;
+  }
 
   // Hides the secret fields here and not in the joined text, where a value
   // with line breaks in it looks like more fields.
-  String _describeForm(LogSpyFormBody form) {
-    final secret = {
-      for (final k in runtime.config.capture.redactBodyKeys) k.toLowerCase(),
-    };
+  List<LogSpyFormField> _formFields(LogSpyFormBody form, Uri url) {
+    final keys = runtime.config.capture.redactBodyKeys;
+    final secret = {for (final k in keys) k.toLowerCase()};
     return [
       for (final f in form.fields)
-        '${f.key}=${secret.contains(f.key.toLowerCase()) ? redacted : f.value}',
-      for (final f in form.files) '${f.field}=@${f.filename ?? 'file'} (${f.length} bytes)',
-    ].join('\n');
+        LogSpyFormField(
+          wellFormed(f.key),
+          secret.contains(f.key.toLowerCase())
+              ? redacted
+              : wellFormed(redactBody(f.value, url: url, keys: keys) ?? ''),
+        ),
+      for (final f in form.files)
+        LogSpyFormField.file(wellFormed(f.field), wellFormed(f.filename ?? ''), f.length),
+    ];
   }
 
   String? _safeBody(String? text, Uri url, String? contentType) {
@@ -244,11 +259,7 @@ class LogSpyNetworkCall {
   /// Replaces the request body once it is known (for streamed bodies).
   void requestBody(Object? body) {
     if (entry.isDone || entry.dropped || !_recorder.runtime.accepting) return;
-    entry.requestBody = _recorder._requestBody(
-      body,
-      entry.url,
-      NetworkRecorder._header(entry.requestHeaders, 'content-type'),
-    );
+    _recorder._setRequestBody(entry, body);
   }
 
   /// The status line and headers arrived.

@@ -36,7 +36,7 @@ const multipart = buildCurlCommand({
 assert(!multipart.toLowerCase().includes('content-type'), multipart);
 assert(multipart.includes("--form 'file=@face video.mp4'"), multipart);
 assert(multipart.includes('# file not captured: raw'), multipart);
-assert(multipart.includes("--form 'note=hello'"), multipart);
+assert(multipart.includes("--form-string 'note=hello'"), multipart);
 
 const lost = buildCurlCommand({
   url: 'https://example.test/lost',
@@ -45,6 +45,42 @@ const lost = buildCurlCommand({
 });
 assert(lost.includes('# body not captured: [object TypedArray]'), lost);
 assert(!lost.includes('--data-raw'), lost);
+
+for (const [note, type] of [
+  ['(stream)'],
+  ['(binary, 3 B)'],
+  ['(image, 600.0 KB)', 'image/png'],
+  ['(text, 3145728 chars, over the limit)'],
+  ['(text, 3.0 MB, over the limit)'],
+  ['(json, 3145728 chars, over the limit)', 'application/json'],
+  ['(body over the 2048 KB limit)'],
+  ['data:image/png;base64,AQID', 'image/png'],
+]) {
+  const command = buildCurlCommand({
+    url: 'https://example.test/upload',
+    method: 'POST',
+    requestHeader: type ? [['content-type', type]] : [],
+    requestPayload: note,
+  });
+  assert(command.includes('# body not captured: '), command);
+  assert(!command.includes('--data-raw'), command);
+}
+
+for (const [payload, type] of [
+  ['(stream) of words', 'text/plain'],
+  ['data:image/png;base64,AQID', 'text/plain'],
+]) {
+  const command = buildCurlCommand({
+    url: 'https://example.test/text',
+    method: 'POST',
+    requestHeader: [['content-type', type]],
+    requestPayload: payload,
+  });
+  assert(command.includes(`--data-raw '${payload}'`), command);
+}
+
+const head = buildCurlCommand({ url: 'https://example.test/', method: 'HEAD' });
+assert(head === "curl --head 'https://example.test/'", head);
 
 assert(shellQuote("a'b") === "'a'\\''b'", shellQuote("a'b"));
 

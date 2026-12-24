@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: cURL commands sent the note of a body that the device did not keep, images and multipart forms as text. Missing bodies are now a comment, forms use `--form`, and `HEAD` requests use `--head` ([#17](https://github.com/alisinaee/logspy/issues/17)).
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.

@@ -1,26 +1,46 @@
 import '../model/entries.dart';
 import '../model/websocket_entry.dart';
+import 'body_note.dart';
 
 /// Quotes [value] for a POSIX shell.
 String shellQuote(String value) => "'${value.replaceAll("'", r"'\''")}'";
 
 const Set<String> _skipHeaders = {'content-length', 'host', 'connection'};
 
-/// A cURL command that repeats [request]. Redacted headers stay redacted.
+/// A cURL command that repeats [request]. Redacted headers stay redacted. A
+/// comment says what LOGSPY does not have.
 String buildCurl(LogSpyNetworkEntry request) {
-  final lines = ['curl -X ${request.method} ${shellQuote(request.url.toString())}'];
+  final form = request.requestForm;
+  final body = request.requestBody ?? '';
+  // With `-X HEAD`, curl waits for a body that never comes.
+  final head = request.method == 'HEAD';
+  final lines = [
+    'curl ${head ? '--head' : '-X ${request.method}'} ${shellQuote(request.url.toString())}',
+  ];
   for (final h in request.requestHeaders) {
-    if (_skipHeaders.contains(h.key.toLowerCase())) continue;
+    final name = h.key.toLowerCase();
+    if (_skipHeaders.contains(name)) continue;
+    // curl adds it for a form, with the boundary it uses.
+    if (form != null && name == 'content-type') continue;
     lines.add('  -H ${shellQuote('${h.key}: ${h.value}')}');
   }
-  final body = request.requestBody;
   final notes = <String>[];
-  if (body != null && body.isNotEmpty) {
-    if (body.startsWith('(binary') || body.startsWith('(stream')) {
-      notes.add('body not captured: $body');
-    } else {
-      lines.add('  --data-raw ${shellQuote(body)}');
+  if (head) {
+    if (body.isNotEmpty) notes.add('body left out: curl sends none with --head');
+  } else if (form != null) {
+    for (final field in form) {
+      if (field.size == null) {
+        lines.add('  --form-string ${shellQuote('${field.name}=${field.value}')}');
+      } else if (field.value.isEmpty) {
+        notes.add('file not captured: ${field.name}');
+      } else {
+        lines.add('  --form ${shellQuote('${field.name}=@${field.value}')}');
+      }
     }
+  } else if (requestBodyNote(request) case final note?) {
+    notes.add('body not captured: $note');
+  } else if (body.isNotEmpty) {
+    lines.add('  --data-raw ${shellQuote(body)}');
   }
   final command = lines.join(' \\\n');
   return notes.isEmpty ? command : '$command\n# ${notes.join('; ')}';

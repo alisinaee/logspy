@@ -1407,7 +1407,7 @@ Long-press a console line to start selecting lines. Tap more lines, then choose 
 
 The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. A WebSocket shows its messages, with an arrow for sent and received. Two buttons copy text:
 
-- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted.
+- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted. A body that LOGSPY did not keep is left out, and a comment under the command says so. A multipart form names its files, so run the command in the folder that has them.
 - **Copy request and response** copies everything about the call.
 
 ### Where downloads go
@@ -2002,7 +2002,7 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `read_console` | `address`, `level?`, `search?`, `limit?` (50) | Console lines, newest last. |
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
-| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap is left out of the cURL. |
+| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap, or one the device did not keep, is left out of the cURL. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
 | `list_actions` | `address` | The actions the app added. |
@@ -2219,6 +2219,8 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 Rules:
 
 - Headers are `[name, value]` pairs. Secret values in headers, bodies and URLs are replaced by `<redacted>` before sending.
+- `requestPayload` is the body as text. A multipart form is a list of `[name, value]` pairs, with `(file name="me.png" size=3)` as the value of a file. `postData` has the same form as lines of text.
+- A request body that was not kept is a note such as `(binary, 3 B)`, `(stream)` or `(text, 3.0 MB, over the limit)`.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
 - A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
 - When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.

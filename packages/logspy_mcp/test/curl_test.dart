@@ -1,0 +1,55 @@
+import 'package:logspy_mcp/src/format.dart';
+import 'package:test/test.dart';
+
+String _curl(Object? payload, {String? type, String method = 'POST'}) =>
+    curlFor({
+      'method': method,
+      'url': 'https://api.test/upload',
+      'requestHeader': [
+        if (type != null) ['content-type', type],
+      ],
+      'requestPayload': payload,
+      if (payload is String) 'postData': payload,
+    });
+
+void main() {
+  test('what the device did not keep is a comment and not data', () {
+    for (final (note, type) in [
+      ('(stream)', null),
+      ('(binary, 3 B)', 'application/zip'),
+      ('(image, 600.0 KB)', 'image/png'),
+      ('(text, 3145728 chars, over the limit)', 'text/plain'),
+      ('(text, 3.0 MB, over the limit)', 'text/plain'),
+      ('(json, 3145728 chars, over the limit)', 'application/json'),
+      ('(body over the 2048 KB limit)', null),
+      ('data:image/png;base64,AQID', 'image/png'),
+    ]) {
+      final curl = _curl(note, type: type);
+      expect(curl, startsWith('# Request body not captured: '), reason: note);
+      expect(curl, isNot(contains('--data-raw')), reason: note);
+    }
+    expect(
+      _curl('(stream) of words', type: 'text/plain'),
+      contains("--data-raw '(stream) of words'"),
+    );
+  });
+
+  test('a form is sent as a form', () {
+    final curl = _curl([
+      ['note', '@home;\nx=1'],
+      ['avatar', '(file name="me.png" size=3)'],
+      ['blob', '(file size=9)'],
+    ], type: 'multipart/form-data');
+    expect(curl, startsWith('# File not captured: blob.\ncurl -X POST'));
+    expect(curl, contains("--form-string 'note=@home;\nx=1'"));
+    expect(curl, contains("--form 'avatar=@me.png'"));
+    expect(curl, isNot(contains('content-type')));
+  });
+
+  test('a HEAD request does not wait for a body', () {
+    expect(
+      _curl(null, method: 'HEAD'),
+      "curl --head 'https://api.test/upload'",
+    );
+  });
+}

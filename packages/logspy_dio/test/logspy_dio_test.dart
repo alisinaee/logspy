@@ -199,6 +199,12 @@ void main() {
         'full name=Sara\npassword=<redacted>\nclient_secret=<redacted>\navatar=@me.png (3 bytes)',
       );
       expect(rows.last.requestBody, 'password=<redacted>');
+      expect(rows.first.toWire()['requestPayload'], [
+        ['full name', 'Sara'],
+        ['password', '<redacted>'],
+        ['client_secret', '<redacted>'],
+        ['avatar', '(file name="me.png" size=3)'],
+      ]);
       for (final row in rows) {
         final types = row.requestHeaders.where((h) => h.key.toLowerCase() == 'content-type');
         expect(types.map((h) => h.value), ['multipart/form-data']);

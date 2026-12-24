@@ -8,6 +8,7 @@ import 'dart:convert';
 import '../core/version.dart';
 import '../model/entries.dart';
 import '../model/websocket_entry.dart';
+import 'body_note.dart';
 
 /// [entries] as a HAR 1.2 document.
 String buildHar(Iterable<LogSpyNetworkEntry> entries) =>
@@ -76,6 +77,8 @@ List<Map<String, String>> _query(Uri url) => [
 
 Map<String, Object?> _request(LogSpyNetworkEntry e) {
   final body = e.requestBody;
+  final form = e.requestForm;
+  final note = requestBodyNote(e);
   return {
     'method': e.method,
     'url': e.url.toString(),
@@ -86,7 +89,17 @@ Map<String, Object?> _request(LogSpyNetworkEntry e) {
     if (body != null && body.isNotEmpty)
       'postData': {
         'mimeType': _header(e.requestHeaders, 'content-type') ?? '',
-        'text': body,
+        if (form != null)
+          'params': [
+            for (final f in form)
+              if (f.size == null)
+                {'name': f.name, 'value': f.value}
+              else
+                {'name': f.name, 'fileName': f.value, 'comment': '${f.size} bytes'},
+          ]
+        else
+          'text': note == null ? body : '',
+        if (note != null) 'comment': 'Not captured: $note',
       },
     'headersSize': -1,
     'bodySize': -1,
