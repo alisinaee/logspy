@@ -6,6 +6,8 @@ The viewer shows what LOGSPY recorded on the phone itself, so a tester can read 
 
 The system back button closes the top LOGSPY layer first (sheet, request detail, then viewer) and only then goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
 
+On a keyboard, Escape does the same as Back. While LOGSPY is open, Tab moves between its own controls; after that the focus is where it was in your app.
+
 ## The floating button
 
 A round button with the letters `LS`. It shows:
