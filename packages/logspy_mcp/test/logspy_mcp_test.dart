@@ -211,13 +211,29 @@ void main() {
       final out = await tools.listRecordings({});
       expect(out, contains('fileId: file-1'));
       expect(out, contains('title: Checkout bug'));
+      expect(out, contains('app: Shop'));
       expect(out, contains('note: repro steps'));
-      expect(out, contains('device: Pixel 8'));
+      expect(out, contains('device: android/16 logspy/1.1.1'));
+    });
+
+    test('a recording without a title of its own has that of the app', () {
+      final recording = LogspyRecording.fromLog({
+        'fileId': 'f',
+        'tags': [
+          {'key': 'title', 'value': 'Shop'},
+          {'key': 'logTitle', 'value': ''},
+        ],
+      });
+      expect((recording.title, recording.app), ('Shop', 'Shop'));
+      expect(LogspyRecording.fromLog({'name': 'log-1'}).title, 'log-1');
     });
 
     test('get_recording decodes compressed and plain items', () async {
       final out = await tools.getRecording({'file_id': 'file-1'});
-      expect(out, contains('title: Checkout bug'));
+      expect(
+        out,
+        contains('title: Checkout bug\napp: Shop\nremark: repro steps'),
+      );
       expect(out, contains('console: 2 line(s), 1 error(s)'));
       expect(out, contains('network: 1 request(s), 1 failed'));
       expect(out, contains('ERROR compressed failure'));

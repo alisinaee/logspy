@@ -37,12 +37,13 @@ class RecordingsListCommand extends LogspyCommand {
     } else {
       printTable(
         cli,
-        ['FILEID', 'TITLE', 'NOTE', 'DEVICE', 'CREATED'],
+        ['FILEID', 'TITLE', 'APP', 'NOTE', 'DEVICE', 'CREATED'],
         [
           for (final r in list)
             [
               r.fileId,
               r.title,
+              r.app,
               truncate(r.note, 60),
               r.device,
               r.createdAt ?? '-',
@@ -91,9 +92,8 @@ class RecordingsShowCommand extends LogspyCommand {
       });
       return 0;
     }
-    for (final key in ['title', 'remark', 'url', 'ua']) {
-      final v = rec.meta?[key];
-      if (v != null && '$v'.isNotEmpty) cli.line(oneLine('$key: $v'));
+    for (final (label, value) in rec.facts) {
+      cli.line(oneLine('$label: $value'));
     }
     cli.line(
       'console: ${rec.console.length} line(s), '

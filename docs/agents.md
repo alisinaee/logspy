@@ -113,7 +113,7 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `list_actions` | `address` | The actions the app added. |
 | `wait_for` | `address`, `log?`, `request?`, `error?`, `route?`, `timeout_seconds?` (30, up to 60) | The first new match. |
 | `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
-| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |
+| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
 
 With `--allow-control` there are five more:

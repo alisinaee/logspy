@@ -75,8 +75,20 @@ class Recording {
   /// The id on the server.
   final String fileId;
 
-  /// Title, note, device and times, when the file has them.
+  /// Title, note, device and times, when the file has them. `logTitle` is the
+  /// title of the recording and `title` that of the app.
   final Map<String, Object?>? meta;
+
+  /// What [meta] says, as `(label, value)` for people to read.
+  List<(String, String)> get facts {
+    String text(String key) => '${meta?[key] ?? ''}'.trim();
+    final title = text('logTitle');
+    return [
+      ('title', title.isEmpty ? text('title') : title),
+      ('app', title.isEmpty ? '' : text('title')),
+      for (final key in ['remark', 'url', 'ua']) (key, text(key)),
+    ].where((f) => f.$2.isNotEmpty).toList();
+  }
 
   /// Console lines.
   final List<Map<String, Object?>> console;
@@ -94,6 +106,7 @@ class LogspyRecording {
   LogspyRecording({
     required this.fileId,
     this.title = '',
+    this.app = '',
     this.note = '',
     this.device = '',
     this.createdAt,
@@ -116,10 +129,11 @@ class LogspyRecording {
       return '';
     }
 
-    final title = tag(['title']);
+    final title = tag(['logTitle', 'title']);
     return LogspyRecording(
       fileId: '${log['fileId'] ?? ''}',
       title: title.isEmpty ? '${log['name'] ?? ''}' : title,
+      app: tag(['title']),
       note: tag(['remark']),
       device: tag(['name', 'device', 'ua', 'userAgent']),
       createdAt: log['createdAt'] as String?,
@@ -130,8 +144,11 @@ class LogspyRecording {
   /// The id to download it with.
   final String fileId;
 
-  /// Its title.
+  /// The title it was saved with, or that of the app when it has none.
   final String title;
+
+  /// The title of the app it comes from.
+  final String app;
 
   /// The note written when saving.
   final String note;
@@ -149,6 +166,7 @@ class LogspyRecording {
   Map<String, Object?> toJson() => {
     'fileId': fileId,
     'title': title,
+    'app': app,
     'note': note,
     'device': device,
     'createdAt': createdAt,

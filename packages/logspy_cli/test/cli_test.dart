@@ -415,7 +415,10 @@ void main() {
 
   group('recordings and reports', () {
     test('list and show', () async {
-      expect((await ok(['recordings', 'list'])).out, contains('Checkout bug'));
+      expect(
+        (await ok(['recordings', 'list'])).out,
+        matches(RegExp(r'file-1 +Checkout bug +Shop +repro steps')),
+      );
       expect(
         map(
           list((await ok(['recordings', 'list', '--json'])).json).single,
@@ -423,6 +426,7 @@ void main() {
         'file-1',
       );
       final shown = await ok(['recordings', 'show', 'file-1']);
+      expect(shown.out, startsWith('title: Checkout bug\napp: Shop\n'));
       expect(shown.out, contains('compressed failure'));
       expect(shown.out, contains('https://api.test/rec'));
       final j = map(

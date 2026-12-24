@@ -71,7 +71,7 @@ args = ["--server", "host:port"]
 | `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
-| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |
+| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | Decoded summary of a recording, or one of its requests in full. |
 | `device_status` | `address` | Tracking, recording, user, OS and current route. |
 | `list_actions` | `address` | Actions the app registered. |

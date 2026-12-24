@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: `list_recordings` and `get_recording` showed the name of the app as the title of a recording. They now show the title it was saved with, and the app on its own ([#20](https://github.com/alisinaee/logspy/issues/20)).
 - Fixed: cURL commands sent the note of a body that the device did not keep, images and multipart forms as text. Missing bodies are now a comment, forms use `--form`, and `HEAD` requests use `--head` ([#17](https://github.com/alisinaee/logspy/issues/17)).
 
 ## 1.1.1 - 2026-12-23

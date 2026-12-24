@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: `logspy recordings` showed the name of the app as the title of a recording. It now shows the title it was saved with, and the app in a column of its own ([#20](https://github.com/alisinaee/logspy/issues/20)).
 - Fixed: `logspy setup` and `logspy doctor` did not use the server saved with `logspy use` ([#19](https://github.com/alisinaee/logspy/issues/19)).
 
 ## 1.1.1 - 2026-12-23
