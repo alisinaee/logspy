@@ -126,7 +126,7 @@ The panel sends these as `message` frames addressed to the device.
 | -------------- | ------ |
 | `debugger-online` | The history flush ([section 5](#5-history-flush)). `data.latestId` names the last message the panel already has. |
 | `refresh`, `data: "system"` | A `system` message. |
-| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture. |
+| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture, and not while tracking is off or the app has paused. |
 | `atom-detail` | The children of an expandable value, as `atom-detail-{id}`. |
 | `atom-getter` | A `null` atom as `atom-getter-{id}`. LOGSPY has no getters. |
 | `debug`, text starting with `/` | A command. One `console` message to the sender, `info` or `error`. See [Commands](remote-control.md#commands). |

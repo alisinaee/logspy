@@ -1327,7 +1327,7 @@ LogSpy.version;       // the LOGSPY version
 
 When LOGSPY is off, every member does nothing and costs nothing. [Track, record and act](remote-control.md) explains tracking, recording and actions.
 
-`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
+`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent, and stops answers to the panel's storage requests. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
 
 # docs/viewer.md
 
@@ -2176,7 +2176,7 @@ The panel sends these as `message` frames addressed to the device.
 | -------------- | ------ |
 | `debugger-online` | The history flush ([section 5](#5-history-flush)). `data.latestId` names the last message the panel already has. |
 | `refresh`, `data: "system"` | A `system` message. |
-| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture. |
+| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture, and not while tracking is off or the app has paused. |
 | `atom-detail` | The children of an expandable value, as `atom-detail-{id}`. |
 | `atom-getter` | A `null` atom as `atom-getter-{id}`. LOGSPY has no getters. |
 | `debug`, text starting with `/` | A command. One `console` message to the sender, `info` or `error`. See [Commands](remote-control.md#commands). |
@@ -2534,7 +2534,7 @@ LogSpy.resume();
 
 ## Pause
 
-`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
+`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent, and the panel gets no answer when it asks for stored values. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
 
 ## Remote control
 

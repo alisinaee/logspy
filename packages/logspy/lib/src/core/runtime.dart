@@ -162,6 +162,9 @@ class LogSpyRuntime {
   /// yet known to be untracked.
   bool get accepting => !paused && (tracking.value || _holding);
 
+  // Whether the panel may read the app's storage now.
+  bool get _sharesStorage => config.capture.storage && tracking.value && !paused;
+
   /// The app's actions.
   late final LogSpyActions actions;
 
@@ -585,11 +588,11 @@ class LogSpyRuntime {
               makeMessage('system', (system ?? SystemSnapshot.fallback()).toWire(_deviceName)),
               request.from,
             );
-          } else if (config.capture.storage &&
-              tracking.value &&
+          } else if (_sharesStorage &&
               (what == 'AppStorage' || what == 'asyncStorage' || what == 'mpStorage')) {
             unawaited(readStorage().then((data) {
-              socket.reply(makeMessage('storage', data), request.from);
+              // The app may have paused while it was read.
+              if (_sharesStorage) socket.reply(makeMessage('storage', data), request.from);
             }).catchError((Object _) {}));
           }
         case 'atom-detail':

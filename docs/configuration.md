@@ -196,4 +196,4 @@ LogSpy.version;       // the LOGSPY version
 
 When LOGSPY is off, every member does nothing and costs nothing. [Track, record and act](remote-control.md) explains tracking, recording and actions.
 
-`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
+`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent, and stops answers to the panel's storage requests. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
