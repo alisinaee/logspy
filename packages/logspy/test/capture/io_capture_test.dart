@@ -160,6 +160,100 @@ void main() {
       expect(row.duration, isNotNull);
     });
 
+    group('while the connection is made', () {
+      late Completer<void> reachable;
+      late HttpClient client;
+
+      setUp(() {
+        install();
+        reachable = Completer<void>();
+        client = HttpClient()
+          ..connectionFactory = (url, _, __) async {
+            await reachable.future;
+            return Socket.startConnect(url.host, url.port);
+          };
+      });
+      tearDown(() => client.close(force: true));
+
+      test('a request is listed, and gets its headers and body once they are sent', () async {
+        final answer = _fetch(
+          client,
+          'POST',
+          server.url('/json'),
+          body: utf8.encode('{"a":1}'),
+          headers: {'X-Plain': 'visible'},
+        );
+        final row = runtime.store.requests.single;
+        expect(row.method, 'POST');
+        expect(row.url, server.url('/json'));
+        expect(row.isDone, isFalse);
+        expect(row.requestHeaders, isEmpty);
+        await _settle();
+        expect(row.isDone, isFalse);
+
+        reachable.complete();
+        expect((await answer).text, '{"a":1}');
+        await _settle();
+        expect(runtime.store.requests, [same(row)]);
+        expect(row.status, 200);
+        expect(row.requestBody, '{"a":1}');
+        expect({for (final h in row.requestHeaders) h.key: h.value},
+            containsPair('x-plain', 'visible'));
+        expect(row.duration, greaterThan(const Duration(milliseconds: 15)));
+      });
+
+      test('requests are listed in the order they were made', () async {
+        final other = HttpClient();
+        addTearDown(() => other.close(force: true));
+        final slow = _fetch(client, 'GET', server.url('/text?n=1'));
+        await _fetch(other, 'GET', server.url('/text?n=2'));
+        reachable.complete();
+        await slow;
+        await _settle();
+        expect([for (final r in runtime.store.requests) r.url.query], ['n=1', 'n=2']);
+      });
+
+      test('one that cannot be made is failed', () async {
+        final answer = _fetch(client, 'GET', server.url('/text'));
+        final row = runtime.store.requests.single;
+        reachable.completeError(const SocketException('Failed host lookup'));
+        await expectLater(answer, throwsA(isA<SocketException>()));
+        expect(row.isFailed, isTrue);
+        expect(row.error, contains('Failed host lookup'));
+        expect(runtime.store.requests, hasLength(1));
+      });
+
+      test('nothing sent after a pause is kept', () async {
+        final answer = _fetch(client, 'POST', server.url('/json'), body: utf8.encode('{"a":1}'));
+        runtime.paused = true;
+        reachable.complete();
+        await answer;
+        await _settle();
+        final row = runtime.store.requests.single;
+        expect(row.requestBody, isNull);
+        expect(row.requestHeaders, isEmpty);
+        expect(row.isDone, isTrue);
+      });
+    });
+
+    test('a request the client refuses is failed, and the app gets the error', () async {
+      install();
+      final client = HttpClient()..close();
+      expect(() => client.getUrl(server.url('/text')), throwsStateError);
+      expect(runtime.store.requests.single.error, contains('closed'));
+    });
+
+    test('host, port and path give the address that dart:io uses', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final request = await client.get('127.0.0.1', server.server.port, '/text?q=1#top');
+      final response = await request.close();
+      await response.drain<void>();
+      await _settle();
+      expect(runtime.store.requests.single.url, request.uri);
+    });
+
     test('POST json: request body and response both recorded', () async {
       install();
       final client = HttpClient();

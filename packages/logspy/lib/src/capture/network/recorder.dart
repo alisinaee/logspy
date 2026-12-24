@@ -97,8 +97,7 @@ class NetworkRecorder {
   static String _key(String method, Uri url) => '${method.toUpperCase()} ${url.removeFragment()}';
 
   /// Starts recording a request, or returns null when it should not be
-  /// recorded. [startTime] is when the app opened it, when that was not just
-  /// now.
+  /// recorded.
   LogSpyNetworkCall? start({
     required String method,
     required Uri url,
@@ -106,7 +105,6 @@ class NetworkRecorder {
     Iterable<MapEntry<String, String>> headers = const [],
     Object? body,
     bool claimIo = false,
-    DateTime? startTime,
   }) {
     if (!wants(url)) return null;
     if (claimIo) claim(method, url);
@@ -124,7 +122,7 @@ class NetworkRecorder {
       id: randomId(),
       method: method.toUpperCase(),
       url: safeUrl,
-      startTime: startTime ?? DateTime.now(),
+      startTime: DateTime.now(),
       source: source,
       requestHeaders:
           redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
@@ -260,6 +258,21 @@ class LogSpyNetworkCall {
   void requestBody(Object? body) {
     if (entry.isDone || entry.dropped || !_recorder.runtime.accepting) return;
     _recorder._setRequestBody(entry, body);
+  }
+
+  /// What the app sends, for a call that was started before that was known.
+  @internal
+  void sent({Iterable<MapEntry<String, String>> headers = const [], Object? body}) {
+    final runtime = _recorder.runtime;
+    if (entry.isDone || entry.dropped || !runtime.accepting) return;
+    final capture = runtime.config.capture;
+    entry.requestHeaders
+      ..clear()
+      ..addAll(
+        redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
+      );
+    _recorder._setRequestBody(entry, body);
+    runtime.emitNetwork(entry);
   }
 
   /// The status line and headers arrived.

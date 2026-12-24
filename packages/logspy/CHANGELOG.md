@@ -28,6 +28,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Recording a large body is faster: looking for secrets in 2 MB of JSON takes about 3 ms in place of 30 ([#27](https://github.com/alisinaee/logspy/issues/27)).
 - Fixed: stored values with a secret name, such as `token`, were shown in the viewer and sent to the panel in plain text. They are now hidden by the names in `redactBodyKeys`, also inside stored JSON ([#26](https://github.com/alisinaee/logspy/issues/26)).
 - Fixed: a request that broke off while its response was read was `200 OK` in the panel, in `logspy network` and for AI tools, and `--failed` left it out. It is now failed everywhere, with the answer in its reason ([#28](https://github.com/alisinaee/logspy/issues/28)).
+- Fixed: a `dart:io` request was not listed until it had its connection, so while a server could not be reached the Network tab stayed empty. It is now pending from the moment the app makes it, and requests are listed in that order ([#29](https://github.com/alisinaee/logspy/issues/29)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

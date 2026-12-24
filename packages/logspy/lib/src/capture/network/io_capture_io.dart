@@ -51,82 +51,96 @@ class _CapturingClient implements HttpClient {
   final HttpClient _inner;
   final NetworkRecorder _recorder;
 
+  // The row starts here and not with the connection: when a server cannot be
+  // reached, waiting for it is what the app is busy with.
   Future<HttpClientRequest> _wrap(
-    Future<HttpClientRequest> opening,
     String method,
     Uri Function() url,
+    Future<HttpClientRequest> Function() open,
   ) {
-    // Finding, reaching and greeting the server is a part of the request.
-    final opened = DateTime.now();
-    return opening.then((request) {
-      try {
-        if (!_recorder.wants(request.uri) || _recorder.takeClaim(request.method, request.uri)) {
-          return request;
-        }
-        return _CapturingRequest(request, _recorder, opened);
-      } catch (_) {
-        return request;
-      }
-    }, onError: (Object error, StackTrace stack) {
-      // Connection refused, DNS, TLS: no request object exists, but the
-      // panel should still show the attempt.
-      try {
-        final uri = url();
-        if (_recorder.wants(uri) && !_recorder.takeClaim(method, uri)) {
-          _recorder.start(method: method, url: uri, source: 'io', startTime: opened)?.fail(error);
-        }
-      } catch (_) {}
-      Error.throwWithStackTrace(error, stack);
-    });
+    final call = _start(method, url);
+    final Future<HttpClientRequest> opening;
+    try {
+      opening = open();
+    } catch (error) {
+      call?.fail(error);
+      rethrow;
+    }
+    if (call == null) return opening;
+    return opening.then(
+      (request) => _CapturingRequest(request, call, _recorder.runtime.config.capture.maxBodyBytes),
+      onError: (Object error, StackTrace stack) {
+        call.fail(error);
+        Error.throwWithStackTrace(error, stack);
+      },
+    );
   }
 
+  LogSpyNetworkCall? _start(String method, Uri Function() url) {
+    try {
+      final uri = url().removeFragment();
+      if (!_recorder.wants(uri) || _recorder.takeClaim(method, uri)) return null;
+      return _recorder.start(method: method, url: uri, source: 'io');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // As dart:io builds it, whatever the port.
   Uri _hostUri(String host, int port, String path) {
-    final query = path.indexOf('?');
+    final end = path.indexOf('#');
+    final target = end < 0 ? path : path.substring(0, end);
+    final query = target.indexOf('?');
     return Uri(
-      scheme: port == 443 ? 'https' : 'http',
+      scheme: 'http',
       host: host,
       port: port,
-      path: query < 0 ? path : path.substring(0, query),
-      query: query < 0 ? null : path.substring(query + 1),
+      path: query < 0 ? target : target.substring(0, query),
+      query: query < 0 ? null : target.substring(query + 1),
     );
   }
 
   @override
-  Future<HttpClientRequest> open(String method, String host, int port, String path) =>
-      _wrap(_inner.open(method, host, port, path), method, () => _hostUri(host, port, path));
+  Future<HttpClientRequest> open(String method, String host, int port, String path) => _wrap(
+        method,
+        () => _hostUri(host, port, path),
+        () => _inner.open(method, host, port, path),
+      );
   @override
   Future<HttpClientRequest> openUrl(String method, Uri url) =>
-      _wrap(_inner.openUrl(method, url), method, () => url);
+      _wrap(method, () => url, () => _inner.openUrl(method, url));
   @override
   Future<HttpClientRequest> get(String host, int port, String path) =>
-      _wrap(_inner.get(host, port, path), 'GET', () => _hostUri(host, port, path));
+      _wrap('GET', () => _hostUri(host, port, path), () => _inner.get(host, port, path));
   @override
-  Future<HttpClientRequest> getUrl(Uri url) => _wrap(_inner.getUrl(url), 'GET', () => url);
+  Future<HttpClientRequest> getUrl(Uri url) => _wrap('GET', () => url, () => _inner.getUrl(url));
   @override
   Future<HttpClientRequest> post(String host, int port, String path) =>
-      _wrap(_inner.post(host, port, path), 'POST', () => _hostUri(host, port, path));
+      _wrap('POST', () => _hostUri(host, port, path), () => _inner.post(host, port, path));
   @override
-  Future<HttpClientRequest> postUrl(Uri url) => _wrap(_inner.postUrl(url), 'POST', () => url);
+  Future<HttpClientRequest> postUrl(Uri url) => _wrap('POST', () => url, () => _inner.postUrl(url));
   @override
   Future<HttpClientRequest> put(String host, int port, String path) =>
-      _wrap(_inner.put(host, port, path), 'PUT', () => _hostUri(host, port, path));
+      _wrap('PUT', () => _hostUri(host, port, path), () => _inner.put(host, port, path));
   @override
-  Future<HttpClientRequest> putUrl(Uri url) => _wrap(_inner.putUrl(url), 'PUT', () => url);
+  Future<HttpClientRequest> putUrl(Uri url) => _wrap('PUT', () => url, () => _inner.putUrl(url));
   @override
   Future<HttpClientRequest> delete(String host, int port, String path) =>
-      _wrap(_inner.delete(host, port, path), 'DELETE', () => _hostUri(host, port, path));
+      _wrap('DELETE', () => _hostUri(host, port, path), () => _inner.delete(host, port, path));
   @override
-  Future<HttpClientRequest> deleteUrl(Uri url) => _wrap(_inner.deleteUrl(url), 'DELETE', () => url);
+  Future<HttpClientRequest> deleteUrl(Uri url) =>
+      _wrap('DELETE', () => url, () => _inner.deleteUrl(url));
   @override
   Future<HttpClientRequest> patch(String host, int port, String path) =>
-      _wrap(_inner.patch(host, port, path), 'PATCH', () => _hostUri(host, port, path));
+      _wrap('PATCH', () => _hostUri(host, port, path), () => _inner.patch(host, port, path));
   @override
-  Future<HttpClientRequest> patchUrl(Uri url) => _wrap(_inner.patchUrl(url), 'PATCH', () => url);
+  Future<HttpClientRequest> patchUrl(Uri url) =>
+      _wrap('PATCH', () => url, () => _inner.patchUrl(url));
   @override
   Future<HttpClientRequest> head(String host, int port, String path) =>
-      _wrap(_inner.head(host, port, path), 'HEAD', () => _hostUri(host, port, path));
+      _wrap('HEAD', () => _hostUri(host, port, path), () => _inner.head(host, port, path));
   @override
-  Future<HttpClientRequest> headUrl(Uri url) => _wrap(_inner.headUrl(url), 'HEAD', () => url);
+  Future<HttpClientRequest> headUrl(Uri url) => _wrap('HEAD', () => url, () => _inner.headUrl(url));
 
   @override
   bool get autoUncompress => _inner.autoUncompress;
@@ -189,18 +203,16 @@ class _CapturingClient implements HttpClient {
 }
 
 class _CapturingRequest implements HttpClientRequest {
-  _CapturingRequest(this._inner, this._recorder, this._opened);
+  _CapturingRequest(this._inner, this._call, this._max);
 
   final HttpClientRequest _inner;
-  final NetworkRecorder _recorder;
-  final DateTime _opened;
+  final LogSpyNetworkCall _call;
+  final int _max;
   final BytesBuilder _body = BytesBuilder();
   bool _bodyOver = false;
   bool _bodyStreamed = false;
+  bool _sent = false;
   Future<HttpClientResponse>? _response;
-  LogSpyNetworkCallHolder? _holder;
-
-  int get _max => _recorder.runtime.config.capture.maxBodyBytes;
 
   void _record(List<int> bytes) {
     if (_bodyOver) return;
@@ -220,26 +232,27 @@ class _CapturingRequest implements HttpClientRequest {
 
   Future<HttpClientResponse> _responseFuture() {
     return _response ??= _inner.done.then((response) {
-      final call = _holder?.call;
-      if (call == null) return response;
       try {
         final headers = <MapEntry<String, String>>[];
         response.headers.forEach((name, values) => headers.add(MapEntry(name, values.join(', '))));
-        call.headers(
+        _call.headers(
             status: response.statusCode, statusText: response.reasonPhrase, headers: headers);
-        if (hasNoBody(_inner.method, response.statusCode, response.contentLength)) call.complete();
-        return _CapturingResponse(response, call, _max);
+        if (hasNoBody(_inner.method, response.statusCode, response.contentLength)) {
+          _call.complete();
+        }
+        return _CapturingResponse(response, _call, _max);
       } catch (_) {
         return response;
       }
     }, onError: (Object error, StackTrace stack) {
-      _holder?.call?.fail(error);
+      _call.fail(error);
       Error.throwWithStackTrace(error, stack);
     });
   }
 
-  void _begin() {
-    if (_holder != null) return;
+  void _send() {
+    if (_sent) return;
+    _sent = true;
     try {
       final headers = <MapEntry<String, String>>[];
       _inner.headers.forEach((name, values) => headers.add(MapEntry(name, values.join(', '))));
@@ -251,22 +264,13 @@ class _CapturingRequest implements HttpClientRequest {
       } else if (_bodyStreamed) {
         body = '(stream)';
       }
-      _holder = LogSpyNetworkCallHolder(_recorder.start(
-        method: _inner.method,
-        url: _inner.uri,
-        source: 'io',
-        headers: headers,
-        body: body,
-        startTime: _opened,
-      ));
-    } catch (_) {
-      _holder = LogSpyNetworkCallHolder(null);
-    }
+      _call.sent(headers: headers, body: body);
+    } catch (_) {}
   }
 
   @override
   Future<HttpClientResponse> close() {
-    _begin();
+    _send();
     final future = _responseFuture();
     _inner.close().ignore();
     return future;
@@ -277,7 +281,7 @@ class _CapturingRequest implements HttpClientRequest {
 
   @override
   void abort([Object? exception, StackTrace? stackTrace]) {
-    _holder?.call?.fail(exception ?? 'Aborted');
+    _call.fail(exception ?? 'Aborted');
     _inner.abort(exception, stackTrace);
   }
 
@@ -366,16 +370,6 @@ class _CapturingRequest implements HttpClientRequest {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnsupportedError('LOGSPY does not forward ${invocation.memberName}');
-}
-
-/// Holds the call (or null when the request is not recorded) for a request
-/// and its response.
-class LogSpyNetworkCallHolder {
-  /// Creates a holder.
-  LogSpyNetworkCallHolder(this.call);
-
-  /// The recorded call, or null.
-  final LogSpyNetworkCall? call;
 }
 
 class _CapturingResponse extends Stream<List<int>> implements HttpClientResponse {

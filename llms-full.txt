@@ -1124,6 +1124,8 @@ One log line can reach LOGSPY by more than one road.
 
 On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim from `LogSpyHttpClient` lasts only while the inner client sends, so a client that does not use `dart:io` leaves none behind. A claim from Dio expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
 
+A row starts when the app makes the request, before the connection. A server that cannot be reached shows as a pending request until the connection fails.
+
 ### Read-only
 
 The Dio interceptor, the `http` wrapper, the Talker link and the MCP server never change what they watch. See [Security](security.md).
