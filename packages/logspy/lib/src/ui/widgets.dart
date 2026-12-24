@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/runtime.dart';
+import '../format/text.dart';
 import 'customization.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -829,5 +830,5 @@ String plainError(Object error) {
   ]) {
     if (text.startsWith(prefix)) text = text.substring(prefix.length);
   }
-  return text.length > 200 ? '${text.substring(0, 200)}…' : text;
+  return wellFormed(text.length > 200 ? '${cutText(text, 200)}…' : text);
 }

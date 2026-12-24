@@ -8,6 +8,7 @@ import '../../core/ids.dart';
 import '../../core/runtime.dart';
 import '../../format/redact.dart';
 import '../../format/redact_body.dart';
+import '../../format/text.dart';
 import '../../model/entries.dart';
 import '../../protocol/atoms.dart';
 import 'form_body.dart';
@@ -156,13 +157,14 @@ class NetworkRecorder {
 
   String? _safeBody(String? text, Uri url, String? contentType) {
     final capture = runtime.config.capture;
-    return redactBody(
+    final safe = redactBody(
       text,
       url: url,
       keys: capture.redactBodyKeys,
       redactor: capture.redactor,
       contentType: contentType,
     );
+    return safe == null ? null : wellFormed(safe);
   }
 
   static String? _header(Iterable<MapEntry<String, String>> headers, String name) {
@@ -326,10 +328,10 @@ class LogSpyNetworkCall {
   /// The request failed before a full response.
   void fail(Object error, {int? status}) {
     if (entry.isDone) return;
-    final text = redactUrlsInText(
+    final text = wellFormed(redactUrlsInText(
       safeToString(error),
       _recorder.runtime.config.capture.redactQueryParams,
-    );
+    ));
     entry
       ..error = text
       ..status = status ?? entry.status

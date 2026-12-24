@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../format/curl.dart';
+import '../format/text.dart';
 import '../model/entries.dart';
 import '../model/websocket_entry.dart';
 import 'export.dart';
@@ -64,7 +65,7 @@ class NetworkDetail extends StatelessWidget {
 
   Widget _text(BuildContext context, String text) {
     final t = context.lt;
-    final shown = text.length > _maxShown ? text.substring(0, _maxShown) : text;
+    final shown = cutText(text, _maxShown);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -11,6 +11,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: the time of a request made with `dart:io` left out the connection, and a request that could not connect looked as if it had failed at once ([#9](https://github.com/alisinaee/logspy/issues/9)).
 - Fixed: recordings lost the device's system details after 5,000 lines and requests, and the logs of the last run after 500 ([#10](https://github.com/alisinaee/logspy/issues/10)).
 - Fixed: **Upload logs** on the device and saving the recording from the panel at the same moment sent the recording twice, and a server that stalled in the middle of its answer blocked every later upload until the app restarted ([#11](https://github.com/alisinaee/logspy/issues/11)).
+- Fixed: a text cut in the middle of an emoji, by the app or by LOGSPY, was missing from the viewer and reported an error to the app's crash reporter. LOGSPY now cuts before the emoji and shows `�` for a half one ([#12](https://github.com/alisinaee/logspy/issues/12)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

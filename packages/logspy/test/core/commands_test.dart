@@ -494,11 +494,6 @@ void main() {
       expect((actions.first as String).length, 40);
       expect(r.runtime.actions.names, hasLength(25));
     });
-
-    test('cutting never splits an emoji', () {
-      expect(cutText('ab😀', 3), 'ab');
-      expect(cutText('abc', 3), 'abc');
-    });
   });
 
   group('LOGSPY off', () {

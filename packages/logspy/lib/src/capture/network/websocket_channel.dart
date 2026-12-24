@@ -6,6 +6,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/ids.dart';
 import '../../core/runtime.dart';
 import '../../format/redact_body.dart';
+import '../../format/text.dart';
 import '../../model/websocket_entry.dart';
 import '../../platform/platform.dart' as platform;
 import '../../protocol/atoms.dart';
@@ -249,7 +250,7 @@ class _SocketLog {
       redactor: capture.redactor,
     )!;
     const max = LogSpyWebSocketChannel.maxTextLength;
-    return safe.length > max ? '${safe.substring(0, max)}… (cut)' : safe;
+    return wellFormed(safe.length > max ? '${cutText(safe, max)}… (cut)' : safe);
   }
 
   void _record(String data, {required bool sent, bool binary = false}) {

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/runtime.dart';
+import '../format/text.dart';
 import '../model/entries.dart';
 
 /// Records navigation for the panel's Routing tab and the on-device viewer.
@@ -57,13 +58,13 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
   /// The route name, or its type when unnamed.
   static String nameOf(Route<dynamic> route) {
     final name = route.settings.name;
-    if (name != null && name.isNotEmpty) return name;
+    if (name != null && name.isNotEmpty) return wellFormed(name);
     return route.runtimeType.toString().replaceAll(RegExp(r'<.*>'), '');
   }
 
   /// The route's path, when the name looks like one.
   static String addressOf(Route<dynamic> route) {
     final name = route.settings.name ?? '';
-    return name.startsWith('/') ? name : '';
+    return name.startsWith('/') ? wellFormed(name) : '';
   }
 }

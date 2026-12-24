@@ -469,14 +469,14 @@ class LogSpyRuntime {
       final id = randomId();
       final time = DateTime.now();
       final route = currentRoute;
-      final text = cleanPrinted(parts.map(safeToString).join(' '));
+      final text = wellFormed(cleanPrinted(parts.map(safeToString).join(' ')));
       final entry = LogSpyLogEntry(
         id: id,
         time: time,
         level: level,
         text: text,
         source: source,
-        tag: tag,
+        tag: tag == null ? null : wellFormed(tag),
         stackTrace: stackTrace,
       );
       _deliver(() {
@@ -624,13 +624,6 @@ class LogSpyRuntime {
 
 class _Changes extends ChangeNotifier {
   void notify() => notifyListeners();
-}
-
-/// [text] cut to [max] characters, never through a surrogate pair.
-String cutText(String text, int max) {
-  if (text.length <= max) return text;
-  final last = text.codeUnitAt(max - 1);
-  return text.substring(0, last >= 0xD800 && last <= 0xDBFF ? max - 1 : max);
 }
 
 /// The room name the panel parses: `{os}/{version} logspy/{logspyVersion}`.
