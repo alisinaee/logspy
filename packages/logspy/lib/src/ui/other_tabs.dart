@@ -11,7 +11,7 @@ import 'widgets.dart';
 /// The Routes tab: a timeline of navigation. [entries] are newest first.
 class RoutesList extends StatelessWidget {
   /// Creates the list.
-  const RoutesList({super.key, required this.entries, required this.place});
+  const RoutesList({super.key, required this.entries, required this.place, this.emptyText});
 
   /// Steps, newest first.
   final List<LogSpyRouteEntry> entries;
@@ -19,10 +19,13 @@ class RoutesList extends StatelessWidget {
   /// Where the list is.
   final LsListPlace place;
 
+  /// Shown when [entries] is empty.
+  final String? emptyText;
+
   @override
   Widget build(BuildContext context) {
     final s = context.ls;
-    if (entries.isEmpty) return LsEmpty(s.routesEmpty);
+    if (entries.isEmpty) return LsEmpty(emptyText ?? s.routesEmpty);
     final t = context.lt;
     final runtime = context.runtime;
     final line = t.border.withValues(alpha: 0.4);
@@ -110,6 +113,7 @@ class StorageList extends StatelessWidget {
     required this.error,
     required this.enabled,
     required this.onRefresh,
+    this.emptyText,
   });
 
   /// Saved values, or null before the first load.
@@ -127,6 +131,9 @@ class StorageList extends StatelessWidget {
   /// Reloads the values.
   final VoidCallback onRefresh;
 
+  /// Shown when [items] is empty.
+  final String? emptyText;
+
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
@@ -140,7 +147,7 @@ class StorageList extends StatelessWidget {
     } else if (list == null) {
       body = LsEmpty(s.storageReading);
     } else if (list.isEmpty) {
-      body = LsEmpty(s.storageEmpty);
+      body = LsEmpty(emptyText ?? s.storageEmpty);
     } else {
       final bottom = MediaQuery.paddingOf(context).bottom + 16;
       body = ListView.builder(
@@ -230,71 +237,83 @@ class SystemList extends StatelessWidget {
     final messages = runtime.diagnostics.items.reversed
         .where((d) => query.isEmpty || d.message.toLowerCase().contains(query))
         .toList();
+    final matchedSections = system == null
+        ? const <MapEntry<String, Map<String, String>>>[]
+        : [
+            for (final section in system.sections.entries)
+              if (section.value.entries.any((kv) => match(kv.key, kv.value))) section,
+          ];
+    if (query.isNotEmpty &&
+        matchedSections.isEmpty &&
+        messages.isEmpty &&
+        (system != null || runtime.diagnostics.items.isNotEmpty)) {
+      return LsEmpty(s.systemNoMatch);
+    }
     return ListView(
       padding: EdgeInsets.only(top: 6, bottom: bottom),
       children: [
         if (system == null)
           LsEmpty(s.factsNotReady)
         else
-          for (final section in system.sections.entries)
-            if (section.value.entries.any((kv) => match(kv.key, kv.value)))
-              LsCard(
-                title: term(section.key),
-                child: Column(
-                  children: [
-                    for (final kv in section.value.entries)
-                      if (match(kv.key, kv.value)) LsKv(term(kv.key), kv.value),
-                  ],
-                ),
+          for (final section in matchedSections)
+            LsCard(
+              title: term(section.key),
+              child: Column(
+                children: [
+                  for (final kv in section.value.entries)
+                    if (match(kv.key, kv.value)) LsKv(term(kv.key), kv.value),
+                ],
               ),
-        LsCard(
-          title: s.logspyMessages,
-          trailing: IconButton(
-            icon: const Icon(Icons.copy, size: 20),
-            tooltip: s.copyMessages,
-            onPressed: messages.isEmpty
-                ? null
-                : () => unawaited(copyText(context, diagnosticsText(runtime), s.messagesCopied)),
-          ),
-          child: messages.isEmpty
-              ? Text(s.noMessages, style: TextStyle(color: t.mutedForeground, fontSize: 13))
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final d in messages)
-                      Container(
-                        margin: const EdgeInsets.symmetric(vertical: 3),
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: d.isWarning ? t.warning.withValues(alpha: 0.14) : null,
-                          borderRadius: BorderRadius.circular(corner(t, 8)),
-                          border: d.isWarning
-                              ? Border.all(color: t.warning.withValues(alpha: 0.5))
-                              : null,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${formatClock(runtime, d.time)}${d.isWarning ? '  ${s.warning}' : ''}',
-                              style: monoStyle(
-                                t,
-                                size: 11.5,
-                                color: d.isWarning ? t.warning : t.mutedForeground,
+            ),
+        if (query.isEmpty || messages.isNotEmpty)
+          LsCard(
+            title: s.logspyMessages,
+            trailing: IconButton(
+              icon: const Icon(Icons.copy, size: 20),
+              tooltip: s.copyMessages,
+              onPressed: messages.isEmpty
+                  ? null
+                  : () => unawaited(copyText(context, diagnosticsText(runtime), s.messagesCopied)),
+            ),
+            child: messages.isEmpty
+                ? Text(s.noMessages, style: TextStyle(color: t.mutedForeground, fontSize: 13))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final d in messages)
+                        Container(
+                          margin: const EdgeInsets.symmetric(vertical: 3),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: d.isWarning ? t.warning.withValues(alpha: 0.14) : null,
+                            borderRadius: BorderRadius.circular(corner(t, 8)),
+                            border: d.isWarning
+                                ? Border.all(color: t.warning.withValues(alpha: 0.5))
+                                : null,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${formatClock(runtime, d.time)}${d.isWarning ? '  ${s.warning}' : ''}',
+                                style: monoStyle(
+                                  t,
+                                  size: 11.5,
+                                  color: d.isWarning ? t.warning : t.mutedForeground,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            SelectableText(
-                              d.message,
-                              textDirection: TextDirection.ltr,
-                              style: TextStyle(color: t.foreground, fontSize: 13.5, height: 1.35),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              SelectableText(
+                                d.message,
+                                textDirection: TextDirection.ltr,
+                                style: TextStyle(color: t.foreground, fontSize: 13.5, height: 1.35),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-        ),
+                    ],
+                  ),
+          ),
       ],
     );
   }

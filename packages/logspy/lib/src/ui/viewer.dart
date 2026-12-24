@@ -406,8 +406,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           onOpen: (e) => ui.showDetail(e.id),
         );
       case ViewerTab.routes:
-        content =
-            RoutesList(entries: routeItems.reversed.toList(), place: _place(ViewerTab.routes));
+        content = RoutesList(
+          entries: routeItems.reversed.toList(),
+          place: _place(ViewerTab.routes),
+          emptyText: searching ? s.routesNoMatch : s.routesEmpty,
+        );
       case ViewerTab.errors:
         content = ConsoleList(
           entries: errorItems.reversed.toList(),
@@ -421,6 +424,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           loading: _storageLoading,
           error: _storageError,
           enabled: runtime.config.capture.storage,
+          emptyText: searching ? s.storageNoMatch : s.storageEmpty,
           onRefresh: () => unawaited(_loadStorage()),
         );
       case ViewerTab.system:

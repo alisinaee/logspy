@@ -124,6 +124,7 @@ class LogSpyStrings {
     this.errorsNoMatch = 'No errors match your search.',
     this.routesEmpty =
         'No page changes yet. Moves between screens appear here once the app uses the LOGSPY navigator observer.',
+    this.routesNoMatch = 'No page changes match your search.',
     this.emptyValue = '(empty)',
     this.unnamed = '(unnamed)',
     this.stack = 'Stack',
@@ -132,6 +133,7 @@ class LogSpyStrings {
     this.storageReading = 'Reading saved values…',
     this.storageEmpty =
         'Nothing saved yet. Values the app keeps with SharedPreferences appear here.',
+    this.storageNoMatch = 'Nothing matches your search.',
     this.storageHeader = 'SharedPreferences',
     this.storageHeaderOne = 'SharedPreferences, {count} value',
     this.storageHeaderMany = 'SharedPreferences, {count} values',
@@ -141,6 +143,7 @@ class LogSpyStrings {
     this.copyMessages = 'Copy LOGSPY messages',
     this.messagesCopied = 'LOGSPY messages copied',
     this.noMessages = 'No messages from LOGSPY.',
+    this.systemNoMatch = 'Nothing on System matches your search.',
     this.warning = 'Warning',
     this.durationMs = '{count} ms',
     this.durationSeconds = '{count} s',
@@ -518,6 +521,9 @@ class LogSpyStrings {
   /// LOGSPY navigator observer.`
   final String routesEmpty;
 
+  /// Empty lists: `No page changes match your search.`
+  final String routesNoMatch;
+
   /// Console, routes and storage: `(empty)`
   final String emptyValue;
 
@@ -539,6 +545,9 @@ class LogSpyStrings {
   /// Console, routes and storage: `Nothing saved yet. Values the app keeps with
   /// SharedPreferences appear here.`
   final String storageEmpty;
+
+  /// Empty lists: `Nothing matches your search.`
+  final String storageNoMatch;
 
   /// Console, routes and storage: `SharedPreferences`
   final String storageHeader;
@@ -566,6 +575,9 @@ class LogSpyStrings {
 
   /// System: `No messages from LOGSPY.`
   final String noMessages;
+
+  /// Empty lists: `Nothing on System matches your search.`
+  final String systemNoMatch;
 
   /// System: `Warning`
   final String warning;

@@ -5,6 +5,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Fixed: Routes, Storage and System showed their empty-state messages when only the search hid entries. They now say that nothing matches your search ([#64](https://github.com/alisinaee/logspy/issues/64)).
 - Fixed: a recording saved from the panel or by an agent was only called `Recording`. It now gets the same `Recording HH:mm` default title as uploads from the device ([#66](https://github.com/alisinaee/logspy/issues/66)).
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), README (badges, comparison table, support links), and `example/main.dart`.
 - Fixed: a debug build froze when a widget threw an error or called `LogSpy.log` while building and the LOGSPY sheet was open ([#5](https://github.com/alisinaee/logspy/issues/5)).

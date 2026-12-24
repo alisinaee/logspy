@@ -111,6 +111,7 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   errorsNoMatch: 'خطایی با این جستجو پیدا نشد.',
   routesEmpty:
       'هنوز صفحه‌ای عوض نشده است. وقتی برنامه از ناظر مسیر LOGSPY استفاده کند، جابه‌جایی بین صفحه‌ها اینجا دیده می‌شود.',
+  routesNoMatch: 'جابه‌جایی صفحه‌ای با این جستجو پیدا نشد.',
   emptyValue: '(خالی)',
   unnamed: '(بی‌نام)',
   stack: 'ردّ پشته',
@@ -119,6 +120,7 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   storageReading: 'در حال خواندن مقدارهای ذخیره‌شده…',
   storageEmpty:
       'هنوز چیزی ذخیره نشده است. مقدارهایی که برنامه با SharedPreferences نگه می‌دارد اینجا دیده می‌شوند.',
+  storageNoMatch: 'موردی با این جستجو پیدا نشد.',
   storageHeader: 'SharedPreferences',
   storageHeaderOne: 'SharedPreferences، {count} مقدار',
   storageHeaderMany: 'SharedPreferences، {count} مقدار',
@@ -128,6 +130,7 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   copyMessages: 'کپی پیام‌های LOGSPY',
   messagesCopied: 'پیام‌های LOGSPY کپی شدند',
   noMessages: 'پیامی از LOGSPY نیست.',
+  systemNoMatch: 'موردی در سیستم با این جستجو پیدا نشد.',
   warning: 'هشدار',
   durationMs: '{count} میلی‌ثانیه',
   durationSeconds: '{count} ثانیه',
