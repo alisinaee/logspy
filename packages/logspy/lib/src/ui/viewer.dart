@@ -127,7 +127,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       _storageError = null;
     });
     try {
-      final data = await readStorage();
+      final data = await readStorage(redactKeys: runtime.config.capture.redactBodyKeys);
       final raw = data['data'];
       final items = <MapEntry<String, String>>[
         if (raw is List)

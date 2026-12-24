@@ -11,7 +11,7 @@ Only when LOGSPY is on, and only to the server you configured:
 - Navigation: route names and paths, for pages, dialogs and sheets.
 - WebSocket messages, for sockets you wrap in `LogSpyWebSocketChannel`.
 - The user id and traits you pass to `LogSpy.identify`, and the names of your actions. Everyone who can open the device list sees them.
-- `SharedPreferences` values, when the panel opens the Storage view. Keys that start with `logspy.` are left out.
+- `SharedPreferences` values, when the panel opens the Storage view, with secrets hidden. Keys that start with `logspy.` are left out.
 - Device facts: device and OS names and versions, app name and version, screen size and locale.
 - A recording, when a person saves one on the device, in the panel, from the command line or through an agent. It holds console lines and finished requests.
 
@@ -30,6 +30,8 @@ LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is ke
 **Bodies.** The fields `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `token`, `api_key` and `apikey` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
 
 **URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, and in error messages.
+
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced.
 
 Add your own:
 
@@ -51,7 +53,7 @@ capture: LogSpyCapture(
 
 If it throws, LOGSPY records `<redacted>` in place of the body.
 
-**What is not redacted:** console lines, values you pass as `data`, bodies that are neither JSON nor forms (XML, HTML, plain text, event streams), and a URL nested inside another URL's parameter. Protect those yourself:
+**What is not redacted:** console lines, values you pass as `data`, stored values with other names, bodies that are neither JSON nor forms (XML, HTML, plain text, event streams), and a URL nested inside another URL's parameter. Protect those yourself:
 
 - `ignoreUrls: ['/login', '/payment']` skips every request whose URL contains one of the strings.
 - `LogSpy.pause()` and `LogSpy.resume()` around a sensitive screen stop all recording and sending in between.

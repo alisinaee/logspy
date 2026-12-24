@@ -590,7 +590,7 @@ class LogSpyRuntime {
             );
           } else if (_sharesStorage &&
               (what == 'AppStorage' || what == 'asyncStorage' || what == 'mpStorage')) {
-            unawaited(readStorage().then((data) {
+            unawaited(readStorage(redactKeys: config.capture.redactBodyKeys).then((data) {
               // The app may have paused while it was read.
               if (_sharesStorage) socket.reply(makeMessage('storage', data), request.from);
             }).catchError((Object _) {}));

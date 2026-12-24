@@ -106,7 +106,7 @@ void main() => LogSpy.run(
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
-| `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any spelling: JSON at any depth, form fields and WebSocket text messages. An empty set turns it off. |
+| `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any spelling: JSON at any depth, form fields, WebSocket text messages and stored values. An empty set turns it off. |
 | `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any spelling. An empty set turns it off. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 

@@ -155,6 +155,8 @@ class LogSpyCapture {
   /// fields. Bodies that are neither JSON nor forms are left as they are, so a
   /// secret in XML, HTML, plain text or a server-sent event stream is
   /// recorded; use [redactor] for those. Console lines are not covered.
+  ///
+  /// Stored values with one of these names are hidden too.
   final Set<String> redactBodyKeys;
 
   /// URL query and fragment parameters whose values are replaced by

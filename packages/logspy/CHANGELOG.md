@@ -26,6 +26,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: each Flutter error was recorded twice, once as the error and once as the text Flutter prints for it. It is now one entry, which also has what only the text had: the image, or the widget that caused it and its line in the code ([#25](https://github.com/alisinaee/logspy/issues/25)).
 - Fixed: secrets with names such as `refreshToken`, `accessToken` or `clientSecret` were recorded, because only `refresh_token` and the like matched. Case, `_` and `-` no longer count, also for the names you add, and `auth_token` is a secret by default ([#27](https://github.com/alisinaee/logspy/issues/27)).
 - Recording a large body is faster: looking for secrets in 2 MB of JSON takes about 3 ms in place of 30 ([#27](https://github.com/alisinaee/logspy/issues/27)).
+- Fixed: stored values with a secret name, such as `token`, were shown in the viewer and sent to the panel in plain text. They are now hidden by the names in `redactBodyKeys`, also inside stored JSON ([#26](https://github.com/alisinaee/logspy/issues/26)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23
