@@ -3,7 +3,7 @@
 /// `http(s)://` prefix.
 class ServerAddress {
   /// Creates an address.
-  const ServerAddress(this.host, this.port, [this.basePath = '']);
+  const ServerAddress(this.host, this.port, [this.basePath = '', this.secure = false]);
 
   /// Host name or IP address, without brackets.
   final String host;
@@ -14,10 +14,15 @@ class ServerAddress {
   /// Path prefix such as `/logspy`, or empty.
   final String basePath;
 
+  /// Whether it was given as `https://` or `wss://`. The app then uses TLS, as
+  /// with `LOGSPY_SSL`.
+  final bool secure;
+
   /// Parses [input]. Returns null when it is empty or not a valid address.
   static ServerAddress? tryParse(String? input) {
     var s = (input ?? '').trim();
     if (s.isEmpty) return null;
+    final secure = RegExp('^(https|wss)://', caseSensitive: false).hasMatch(s);
     s = s.replaceFirst(RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://'), '');
     var basePath = '';
     final slash = s.indexOf('/');
@@ -52,7 +57,7 @@ class ServerAddress {
     }
     if (host.isEmpty || port != null && (port < 1 || port > 65535)) return null;
     if (!RegExp(r'^[A-Za-z0-9.:_-]+$').hasMatch(host)) return null;
-    return ServerAddress(host, port, basePath);
+    return ServerAddress(host, port, basePath, secure);
   }
 
   /// True for IPv4 and IPv6 literals.

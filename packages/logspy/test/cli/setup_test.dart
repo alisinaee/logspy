@@ -360,6 +360,17 @@ void main() => LogSpy.run(() {
       expect(await plistFor('debug.example.com', ['--ssl']), isNot(contains('NSExceptionDomains')));
     });
 
+    test('not added for an https:// or wss:// address, and the app gets TLS', () async {
+      for (final scheme in ['https', 'wss', 'HTTPS']) {
+        dir = makeProject(withLogspy: true, platforms: ['ios']);
+        final (_, out) = await setup(dir, ['--yes', '--server', '$scheme://debug.example.com/x']);
+        expect(read(dir, 'ios/Runner/Info.plist'), isNot(contains('NSExceptionDomains')),
+            reason: scheme);
+        expect(out, contains('LOGSPY_SERVER=debug.example.com/x --dart-define=LOGSPY_SSL=true'));
+      }
+      expect(await plistFor('http://debug.example.com'), contains('NSExceptionDomains'));
+    });
+
     test('not added without --server', () async {
       dir = makeProject(withLogspy: true, platforms: ['ios']);
       await setup(dir, ['--yes']);

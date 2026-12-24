@@ -38,7 +38,7 @@ It prints what it found for each platform, asks `Apply these changes? [y/N]`, an
 | Option | Meaning |
 | ------ | ------- |
 | `--server host:port` | Your server. Also read from the `LOGSPY_SERVER` environment variable. Needed only for the iOS exception and the final `Run:` line. |
-| `--ssl` | The server speaks `https` and `wss`. |
+| `--ssl` | The server speaks `https` and `wss`. An address that starts with `https://` does the same. |
 | `--yes`, `-y` | Apply without asking. |
 | `--check` | Report only. Exit code 1 if anything is missing. Good for CI. |
 | `--project-dir <folder>` | The Flutter app folder. Default: the current folder. |

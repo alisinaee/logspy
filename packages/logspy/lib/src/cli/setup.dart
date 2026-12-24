@@ -453,7 +453,6 @@ Future<int> runSetup(
 
   final dir = (res['project-dir'] as String?) ?? projectDir ?? Directory.current.path;
   final serverText = (res['server'] as String?) ?? env['LOGSPY_SERVER'];
-  final ssl = res['ssl'] as bool;
   ServerAddress? server;
   if (serverText != null && serverText.trim().isNotEmpty) {
     server = ServerAddress.tryParse(serverText);
@@ -463,6 +462,7 @@ Future<int> runSetup(
       return 64;
     }
   }
+  final ssl = res['ssl'] as bool || (server?.secure ?? false);
   if (!Directory(dir).existsSync()) {
     sink.writeln('! Folder not found: $dir');
     return 64;

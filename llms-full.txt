@@ -697,7 +697,7 @@ It prints what it found for each platform, asks `Apply these changes? [y/N]`, an
 | Option | Meaning |
 | ------ | ------- |
 | `--server host:port` | Your server. Also read from the `LOGSPY_SERVER` environment variable. Needed only for the iOS exception and the final `Run:` line. |
-| `--ssl` | The server speaks `https` and `wss`. |
+| `--ssl` | The server speaks `https` and `wss`. An address that starts with `https://` does the same. |
 | `--yes`, `-y` | Apply without asking. |
 | `--check` | Report only. Exit code 1 if anything is missing. Good for CI. |
 | `--project-dir <folder>` | The Flutter app folder. Default: the current folder. |
@@ -2323,7 +2323,7 @@ The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the p
 
 ```text
 ✗ Server did not answer /api/v1/room/list with JSON success within 5 s
-  Fix: start the LOGSPY server, check host and port, and use --ssl only if the server speaks https
+  Fix: start the LOGSPY server, check host and port, and use --ssl or https:// only if the server speaks https
 ```
 
 - Use the computer's LAN address, not `localhost`. See [Getting started](getting-started.md#find-your-computers-lan-ip).
@@ -2447,7 +2447,6 @@ When the folder is wrong:
 - On the web there is no `dart:io` capture. Use Dio with `logspy_dio`, or wrap your client in `LogSpyHttpClient`.
 - Add `LogSpyDioInterceptor` **last**.
 - `LogSpy.pause()` stops capture until `LogSpy.resume()`.
-- A server address with a path, such as `host/prefix`, is accepted by the app but `doctor` and the own-traffic filter use only the host and port.
 
 ## Every Talker line twice
 

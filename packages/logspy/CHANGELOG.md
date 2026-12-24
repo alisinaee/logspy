@@ -18,6 +18,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: a request body over `maxBodyBytes` sent with `LogSpyHttpClient` was recorded as empty. It now shows a note with its size, as with Dio ([#16](https://github.com/alisinaee/logspy/issues/16)).
 - Fixed: **Copy cURL** sent notes such as `(body over the 2048 KB limit)`, images and multipart forms as text. Missing bodies are now a comment, forms use `--form`, and `HEAD` requests use `--head`, which does not hang. HAR exports list the fields of a form ([#17](https://github.com/alisinaee/logspy/issues/17)).
 - Fixed: a secret inside a JSON value of a form field was recorded ([#17](https://github.com/alisinaee/logspy/issues/17)).
+- Fixed: `setup` and `doctor` took a server given as `https://` or `wss://` for one without TLS. `setup` then wanted to allow plain http for it, and `doctor` tested the wrong port ([#18](https://github.com/alisinaee/logspy/issues/18)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23
