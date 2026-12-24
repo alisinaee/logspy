@@ -71,7 +71,13 @@ class LogSpyRecorder extends ChangeNotifier {
   /// Uploads with a [note] and ends the recording. See [upload].
   Future<int> save({required String note, String? title}) {
     final name = title?.trim() ?? '';
-    return upload(title: name.isEmpty ? 'Recording' : name, note: note);
+    return upload(title: name.isEmpty ? _defaultTitle(DateTime.now()) : name, note: note);
+  }
+
+  String _defaultTitle(DateTime now) {
+    final d = runtime.config.timeZone.convert(now);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${runtime.look.strings.recordingTitle} ${two(d.hour)}:${two(d.minute)}';
   }
 
   /// Items waiting for upload.

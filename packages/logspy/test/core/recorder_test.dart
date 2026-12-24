@@ -305,6 +305,36 @@ void main() {
       });
     });
 
+    test('save uses a timestamped default title and preserves an explicit one', () async {
+      runtime = LogSpyRuntime.forTest(
+        const LogSpyConfig(
+          enabled: true,
+          server: 'srv:1',
+          project: 'proj',
+          title: 'My App',
+          timeZone: LogSpyTimeZone.utc,
+        ),
+      );
+      Future<String?> savedTitle({String? title}) async {
+        runtime.recorder.add('console', {'a': 1});
+        late http.Request seen;
+        await _withClient(
+          () => runtime.recorder.save(note: 'check', title: title),
+          MockClient((request) async {
+            seen = request;
+            return http.Response('{}', 200);
+          }),
+        );
+        final meta = _unpack(_items(seen).last['data'])! as Map<String, Object?>;
+        expect(seen.url.queryParameters['logTitle'], meta['logTitle']);
+        return meta['logTitle'] as String?;
+      }
+
+      expect(await savedTitle(), matches(RegExp(r'^Recording \d\d:\d\d$')));
+      expect(await savedTitle(title: '   '), matches(RegExp(r'^Recording \d\d:\d\d$')));
+      expect(await savedTitle(title: 'Custom title'), 'Custom title');
+    });
+
     test('the injected client is the only one used (no real network)', () async {
       recorder.add('console', {'a': 1});
       var calls = 0;
