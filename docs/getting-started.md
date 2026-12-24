@@ -74,7 +74,7 @@ flutter run \
 
 Without both flags LOGSPY is off. It adds no hooks, opens no socket and shows no button.
 
-`LOGSPY_SERVER` is `host[:port]`, or `host[:port]/path` for a server behind a reverse-proxy path. Do not add `http://`.
+`LOGSPY_SERVER` is `host[:port]`, or `host[:port]/path` for a server behind a reverse-proxy path. A scheme is optional and stripped; add `https://` (or `wss://`) in front to turn TLS on unless `LOGSPY_SSL` says otherwise.
 
 ### Which address to use
 
