@@ -20,6 +20,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: a secret inside a JSON value of a form field was recorded ([#17](https://github.com/alisinaee/logspy/issues/17)).
 - Fixed: `setup` and `doctor` took a server given as `https://` or `wss://` for one without TLS. `setup` then wanted to allow plain http for it, and `doctor` tested the wrong port ([#18](https://github.com/alisinaee/logspy/issues/18)).
 - Fixed: without a `title` in the config, recordings were uploaded with an empty app title. They now have the name shown in the device list ([#21](https://github.com/alisinaee/logspy/issues/21)).
+- Fixed: the page of a request formatted its bodies and decoded its image again for every new log line, so the image blinked and frames were lost ([#22](https://github.com/alisinaee/logspy/issues/22)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23

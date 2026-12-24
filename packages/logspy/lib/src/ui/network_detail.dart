@@ -26,8 +26,8 @@ String _pretty(String body) {
   }
 }
 
-Uint8List? _imageBytes(String? body) {
-  if (body == null || !body.startsWith('data:image')) return null;
+Uint8List? _imageBytes(String body) {
+  if (!body.startsWith('data:image')) return null;
   final comma = body.indexOf(',');
   if (comma < 0) return null;
   try {
@@ -37,8 +37,25 @@ Uint8List? _imageBytes(String? body) {
   }
 }
 
+/// Keeps what [_make] returned until it is asked about another text.
+class _Once<T> {
+  _Once(this._make);
+
+  final T Function(String text) _make;
+  String? _text;
+  T? _made;
+
+  T call(String text) {
+    if (!identical(text, _text)) {
+      _made = _make(text);
+      _text = text;
+    }
+    return _made as T;
+  }
+}
+
 /// One request in full.
-class NetworkDetail extends StatelessWidget {
+class NetworkDetail extends StatefulWidget {
   /// Creates the page.
   const NetworkDetail(
       {super.key, required this.entry, required this.onBack, required this.onClose});
@@ -51,6 +68,17 @@ class NetworkDetail extends StatelessWidget {
 
   /// Closes the viewer.
   final VoidCallback onClose;
+
+  @override
+  State<NetworkDetail> createState() => _NetworkDetailState();
+}
+
+class _NetworkDetailState extends State<NetworkDetail> {
+  // Every new log line builds this page again, so a body is formatted and an
+  // image decoded only once. New bytes would also make the image blink.
+  final _prettyRequest = _Once(_pretty);
+  final _prettyResponse = _Once(_pretty);
+  final _responseImage = _Once(_imageBytes);
 
   Widget _headers(BuildContext context, List<MapEntry<String, String>> headers) {
     if (headers.isEmpty) return _muted(context, context.ls.noHeaders);
@@ -89,11 +117,11 @@ class NetworkDetail extends StatelessWidget {
     final runtime = context.runtime;
     final s = context.ls;
     final embedded = LogSpyScope.of(context).embedded;
-    final e = entry;
+    final e = widget.entry;
     final color = statusColor(t, e);
     final reqBody = e.requestBody ?? '';
     final resBody = e.responseBody ?? '';
-    final image = _imageBytes(e.responseBody);
+    final image = _responseImage(resBody);
     return Column(
       children: [
         Container(
@@ -102,7 +130,9 @@ class NetworkDetail extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                  icon: const Icon(Icons.arrow_back), tooltip: s.backToRequests, onPressed: onBack),
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: s.backToRequests,
+                  onPressed: widget.onBack),
               Expanded(
                 child: Text(
                   '${e.method} ${requestPath(e)}',
@@ -113,7 +143,8 @@ class NetworkDetail extends StatelessWidget {
                 ),
               ),
               if (!embedded)
-                IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: onClose),
+                IconButton(
+                    icon: const Icon(Icons.close), tooltip: s.close, onPressed: widget.onClose),
             ],
           ),
         ),
@@ -166,7 +197,7 @@ class NetworkDetail extends StatelessWidget {
                 title: s.requestBody,
                 child: reqBody.isEmpty
                     ? _muted(context, s.noRequestBody)
-                    : _text(context, _pretty(reqBody)),
+                    : _text(context, _prettyRequest(reqBody)),
               ),
               LsCard(title: s.responseHeaders, child: _headers(context, e.responseHeaders)),
               LsCard(
@@ -200,7 +231,7 @@ class NetworkDetail extends StatelessWidget {
                                   child: _muted(
                                       context, s.terms[e.responseReason] ?? e.responseReason!),
                                 ),
-                              _text(context, _pretty(resBody)),
+                              _text(context, _prettyResponse(resBody)),
                             ],
                           ),
               ),
