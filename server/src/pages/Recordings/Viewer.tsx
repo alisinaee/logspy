@@ -459,7 +459,11 @@ const Viewer = () => {
                 />
               }
             >
-              <TypeFilter value={networkType} onChange={setNetworkType} />
+              <TypeFilter
+                data={recording.network}
+                value={networkType}
+                onChange={setNetworkType}
+              />
             </PanelToolbar>
             <NetworkTable
               data={recording.network}

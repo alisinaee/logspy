@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useSocketMessageStore } from '@/store/socket-message';
 import { NetworkTable } from '@/components/NetworkTable';
 import {
-  RESOURCE_TYPE,
   TypeFilter,
-  type NetworkType,
+  useKindLabel,
+  useTypeFilters,
 } from '@/components/NetworkTable/TypeFilter';
 import { PanelToolbar, SearchField } from '@/components/panel';
 import { SectionLogActions } from '../SectionLogActions';
@@ -40,6 +40,9 @@ const NetworkPanel = memo(() => {
     useShallow((state) => [state.networkMsg, state.storageMsg]),
   );
 
+  const kindLabel = useKindLabel();
+  const typeFilters = useTypeFilters(networkMsg, networkType);
+
   return (
     <div className="network-panel flex h-full min-h-0 flex-col">
       <PanelToolbar
@@ -59,14 +62,14 @@ const NetworkPanel = memo(() => {
               >
                 Select all
               </DropdownMenuItem>
-              {[...RESOURCE_TYPE.keys()].map((key) => (
+              {typeFilters.map((key) => (
                 <DropdownMenuCheckboxItem
                   key={key}
                   className="min-h-11"
                   checked={networkType === key}
-                  onCheckedChange={() => setNetworkType(key as NetworkType)}
+                  onCheckedChange={() => setNetworkType(key)}
                 >
-                  {key}
+                  {kindLabel(key)}
                 </DropdownMenuCheckboxItem>
               ))}
             </DropdownMenuContent>
@@ -84,7 +87,11 @@ const NetworkPanel = memo(() => {
           />
         }
       >
-        <TypeFilter value={networkType} onChange={setNetworkType} />
+        <TypeFilter
+          data={networkMsg}
+          value={networkType}
+          onChange={setNetworkType}
+        />
       </PanelToolbar>
       <NetworkTable
         data={networkMsg}

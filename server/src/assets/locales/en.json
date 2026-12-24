@@ -157,6 +157,14 @@
     "suggestions": "Commands"
   },
   "network": {
+    "kind-all": "All",
+    "kind-api": "API calls",
+    "kind-image": "Images",
+    "kind-media": "Media",
+    "kind-socket": "Socket",
+    "kind-css": "CSS",
+    "kind-js": "JS",
+    "kind-other": "Other",
     "open-in-new-tab": "Open in new tab",
     "copy-link-address": "Copy link address",
     "copy-as-curl": "Copy as cURL",

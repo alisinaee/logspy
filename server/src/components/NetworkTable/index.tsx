@@ -31,7 +31,8 @@ import { getSizeText, getStatusInfo, getTime } from './utils';
 import { buildCurlCommand, responseLogText } from './body-codec';
 import { NetworkDetail } from './NetworkDetail';
 import { StatusCode } from './StatusCode';
-import { NetworkType, RESOURCE_TYPE } from './TypeFilter';
+import { matchesType, NetworkType, useKindLabel } from './TypeFilter';
+import { requestKind } from './request-info';
 import { useElementSize } from './useElementSize';
 
 type SortKey = 'name' | 'method' | 'status' | 'requestType' | 'costTime';
@@ -72,6 +73,7 @@ interface RowData {
 const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
   const { t } = useTranslation('translation', { keyPrefix: 'network' });
   const { items, activeId, mode, onSelect, onMenu, onContextMenu } = data;
+  const kindLabel = useKindLabel();
   const row = items[index];
   const active = row.id === activeId;
   const { status } = getStatusInfo(row);
@@ -126,7 +128,7 @@ const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
             {mode === 'wide' && (
               <>
                 <span className="w-24 shrink-0 truncate text-sm text-muted-foreground">
-                  {row.requestType}
+                  {kindLabel(requestKind(row))}
                 </span>
                 <span className="w-24 shrink-0 font-mono text-sm text-muted-foreground">
                   {getSizeText(row)}
@@ -300,14 +302,16 @@ export const NetworkTable = ({
     }
     const filtered = removeDuplicatedData.filter(
       (msg) =>
-        RESOURCE_TYPE.get(filterType)?.(msg.requestType) &&
+        matchesType(msg, filterType) &&
         msg.url.toLocaleLowerCase().includes(keyword),
     );
     if (!sort) return filtered;
     const { key, dir } = sort;
     return [...filtered].sort((a, b) => {
-      if (a[key] < b[key]) return dir === 'ASC' ? -1 : 1;
-      if (a[key] > b[key]) return dir === 'ASC' ? 1 : -1;
+      const left = key === 'requestType' ? requestKind(a) : a[key];
+      const right = key === 'requestType' ? requestKind(b) : b[key];
+      if (left < right) return dir === 'ASC' ? -1 : 1;
+      if (left > right) return dir === 'ASC' ? 1 : -1;
       return 0;
     });
   }, [filterKeyword, filterType, removeDuplicatedData, sort]);
