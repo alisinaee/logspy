@@ -157,12 +157,12 @@ class NetworkRecorder {
   // with line breaks in it looks like more fields.
   List<LogSpyFormField> _formFields(LogSpyFormBody form, Uri url) {
     final keys = runtime.config.capture.redactBodyKeys;
-    final secret = {for (final k in keys) k.toLowerCase()};
+    final secret = SecretNames(keys);
     return [
       for (final f in form.fields)
         LogSpyFormField(
           wellFormed(f.key),
-          secret.contains(f.key.toLowerCase())
+          secret.contains(f.key)
               ? redacted
               : wellFormed(redactBody(f.value, url: url, keys: keys) ?? ''),
         ),

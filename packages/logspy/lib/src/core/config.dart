@@ -83,7 +83,8 @@ class LogSpyCapture {
     this.redactor,
   });
 
-  /// Body fields whose values are replaced by `<redacted>` by default.
+  /// Body fields whose values are replaced by `<redacted>` by default. Case,
+  /// `_` and `-` do not count: `access_token` is also `accessToken`.
   static const Set<String> defaultRedactedBodyKeys = {
     'password',
     'passwd',
@@ -93,6 +94,7 @@ class LogSpyCapture {
     'access_token',
     'refresh_token',
     'id_token',
+    'auth_token',
     'token',
     'api_key',
     'apikey',
@@ -147,7 +149,7 @@ class LogSpyCapture {
 
   /// Field names whose values are replaced by `<redacted>` in the recorded
   /// copy of request and response bodies and WebSocket text messages.
-  /// Compared case-insensitively. An empty set turns this off.
+  /// Case, `_` and `-` do not count. An empty set turns this off.
   ///
   /// It covers JSON at any depth, form-encoded bodies and multipart text
   /// fields. Bodies that are neither JSON nor forms are left as they are, so a
@@ -157,7 +159,7 @@ class LogSpyCapture {
 
   /// URL query and fragment parameters whose values are replaced by
   /// `<redacted>` in the recorded URL, in URLs inside headers such as
-  /// `Referer`, and in error messages. Compared case-insensitively. An empty
+  /// `Referer`, and in error messages. Case, `_` and `-` do not count. An empty
   /// set turns this off. A URL nested inside another parameter is not looked
   /// into.
   final Set<String> redactQueryParams;

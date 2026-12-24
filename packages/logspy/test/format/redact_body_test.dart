@@ -27,6 +27,27 @@ void main() {
     );
   });
 
+  test('camelCase, snake_case and kebab-case names are the same', () {
+    expect(
+      _r('{"refreshToken":"s1","access-token":"s2","IDToken":"s3","api_Key":"s4","tokens":3}'),
+      '{"refreshToken":"<redacted>","access-token":"<redacted>","IDToken":"<redacted>",'
+      '"api_Key":"<redacted>","tokens":3}',
+    );
+    expect(_r('clientSecret=s1&a=2'), 'clientSecret=<redacted>&a=2');
+    expect(_r('clientSecret=s1\nnote=2', type: 'multipart/form-data'),
+        'clientSecret=<redacted>\nnote=2');
+    expect(_r('{"cardNumber":"s","card_number":"s"}', keys: {'CARD-number'}),
+        '{"cardNumber":"<redacted>","card_number":"<redacted>"}');
+    expect(
+      redactUrl(Uri.parse('https://a.test/x?accessToken=s1&page=2#idToken=s2'), _keys).toString(),
+      'https://a.test/x?accessToken=%3Credacted%3E&page=2#idToken=%3Credacted%3E',
+    );
+    expect(
+      redactUrlsInText('see https://a.test/x?page=2&accessToken=s1 or ;api-key=s2', _keys),
+      'see https://a.test/x?page=2&accessToken=<redacted> or ;api-key=<redacted>',
+    );
+  });
+
   test('numbers, order and spacing are not touched', () {
     const body = '{ "z": 1.0, "password" : "p\\"w\\\\", "big": 12345678901234567890, "a":1e400 }';
     expect(
