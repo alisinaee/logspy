@@ -110,7 +110,7 @@ class ConsoleCapture {
   /// Handles one `print` line.
   @visibleForTesting
   void onPrint(String line) {
-    if (_fromDebugPrint.takeLines(line)) return;
+    if (_fromDebugPrint.take(line)) return;
     // Decided now, not when the queue drains: resume() may come first.
     if (!runtime.accepting) return;
     // Group boxed output (Talker, logger) into one entry.

@@ -633,61 +633,106 @@ String buildDeviceName(SystemSnapshot? system) {
   return '$os/${version.isEmpty ? '0' : version} logspy/$logspyVersion';
 }
 
-/// Lines `print` produced shortly after LOGSPY already took them from
-/// `debugPrint` or an add-on; used to drop duplicates.
+/// A line that `print` should produce soon.
+class _Expected {
+  _Expected(this.text, this.added);
+
+  final String text;
+  final DateTime added;
+  bool taken = false;
+
+  /// The characters, and some for the object itself.
+  int get size => text.length + 32;
+}
+
+/// Lines that LOGSPY already took from `debugPrint` or an add-on, and that
+/// `print` produces as well; used to drop those copies.
 class RecentLines {
   /// Creates an empty set.
-  RecentLines({this.ttl = const Duration(seconds: 10), this.max = 2000});
+  RecentLines({
+    this.ttl = const Duration(seconds: 10),
+    this.maxSize = 4 * 1024 * 1024,
+    DateTime Function() now = DateTime.now,
+  }) : _now = now;
 
-  /// How long a line is remembered.
+  /// How long a line is remembered. Flutter writes a long `debugPrint` text at
+  /// about 12 KB per second, so a line also stays while the ones before it
+  /// keep coming.
   final Duration ttl;
 
-  /// Most lines remembered.
-  final int max;
+  /// Most characters remembered. The oldest lines go first.
+  final int maxSize;
 
-  final ListQueue<(String, DateTime)> _items = ListQueue();
+  final DateTime Function() _now;
+
+  // In the order they came. A taken line stays here until it is the first.
+  final ListQueue<_Expected> _items = ListQueue();
+  // The lines that were not taken yet, by their text.
+  final Map<String, ListQueue<_Expected>> _open = {};
+  int _size = 0;
+
+  // The newest line that was taken: when it was added, and when it was taken.
+  ({DateTime added, DateTime at})? _last;
 
   /// Remembers [line].
   void add(String line) {
-    _items.add((line, DateTime.now()));
-    while (_items.length > max) {
-      _items.removeFirst();
+    final item = _Expected(line, _now());
+    _items.add(item);
+    (_open[line] ??= ListQueue()).add(item);
+    _size += item.size;
+    while (_size > maxSize && _items.length > 1) {
+      _forgetFirst();
     }
   }
 
-  /// Forgets and returns true if [line] was remembered.
-  bool take(String line) {
-    final cutoff = DateTime.now().subtract(ttl);
-    while (_items.isNotEmpty && _items.first.$2.isBefore(cutoff)) {
-      _items.removeFirst();
-    }
-    for (final item in _items) {
-      if (item.$1 == line) {
-        _items.remove(item);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// Forgets and returns true if every line of [text] was remembered.
+  /// Forgets [text] and returns true if each of its lines was remembered.
   /// Otherwise forgets nothing. Each remembered line is used once.
-  bool takeLines(String text) {
-    final taken = <String>[];
-    for (final line in text.split('\n')) {
-      if (!take(line)) {
-        taken.forEach(add);
-        return false;
-      }
-      taken.add(line);
+  bool take(String text) {
+    _forgetOld();
+    final lines = text.split('\n');
+    final needed = <String, int>{};
+    for (final line in lines) {
+      final count = needed[line] = (needed[line] ?? 0) + 1;
+      if ((_open[line]?.length ?? 0) < count) return false;
+    }
+    for (final line in lines) {
+      final item = _close(line)..taken = true;
+      final last = _last;
+      final isNewest = last == null || last.added.isBefore(item.added);
+      _last = (added: isNewest ? item.added : last.added, at: _now());
     }
     return true;
   }
 
-  /// Whether any remembered text appears inside [text], without forgetting.
+  /// Whether any remembered line appears inside [text], without forgetting.
   bool containedIn(String text) {
-    final cutoff = DateTime.now().subtract(ttl);
-    return _items
-        .any((item) => item.$2.isAfter(cutoff) && item.$1.isNotEmpty && text.contains(item.$1));
+    _forgetOld();
+    return _open.keys.any((line) => line.isNotEmpty && text.contains(line));
+  }
+
+  _Expected _close(String line) {
+    final same = _open[line]!;
+    final item = same.removeFirst();
+    if (same.isEmpty) _open.remove(line);
+    return item;
+  }
+
+  void _forgetFirst() {
+    final item = _items.removeFirst();
+    _size -= item.size;
+    if (!item.taken) _close(item.text);
+  }
+
+  void _forgetOld() {
+    final cutoff = _now().subtract(ttl);
+    final last = _last;
+    // Lines after the last one that came are still on their way.
+    final coming = last != null && !last.at.isBefore(cutoff) ? last.added : null;
+    while (_items.isNotEmpty) {
+      final item = _items.first;
+      final isOld = item.added.isBefore(cutoff) && (coming == null || item.added.isBefore(coming));
+      if (!item.taken && !isOld) return;
+      _forgetFirst();
+    }
   }
 }

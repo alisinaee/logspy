@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/capture/console.dart';
@@ -207,6 +208,21 @@ void main() {
         expect(runtime.store.logs.single.text, 'line one\nline two');
       },
     );
+
+    test('a long text that Flutter prints bit by bit is recorded once', () {
+      final text = List.generate(5000, (i) => 'node $i of the widget tree').join('\n');
+      runtime.console.uninstallDebugPrint();
+      debugPrint = debugPrintThrottled;
+      runtime.console.installDebugPrint();
+      fakeAsync((async) {
+        inZone(() => debugPrint(text));
+        async.elapse(const Duration(seconds: 1));
+        expect(parentLines.length, lessThan(2000));
+        async.elapse(const Duration(minutes: 1));
+      });
+      expect(parentLines, hasLength(5000));
+      expect(runtime.store.logs.map((e) => e.text), [text]);
+    });
 
     test(
       'a wrapped debugPrint is recorded once',

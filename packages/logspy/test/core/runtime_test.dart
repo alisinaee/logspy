@@ -198,13 +198,42 @@ void main() {
       expect(lines.take('a'), isFalse);
     });
 
-    test('max drops the oldest', () {
-      final lines = RecentLines(max: 2)
+    test('above maxSize the oldest are dropped, never the newest', () {
+      final lines = RecentLines(maxSize: 2 * 33)
         ..add('1')
         ..add('2')
         ..add('3');
       expect(lines.take('1'), isFalse);
       expect(lines.take('3'), isTrue);
+      lines.add('x' * 1000);
+      expect(lines.take('2'), isFalse);
+      expect(lines.take('x' * 1000), isTrue);
+    });
+
+    test('several lines are taken together or not at all', () {
+      final lines = RecentLines()
+        ..add('a')
+        ..add('b')
+        ..add('b');
+      expect(lines.take('a\nc'), isFalse);
+      expect(lines.take('a\na'), isFalse);
+      expect(lines.take('b\na\nb'), isTrue);
+      expect(lines.take('a'), isFalse);
+      expect(lines.take('b'), isFalse);
+    });
+
+    test('lines stay while the ones before them keep coming', () {
+      var now = DateTime(2026);
+      final lines = RecentLines(now: () => now)..add('never printed');
+      now = now.add(const Duration(seconds: 1));
+      ['1', '2', '3', '4'].forEach(lines.add);
+      for (final line in ['1', '2', '3']) {
+        now = now.add(const Duration(seconds: 9));
+        expect(lines.take(line), isTrue, reason: line);
+      }
+      expect(lines.take('never printed'), isFalse);
+      now = now.add(const Duration(seconds: 11));
+      expect(lines.take('4'), isFalse);
     });
 
     test('expired lines are forgotten', () async {
