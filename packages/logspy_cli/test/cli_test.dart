@@ -654,6 +654,39 @@ void main() {
       ]);
     });
 
+    test('setup and doctor use the saved server', () async {
+      h.file('pubspec.yaml')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('name: app\n');
+      Future<List<String>> ran(List<String> args) async {
+        h.ran.clear();
+        await h.call(args, server: false);
+        return h.ran.single.sublist(2);
+      }
+
+      expect(await ran(['doctor']), ['logspy:doctor']);
+      await h.call(['use', 'logspy.example.com', '--ssl'], server: false);
+      const saved = ['--server', 'logspy.example.com', '--ssl'];
+      expect(await ran(['doctor']), ['logspy:doctor', ...saved]);
+      expect(await ran(['setup', '--yes']), [
+        'logspy:setup',
+        ...saved,
+        '--yes',
+      ]);
+      for (final own in [
+        ['--server', '10.0.0.2:6752'],
+        ['--server=10.0.0.2:6752'],
+      ]) {
+        expect(await ran(['doctor', ...own]), ['logspy:doctor', ...own]);
+      }
+      h.env['LOGSPY_SERVER'] = '10.0.0.3:6752';
+      expect(await ran(['doctor']), [
+        'logspy:doctor',
+        '--server',
+        '10.0.0.3:6752',
+      ]);
+    });
+
     test('mcp starts the server with the chosen address', () async {
       await ok(['mcp', '--allow-control']);
       expect(h.mcpArgs, ['--server', h.fake.server, '--allow-control']);

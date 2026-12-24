@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `logspy setup` and `logspy doctor` did not use the server saved with `logspy use` ([#19](https://github.com/alisinaee/logspy/issues/19)).
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.
