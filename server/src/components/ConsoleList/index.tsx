@@ -10,6 +10,7 @@ import {
 import { useMiscStore } from '@/store/misc';
 import { VariableSizeList, ListProps, ListOnScrollProps } from 'react-window';
 import { ConsoleItem } from './components/ConsoleItem';
+import { readableRouteLine } from '@/utils/route-trace.js';
 
 export type GroupedConsoleItem = SpyConsole.DataItem & {
   isGroup?: boolean;
@@ -57,7 +58,7 @@ export function groupConsoleItems(
     let changed = false;
     const logs = item.logs.map((log) => {
       if (typeof log.value !== 'string') return log;
-      const value = log.value
+      const value = readableRouteLine(log.value)
         .replace(/\u001b\[[0-9;]*[a-zA-Z]/g, '')
         .replace(/^[ \t]*│ ?/, '')
         .replace(/ ?│[ \t]*$/, '');

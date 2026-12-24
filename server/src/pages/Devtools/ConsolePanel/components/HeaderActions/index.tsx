@@ -192,25 +192,28 @@ export const HeaderActions = () => {
         />
       }
     >
-      {logLevelList.map(({ label, value, icon: IconComponent }) => (
-        <FilterChip
-          key={value}
-          active={selectedLevels.includes(value)}
-          onClick={() => toggleLevel(value)}
-          icon={<IconComponent />}
-        >
-          {label}
-        </FilterChip>
-      ))}
-      {tags.map((tag) => (
-        <FilterChip
-          key={tag}
-          active={!disabledTags.includes(tag)}
-          onClick={() => toggleTag(tag)}
-        >
-          {tag}
-        </FilterChip>
-      ))}
+      {/* One row to swipe on phones; wraps where there is no swiping. */}
+      <div className="flex shrink-0 items-center gap-1.5 md:max-h-[4.5rem] md:min-w-0 md:shrink md:flex-wrap md:overflow-y-auto">
+        {logLevelList.map(({ label, value, icon: IconComponent }) => (
+          <FilterChip
+            key={value}
+            active={selectedLevels.includes(value)}
+            onClick={() => toggleLevel(value)}
+            icon={<IconComponent />}
+          >
+            {label}
+          </FilterChip>
+        ))}
+        {tags.map((tag) => (
+          <FilterChip
+            key={tag}
+            active={!disabledTags.includes(tag)}
+            onClick={() => toggleTag(tag)}
+          >
+            {tag}
+          </FilterChip>
+        ))}
+      </div>
     </PanelToolbar>
   );
 };

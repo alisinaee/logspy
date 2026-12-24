@@ -37,6 +37,19 @@ const isPageMove = (node) =>
   node.operation !== 'close' &&
   node.operation !== 'pop';
 
+/**
+ * A `[ROUTE]` marker as people read it. Its last field, the time in
+ * milliseconds, is for the Routing tab: the line already shows the time.
+ */
+export const readableRouteLine = (value) =>
+  value.startsWith('[ROUTE]\x1f')
+    ? value
+        .replace(/\x1f\d+\s*$/, '')
+        .split('\x1f')
+        .filter(Boolean)
+        .join(' ')
+    : value;
+
 export function buildRouteTrace(entries) {
   const nodes = [];
   let page = null;

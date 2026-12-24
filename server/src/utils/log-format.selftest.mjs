@@ -1,3 +1,4 @@
+import { readableRouteLine } from './route-trace.js';
 import { buildCurlCommand, redactSecrets, shellQuote } from './log-format.js';
 
 const assert = (cond, message) => {
@@ -15,9 +16,9 @@ const jsonCurl = buildCurlCommand({
   ],
   requestPayload: '{"ok":true}',
 });
-assert(jsonCurl.includes("--data-raw '{\"ok\":true}'"), jsonCurl);
+assert(jsonCurl.includes('--data-raw \'{"ok":true}\''), jsonCurl);
 assert(!jsonCurl.includes('content-length'), jsonCurl);
-assert(!jsonCurl.includes("host:"), jsonCurl);
+assert(!jsonCurl.includes('host:'), jsonCurl);
 assert(jsonCurl.includes("Bearer it'\\''s-a-token"), jsonCurl);
 
 const multipart = buildCurlCommand({
@@ -90,13 +91,22 @@ const redacted = redactSecrets({
     ['accept', 'application/json'],
   ],
   response: { authorization: 'keep-me', ok: true },
-  storage: { cookie: 'session=abc', localStorage: [{ name: 'token', value: 'keep' }] },
+  storage: {
+    cookie: 'session=abc',
+    localStorage: [{ name: 'token', value: 'keep' }],
+  },
 });
 assert(redacted.requestHeader[0][1] === '<redacted>', JSON.stringify(redacted));
-assert(redacted.requestHeader[1][1] === 'application/json', JSON.stringify(redacted));
+assert(
+  redacted.requestHeader[1][1] === 'application/json',
+  JSON.stringify(redacted),
+);
 assert(redacted.response.authorization === 'keep-me', JSON.stringify(redacted));
 assert(redacted.storage.cookie === '<redacted>', JSON.stringify(redacted));
-assert(redacted.storage.localStorage[0].value === 'keep', JSON.stringify(redacted));
+assert(
+  redacted.storage.localStorage[0].value === 'keep',
+  JSON.stringify(redacted),
+);
 
 console.log('log-format self-test ok');
 
@@ -106,19 +116,35 @@ const flushed = [];
 const grouper = createBoxLineGrouper((item) => flushed.push(item));
 
 // 1. Separate feed() calls for GO_ROUTE box: start line, content line with |, end line.
-grouper.feed('\x1b[38;5;4m┌───────────────────────────────────────────────────────────\x1b[0m', { level: 'log' });
-grouper.feed('\x1b[38;5;4m│ [GO_ROUTE] | 8:28:32 726ms | operation=pop location=null name=null query={}\x1b[0m', { level: 'log' });
-grouper.feed('└───────────────────────────────────────────────────────────', { level: 'log' });
+grouper.feed(
+  '\x1b[38;5;4m┌───────────────────────────────────────────────────────────\x1b[0m',
+  { level: 'log' },
+);
+grouper.feed(
+  '\x1b[38;5;4m│ [GO_ROUTE] | 8:28:32 726ms | operation=pop location=null name=null query={}\x1b[0m',
+  { level: 'log' },
+);
+grouper.feed('└───────────────────────────────────────────────────────────', {
+  level: 'log',
+});
 
 // 2. Separate feed() calls for a JSON box
-grouper.feed('\x1b[38;5;4m┌───────────────────────────────────────────────────────────\x1b[0m', { level: 'log' });
+grouper.feed(
+  '\x1b[38;5;4m┌───────────────────────────────────────────────────────────\x1b[0m',
+  { level: 'log' },
+);
 grouper.feed('│ {', { level: 'log' });
 grouper.feed('│   "ok": true', { level: 'log' });
 grouper.feed('│ }', { level: 'log' });
-grouper.feed('\x1b[38;5;4m└───────────────────────────────────────────────────────────\x1b[0m', { level: 'log' });
+grouper.feed(
+  '\x1b[38;5;4m└───────────────────────────────────────────────────────────\x1b[0m',
+  { level: 'log' },
+);
 
 // 3. While a box is open, feed normal line with | pipe at level warn
-grouper.feed('┌───────────────────────────────────────────────────────────', { level: 'log' });
+grouper.feed('┌───────────────────────────────────────────────────────────', {
+  level: 'log',
+});
 grouper.feed('│ box content before pipe', { level: 'log' });
 grouper.feed('normal line with | pipe', { level: 'warn' });
 
@@ -160,5 +186,20 @@ assert(flushed[5].level === 'log', flushed[5].level);
 // Warning with no box stays its own item
 assert(flushed[6].message === 'warning without box', flushed[6].message);
 assert(flushed[6].level === 'warn', flushed[6].level);
+
+const routeLine = [
+  '[ROUTE]',
+  'push',
+  'page',
+  '/',
+  '/',
+  '',
+  '1798131808348',
+].join('\x1f');
+assert(readableRouteLine(routeLine) === '[ROUTE] push page / /', 'route line');
+assert(
+  readableRouteLine('paid 1798131808348') === 'paid 1798131808348',
+  'text',
+);
 
 console.log('box line grouper self-test ok');
