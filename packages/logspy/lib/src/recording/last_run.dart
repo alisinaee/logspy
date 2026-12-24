@@ -65,6 +65,8 @@ class LastRunKeeper extends ChangeNotifier {
 
   final DateTime _startedAt;
   final ListQueue<(String, int)> _tail = ListQueue();
+  // System info: recorded once, at the start, and kept whatever follows.
+  (String, int)? _system;
   int _bytes = 0;
   bool _dirty = false;
   bool _ready = false;
@@ -171,10 +173,21 @@ class LastRunKeeper extends ChangeNotifier {
     final size = utf8.encode(line).length + 1;
     final budget = store.maxBytes - 64;
     if (size > budget) return;
-    _tail.add((line, size));
     _bytes += size;
-    while (_tail.length > maxItems || _bytes > budget) {
+    if (type == 'system') {
+      _bytes -= _system?.$2 ?? 0;
+      _system = (line, size);
+    } else {
+      _tail.add((line, size));
+    }
+    final most = _system == null ? maxItems : maxItems - 1;
+    while (_tail.length > most || (_bytes > budget && _tail.length > 1)) {
       _bytes -= _tail.removeFirst().$2;
+    }
+    if (_bytes > budget) {
+      // One item that fills all the space.
+      _bytes -= _system?.$2 ?? 0;
+      _system = null;
     }
     _dirty = true;
     if (_ready) _schedule(urgent: _isError(type, json));
@@ -194,6 +207,7 @@ class LastRunKeeper extends ChangeNotifier {
     if (!_ready || !_dirty) return _writes;
     _dirty = false;
     final text = StringBuffer('{"v":1,"startedAt":${_startedAt.millisecondsSinceEpoch}}\n');
+    if (_system case (final line, _)) text.writeln(line);
     for (final line in _tail) {
       text.writeln(line.$1);
     }

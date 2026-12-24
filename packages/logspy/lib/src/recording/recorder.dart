@@ -99,11 +99,20 @@ class LogSpyRecorder extends ChangeNotifier {
       onItem?.call(type, timestamp, json);
       _items.add(_Item(type, timestamp, json));
       _chars += json.length;
-      while (_items.length > maxItems || (_chars > maxChars && _items.length > 1)) {
-        _chars -= _items.removeFirst().json.length;
-      }
+      _trim();
       _changed();
     } catch (_) {}
+  }
+
+  // The oldest go first, but system info stays: the device records it once,
+  // and later recordings need it too. The newest item always stays.
+  void _trim() {
+    while (_items.length > maxItems || _chars > maxChars) {
+      final oldest = _items.firstWhere((i) => i.type != 'system', orElse: () => _items.first);
+      if (identical(oldest, _items.last)) return;
+      _items.remove(oldest);
+      _chars -= oldest.json.length;
+    }
   }
 
   /// Forgets everything and starts a new recording.

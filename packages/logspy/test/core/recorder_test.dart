@@ -72,6 +72,21 @@ void main() {
       expect(recorder.length, LogSpyRecorder.maxItems);
     });
 
+    test('system info outlives everything that is dropped', () {
+      recorder.add('system', {'os': 'x'});
+      for (var i = 0; i < LogSpyRecorder.maxItems + 10; i++) {
+        recorder.add('console', {'n': i});
+      }
+      expect(recorder.length, LogSpyRecorder.maxItems);
+      recorder.start();
+      expect(recorder.length, 1, reason: 'a later recording has it too');
+
+      recorder.add('console', {'s': 'x' * 25000000});
+      recorder.add('console', {'s': 'x' * 25000000});
+      expect(recorder.length, 2);
+      expect(recorder.hasUploadable, isTrue);
+    });
+
     test('caps total characters but always keeps the newest item', () {
       final big = 'x' * 25000000;
       recorder.add('console', {'s': big});

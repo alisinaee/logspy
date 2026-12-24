@@ -9,6 +9,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: the device still sent its stored values to the panel while the app had called `LogSpy.pause()` ([#7](https://github.com/alisinaee/logspy/issues/7)).
 - Fixed: a request stayed pending for good, and was missing from recordings, when the app cancelled the response, took only a part of it, never read an empty one, followed a redirect itself or opened a `dart:io` WebSocket. It now finishes with the part that was read and a note ([#8](https://github.com/alisinaee/logspy/issues/8)).
 - Fixed: the time of a request made with `dart:io` left out the connection, and a request that could not connect looked as if it had failed at once ([#9](https://github.com/alisinaee/logspy/issues/9)).
+- Fixed: recordings lost the device's system details after 5,000 lines and requests, and the logs of the last run after 500 ([#10](https://github.com/alisinaee/logspy/issues/10)).
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
 ## 1.1.1 - 2026-12-23
