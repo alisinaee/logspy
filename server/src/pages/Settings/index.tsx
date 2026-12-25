@@ -333,8 +333,7 @@ const SaveBar = ({
   return (
     <div className="shrink-0 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 p-3">
-        <>
-          {saveError && (
+        {saveError && (
             <p role="alert" className="m-0 text-xs text-destructive">
               {saveError}
             </p>
@@ -409,7 +408,6 @@ const SaveBar = ({
               </div>
             )}
           </div>
-        </>
       </div>
     </div>
   );
@@ -757,7 +755,8 @@ const Settings = () => {
                 new build.
               </p>
               <p className="m-0 text-sm">
-                {RULE} A switch that is on means "allowed if the app allows it".
+                {RULE} A switch that is on means &quot;allowed if the app allows
+                it&quot;.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

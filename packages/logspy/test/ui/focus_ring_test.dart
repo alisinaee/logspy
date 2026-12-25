@@ -1,4 +1,5 @@
-// Every control of LOGSPY shows clearly when it has the focus.
+// With a keyboard, every control of LOGSPY shows clearly when it has the focus;
+// on a touch screen buttons, switches and checkboxes get no ring.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -70,34 +71,6 @@ void main() {
     FocusManager.instance.highlightStrategy = savedStrategy;
   });
 
-  test('keyboard focus draws a clear ring on buttons, switches and checkboxes', () {
-    for (final t in [LogSpyTheme.dark(), LogSpyTheme.light()]) {
-      final data = buildLogSpyThemeData(t);
-      const focused = {WidgetState.focused};
-      const idle = <WidgetState>{};
-      final ring = BorderSide(color: t.foreground, width: 2);
-
-      expect(data.focusColor, t.foreground.withValues(alpha: 0.22));
-      for (final style in [
-        data.filledButtonTheme.style!,
-        data.outlinedButtonTheme.style!,
-        data.textButtonTheme.style!,
-        data.iconButtonTheme.style!,
-      ]) {
-        expect(style.side?.resolve(focused), ring);
-        expect(style.overlayColor?.resolve(focused), data.focusColor);
-        expect(style.overlayColor?.resolve(idle), isNull);
-      }
-
-      expect(data.switchTheme.trackOutlineColor?.resolve(focused), t.foreground);
-      expect(data.switchTheme.trackOutlineWidth?.resolve(focused), 2);
-      expect(data.switchTheme.overlayColor?.resolve(focused), data.focusColor);
-
-      expect((data.checkboxTheme.side! as WidgetStateBorderSide).resolve(focused), ring);
-      expect(data.checkboxTheme.overlayColor?.resolve(focused), data.focusColor);
-    }
-  });
-
   testWidgets('every focused button in the sheet gets a ring in traditional mode', (tester) async {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
     screen(tester, const Size(1200, 900));
@@ -111,7 +84,7 @@ void main() {
 
     expect(
       Theme.of(tester.element(sheet)).focusColor,
-      t.foreground.withValues(alpha: 0.22),
+      t.foreground.withValues(alpha: 0.2),
     );
 
     final buttons = _buttonsIn(sheet);
@@ -168,4 +141,61 @@ void main() {
     expect(visitedTextButton, isTrue);
     await finish(tester);
   });
+
+  testWidgets('a focused button gets no ring in touch mode', (tester) async {
+    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTouch;
+    screen(tester, const Size(1200, 900));
+    final runtime = uiRuntime();
+    fill(runtime);
+    await tester.pumpWidget(overlayApp(runtime));
+    await tester.tap(button);
+    await settle(tester);
+    final t = themeOf(tester, sheet);
+
+    var hitButton = false;
+    for (var i = 0; i < 15; i++) {
+      await _tab(tester);
+      _checkButtons(tester, sheet, t, expectRing: false);
+      if (_buttonsIn(sheet).any(_containsFocus)) hitButton = true;
+    }
+    expect(hitButton, isTrue);
+
+    await openViewer(tester, runtime);
+    var hitIcon = false;
+    for (var i = 0; i < 20; i++) {
+      await _tab(tester);
+      _checkButtons(tester, viewer, t, expectRing: false);
+      if (_buttonsIn(viewer).any(_containsFocus)) hitIcon = true;
+    }
+    expect(hitIcon, isTrue);
+    await finish(tester);
+  });
+
+  for (final keyboard in [true, false]) {
+    testWidgets(
+        'switches and checkboxes ${keyboard ? 'get a ring with a keyboard' : 'get no ring on touch'}',
+        (tester) async {
+      FocusManager.instance.highlightStrategy =
+          keyboard ? FocusHighlightStrategy.alwaysTraditional : FocusHighlightStrategy.alwaysTouch;
+      final t = LogSpyTheme.dark();
+      final data = buildLogSpyThemeData(t);
+      final ring = BorderSide(color: t.foreground, width: 2);
+      final line = t.border.withValues(alpha: 0.5);
+      final box = BorderSide(color: t.mutedForeground, width: 1.5);
+      final side = data.checkboxTheme.side! as WidgetStateBorderSide;
+      const focused = {WidgetState.focused};
+      const ticked = {WidgetState.focused, WidgetState.selected};
+
+      final switches = data.switchTheme;
+      expect(switches.trackOutlineColor!.resolve(focused), keyboard ? t.foreground : line);
+      expect(switches.trackOutlineWidth!.resolve(focused), keyboard ? 2 : null);
+      expect(switches.trackOutlineColor!.resolve({}), line);
+      expect(switches.trackOutlineWidth!.resolve({}), isNull);
+
+      expect(side.resolve(focused), keyboard ? ring : box);
+      expect(side.resolve(ticked), keyboard ? ring : null);
+      expect(side.resolve({}), box);
+      expect(side.resolve({WidgetState.selected}), isNull);
+    });
+  }
 }

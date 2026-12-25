@@ -224,38 +224,46 @@ class _LogSpyLayer extends StatelessWidget {
     final runtime = context.runtime;
     return ListenableBuilder(
       listenable: ui,
-      builder: (context, _) => Stack(
-        fit: StackFit.expand,
-        children: [
-          if (runtime.showFloatingButton && !ui.viewerOpen)
-            const LogSpyFloatingButton(key: ValueKey('logspy-floating')),
-          if (ui.viewerOpen || ui.sheet != LogSpySheet.none)
-            _Front(
-              key: const ValueKey('logspy-front'),
-              icons: _icons(context),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (ui.viewerOpen) const LogSpyViewerPanel(key: ValueKey('logspy-viewer')),
-                  switch (ui.sheet) {
-                    LogSpySheet.none => const SizedBox.shrink(key: ValueKey('logspy-no-sheet')),
-                    LogSpySheet.connection =>
-                      const ConnectionSheet(key: ValueKey('logspy-connection')),
-                    LogSpySheet.settings => const SettingsSheet(key: ValueKey('logspy-settings')),
-                    LogSpySheet.upload => const UploadSheet(key: ValueKey('logspy-upload')),
-                  },
-                ],
+      builder: (context, _) {
+        final covered = ui.viewerOpen || ui.sheet != LogSpySheet.none;
+        final toast = ui.toastText == null
+            ? null
+            : LsToast(
+                ui.toastText!,
+                key: const ValueKey('logspy-toast'),
+                actionLabel: ui.toastActionLabel,
+                onAction: ui.toastAction,
+              );
+        // A button in it has to be where Tab goes.
+        final toastInFront = covered && ui.toastAction != null;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (runtime.showFloatingButton && !ui.viewerOpen)
+              const LogSpyFloatingButton(key: ValueKey('logspy-floating')),
+            if (covered)
+              _Front(
+                key: const ValueKey('logspy-front'),
+                icons: _icons(context),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (ui.viewerOpen) const LogSpyViewerPanel(key: ValueKey('logspy-viewer')),
+                    switch (ui.sheet) {
+                      LogSpySheet.none => const SizedBox.shrink(key: ValueKey('logspy-no-sheet')),
+                      LogSpySheet.connection =>
+                        const ConnectionSheet(key: ValueKey('logspy-connection')),
+                      LogSpySheet.settings => const SettingsSheet(key: ValueKey('logspy-settings')),
+                      LogSpySheet.upload => const UploadSheet(key: ValueKey('logspy-upload')),
+                    },
+                    if (toastInFront) toast!,
+                  ],
+                ),
               ),
-            ),
-          if (ui.toastText != null)
-            LsToast(
-              ui.toastText!,
-              key: const ValueKey('logspy-toast'),
-              actionLabel: ui.toastActionLabel,
-              onAction: ui.toastAction,
-            ),
-        ],
-      ),
+            if (toast != null && !toastInFront) toast,
+          ],
+        );
+      },
     );
   }
 }

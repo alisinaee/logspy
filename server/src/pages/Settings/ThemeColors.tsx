@@ -49,8 +49,8 @@ export const ThemeColors = ({
       <FieldDocLink settingKey="theme.colors" error={error} />
       {theme.preset !== 'dark' && theme.preset !== 'light' && (
         <p className="m-0 text-xs text-muted-foreground">
-          Contrast and unset swatches use LOGSPY's dark theme. The app's theme
-          may differ.
+          Contrast and unset swatches use LOGSPY&apos;s dark theme. The
+          app&apos;s theme may differ.
         </p>
       )}
       <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
