@@ -51,7 +51,11 @@ Run with LOGSPY enabled (use your machine's LAN IP on a physical device):
 flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
-## Rules
+## How it works & rules
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/integrations-chaining.svg" alt="Dio request claim protocol preventing duplicate dart:io rows and safe startup nesting order" width="760">
+</p>
 
 - Add it last, after your other interceptors, so it records the request as it
   leaves your app.
@@ -76,3 +80,9 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
 If `logspy_dio` helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_dio)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.
 
 See the main README for full setup: https://github.com/alisinaee/logspy
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_dio/LICENSE).

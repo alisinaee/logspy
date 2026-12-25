@@ -246,7 +246,9 @@ class _ShopTabState extends State<ShopTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      rid == null ? 'Cart · $_itemCount items' : 'Room $rid · $_itemCount in cart',
+                      rid == null
+                          ? 'Cart · ${_itemCount == 1 ? '1 item' : '$_itemCount items'}'
+                          : 'Room $rid · $_itemCount in cart',
                       style: const TextStyle(
                         color: AppPalette.fg,
                         fontSize: 14,
@@ -412,15 +414,7 @@ class _ProductCard extends StatelessWidget {
                     border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Image.network(
-                    product.imageUrl,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
-                      return Icon(product.icon, color: product.tint, size: 24);
-                    },
-                    errorBuilder: (_, _, _) => Icon(product.icon, color: product.tint, size: 24),
-                  ),
+                  child: _ProductImage(product: product, iconSize: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -493,6 +487,70 @@ class _ProductCard extends StatelessWidget {
   }
 }
 
+class _ProductImage extends StatelessWidget {
+  const _ProductImage({required this.product, required this.iconSize, this.showErrorLabel = false});
+
+  final ShopProduct product;
+  final double iconSize;
+  final bool showErrorLabel;
+
+  Widget _loading() => ColoredBox(
+    color: product.tint.withValues(alpha: 0.12),
+    child: Center(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(product.icon, color: product.tint.withValues(alpha: 0.55), size: iconSize),
+          SizedBox(
+            width: iconSize + 12,
+            height: iconSize + 12,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: product.tint.withValues(alpha: 0.8),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _error() => ColoredBox(
+    color: AppPalette.raised,
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.broken_image_outlined, color: AppPalette.muted, size: iconSize * 0.8),
+          if (showErrorLabel) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'Image unavailable',
+              style: TextStyle(color: AppPalette.muted, fontSize: 12),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.network(
+      product.imageUrl,
+      fit: BoxFit.cover,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) return child;
+        return _loading();
+      },
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return _loading();
+      },
+      errorBuilder: (_, _, _) => _error(),
+    );
+  }
+}
+
 class _MiniIconButton extends StatelessWidget {
   const _MiniIconButton({required this.icon, required this.onTap, this.filled = false});
 
@@ -540,16 +598,7 @@ class ProductDetailPage extends StatelessWidget {
                 border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Image.network(
-                product.imageUrl,
-                fit: BoxFit.cover,
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return Center(child: Icon(product.icon, color: product.tint, size: 42));
-                },
-                errorBuilder:
-                    (_, _, _) => Center(child: Icon(product.icon, color: product.tint, size: 42)),
-              ),
+              child: _ProductImage(product: product, iconSize: 42, showErrorLabel: true),
             ),
             const SizedBox(height: 16),
             Container(

@@ -18,8 +18,15 @@ import {
   normalizeForExport,
   suggestDeviceLogName,
 } from '@/utils/device-session';
-import { routeWindow } from '@/utils/route-trace.js';
+import { routeSpans } from '@/utils/route-trace.js';
 import { confirmLogFileName } from '../save-log-dialog';
+
+type RouteSpan = {
+  start: number;
+  end: number;
+  startIndex: number;
+  endIndex: number;
+};
 
 export type RouteNode = {
   id: string;
@@ -50,7 +57,10 @@ const RouteMap = ({
   <ol className="mx-auto flex w-full max-w-3xl flex-col px-3 py-4 md:px-6">
     {nodes.map((node, index) => {
       const nested = node.kind === 'dialog' || node.kind === 'sheet';
-      const quiet = node.operation === 'close' || node.operation === 'pop';
+      const quiet =
+        node.operation === 'close' ||
+        node.operation === 'pop' ||
+        node.operation === 'remove';
       return (
         <li
           key={node.id}
@@ -207,28 +217,27 @@ export const RouteView = ({
   const [logTab, setLogTab] = useState<'console' | 'network'>('console');
 
   const selected = nodes.find((node) => node.id === focus) || null;
-  const span = useMemo(
-    () => (selected ? routeWindow(nodes, selected.id) : null),
+  const spans = useMemo<RouteSpan[] | null>(
+    () => (selected ? (routeSpans(nodes, selected.id) as RouteSpan[]) : null),
     [nodes, selected],
   );
   const consoleRows = useMemo(() => {
-    if (!span) return [];
-    return consoleMsg.filter((item) => {
-      const time = item.time || 0;
-      return time >= span.start && time < span.end;
-    });
-  }, [consoleMsg, span]);
+    if (!spans) return [];
+    return consoleMsg.filter((_, index) =>
+      spans.some((span) => index >= span.startIndex && index < span.endIndex),
+    );
+  }, [consoleMsg, spans]);
   const networkRows = useMemo(() => {
-    if (!span) return [];
+    if (!spans) return [];
     return networkMsg.filter((item) => {
       const time = Number(item.startTime) || 0;
-      return time >= span.start && time < span.end;
+      return spans.some((span) => time >= span.start && time < span.end);
     });
-  }, [networkMsg, span]);
+  }, [networkMsg, spans]);
 
   if (!nodes.length) return empty;
 
-  if (selected && span) {
+  if (selected && spans) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex shrink-0 items-start gap-2 border-b border-border px-2 py-2">

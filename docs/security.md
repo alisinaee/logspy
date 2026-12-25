@@ -2,6 +2,8 @@
 
 LOGSPY is a tool for debugging your own app. It is off unless you turn it on. This page says what leaves the device when it is on, what is hidden, and how to keep it contained.
 
+![On-device redaction pipeline scrubbing headers, nested JSON/form/multipart/WebSocket bodies, URLs, routes, errors, and SharedPreferences before leaving the device](assets/redaction-security.svg)
+
 ## What leaves the device
 
 Only when LOGSPY is on, and only to the server you configured:

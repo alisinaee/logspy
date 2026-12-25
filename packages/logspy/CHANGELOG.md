@@ -5,6 +5,12 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Fixed: keyboard focus on buttons, switches, checkboxes and list rows was barely visible. Focused controls now show a high-contrast ring and focus tint matching the filter chips ([#71](https://github.com/alisinaee/logspy/issues/71)).
+- Fixed: errors disappeared from the Errors tab and full export once 2,000 newer console lines arrived. Errors are now kept in their own buffer (up to 500) so ordinary logs cannot push them out ([#69](https://github.com/alisinaee/logspy/issues/69)).
+- Fixed: switching back to an already-open tab in a `StatefulShellRoute.indexedStack` or `IndexedStack` added no step to Routes. LOGSPY now records an `open` step when the displayed tab changes ([#62](https://github.com/alisinaee/logspy/issues/62)).
+- Fixed: `dart run logspy:setup` reported everything in place even when `LogSpy.overlay` and `LogSpy.navigatorObserver` were missing. It now scans `lib/` and points out whichever is missing ([#57](https://github.com/alisinaee/logspy/issues/57)).
+- Fixed: export filenames now name the section (`logspy-console-…`, `logspy-all-…`, `logspy-network-….har`), level filter chips match Settings (`Debug`, `Log`, `Info`, `Warning`, `Error`), the narrow toolbar drops the redundant `Actions` label, and Android toasts sit at the top clear of the clipboard card ([#48](https://github.com/alisinaee/logspy/issues/48)).
+- Fixed: the Clear button emptied every tab with no explanation or way back. It now says `Clear all logs` and offers `Undo` in the toast ([#47](https://github.com/alisinaee/logspy/issues/47)).
 - Fixed: a password in a form body stayed visible when the body had a line break, even only at its end.
 - Fixed: a copied cURL command could send a second local file when the name of an uploaded file had a comma, or the name of its field an `=`.
 - Fixed: a short line such as `main`, printed while the app handled an error, was missing because the stack trace had the same word.
@@ -14,7 +20,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: the error badge on the floating button never went down and the sheet had no shortcut to errors. The button now counts unseen errors, viewing Errors clears the count, and the sheet links straight to Errors ([#46](https://github.com/alisinaee/logspy/issues/46)).
 - Fixed: Routes, Storage and System showed their empty-state messages when only the search hid entries. They now say that nothing matches your search ([#64](https://github.com/alisinaee/logspy/issues/64)).
 - Fixed: a recording saved from the panel or by an agent was only called `Recording`. It now gets the same `Recording HH:mm` default title as uploads from the device ([#66](https://github.com/alisinaee/logspy/issues/66)).
-- Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), README (badges, comparison table, support links), and `example/main.dart`.
+- Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), README (badges, comparison table, detailed SVG architecture/pipeline/protocol/security/workflow diagrams, additional panel/viewer screenshots, support links), and `example/main.dart`.
 - Fixed: a debug build froze when a widget threw an error or called `LogSpy.log` while building and the LOGSPY sheet was open ([#5](https://github.com/alisinaee/logspy/issues/5)).
 - Fixed: the device still sent its stored values to the panel while the app had called `LogSpy.pause()` ([#7](https://github.com/alisinaee/logspy/issues/7)).
 - Fixed: a request stayed pending for good, and was missing from recordings, when the app cancelled the response, took only a part of it, never read an empty one, followed a redirect itself or opened a `dart:io` WebSocket. It now finishes with the part that was read and a note ([#8](https://github.com/alisinaee/logspy/issues/8)).
@@ -61,6 +67,11 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: **Copy cURL** left unusual HTTP methods unquoted and emitted multipart filenames containing path traversal or curl option characters. Unsafe methods are now quoted and unsafe filenames are omitted as comments.
 - Hardened internal IDs to use `Random.secure()` and Linux `keepLastRun` fallback storage to avoid shared temp folders and symlinks.
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
+- Added author branding, portfolio, GitHub, and LinkedIn links to the README, docs, and demo/docs website footers.
+
+## 1.1.2 - 2026-12-25
+
+- Added detailed SVG architecture, capture pipeline, wire lifecycle, integrations, remote control, redaction/security, and CLI/AI agent workflow diagrams plus additional panel and on-device viewer screenshots to the README and docs.
 
 ## 1.1.1 - 2026-12-23
 

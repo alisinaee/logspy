@@ -389,6 +389,39 @@ PlanSection _checkProject(String projectDir) {
             PlanKind.note, '  void main() => LogSpy.run(() => runApp(const MyApp()));'));
     }
   }
+  final libDir = Directory('$projectDir${sep}lib');
+  if (libDir.existsSync()) {
+    final sources = StringBuffer();
+    for (final file in libDir.listSync(recursive: true).whereType<File>()) {
+      if (file.path.endsWith('.dart')) {
+        sources.writeln(file.readAsStringSync());
+      }
+    }
+    final code = sources.toString();
+    if (code.contains('LogSpy.overlay') ||
+        code.contains('LogSpy.wrapBuilder') ||
+        code.contains('LogSpyViewer')) {
+      s.lines.add(const PlanLine(PlanKind.ok, 'app wires LogSpy.overlay (button and viewer)'));
+    } else {
+      s.lines
+        ..add(const PlanLine(
+            PlanKind.missing,
+            'no LogSpy.overlay found under lib/. Add to MaterialApp for the floating button '
+            'and viewer:'))
+        ..add(const PlanLine(PlanKind.note, '  builder: LogSpy.overlay,'));
+    }
+    if (code.contains('LogSpy.navigatorObserver') ||
+        code.contains('LogSpy.createNavigatorObserver')) {
+      s.lines.add(const PlanLine(PlanKind.ok, 'app wires LogSpy.navigatorObserver (Routes tab)'));
+    } else {
+      s.lines
+        ..add(const PlanLine(
+            PlanKind.missing,
+            'no LogSpy.navigatorObserver found under lib/. Add to MaterialApp or your router '
+            'for the Routes tab:'))
+        ..add(const PlanLine(PlanKind.note, '  navigatorObservers: [LogSpy.navigatorObserver],'));
+    }
+  }
   return s;
 }
 

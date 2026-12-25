@@ -53,7 +53,11 @@ Run with LOGSPY enabled (use your machine's LAN IP on a physical device):
 flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
-## Rules
+## How it works & rules
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/integrations-chaining.svg" alt="Talker stream listener coexistence preserving TalkerObserver while dropping duplicate print echoes" width="760">
+</p>
 
 - It listens to `talker.stream`. Your own `TalkerObserver` is never replaced,
   so it keeps working.
@@ -79,3 +83,9 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
 If `logspy_talker` helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_talker)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.
 
 See the main README for full setup: https://github.com/alisinaee/logspy
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_talker/LICENSE).

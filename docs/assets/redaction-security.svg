@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="468" viewBox="0 0 880 468" role="img" aria-label="LOGSPY security and on-device redaction pipeline: raw headers, JSON/form/multipart/WS bodies, URLs, routes, errors, and SharedPreferences pass through on-device secret redaction, custom redactor, ignoreUrls, 2 MB cap, and LogSpy.pause before leaving to a private TLS server">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="482" viewBox="0 0 880 482" role="img" aria-label="LOGSPY security and on-device redaction pipeline: raw headers, JSON/form/multipart/WS bodies, URLs, routes, errors, and SharedPreferences pass through on-device secret redaction, custom redactor, ignoreUrls, 2 MB cap, and LogSpy.pause before leaving to a private TLS server">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#110F1A"/>
@@ -23,8 +23,8 @@
     </style>
   </defs>
 
-  <rect width="880" height="468" rx="18" fill="url(#bg)"/>
-  <rect x="0.75" y="0.75" width="878.5" height="466.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+  <rect width="880" height="482" rx="18" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="480.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
 
   <!-- Header -->
   <rect x="24" y="20" width="150" height="22" rx="11" fill="#261D0F" stroke="#F59E0B" stroke-width="1"/>
@@ -34,93 +34,93 @@
 
   <!-- Column Headers -->
   <text class="sans colh" x="24" y="88">1. RAW CAPTURED DATA</text>
-  <text class="sans colh" x="276" y="88">2. ON-DEVICE REDACTION SHIELD</text>
-  <text class="sans colh" x="620" y="88" fill="#6EE7B7">3. SAFE BOUNDARIES</text>
+  <text class="sans colh" x="266" y="88">2. ON-DEVICE REDACTION SHIELD</text>
+  <text class="sans colh" x="626" y="88" fill="#6EE7B7">3. SAFE BOUNDARIES</text>
 
-  <!-- Col 1: Inputs (x=24..242, w=218) -->
-  <rect class="card" x="24" y="98" width="218" height="50" rx="9"/>
-  <text class="sans lbl" x="36" y="118">HTTP Headers</text>
-  <text class="sans muted" x="36" y="135">Authorization, Cookie, X-Api-Key…</text>
+  <!-- Col 1: Inputs (x=24..234, w=210) -->
+  <rect class="card" x="24" y="98" width="210" height="52" rx="9"/>
+  <text class="sans lbl" x="36" y="119">HTTP Headers</text>
+  <text class="sans muted" x="36" y="136">Authorization, Cookie, X-Api-Key…</text>
 
-  <rect class="card" x="24" y="156" width="218" height="50" rx="9"/>
-  <text class="sans lbl" x="36" y="176">Bodies &amp; WebSocket Text</text>
-  <text class="sans muted" x="36" y="193">Nested JSON, form &amp; multipart fields</text>
+  <rect class="card" x="24" y="158" width="210" height="52" rx="9"/>
+  <text class="sans lbl" x="36" y="179">Bodies &amp; WebSocket Text</text>
+  <text class="sans muted" x="36" y="196">Nested JSON, form &amp; multipart</text>
 
-  <rect class="card" x="24" y="214" width="218" height="50" rx="9"/>
-  <text class="sans lbl" x="36" y="234">URLs, Routes &amp; Errors</text>
-  <text class="sans muted" x="36" y="251">Query/fragment keys &amp; user:pass@</text>
+  <rect class="card" x="24" y="218" width="210" height="52" rx="9"/>
+  <text class="sans lbl" x="36" y="239">URLs, Routes &amp; Errors</text>
+  <text class="sans muted" x="36" y="256">Query/fragment keys &amp; user:pass@</text>
 
-  <rect class="card" x="24" y="272" width="218" height="50" rx="9"/>
-  <text class="sans lbl" x="36" y="292">SharedPreferences</text>
-  <text class="sans muted" x="36" y="309">Key names, JSON values (skips logspy.*)</text>
+  <rect class="card" x="24" y="278" width="210" height="52" rx="9"/>
+  <text class="sans lbl" x="36" y="299">SharedPreferences</text>
+  <text class="sans muted" x="36" y="316">Keys &amp; JSON (skips logspy.*)</text>
 
-  <rect x="24" y="330" width="218" height="72" rx="9" fill="#29131B" stroke="#F43F5E" stroke-width="1.2"/>
-  <text class="sans" x="36" y="350" fill="#FDA4AF" font-size="11" font-weight="700">Console &amp; Plain Text / HTML</text>
-  <text class="sans muted" x="36" y="366">Not auto-redacted by default.</text>
-  <text class="sans" x="36" y="383" fill="#FDE68A" font-size="9.8" font-weight="600">Protect with pause(), ignoreUrls</text>
-  <text class="sans" x="36" y="395" fill="#FDE68A" font-size="9.8" font-weight="600">or a custom redactor() callback.</text>
+  <rect x="24" y="338" width="210" height="78" rx="9" fill="#29131B" stroke="#F43F5E" stroke-width="1.2"/>
+  <text class="sans" x="36" y="359" fill="#FDA4AF" font-size="11" font-weight="700">Console &amp; Plain Text / HTML</text>
+  <text class="sans muted" x="36" y="375">Not auto-redacted by default.</text>
+  <text class="sans" x="36" y="392" fill="#FDE68A" font-size="9.6" font-weight="600">Protect with pause(), ignoreUrls</text>
+  <text class="sans" x="36" y="405" fill="#FDE68A" font-size="9.6" font-weight="600">or a custom redactor() callback.</text>
 
-  <!-- Col 2: On-Device Shield (x=276..584, w=308) -->
-  <rect x="276" y="98" width="308" height="304" rx="13" fill="#1A1526" stroke="#F59E0B" stroke-width="1.5"/>
+  <!-- Col 2: On-Device Shield (x=266..594, w=328; inner x=280, w=300) -->
+  <rect x="266" y="98" width="328" height="318" rx="13" fill="#1A1526" stroke="#F59E0B" stroke-width="1.5"/>
 
-  <rect class="step" x="290" y="112" width="280" height="44" rx="8"/>
-  <text class="sans" x="302" y="130" fill="#FCD34D" font-size="10.8" font-weight="700">Header Scrubber  (case-insensitive)</text>
-  <text class="sans muted" x="302" y="146">11 defaults (Auth, Cookie, CSRF, Session) + redactHeaders</text>
+  <rect class="step" x="280" y="112" width="300" height="44" rx="8"/>
+  <text class="sans" x="292" y="130" fill="#FCD34D" font-size="10.8" font-weight="700">Header Scrubber  (case-insensitive)</text>
+  <text class="sans muted" x="292" y="146">11 defaults (Auth, Cookie, CSRF…) + redactHeaders</text>
 
-  <rect class="step" x="290" y="164" width="280" height="48" rx="8"/>
-  <text class="sans" x="302" y="182" fill="#FCD34D" font-size="10.8" font-weight="700">Deep Key &amp; URL Scrubber  (30+ secret keys)</text>
-  <text class="sans muted" x="302" y="197">password, token, jwt, secret, otp, pin, cvv, private_key…</text>
-  <text class="sans muted" x="302" y="208">Ignores case, "_" &amp; "-" (matches accessToken / API-KEY)</text>
+  <rect class="step" x="280" y="164" width="300" height="54" rx="8"/>
+  <text class="sans" x="292" y="182" fill="#FCD34D" font-size="10.8" font-weight="700">Deep Key &amp; URL Scrubber  (30+ secret keys)</text>
+  <text class="sans muted" x="292" y="197">password, token, jwt, secret, otp, pin, cvv…</text>
+  <text class="sans muted" x="292" y="210">Ignores case, "_" &amp; "-" (matches accessToken)</text>
 
-  <rect class="step" x="290" y="220" width="280" height="44" rx="8"/>
-  <text class="mono" x="302" y="238" fill="#C4B5FD" font-size="10.3" font-weight="700">redactor(body, url)  custom hook</text>
-  <text class="sans muted" x="302" y="254">Runs on bodies, WS &amp; storage (throws → &lt;redacted&gt;)</text>
+  <rect class="step" x="280" y="226" width="300" height="44" rx="8"/>
+  <text class="mono" x="292" y="244" fill="#C4B5FD" font-size="10.2" font-weight="700">redactor(body, url)  custom hook</text>
+  <text class="sans muted" x="292" y="260">Runs on bodies, WS &amp; storage (throws → &lt;redacted&gt;)</text>
 
-  <rect class="step" x="290" y="272" width="280" height="44" rx="8"/>
-  <text class="sans" x="302" y="290" fill="#7DD3FC" font-size="10.8" font-weight="700">URL Skip &amp; Payload Cap</text>
-  <text class="sans muted" x="302" y="306">ignoreUrls skips routes · maxBodyBytes caps at 2 MB</text>
+  <rect class="step" x="280" y="278" width="300" height="44" rx="8"/>
+  <text class="sans" x="292" y="296" fill="#7DD3FC" font-size="10.8" font-weight="700">URL Skip &amp; Payload Cap</text>
+  <text class="sans muted" x="292" y="312">ignoreUrls skips endpoints · maxBodyBytes: 2 MB</text>
 
-  <rect x="290" y="324" width="280" height="36" rx="8" fill="#29131B" stroke="#F43F5E" stroke-width="1"/>
-  <text class="mono" x="302" y="341" fill="#FDA4AF" font-size="10.3" font-weight="700">LogSpy.pause() / resume()</text>
-  <text class="sans muted" x="302" y="354">Stops all capture around card &amp; login screens</text>
+  <rect x="280" y="330" width="300" height="42" rx="8" fill="#29131B" stroke="#F43F5E" stroke-width="1"/>
+  <text class="mono" x="292" y="348" fill="#FDA4AF" font-size="10.2" font-weight="700">LogSpy.pause() / resume()</text>
+  <text class="sans muted" x="292" y="363">Stops all capture around card &amp; login screens</text>
 
-  <rect x="336" y="368" width="188" height="24" rx="12" fill="#261D0F" stroke="#F59E0B" stroke-width="1"/>
-  <text class="mono" x="430" y="383.5" text-anchor="middle" fill="#FDE68A" font-size="10.2" font-weight="700">Replaced with &lt;redacted&gt;</text>
+  <rect x="336" y="381" width="188" height="24" rx="12" fill="#261D0F" stroke="#F59E0B" stroke-width="1"/>
+  <text class="mono" x="430" y="396.5" text-anchor="middle" fill="#FDE68A" font-size="10.2" font-weight="700">Replaced with &lt;redacted&gt;</text>
 
-  <!-- Col 3: Safe Boundaries (x=620..856, w=236) -->
-  <rect x="620" y="98" width="236" height="92" rx="11" fill="#0F241E" stroke="#10B981" stroke-width="1.4"/>
-  <text class="sans" x="634" y="120" fill="#6EE7B7" font-size="11.5" font-weight="700">Release Build Zero-Gate</text>
-  <text class="sans muted" x="634" y="138">Without LOGSPY_ENABLED=true</text>
-  <text class="sans muted" x="634" y="152">and LOGSPY_SERVER at build time:</text>
-  <text class="sans" x="634" y="172" fill="#34D399" font-size="10.2" font-weight="700">0 hooks · 0 socket · 0 button</text>
+  <!-- Col 3: Safe Boundaries (x=626..856, w=230) -->
+  <rect x="626" y="98" width="230" height="96" rx="11" fill="#0F241E" stroke="#10B981" stroke-width="1.4"/>
+  <text class="sans" x="640" y="120" fill="#6EE7B7" font-size="11.5" font-weight="700">Release Build Zero-Gate</text>
+  <text class="sans muted" x="640" y="139">Without LOGSPY_ENABLED=true</text>
+  <text class="sans muted" x="640" y="153">and LOGSPY_SERVER at build time:</text>
+  <text class="sans" x="640" y="175" fill="#34D399" font-size="10.2" font-weight="700">0 hooks · 0 socket · 0 button</text>
 
-  <rect x="620" y="202" width="236" height="96" rx="11" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.3"/>
-  <text class="sans" x="634" y="224" fill="#7DD3FC" font-size="11.5" font-weight="700">Private Network &amp; Auth</text>
-  <text class="sans muted" x="634" y="242">• Run on private LAN / VPN + TLS</text>
-  <text class="sans muted" x="634" y="257">• Server panel password</text>
-  <text class="sans muted" x="634" y="272">• Per-device LOGSPY_SECRET</text>
-  <text class="sans muted" x="634" y="287">• Zero cloud or analytics traffic</text>
+  <rect x="626" y="206" width="230" height="100" rx="11" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.3"/>
+  <text class="sans" x="640" y="228" fill="#7DD3FC" font-size="11.5" font-weight="700">Private Network &amp; Auth</text>
+  <text class="sans muted" x="640" y="246">• Private LAN / VPN + TLS</text>
+  <text class="sans muted" x="640" y="261">• Server panel password</text>
+  <text class="sans muted" x="640" y="276">• Per-device LOGSPY_SECRET</text>
+  <text class="sans muted" x="640" y="291">• Zero cloud or analytics traffic</text>
 
-  <rect x="620" y="310" width="236" height="92" rx="11" fill="#1E1733" stroke="#7C3AED" stroke-width="1.3"/>
-  <text class="sans" x="634" y="332" fill="#C4B5FD" font-size="11.5" font-weight="700">Safe Exports &amp; Crash Store</text>
-  <text class="sans muted" x="634" y="350">• Copy cURL keeps headers redacted</text>
-  <text class="sans muted" x="634" y="365">• Sanitizes unsafe multipart filenames</text>
-  <text class="sans muted" x="634" y="380">• keepLastRun writes redacted text</text>
+  <rect x="626" y="318" width="230" height="98" rx="11" fill="#1E1733" stroke="#7C3AED" stroke-width="1.3"/>
+  <text class="sans" x="640" y="340" fill="#C4B5FD" font-size="11.5" font-weight="700">Safe Exports &amp; Crash Store</text>
+  <text class="sans muted" x="640" y="359">• Copy cURL keeps headers hidden</text>
+  <text class="sans muted" x="640" y="374">• Sanitizes unsafe file names</text>
+  <text class="sans muted" x="640" y="389">• keepLastRun writes redacted text</text>
 
   <!-- Arrows -->
-  <path d="M242 123 H270" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
-  <path d="M242 181 H270" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
-  <path d="M242 239 H270" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
-  <path d="M242 297 H270" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
-  <path d="M242 364 H270" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrA)"/>
+  <path d="M234 124 H260" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
+  <path d="M234 184 H260" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
+  <path d="M234 244 H260" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
+  <path d="M234 304 H260" stroke="#F59E0B" stroke-width="1.7" fill="none" marker-end="url(#arrA)"/>
+  <path d="M234 377 H260" stroke="#F59E0B" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arrA)"/>
 
-  <path d="M584 144 H614" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
-  <path d="M584 250 H614" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
-  <path d="M584 356 H614" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
+  <path d="M594 146 H620" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
+  <path d="M594 256 H620" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
+  <path d="M594 367 H620" stroke="#34D399" stroke-width="1.8" fill="none" marker-end="url(#arrE)"/>
 
   <!-- Footer -->
-  <rect x="24" y="416" width="832" height="34" rx="9" fill="#17151F" stroke="#2E2A40" stroke-width="1"/>
-  <text class="sans" x="440" y="437" text-anchor="middle" fill="#A1A1AA" font-size="10.8">
+  <rect x="24" y="430" width="832" height="34" rx="9" fill="#17151F" stroke="#2E2A40" stroke-width="1"/>
+  <text class="sans" x="440" y="451" text-anchor="middle" fill="#A1A1AA" font-size="10.8">
     Android cleartext is scoped to <tspan fill="#E4E4E7" font-weight="600">debug &amp; profile manifests only</tspan> · iOS/macOS local networking configured safely via <tspan class="mono" fill="#C4B5FD">dart run logspy:setup</tspan>
   </text>
 </svg>

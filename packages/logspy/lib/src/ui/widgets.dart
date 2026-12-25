@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -57,6 +58,12 @@ class LogSpyController extends ChangeNotifier {
 
   /// The message in the toast, if any.
   String? toastText;
+
+  /// Optional button text in the toast.
+  String? toastActionLabel;
+
+  /// Optional action callback for the toast button.
+  VoidCallback? toastAction;
 
   /// Whether the UI reads right to left. Set by the host.
   bool rtl = false;
@@ -149,16 +156,35 @@ class LogSpyController extends ChangeNotifier {
     _changed();
   }
 
-  /// Shows a short message for a few seconds.
-  void toast(String message) {
+  /// Shows a short message for a few seconds, optionally with an action button.
+  void toast(
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration? duration,
+  }) {
     // An action may report after the overlay is gone.
     if (_disposed) return;
     toastText = message;
+    toastActionLabel = onAction == null ? null : actionLabel;
+    toastAction = actionLabel == null ? null : onAction;
     _toastTimer?.cancel();
-    _toastTimer = Timer(const Duration(seconds: 3), () {
-      toastText = null;
-      _changed();
-    });
+    _toastTimer = Timer(
+      duration ?? (toastAction != null ? const Duration(seconds: 6) : const Duration(seconds: 3)),
+      dismissToast,
+    );
+    _changed();
+  }
+
+  /// Hides the current toast immediately.
+  void dismissToast() {
+    if (_disposed) return;
+    _toastTimer?.cancel();
+    _toastTimer = null;
+    if (toastText == null && toastActionLabel == null && toastAction == null) return;
+    toastText = null;
+    toastActionLabel = null;
+    toastAction = null;
     _changed();
   }
 
@@ -309,6 +335,15 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     onSurfaceVariant: t.mutedForeground,
   );
   const size = Size(64, 48);
+  final focusColor = t.foreground.withValues(alpha: 0.22);
+  final focusRing = BorderSide(color: t.foreground, width: 2);
+  final focusOverlay = WidgetStateProperty.resolveWith<Color?>(
+    (s) => s.contains(WidgetState.focused) ? focusColor : null,
+  );
+  WidgetStateProperty<BorderSide?> focusSide([BorderSide? idle]) =>
+      WidgetStateProperty.resolveWith<BorderSide?>(
+        (s) => s.contains(WidgetState.focused) ? focusRing : idle,
+      );
   return ThemeData(
     useMaterial3: true,
     brightness: t.brightness,
@@ -318,6 +353,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     canvasColor: t.card,
     cardColor: t.card,
     dividerColor: t.border,
+    focusColor: focusColor,
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     textSelectionTheme: TextSelectionThemeData(
@@ -333,7 +369,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         foregroundColor: t.accentForeground,
         disabledBackgroundColor: t.muted,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -341,7 +377,9 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-        side: BorderSide(color: t.border.withValues(alpha: 0.6)),
+      ).copyWith(
+        side: focusSide(BorderSide(color: t.border.withValues(alpha: 0.6))),
+        overlayColor: focusOverlay,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -350,14 +388,14 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.accentText,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -366,14 +404,25 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : t.muted,
       ),
-      trackOutlineColor: WidgetStateProperty.all(t.border.withValues(alpha: 0.5)),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.focused) ? t.foreground : t.border.withValues(alpha: 0.5),
+      ),
+      trackOutlineWidth: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.focused) ? 2 : null,
+      ),
+      overlayColor: focusOverlay,
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
       ),
       checkColor: WidgetStateProperty.all(t.accentForeground),
-      side: BorderSide(color: t.mutedForeground, width: 1.5),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => s.contains(WidgetState.focused)
+            ? focusRing
+            : BorderSide(color: t.mutedForeground, width: 1.5),
+      ),
+      overlayColor: focusOverlay,
     ),
   );
 }
@@ -832,11 +881,14 @@ class LsAction extends StatelessWidget {
     if (primary) return FilledButton(onPressed: onPressed, child: child);
     if (destructive) {
       final t = context.lt;
+      final idle = BorderSide(color: t.destructive.withValues(alpha: 0.6));
       return OutlinedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: t.destructive,
-          side: BorderSide(color: t.destructive.withValues(alpha: 0.6)),
+        style: OutlinedButton.styleFrom(foregroundColor: t.destructive).copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (s) =>
+                s.contains(WidgetState.focused) ? BorderSide(color: t.foreground, width: 2) : idle,
+          ),
         ),
         child: child,
       );
@@ -883,42 +935,68 @@ class _LsElapsedState extends State<LsElapsed> {
   }
 }
 
-/// The toast at the bottom of the screen.
+/// The toast at the bottom of the screen (top on Android, clear of the system
+/// clipboard card).
 class LsToast extends StatelessWidget {
   /// Creates a toast.
-  const LsToast(this.text, {super.key});
+  const LsToast(this.text, {super.key, this.actionLabel, this.onAction});
 
   /// Message.
   final String text;
+
+  /// Optional action button label.
+  final String? actionLabel;
+
+  /// Optional action button callback.
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
     final mq = MediaQuery.of(context);
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: IgnorePointer(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Semantics(
-              liveRegion: true,
-              child: Material(
-                color: t.popover,
-                elevation: 6,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(corner(t, 12)),
-                  side: hairline(t),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
-                ),
-              ),
-            ),
+    final top = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final hasAction = actionLabel != null && onAction != null;
+    final card = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Semantics(
+        liveRegion: true,
+        child: Material(
+          color: t.popover,
+          elevation: 6,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(corner(t, 12)),
+            side: hairline(t),
+          ),
+          child: Padding(
+            padding: hasAction
+                ? const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4)
+                : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: hasAction
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: onAction,
+                        child: Text(actionLabel!),
+                      ),
+                    ],
+                  )
+                : Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
           ),
         ),
+      ),
+    );
+    return Align(
+      alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+      child: Padding(
+        padding: top
+            ? EdgeInsets.fromLTRB(16, 16 + mq.padding.top, 16, 16)
+            : EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
+        child: hasAction ? card : IgnorePointer(child: card),
       ),
     );
   }

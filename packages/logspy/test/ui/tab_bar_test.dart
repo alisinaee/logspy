@@ -62,11 +62,11 @@ void main() {
     ));
     await tester.pumpWidget(overlayApp(runtime));
     await openViewer(tester, runtime);
-    expect(_inView(tester, 'error', 300), isFalse);
-    await tester.drag(find.text('log'), const Offset(-600, 0), kind: PointerDeviceKind.mouse);
+    expect(_inView(tester, 'Error', 300), isFalse);
+    await tester.drag(find.text('Log'), const Offset(-600, 0), kind: PointerDeviceKind.mouse);
     await settle(tester);
-    expect(_inView(tester, 'error', 300), isTrue);
-    await tester.tap(find.text('error'), kind: PointerDeviceKind.mouse);
+    expect(_inView(tester, 'Error', 300), isTrue);
+    await tester.tap(find.text('Error'), kind: PointerDeviceKind.mouse);
     await settle(tester);
     expect(find.text('one line'), findsNothing);
     await finish(tester);

@@ -47,6 +47,14 @@ Settings are saved on the device with `shared_preferences`.
 
 The viewer is full screen on a phone and a centred panel when the window is at least 720 logical pixels wide and 480 high. It has six tabs. Where they do not all fit, swipe or drag the row:
 
+| Floating `LS` button | Console tab | Errors & stack traces |
+| :---: | :---: | :---: |
+| ![Floating LS debug button with green online indicator](assets/app-button.png) | ![On-device viewer Console tab](assets/viewer-console.png) | ![On-device viewer Errors tab with expanded stack traces](assets/viewer-errors.png) |
+
+| Network tab | Request detail (redacted) |
+| :---: | :---: |
+| ![On-device viewer Network tab with 200, 404 and 201 rows](assets/viewer-network.png) | ![On-device viewer Request detail with the authorization header redacted](assets/viewer-request.png) |
+
 | Tab | Shows |
 | --- | ----- |
 | Console | `print`, `debugPrint`, `LogSpy.log` and Talker lines, with level colours. Maps and lists can be expanded in the panel. |

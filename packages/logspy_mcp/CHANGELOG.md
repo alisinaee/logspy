@@ -12,6 +12,11 @@
 - Fixed: cURL output left unusual HTTP methods unquoted and emitted multipart filenames with path traversal or curl option characters. Unsafe methods are now quoted and unsafe filenames are omitted as comments.
 - Fixed: decoding a compressed recording item had no decompressed size limit. Items expanding past 16 MB are now rejected safely.
 - Hardened `redact()` to also hide `Basic` credentials, `api_key=`/`pwd=`, raw JWTs and inline secret header lines.
+- Added author branding, portfolio, GitHub, and LinkedIn links to the README.
+
+## 1.1.2 - 2026-12-25
+
+- Added CLI and AI agent workflow diagram to the README.
 
 ## 1.1.1 - 2026-12-23
 

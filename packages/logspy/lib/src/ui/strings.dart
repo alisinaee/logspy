@@ -99,18 +99,19 @@ class LogSpyStrings {
     this.newEntries = '{count} new',
     this.socketOpen = 'Open',
     this.socketClosed = 'Closed {code}',
-    this.chipDebug = 'debug',
-    this.chipLog = 'log',
-    this.chipInfo = 'info',
-    this.chipWarn = 'warn',
-    this.chipError = 'error',
+    this.chipDebug = 'Debug',
+    this.chipLog = 'Log',
+    this.chipInfo = 'Info',
+    this.chipWarn = 'Warning',
+    this.chipError = 'Error',
     this.selectedCount = '{count} selected',
     this.cancelSelection = 'Cancel selection',
     this.copyAll = 'Copy all',
     this.downloadTab = 'Download this tab',
     this.downloadAll = 'Download all',
-    this.clear = 'Clear',
-    this.logsCleared = 'Logs cleared',
+    this.clear = 'Clear all logs',
+    this.logsCleared = 'All logs cleared',
+    this.undo = 'Undo',
     this.nothingToCopy = 'Nothing to copy yet.',
     this.nothingToDownload = 'Nothing to download yet.',
     this.copiedTab = 'Copied {name}',
@@ -457,19 +458,19 @@ class LogSpyStrings {
   /// Network, a WebSocket and the code it was closed with: `Closed {code}`
   final String socketClosed;
 
-  /// Viewer: `debug`
+  /// Viewer: `Debug`
   final String chipDebug;
 
-  /// Viewer: `log`
+  /// Viewer: `Log`
   final String chipLog;
 
-  /// Viewer: `info`
+  /// Viewer: `Info`
   final String chipInfo;
 
-  /// Viewer: `warn`
+  /// Viewer: `Warning`
   final String chipWarn;
 
-  /// Viewer: `error`
+  /// Viewer: `Error`
   final String chipError;
 
   /// Viewer: `{count} selected`
@@ -487,11 +488,14 @@ class LogSpyStrings {
   /// Viewer: `Download all`
   final String downloadAll;
 
-  /// Viewer: `Clear`
+  /// Viewer: `Clear all logs`
   final String clear;
 
-  /// Viewer: `Logs cleared`
+  /// Viewer: `All logs cleared`
   final String logsCleared;
+
+  /// Toast action: `Undo`
+  final String undo;
 
   /// Viewer: `Nothing to copy yet.`
   final String nothingToCopy;

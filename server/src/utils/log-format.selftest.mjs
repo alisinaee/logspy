@@ -230,7 +230,21 @@ const routeLine = [
   '',
   '1798131808348',
 ].join('\x1f');
-assert(readableRouteLine(routeLine) === '[ROUTE] push page / /', 'route line');
+assert(readableRouteLine(routeLine) === '[ROUTE] push page /', 'route line');
+const distinctRouteLine = [
+  '[ROUTE]',
+  'push',
+  'page',
+  'product/240',
+  '/shop/product/240',
+  '',
+  '1798131808348',
+].join('\x1f');
+assert(
+  readableRouteLine(distinctRouteLine) ===
+    '[ROUTE] push page product/240 /shop/product/240',
+  'distinct route line',
+);
 assert(
   readableRouteLine('paid 1798131808348') === 'paid 1798131808348',
   'text',

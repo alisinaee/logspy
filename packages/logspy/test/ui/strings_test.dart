@@ -16,7 +16,8 @@ const _allowed = <String>{
   // Keys, ids, placeholder names and words that come with the data.
   'logspy.button.v1', 'left', 'data', 'name', 'count', 'time', 'error', 'server', 'title', 'status',
   'path', 'pop', 'remove', 'close', 'console', 'network', 'routes', 'errors', 'storage',
-  'system', '{count}', '{code}', ' : runtime.config.timeZone.label}', r'LOGSPY: $logspyVersion',
+  'system', 'all', '{count}', '{code}', ' : runtime.config.timeZone.label}',
+  r'LOGSPY: $logspyVersion',
   // In place of a method, for a WebSocket.
   'WS',
   // Methods, and what a request was made with.

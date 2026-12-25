@@ -110,7 +110,11 @@ dependencies:
 const String mainWith = '''import 'package:flutter/material.dart';
 import 'package:logspy/logspy.dart';
 
-void main() => LogSpy.run(() => runApp(const Placeholder()));
+void main() => LogSpy.run(() => runApp(const MaterialApp(
+      builder: LogSpy.overlay,
+      navigatorObservers: [LogSpy.navigatorObserver],
+      home: Placeholder(),
+    )));
 ''';
 
 const String mainWithout = '''import 'package:flutter/material.dart';

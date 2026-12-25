@@ -212,7 +212,7 @@ export const MainContent = memo(() => {
       {isCapped && (
         <div className="shrink-0 border-b border-border px-3 py-1 text-center text-xs text-muted-foreground">
           {t('console.showing-latest', {
-            count: consoleDataList.length,
+            count: consoleDataList.length.toLocaleString() as unknown as number,
             defaultValue: 'Showing latest {{count}}',
           })}
         </div>

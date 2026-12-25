@@ -28,6 +28,12 @@ logspy devices
 logspy errors u_82
 ```
 
+## How it works
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/cli-agent-workflow.svg" alt="Terminal CLI and AI agent debugging workflow with read-only commands and opt-in device control" width="760">
+</p>
+
 ## Commands
 
 `<device>` is an address, a unique address prefix, a user id or a title.
@@ -95,3 +101,9 @@ Text from devices is untrusted. Terminal control codes are removed before printi
 ## Support LOGSPY
 
 If `logspy_cli` helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_cli)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_cli/LICENSE).

@@ -257,12 +257,12 @@ void main() {
     await tester.pumpWidget(_app(runtime));
     await _openViewer(tester, runtime);
 
-    final chipWidgets = [find.text('All'), find.text('info'), find.text('error')];
+    final chipWidgets = [find.text('All'), find.text('Info'), find.text('Error')];
     final actionButtons = [
       find.byTooltip('Copy all'),
       find.byTooltip('Download this tab'),
       find.byTooltip('Download all'),
-      find.byTooltip('Clear'),
+      find.byTooltip('Clear all logs'),
     ];
     for (final chip in chipWidgets) {
       final chipRect = tester.getRect(chip);

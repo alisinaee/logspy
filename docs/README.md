@@ -2,6 +2,8 @@
 
 These pages go deeper than the [main README](../README.md). Start with Getting started, then read the pages you need.
 
+![LOGSPY end-to-end architecture: Flutter SDK hooks, redaction, and buffers connect to the self-hosted server, feeding the web panel, CLI, and AI agents](assets/architecture.svg)
+
 - [Features at a glance](features.md): every main feature with a short clip.
 - [Getting started](getting-started.md): run a server, add the package, run the app, open the panel.
 - [Platforms](platforms.md): what `logspy:setup` changes on each platform and how to do it by hand.
@@ -19,3 +21,13 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [Versioning and releases](versioning.md): beta, rc, stable, the shared version and how a release is made.
 
 See also [MIGRATION.md](../MIGRATION.md) for breaking changes between versions.
+
+## Author
+
+Created and maintained by **Ali Sinaee** — Senior Flutter Developer & AI-agent engineering.
+
+- **Portfolio:** [alisinaee.github.io](https://alisinaee.github.io)
+- **GitHub:** [github.com/alisinaee](https://github.com/alisinaee)
+- **LinkedIn:** [linkedin.com/in/alisinaee](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/LICENSE).

@@ -89,11 +89,40 @@ class LogSpySettings {
   }
 }
 
+/// Saved copy of a [LogSpyStore]'s entries, so a clear can be undone.
+class LogSpyStoreSnapshot {
+  LogSpyStoreSnapshot._({
+    required this.logs,
+    required this.errors,
+    required this.requests,
+    required this.routes,
+    required this.unseenErrors,
+  });
+
+  /// Console lines in order, oldest first.
+  final List<LogSpyLogEntry> logs;
+
+  /// Errors in order, oldest first.
+  final List<LogSpyLogEntry> errors;
+
+  /// Requests in order, oldest first.
+  final List<LogSpyNetworkEntry> requests;
+
+  /// Navigation steps in order, oldest first.
+  final List<LogSpyRouteEntry> routes;
+
+  /// Unseen error count at snapshot time.
+  final int unseenErrors;
+}
+
 /// Everything the on-device viewer shows. Lists are capped; the oldest
 /// entries drop first. Listeners are notified at most every 150 ms.
 class LogSpyStore extends ChangeNotifier {
   /// Most console lines kept.
   static const int maxLogs = 2000;
+
+  /// Most errors kept separately from ordinary console lines.
+  static const int maxErrors = 500;
 
   /// Most requests kept.
   static const int maxRequests = 1000;
@@ -107,6 +136,7 @@ class LogSpyStore extends ChangeNotifier {
   static const String _settingsKey = 'logspy.settings.v1';
 
   final ListQueue<LogSpyLogEntry> _logs = ListQueue();
+  final ListQueue<LogSpyLogEntry> _errors = ListQueue();
   final ListQueue<LogSpyNetworkEntry> _requests = ListQueue();
   final Map<String, LogSpyNetworkEntry> _requestsById = {};
   // Body size last counted for each request, and their sum.
@@ -121,11 +151,12 @@ class LogSpyStore extends ChangeNotifier {
   /// Console lines, oldest first.
   List<LogSpyLogEntry> get logs => List.unmodifiable(_logs);
 
-  /// Errors only, oldest first.
-  List<LogSpyLogEntry> get errors => List.unmodifiable(_logs.where((e) => e.isError));
+  /// Errors only, oldest first. Kept in their own buffer so ordinary console
+  /// lines cannot push them out.
+  List<LogSpyLogEntry> get errors => List.unmodifiable(_errors);
 
   /// Errors added since the Errors tab was last opened.
-  int get unseenErrorCount => math.min(_unseenErrors, _logs.where((e) => e.isError).length);
+  int get unseenErrorCount => math.min(_unseenErrors, _errors.length);
 
   /// Marks all current errors as seen.
   void markErrorsSeen() {
@@ -173,7 +204,13 @@ class LogSpyStore extends ChangeNotifier {
   void addLog(LogSpyLogEntry entry) {
     if (!keeps(entry)) return;
     _logs.add(entry);
-    if (entry.isError) _unseenErrors++;
+    if (entry.isError) {
+      _errors.add(entry);
+      while (_errors.length > maxErrors) {
+        _errors.removeFirst();
+      }
+      _unseenErrors = math.min(_unseenErrors + 1, _errors.length);
+    }
     while (_logs.length > maxLogs) {
       _logs.removeFirst();
     }
@@ -241,12 +278,77 @@ class LogSpyStore extends ChangeNotifier {
   /// Empties every list.
   void clear() {
     _logs.clear();
+    _errors.clear();
     _requests.clear();
     _requestsById.clear();
     _bodySizes.clear();
     _bodyTotal = 0;
     _routes.clear();
     _unseenErrors = 0;
+    _schedule(now: true);
+  }
+
+  /// Empties every list and returns a snapshot that [restore] can bring back.
+  LogSpyStoreSnapshot clearWithUndo() {
+    final snapshot = LogSpyStoreSnapshot._(
+      logs: _logs.toList(),
+      errors: _errors.toList(),
+      requests: _requests.toList(),
+      routes: _routes.toList(),
+      unseenErrors: _unseenErrors,
+    );
+    clear();
+    return snapshot;
+  }
+
+  /// Restores [snapshot] ahead of any entries that arrived since it was taken.
+  void restore(LogSpyStoreSnapshot snapshot) {
+    final existingLogIds = {for (final e in _logs) e.id};
+    final mergedLogs = <LogSpyLogEntry>[
+      for (final e in snapshot.logs)
+        if (!existingLogIds.contains(e.id)) e,
+      ..._logs,
+    ];
+    final trimLogs = mergedLogs.length > maxLogs ? mergedLogs.length - maxLogs : 0;
+    _logs
+      ..clear()
+      ..addAll(trimLogs > 0 ? mergedLogs.sublist(trimLogs) : mergedLogs);
+
+    final existingErrorIds = {for (final e in _errors) e.id};
+    final mergedErrors = <LogSpyLogEntry>[
+      for (final e in snapshot.errors)
+        if (!existingErrorIds.contains(e.id)) e,
+      ..._errors,
+    ];
+    final trimErrors = mergedErrors.length > maxErrors ? mergedErrors.length - maxErrors : 0;
+    _errors
+      ..clear()
+      ..addAll(trimErrors > 0 ? mergedErrors.sublist(trimErrors) : mergedErrors);
+
+    final existingReqIds = {for (final r in _requests) r.id};
+    final mergedReqs = <LogSpyNetworkEntry>[
+      for (final r in snapshot.requests)
+        if (!existingReqIds.contains(r.id)) r,
+      ..._requests,
+    ];
+    final trimReqs = mergedReqs.length > maxRequests ? mergedReqs.length - maxRequests : 0;
+    _requests.clear();
+    _requestsById.clear();
+    _bodySizes.clear();
+    _bodyTotal = 0;
+    for (final r in trimReqs > 0 ? mergedReqs.sublist(trimReqs) : mergedReqs) {
+      _requests.add(r);
+      _requestsById[r.id] = r;
+      _countBodies(r);
+    }
+
+    final mergedRoutes = <LogSpyRouteEntry>[...snapshot.routes, ..._routes];
+    final trimRoutes = mergedRoutes.length > maxRoutes ? mergedRoutes.length - maxRoutes : 0;
+    _routes
+      ..clear()
+      ..addAll(trimRoutes > 0 ? mergedRoutes.sublist(trimRoutes) : mergedRoutes);
+
+    _unseenErrors = math.min(_unseenErrors + snapshot.unseenErrors, _errors.length);
     _schedule(now: true);
   }
 
