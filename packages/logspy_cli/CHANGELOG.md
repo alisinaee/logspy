@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added: `logspy settings get|set|reset|schema|history|rollback|try|push` to read, change and try the server's settings.
+- Added: `logspy lab run` shows what a device would send under a set of settings, on 13 built-in samples or your own data, with or without a server. It exits 1 when a secret is visible and 2 on errors, for use in CI. `logspy lab open` opens the page.
+- Added: the bundled agent skills and `agent-guide` cover the settings and the Lab.
+
 ## 1.2.0 - 2026-12-25
 
 - `logspy network` shows when the device cut a body, with its real size, and leaves a cut request body out of the cURL command.

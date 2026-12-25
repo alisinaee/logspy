@@ -117,8 +117,10 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
+| `read_settings` | `project?` | Current remote settings (global, or merged for one project). |
+| `simulate_settings` | `scenario?`, `draft?`, `app?`, `text?`, `url?`, `method?`, `body?`, `headers?`, `secrets?`, `compare_with_server?` | Runs [LOGSPY Lab](lab.md) on built-in scenarios or your own sample. |
 
-With `--allow-control` there are five more:
+With `--allow-control` there are eight more:
 
 | Tool | Input | Does |
 | ---- | ----- | ---- |
@@ -127,6 +129,9 @@ With `--allow-control` there are five more:
 | `save_recording` | `address`, `note` | Uploads it. |
 | `cancel_recording` | `address` | Ends it without uploading. |
 | `run_action` | `address`, `name` | Runs one of the app's actions. |
+| `update_settings` | `overrides`, `project?`, `note?` | Saves [server settings](admin-panel.md) for every device (requires `AUTH_PASSWORD`). |
+| `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without saving them. |
+| `push_settings` | `address` | Asks a device that is behind to read the settings again (`/settings reload`). |
 
 Two prompts, `diagnose_device` and `write_bug_report`, start the common jobs.
 

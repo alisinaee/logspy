@@ -13,7 +13,7 @@ On a keyboard, Escape does the same as Back. While LOGSPY is open, Tab moves bet
 A round button with the letters `LS`. It shows:
 
 - a coloured dot for the connection: green for online, amber for connecting, red for offline, grey for off;
-- a red badge with the error count (`99+` above 99).
+- a red badge with the number of errors you have not seen on the Errors tab (`99+` above 99). Opening that tab clears it.
 
 Drag it. It snaps to the left or right edge and remembers where you left it. Tap it to open the LOGSPY sheet.
 
@@ -29,6 +29,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | Track this device | Switch. The same one the panel has. Off means nothing is captured. |
 | Keep logs on this device | Switch. The viewer and uploads need it on. |
 | View logs | Opens the viewer. |
+| View 3 new errors | Opens the viewer on the Errors tab. With no new errors it says `View 3 errors`. Only when errors are kept and the tab is there. |
 | Settings | What the device keeps (below). |
 | Upload logs | Opens the upload sheet. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
 | Start recording | Starts a recording. While it runs, the sheet shows its time with Save and Cancel, and the floating button shows a red ring. |
@@ -68,7 +69,7 @@ Every tab has a search box, and the search stays when you change tabs. While you
 
 The newest entry is on top. When you scroll down, open a line or select lines, the list stays as it is, and a button above it says how much is new. Tap it, or go back to the top, to follow the newest entries again.
 
-The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped.
+The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped. Errors stay longer: once newer lines push them out of the console, up to 200 of the newest errors are still kept on the Errors tab.
 
 ### Toolbar
 

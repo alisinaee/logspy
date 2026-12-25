@@ -92,6 +92,11 @@ The panel's buttons send short text commands. You can type them in the console o
 | `/record cancel` | Ends the recording without uploading. |
 | `/actions` | Lists the app's actions. |
 | `/run <name>` | Runs an action. |
+| `/settings` | Shows the version of the server settings in use, the overrides and what was left out. |
+| `/settings reload` | Reads the settings from the server again. |
+| `/settings try <json>`, `/settings try off` | Tries draft settings on this device, or ends the trial. See [Try a change on one device](admin-panel.md#try-a-change-on-one-device). |
+
+`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY from the next release.
 
 The answer goes only to the panel that asked.
 

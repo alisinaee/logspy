@@ -67,6 +67,18 @@ const DOC_SPECS: DocSpec[] = [
     summary: 'Colours, texts and languages, the button, extra tabs and menu items.',
   },
   {
+    slug: 'admin-panel',
+    group: 'Features',
+    file: '../docs/admin-panel.md',
+    summary: 'Change what apps capture, hide and show from the server, with no settings in code.',
+  },
+  {
+    slug: 'lab',
+    group: 'Features',
+    file: '../docs/lab.md',
+    summary: 'See what a device would send under draft settings, without a phone, also in CI.',
+  },
+  {
     slug: 'cli',
     group: 'Features',
     file: '../docs/cli.md',
@@ -89,6 +101,12 @@ const DOC_SPECS: DocSpec[] = [
     group: 'Packages & Server',
     file: '../server/README.md',
     summary: 'Self-hosted LOGSPY Go backend and React web panel.',
+  },
+  {
+    slug: 'settings-reference',
+    group: 'Reference',
+    file: '../docs/settings-reference.md',
+    summary: 'Every server setting with its limits and merge rule.',
   },
   {
     slug: 'security',
@@ -127,6 +145,9 @@ const FILE_TO_SLUG: Record<string, string> = {
   'getting-started.md': 'getting-started',
   'remote-control.md': 'remote-control',
   'customization.md': 'customization',
+  'admin-panel.md': 'admin-panel',
+  'lab.md': 'lab',
+  'settings-reference.md': 'settings-reference',
   'cli.md': 'cli',
   'platforms.md': 'platforms',
   'configuration.md': 'configuration',
