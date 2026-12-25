@@ -23,6 +23,8 @@ With `keepLastRun`, the end of each run is also written to the app's private sto
 
 LOGSPY also keeps the room's address there for up to 24 hours (on the web in the tab's session storage), so a restart keeps the debug link. Whoever has the link and can reach the server can watch the device, so treat it like a key.
 
+With [reports](reports.md) on, errors and failed requests are sent too, also when nobody is watching. They are off by default.
+
 LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
@@ -108,6 +110,20 @@ LogSpy.pause();
 await showCardForm();
 LogSpy.resume();
 ```
+
+## Reports stored on the server
+
+Reports are off until an admin switches them on. While on, the server keeps in `data/reports.db`:
+
+- the message, stack and type of errors, and method, URL, status and timing of failed requests;
+- the screen, app version, device model, OS, the device's room address and the `identify` user id;
+- up to 50 log lines, screens and requests from before the error.
+
+No request or response bodies, headers, stored values or room secrets. The text is redacted on the device, but the file is not encrypted, and what redaction misses is stored. Reports are kept 30 days (`REPORTS_KEEP_DAYS`), and you can delete issues in the panel. Full list: [what a report contains](reports.md#what-a-report-contains).
+
+`POST /api/v1/reports/events` takes posts **without a login**, so anyone who can reach the server can add reports for a project that has them on, also false ones. It is limited to 600 posts a minute from one address, 256 KB a post and 20,000 stored events, and old events give way to new ones. Keep the server on a private network.
+
+Use a password. Without `AUTH_PASSWORD` anyone who can reach the server can read, resolve and delete issues. An app that must never report sets `allowReports: false`.
 
 ## Pause
 

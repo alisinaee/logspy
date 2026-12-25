@@ -10,12 +10,15 @@
  * - a BroadcastChannel carries the socket frames between them;
  * - localStorage holds the room registry, with a heartbeat per room and per
  *   connection, so a room whose page went away drops out after ~10 s;
- * - IndexedDB keeps uploaded recordings.
+ * - IndexedDB keeps uploaded recordings;
+ * - `reports.ts` answers the reports endpoints.
  *
  * Frames follow the engine's JSON shapes: `{type, createdAt, requestId, content}`.
  *
  * Load it as a classic script before any app code.
  */
+
+import { handleReports, type ReportSettings } from './reports';
 
 const HOST = 'relay.logspy.demo';
 const KEY = 'logspy-relay:';
@@ -705,6 +708,7 @@ interface DemoSettingsData {
     overrides: Record<string, string>;
     terms: Record<string, string>;
   };
+  reports: ReportSettings;
 }
 
 interface DemoHistoryEntry {
@@ -765,6 +769,7 @@ function normSettings(raw: unknown): DemoSettingsData {
   const mode = nStr(tr.mode);
   const preset = nStr(th.preset);
   const dir = nStr(st.textDirection);
+  const r = isObj(s.reports) ? s.reports : {};
   return {
     privacy: {
       headers: strArr(p.headers),
@@ -817,6 +822,11 @@ function normSettings(raw: unknown): DemoSettingsData {
       textDirection: dir === 'auto' || dir === 'ltr' || dir === 'rtl' ? dir : null,
       overrides: strRec(st.overrides),
       terms: strRec(st.terms),
+    },
+    reports: {
+      errors: nBool(r.errors),
+      requests: nBool(r.requests),
+      breadcrumbs: nNum(r.breadcrumbs),
     },
   };
 }
@@ -906,8 +916,20 @@ function mergeDemoProject(globalRaw: DemoSettingsData, overRaw: DemoSettingsData
       overrides: { ...g.strings.overrides, ...o.strings.overrides },
       terms: { ...g.strings.terms, ...o.strings.terms },
     },
+    reports: {
+      errors: pick(g.reports.errors, o.reports.errors),
+      requests: pick(g.reports.requests, o.reports.requests),
+      breadcrumbs: pick(g.reports.breadcrumbs, o.reports.breadcrumbs),
+    },
   };
 }
+
+/** The demo has both kinds of report on; a real server starts with them off. */
+const DEMO_REPORTS = { errors: true, requests: true };
+
+/** Settings without the `reports` group keep the one given. */
+const keepReports = (next: unknown, current: ReportSettings | undefined): unknown =>
+  isObj(next) && !('reports' in next) && current ? { ...next, reports: current } : next;
 
 function readSettingsStore(): DemoSettingsStore {
   try {
@@ -920,7 +942,8 @@ function readSettingsStore(): DemoSettingsStore {
           version: parsed.version!,
           updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
           note: typeof parsed.note === 'string' ? parsed.note : '',
-          settings: normSettings(parsed.settings),
+          // Saved by a demo from before reports: on, as for a first visit.
+          settings: normSettings({ reports: DEMO_REPORTS, ...(parsed.settings as object) }),
           projects: normProjects(parsed.projects),
           history: Array.isArray(parsed.history) ? parsed.history : [],
         };
@@ -934,7 +957,7 @@ function readSettingsStore(): DemoSettingsStore {
     version: 0,
     updatedAt: '',
     note: '',
-    settings: normSettings({}),
+    settings: normSettings({ reports: DEMO_REPORTS }),
     projects: {},
     history: [],
   };
@@ -1034,6 +1057,14 @@ function valueProblem(path: string, raw: unknown): string | null {
     if (typeof color !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(color)) {
       return `${path}theme.colors.${name} must be a #RRGGBB hex color`;
     }
+  }
+  const reports = isObj(s.reports) ? s.reports : {};
+  for (const key of ['errors', 'requests']) {
+    if (reports[key] != null && typeof reports[key] !== 'boolean') return `${path}reports.${key} must be true, false or null`;
+  }
+  const steps = reports.breadcrumbs;
+  if (steps != null && !(Number.isInteger(steps) && (steps as number) >= 0 && (steps as number) <= 50)) {
+    return `${path}reports.breadcrumbs must be 0 to 50`;
   }
   const strings = isObj(s.strings) ? s.strings : {};
   for (const [name, text] of Object.entries(isObj(strings.overrides) ? strings.overrides : {})) {
@@ -1269,8 +1300,16 @@ async function route(method: string, url: URL, request: Request | null): Promise
     if (!Number.isInteger(body.version) || body.version !== current.version) {
       return conflict('The settings changed since you loaded them');
     }
-    const nextSettings = normSettings(body.settings);
-    const nextProjects = normProjects(body.projects);
+    // Panels and CLIs from before reports do not send that group.
+    const nextSettings = normSettings(keepReports(body.settings, current.settings.reports));
+    const nextProjects = normProjects(
+      Object.fromEntries(
+        Object.entries(body.projects as Record<string, unknown>).map(([name, project]) => [
+          name,
+          keepReports(project, current.projects[name]?.reports),
+        ]),
+      ),
+    );
     const limit = limitProblem(nextSettings, nextProjects);
     if (limit) return fail(limit, 'INVALID_SETTINGS');
     const savedAt = nowIso();
@@ -1320,19 +1359,20 @@ async function route(method: string, url: URL, request: Request | null): Promise
     if (!target) {
       return json(404, { code: 'VERSION_NOT_FOUND', data: null, success: false, message: 'The requested settings version was not found in history' });
     }
-    const limit = limitProblem(normSettings(target.settings), normProjects(target.projects));
+    const restored = normSettings(keepReports(target.settings, current.settings.reports));
+    const limit = limitProblem(restored, normProjects(target.projects));
     if (limit) return fail(limit, 'INVALID_SETTINGS');
     const savedAt = nowIso();
     const note = typeof body.note === 'string' && body.note.trim()
       ? body.note.trim().slice(0, 200)
       : `Rolled back to v${target.version}`;
-    const changedKeys = collectChangedKeys(current.settings, target.settings, current.projects, target.projects);
+    const changedKeys = collectChangedKeys(current.settings, restored, current.projects, target.projects);
     const nextVersion = current.version + 1;
     const entry: DemoHistoryEntry = {
       version: nextVersion,
       savedAt,
       note,
-      settings: normSettings(target.settings),
+      settings: restored,
       projects: normProjects(target.projects),
       changedKeys,
       summary: `Rolled back to v${target.version}`,
@@ -1349,6 +1389,16 @@ async function route(method: string, url: URL, request: Request | null): Promise
     writeSettingsStore(nextState);
     broadcastSettings(current, nextState);
     return ok(toSettingsResponse(nextState));
+  }
+
+  if (endpoint.startsWith('/reports/')) {
+    const { settings, projects } = readSettingsStore();
+    const flags = {
+      global: settings.reports,
+      projects: Object.fromEntries(Object.entries(projects).map(([name, p]) => [name, normSettings(p).reports])),
+    };
+    const result = await handleReports(m, endpoint, url, async () => (request ? request.text() : ''), flags);
+    return json(result.status, result.body);
   }
 
   if (m === 'GET' && endpoint === '/privacy-policy') {
@@ -1417,7 +1467,7 @@ async function respond(method: string, url: URL, request: Request | null): Promi
 }
 
 const statusText = (status: number) =>
-  ({ 200: 'OK', 204: 'No Content', 400: 'Bad Request', 404: 'Not Found', 409: 'Conflict', 500: 'Internal Server Error' })[status] ?? '';
+  ({ 200: 'OK', 204: 'No Content', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict', 413: 'Content Too Large', 429: 'Too Many Requests', 500: 'Internal Server Error' })[status] ?? '';
 
 // ---------------------------------------------------------------------------
 // fetch

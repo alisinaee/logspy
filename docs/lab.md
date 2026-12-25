@@ -6,7 +6,7 @@ LOGSPY Lab shows what a device would send under a set of settings, without a pho
 - **Command line:** `logspy lab run`.
 - **AI agents:** the read-only `simulate_settings` tool.
 
-> Lab comes with the next release.
+> Lab is available since 1.2.0.
 
 ## What it proves
 
