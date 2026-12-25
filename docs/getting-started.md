@@ -112,7 +112,7 @@ The phone and the computer must be on the same network. Guest Wi-Fi with "client
 
 Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs, errors and requests appear as they happen. Messages sent before you opened the device are flushed to the panel as soon as you open it.
 
-On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device.
+On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. With a room secret it opens the device list, which asks for the secret.
 
 ## 7. Check everything
 

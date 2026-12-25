@@ -66,6 +66,9 @@ class LogSpyRuntime {
     );
   }
 
+  // Whether the room asks for a secret.
+  bool get _locked => config.secret?.isNotEmpty ?? false;
+
   static LogSpyRuntime? _instance;
 
   /// The running instance, or null when LOGSPY is off.
@@ -640,7 +643,7 @@ class LogSpyRuntime {
   String? get debugLink {
     final room = socket.room;
     if (room == null) return null;
-    return endpoints.debugLink(address: room.address, project: config.project);
+    return endpoints.debugLink(address: room.address, project: config.project, locked: _locked);
   }
 }
 

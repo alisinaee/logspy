@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:logspy/src/core/config.dart';
 import 'package:logspy/src/core/runtime.dart';
 import 'package:logspy/src/core/logspy.dart';
 import 'package:logspy/src/model/entries.dart';
 import 'package:logspy/src/model/store.dart';
 import 'package:logspy/src/transport/socket.dart';
+
+import '../transport/fake_channel.dart';
 
 const LogSpyConfig _config =
     LogSpyConfig(enabled: true, server: 'srv:1', project: 'proj', title: 'T');
@@ -50,6 +56,29 @@ void main() {
 
     test('debugLink is null until a room exists', () {
       expect(LogSpyRuntime.forTest(_config).debugLink, isNull);
+    });
+  });
+
+  group('debugLink', () {
+    final client = MockClient((_) async => http.Response(
+        jsonEncode({
+          'data': {'address': 'room-1'}
+        }),
+        200));
+
+    test('of a runtime with a secret is the device list', () async {
+      final r = LogSpyRuntime.forTest(
+        const LogSpyConfig(enabled: true, server: 'srv:1', secret: 'hunter2', ssl: false),
+        httpClient: client,
+        channelFactory: (_) => FakeChannel(),
+      );
+      addTearDown(r.socket.stop);
+      r.socket.start('d');
+      await pumpEventQueue();
+      expect(r.socket.room!.address, 'room-1');
+      expect(r.debugLink, 'http://srv:1/#/room-list');
+      expect(r.debugLink, isNot(contains('room-1')));
+      expect(r.debugLink, isNot(contains('hunter2')));
     });
   });
 

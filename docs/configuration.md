@@ -179,7 +179,7 @@ LogSpy.version;       // the LOGSPY version
 | `LogSpy.log(message, {level, data, tag, stackTrace})` | Sends a line. `data` can be any value. Maps and lists expand in the panel. |
 | `LogSpy.isEnabled` | Whether LOGSPY is running. |
 | `LogSpy.connection` | `LogSpyConnection.off`, `connecting`, `online` or `offline`. |
-| `LogSpy.debugLink` | The panel link, once the room exists. |
+| `LogSpy.debugLink` | The panel link, once the room exists. With a room secret it opens the device list, which asks for the secret. |
 | `LogSpy.openViewer()` | Needs `LogSpy.overlay` in the widget tree. |
 | `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart capture. The panel cannot undo a pause. |
 | `LogSpy.tracking` | `ValueListenable<bool>`: is this device tracked? |

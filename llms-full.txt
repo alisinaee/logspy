@@ -794,7 +794,7 @@ The phone and the computer must be on the same network. Guest Wi-Fi with "client
 
 Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs, errors and requests appear as they happen. Messages sent before you opened the device are flushed to the panel as soon as you open it.
 
-On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device.
+On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. With a room secret it opens the device list, which asks for the secret.
 
 ## 7. Check everything
 
@@ -1340,7 +1340,7 @@ LogSpy.version;       // the LOGSPY version
 | `LogSpy.log(message, {level, data, tag, stackTrace})` | Sends a line. `data` can be any value. Maps and lists expand in the panel. |
 | `LogSpy.isEnabled` | Whether LOGSPY is running. |
 | `LogSpy.connection` | `LogSpyConnection.off`, `connecting`, `online` or `offline`. |
-| `LogSpy.debugLink` | The panel link, once the room exists. |
+| `LogSpy.debugLink` | The panel link, once the room exists. With a room secret it opens the device list, which asks for the secret. |
 | `LogSpy.openViewer()` | Needs `LogSpy.overlay` in the widget tree. |
 | `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart capture. The panel cannot undo a pause. |
 | `LogSpy.tracking` | `ValueListenable<bool>`: is this device tracked? |
@@ -1388,7 +1388,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | ---- | ------------ |
 | Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying` or `LOGSPY is not connected`. |
 | Project, Room, LOGSPY | Your project name, the room id on the server and the LOGSPY version. |
-| Copy debug link | Copies the panel link for this device. Disabled until the room exists. |
+| Copy debug link | Copies the panel link for this device. Disabled until the room exists. With a room secret it opens the device list, which asks for the secret. |
 | Track this device | Switch. The same one the panel has. Off means nothing is captured. |
 | Keep logs on this device | Switch. The viewer and uploads need it on. |
 | View logs | Opens the viewer. |
@@ -2609,7 +2609,7 @@ The panel password is a setting of the server, not of the app. The panel asks fo
 
 ## Room secret
 
-`LOGSPY_SECRET` (or `LogSpyConfig.secret`) locks one device. The app creates its room with `useSecret: true` and the secret. The panel asks for the secret before it opens that device. It protects single devices on a server that many people use. It is not a replacement for the panel password, and it travels in the join URL, so use TLS when it matters.
+`LOGSPY_SECRET` (or `LogSpyConfig.secret`) locks one device. The app creates its room with `useSecret: true` and the secret. The panel asks for the secret before it opens that device. The debug link then opens the device list, and never holds the secret. It protects single devices on a server that many people use. It is not a replacement for the panel password, and it travels in the join URL, so use TLS when it matters.
 
 ## Agents
 
