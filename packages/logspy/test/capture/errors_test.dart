@@ -148,6 +148,7 @@ void main() {
     });
   });
 
+  // In a browser it goes to console.error in a debug build, past debugPrint.
   group('the text Flutter prints for an error', () {
     late List<String> printed;
 
@@ -166,9 +167,13 @@ void main() {
       FlutterError.onError!(_details());
       FlutterError.onError!(_details(StateError('again')));
       await Future<void>.delayed(Duration.zero);
-      expect(printed, hasLength(2));
-      expect(printed.first, startsWith('══╡ EXCEPTION CAUGHT BY WIDGETS LIBRARY'));
-      expect(printed.last, startsWith('Another exception was thrown: '));
+      if (kIsWeb) {
+        expect(printed, isEmpty);
+      } else {
+        expect(printed, hasLength(2));
+        expect(printed.first, startsWith('══╡ EXCEPTION CAUGHT BY WIDGETS LIBRARY'));
+        expect(printed.last, startsWith('Another exception was thrown: '));
+      }
       expect(texts(), [contains('widget broke'), contains('again')]);
     });
 
@@ -188,7 +193,7 @@ void main() {
       FlutterError.onError!(_details());
       await Future<void>.delayed(Duration.zero);
       expect(previousFlutterCalls, hasLength(1));
-      expect(printed, hasLength(2));
+      expect(printed, hasLength(kIsWeb ? 1 : 2));
       expect(texts(), [contains('widget broke'), 'report 42 sent']);
     });
 
@@ -197,7 +202,7 @@ void main() {
       FlutterError.dumpErrorToConsole(_details());
       await Future<void>.delayed(Duration.zero);
       expect(texts().single, startsWith('══╡ EXCEPTION CAUGHT BY WIDGETS LIBRARY'));
-    });
+    }, skip: kIsWeb);
 
     test('has facts that are in the entry', () {
       ErrorHooks.install(runtime);

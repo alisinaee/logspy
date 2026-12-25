@@ -2,6 +2,7 @@
 // again.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,7 +106,12 @@ void main() {
     field.requestFocus();
     await settle(tester);
 
-    await tester.tap(button);
+    if (kIsWeb) {
+      // In a browser a tap beside a text field takes its focus, in any app.
+      LogSpyScope.read(tester.element(button)).ui.openSheet(LogSpySheet.connection);
+    } else {
+      await tester.tap(button);
+    }
     await settle(tester);
     expect(field.hasFocus, isFalse);
     await tester.tap(find.text('View logs'));
