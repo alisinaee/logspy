@@ -21,15 +21,20 @@ One request:      logspy request <device> <id> --json   (or --curl)
 Everything:       logspy report <device>
 Wait for it:      logspy wait <device> --error --timeout 2m --json
 Past sessions:    logspy recordings list --json ; logspy recordings show <fileId> --json
+Remote settings:  logspy settings get|schema|history --json
+Lab simulator:    logspy lab simulate --scenario all --compare --json
+                  logspy lab open --print
 
 An app can turn remote control off, and an SDK older than 1.1 has none
 ("remoteControl" in `devices --json`): then these fail; do not retry.
-These change the app; run them only when the user asks:
+These change the app or server settings; run them only when the user asks:
                   logspy track on|off <device>
                   logspy record start|save|cancel <device>   (save needs --note)
                   logspy run <device> <action>   (see: logspy actions <device>)
+                  logspy settings set|reset|rollback|push
 
-Exit codes: 0 ok, 1 failed, 2 not found, 3 timeout, 64 usage.
+Exit codes: 0 ok, 1 failed, 2 not found, 3 timeout, 64 usage. For `lab run`:
+1 a secret is visible, 2 any error.
 Results are on stdout, notes on stderr. Following prints one JSON object a line.
 All commands and options: logspy schema --json
 ''';

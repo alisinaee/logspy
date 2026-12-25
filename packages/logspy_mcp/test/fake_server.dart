@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:logspy_mcp/src/settings.dart';
+
 /// A tiny LOGSPY server stand-in: room list, debugger WebSocket, recordings.
 class FakeServer {
   FakeServer._(this._http, {this.password});
@@ -58,6 +60,14 @@ class FakeServer {
   /// Commands the device received.
   final List<String> commands = [];
 
+  /// In-memory remote settings store mirroring `server/backend/settings.go`.
+  int settingsVersion = 0;
+  String settingsUpdatedAt = '';
+  String settingsNote = '';
+  Map<String, Object?> settingsData = defaultSettingsMap();
+  Map<String, Object?> settingsProjects = {};
+  final List<Map<String, Object?>> settingsHistory = [];
+
   /// The device takes commands but never answers.
   bool silent = false;
 
@@ -82,10 +92,12 @@ class FakeServer {
   String? lastSocketQuery;
 
   int get port => _http.port;
-  String get server => 'localhost:$port';
+  // One address for both, not `localhost`: that name is two addresses, and
+  // another process can have the same port on the other one.
+  String get server => '127.0.0.1:$port';
 
   static Future<FakeServer> start({String? password}) async {
-    final http = await HttpServer.bind('localhost', 0);
+    final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final s = FakeServer._(http, password: password);
     http.listen(s._handle);
     return s;
@@ -314,9 +326,198 @@ class FakeServer {
         'message': 'bad password',
       });
     }
+    if (path == '/api/v1/settings' && req.method == 'GET') {
+      final project = (req.uri.queryParameters['project'] ?? '').trim();
+      // As the server: all projects only with the login.
+      if (project.isEmpty && password != null && auth != 'Bearer $token') {
+        req.response.statusCode = 401;
+        return _json(req, {'success': false, 'message': 'unauthorized'});
+      }
+      var viewSettings = deepCopySettings(settingsData);
+      final viewProjects = deepCopySettings(settingsProjects);
+      if (project.isNotEmpty) {
+        final rawOv = settingsProjects[project];
+        if (rawOv is Map) {
+          viewSettings = mergeProjectSettings(
+            settingsData,
+            rawOv.cast<String, Object?>(),
+          );
+        }
+        // As the server: a project's view is its version and settings only.
+        return _json(req, {
+          'success': true,
+          'data': {'version': settingsVersion, 'settings': viewSettings},
+        });
+      }
+      return _json(req, {
+        'success': true,
+        'data': {
+          'version': settingsVersion,
+          'updatedAt': settingsUpdatedAt,
+          'note': settingsNote,
+          'settings': viewSettings,
+          'projects': viewProjects,
+          'editable': password != null,
+          'historyCount': settingsHistory.length,
+        },
+      });
+    }
     if (password != null && auth != 'Bearer $token') {
       req.response.statusCode = 401;
       return _json(req, {'success': false, 'message': 'unauthorized'});
+    }
+    if (path == '/api/v1/settings' && req.method == 'PUT') {
+      if (password == null) {
+        req.response.statusCode = 403;
+        return _json(req, {
+          'success': false,
+          'code': 'PASSWORD_REQUIRED',
+          'message': 'Set a panel password to change settings',
+        });
+      }
+      final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
+      final version = body['version'];
+      final rawSettings = body['settings'];
+      if (version is! int || version < 0 || rawSettings is! Map) {
+        req.response.statusCode = 400;
+        return _json(req, {
+          'success': false,
+          'code': 'INVALID_SETTINGS',
+          'message': 'version and settings are required',
+        });
+      }
+      if (version != settingsVersion) {
+        req.response.statusCode = 409;
+        return _json(req, {
+          'success': false,
+          'code': 'VERSION_CONFLICT',
+          'message': 'The settings changed since you loaded them',
+        });
+      }
+      try {
+        // Checked, and kept as sent.
+        normalizeSettingsMap(rawSettings.cast<String, Object?>());
+        final rawProjects = body['projects'];
+        for (final group in logspySettingGroups) {
+          if (rawSettings[group.id] is! Map) {
+            throw FormatException('settings.${group.id} is required');
+          }
+        }
+        if (rawProjects is! Map) {
+          throw const FormatException('projects is required');
+        }
+        final cleanSettings = rawSettings.cast<String, Object?>();
+        final cleanProjects = rawProjects.cast<String, Object?>();
+        if (settingsVersion > 0) {
+          settingsHistory.insert(0, {
+            'version': settingsVersion,
+            'updatedAt': settingsUpdatedAt,
+            'note': settingsNote,
+            'settings': deepCopySettings(settingsData),
+            'projects': deepCopySettings(settingsProjects),
+          });
+          if (settingsHistory.length > 25) settingsHistory.removeLast();
+        }
+        settingsVersion++;
+        settingsUpdatedAt = DateTime.now().toUtc().toIso8601String();
+        settingsNote = '${body['note'] ?? ''}';
+        settingsData = cleanSettings;
+        settingsProjects = cleanProjects;
+      } on Exception catch (e) {
+        req.response.statusCode = 400;
+        return _json(req, {
+          'success': false,
+          'code': 'INVALID_SETTINGS',
+          'message': '$e',
+        });
+      }
+      return _json(req, {
+        'success': true,
+        'data': {
+          'version': settingsVersion,
+          'updatedAt': settingsUpdatedAt,
+          'note': settingsNote,
+          'settings': deepCopySettings(settingsData),
+          'projects': deepCopySettings(settingsProjects),
+          'editable': true,
+          'historyCount': settingsHistory.length,
+        },
+      });
+    }
+    if (path == '/api/v1/settings/history' && req.method == 'GET') {
+      return _json(req, {'success': true, 'data': settingsHistory});
+    }
+    if (path == '/api/v1/settings/rollback' && req.method == 'POST') {
+      if (password == null) {
+        req.response.statusCode = 403;
+        return _json(req, {
+          'success': false,
+          'code': 'PASSWORD_REQUIRED',
+          'message': 'Set a panel password to change settings',
+        });
+      }
+      final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
+      final version = body['version'];
+      final targetVersion = body['targetVersion'];
+      if (version is! int || version < 0 || targetVersion is! int) {
+        req.response.statusCode = 400;
+        return _json(req, {
+          'success': false,
+          'code': 'INVALID_SETTINGS',
+          'message': 'version and targetVersion are required',
+        });
+      }
+      if (version != settingsVersion) {
+        req.response.statusCode = 409;
+        return _json(req, {
+          'success': false,
+          'code': 'VERSION_CONFLICT',
+          'message': 'The settings changed since you loaded them',
+        });
+      }
+      final target =
+          settingsHistory
+              .where((h) => h['version'] == targetVersion)
+              .firstOrNull;
+      if (target == null) {
+        req.response.statusCode = 404;
+        return _json(req, {
+          'success': false,
+          'code': 'VERSION_NOT_FOUND',
+          'message': 'The requested settings version was not found in history',
+        });
+      }
+      settingsHistory.insert(0, {
+        'version': settingsVersion,
+        'updatedAt': settingsUpdatedAt,
+        'note': settingsNote,
+        'settings': deepCopySettings(settingsData),
+        'projects': deepCopySettings(settingsProjects),
+      });
+      if (settingsHistory.length > 25) settingsHistory.removeLast();
+      settingsVersion++;
+      settingsUpdatedAt = DateTime.now().toUtc().toIso8601String();
+      final note = '${body['note'] ?? ''}'.trim();
+      settingsNote =
+          note.isEmpty ? 'Rolled back to version $targetVersion' : note;
+      settingsData = deepCopySettings(
+        (target['settings'] as Map).cast<String, Object?>(),
+      );
+      settingsProjects = deepCopySettings(
+        (target['projects'] as Map).cast<String, Object?>(),
+      );
+      return _json(req, {
+        'success': true,
+        'data': {
+          'version': settingsVersion,
+          'updatedAt': settingsUpdatedAt,
+          'note': settingsNote,
+          'settings': deepCopySettings(settingsData),
+          'projects': deepCopySettings(settingsProjects),
+          'editable': true,
+          'historyCount': settingsHistory.length,
+        },
+      });
     }
     if (path == '/api/v1/room/list') {
       final g = req.uri.queryParameters['group'];
@@ -449,10 +650,18 @@ class FakeServer {
   }
 
   (String, String) _answer(String text) {
-    if (locked && RegExp(r'^/(tracking|record|run)\b').hasMatch(text)) {
+    if (locked &&
+        RegExp(r'^/(tracking|record|run|settings)\b').hasMatch(text)) {
       return ('error', 'This app has turned remote control off.');
     }
     if (text == '/status') return ('info', 'Tracking: on\nRoute: /home');
+    if (text == '/settings reload') return ('info', 'Settings reloaded.');
+    if (text == '/settings try off') {
+      return ('info', 'Back to the published settings.');
+    }
+    if (text.startsWith('/settings try {')) {
+      return ('info', 'Trying the draft on this device.');
+    }
     if (text.startsWith('/tracking ')) {
       final on = text.endsWith(' on');
       tags['tracking'] = on ? 'on' : 'off';

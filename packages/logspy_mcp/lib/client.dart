@@ -12,7 +12,7 @@ export 'src/api.dart'
         LogspyTimeoutException,
         redact;
 export 'src/client.dart' show LogspyClient;
-export 'src/command.dart' show CommandReply;
+export 'src/command.dart' show CommandReply, trySettingsCommand;
 export 'src/device.dart'
     show LogspyDevice, RemoteControl, oldSdkMessage, remoteControlOffMessage;
 export 'src/events.dart' show LogspyEvent, LogspyEventKind;
@@ -28,9 +28,48 @@ export 'src/format.dart'
         networkLine,
         statusLabel,
         truncate;
+export 'src/lab.dart'
+    show
+        LabException,
+        LabScenarioMeta,
+        labAppCapture,
+        labHidden,
+        labNotSent,
+        labScenarios,
+        labVisible,
+        runLab;
 export 'src/recording.dart' show LogspyRecording, Recording;
 export 'src/report.dart' show buildBugReport;
 export 'src/session.dart' show DeviceSession;
+export 'src/settings.dart'
+    show
+        LogSpySettingGroupMeta,
+        LogSpySettingMeta,
+        SettingDiffEntry,
+        applyOverridesMap,
+        applySettingPath,
+        deepCopySettings,
+        defaultSettingsMap,
+        defaultValueForSetting,
+        diffSettings,
+        draftSettings,
+        flattenSettings,
+        formatSettingValue,
+        getSettingPath,
+        keepSettings,
+        logspySettingGroups,
+        logspySettingsCatalog,
+        logspySettingsDocsBaseUrl,
+        logspySettingsSchemaVersion,
+        lookupSettingGroup,
+        lookupSettingMeta,
+        mergeProjectSettings,
+        normalizeSettingsMap,
+        parseSettingAssignment,
+        patchSettings,
+        resetSettingPath,
+        settingValuesEqual,
+        validateSettingValue;
 export 'src/text.dart' show oneLine, sanitize, sanitizeJson;
 export 'src/views.dart'
     show

@@ -12,6 +12,21 @@ import '../version.dart';
 const serverImage = 'ghcr.io/alisinaee/logspy-server';
 const containerName = 'logspy';
 
+/// Opens [url] in the system browser, or prints a note and returns 1.
+Future<int> openUrlInBrowser(Cli cli, String url) async {
+  final command =
+      cli.io.isWindows
+          ? ['rundll32', 'url.dll,FileProtocolHandler', url]
+          : [cli.io.isMacOS ? 'open' : 'xdg-open', url];
+  try {
+    if (await cli.io.exec(command, output: StringBuffer()) == 0) return 0;
+  } on ProcessException {
+    // Reported below.
+  }
+  cli.note('Could not open a browser. Open the address above.');
+  return 1;
+}
+
 class OpenCommand extends LogspyCommand {
   OpenCommand(super.cli) {
     argParser.addFlag(
@@ -45,17 +60,7 @@ class OpenCommand extends LogspyCommand {
       cli.note('This room has a secret: open it from the list.');
     }
     if (flag('print')) return 0;
-    final command =
-        cli.io.isWindows
-            ? ['rundll32', 'url.dll,FileProtocolHandler', url]
-            : [cli.io.isMacOS ? 'open' : 'xdg-open', url];
-    try {
-      if (await cli.io.exec(command, output: StringBuffer()) == 0) return 0;
-    } on ProcessException {
-      // Reported below.
-    }
-    cli.note('Could not open a browser. Open the address above.');
-    return 1;
+    return openUrlInBrowser(cli, url);
   }
 }
 

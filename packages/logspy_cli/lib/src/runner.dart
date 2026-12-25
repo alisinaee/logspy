@@ -7,8 +7,10 @@ import 'package:logspy_mcp/client.dart';
 import 'base.dart';
 import 'commands/agent.dart';
 import 'commands/control.dart';
+import 'commands/lab.dart';
 import 'commands/read.dart';
 import 'commands/recordings.dart';
+import 'commands/settings.dart';
 import 'commands/system.dart';
 import 'io.dart';
 import 'schema.dart';
@@ -49,6 +51,20 @@ class LogspyRunner extends CommandRunner<int> {
         RecordingsListCommand(cli),
         RecordingsShowCommand(cli),
         RecordingsDownloadCommand(cli),
+      ]),
+      LogspyBranch(cli, 'settings', 'Manage remote server settings.', [
+        SettingsGetCommand(cli),
+        SettingsSetCommand(cli),
+        SettingsResetCommand(cli),
+        SettingsSchemaCommand(cli),
+        SettingsHistoryCommand(cli),
+        SettingsRollbackCommand(cli),
+        SettingsPushCommand(cli),
+        SettingsTryCommand(cli),
+      ]),
+      LogspyBranch(cli, 'lab', 'Try redaction, limits and capture rules.', [
+        LabRunCommand(cli),
+        LabOpenCommand(cli),
       ]),
       ReportCommand(cli),
       WaitCommand(cli),
