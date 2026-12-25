@@ -704,6 +704,8 @@ export function initTour(): void {
   if (params.get('autoplay') === '1') {
     pendingAutoplay = true;
     autoPlaySingleOnly = Boolean(requested);
+    // "Watch the tour" is the whole tour, also for someone who did it before.
+    if (!requested) progress.current = 0;
   }
 
   let skipped = false;
