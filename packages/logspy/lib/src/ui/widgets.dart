@@ -313,6 +313,14 @@ TextStyle monoStyle(LogSpyTheme t, {double size = 12.5, Color? color, FontWeight
       fontWeight: weight,
     );
 
+// A clear ring on a focused button when someone moves through the UI with a
+// keyboard; none on a touch screen.
+BorderSide? _focusRing(LogSpyTheme t, Set<WidgetState> states, [BorderSide? rest]) =>
+    states.contains(WidgetState.focused) &&
+            FocusManager.instance.highlightMode == FocusHighlightMode.traditional
+        ? BorderSide(color: t.foreground, width: 2)
+        : rest;
+
 /// The Material theme for LOGSPY's own widgets.
 ThemeData buildLogSpyThemeData(LogSpyTheme t) {
   final base = t.brightness == Brightness.dark ? ColorScheme.dark : ColorScheme.light;
@@ -320,6 +328,10 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
   final shape = radius == null
       ? null
       : RoundedRectangleBorder(borderRadius: BorderRadius.circular(math.max(0, radius)));
+  final ring = WidgetStateProperty.resolveWith<BorderSide?>((s) => _focusRing(t, s));
+  final outlinedRing = WidgetStateProperty.resolveWith<BorderSide?>(
+    (s) => _focusRing(t, s, BorderSide(color: t.border.withValues(alpha: 0.6))),
+  );
   final scheme = base(
     primary: t.accent,
     onPrimary: t.accentForeground,
@@ -335,15 +347,6 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     onSurfaceVariant: t.mutedForeground,
   );
   const size = Size(64, 48);
-  final focusColor = t.foreground.withValues(alpha: 0.22);
-  final focusRing = BorderSide(color: t.foreground, width: 2);
-  final focusOverlay = WidgetStateProperty.resolveWith<Color?>(
-    (s) => s.contains(WidgetState.focused) ? focusColor : null,
-  );
-  WidgetStateProperty<BorderSide?> focusSide([BorderSide? idle]) =>
-      WidgetStateProperty.resolveWith<BorderSide?>(
-        (s) => s.contains(WidgetState.focused) ? focusRing : idle,
-      );
   return ThemeData(
     useMaterial3: true,
     brightness: t.brightness,
@@ -353,7 +356,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     canvasColor: t.card,
     cardColor: t.card,
     dividerColor: t.border,
-    focusColor: focusColor,
+    focusColor: t.foreground.withValues(alpha: 0.2),
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     textSelectionTheme: TextSelectionThemeData(
@@ -369,7 +372,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         foregroundColor: t.accentForeground,
         disabledBackgroundColor: t.muted,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
+      ).copyWith(side: ring),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -377,10 +380,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(
-        side: focusSide(BorderSide(color: t.border.withValues(alpha: 0.6))),
-        overlayColor: focusOverlay,
-      ),
+      ).copyWith(side: outlinedRing),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
@@ -388,14 +388,14 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.accentText,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
+      ).copyWith(side: ring),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
+      ).copyWith(side: ring),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -405,24 +405,25 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         (s) => s.contains(WidgetState.selected) ? t.accent : t.muted,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.focused) ? t.foreground : t.border.withValues(alpha: 0.5),
+        (s) => _focusRing(t, s)?.color ?? t.border.withValues(alpha: 0.5),
       ),
-      trackOutlineWidth: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.focused) ? 2 : null,
-      ),
-      overlayColor: focusOverlay,
+      trackOutlineWidth: WidgetStateProperty.resolveWith((s) => _focusRing(t, s)?.width),
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
       ),
       checkColor: WidgetStateProperty.all(t.accentForeground),
+      // A ticked box has no line of its own, unless it has the ring.
       side: WidgetStateBorderSide.resolveWith(
-        (s) => s.contains(WidgetState.focused)
-            ? focusRing
-            : BorderSide(color: t.mutedForeground, width: 1.5),
+        (s) => _focusRing(
+          t,
+          s,
+          s.contains(WidgetState.selected)
+              ? null
+              : BorderSide(color: t.mutedForeground, width: 1.5),
+        ),
       ),
-      overlayColor: focusOverlay,
     ),
   );
 }
@@ -474,102 +475,121 @@ class LsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
-    final mq = MediaQuery.of(context);
-    // How far a cutout at the side reaches into the sheet.
-    final beside = math.max(0.0, (mq.size.width - _maxWidth) / 2);
-    final cutout = EdgeInsets.only(
-      left: math.max(0, mq.padding.left - beside),
-      right: math.max(0, mq.padding.right - beside),
-    );
-    final keyboard = mq.viewInsets.bottom;
-    final maxHeight = math.max(200.0, mq.size.height - mq.padding.top - keyboard - 16);
-    final bottomInset = keyboard > 0 ? 0.0 : mq.padding.bottom;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onTap: onClose,
-          child: ColoredBox(color: scrimColor(t)),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: keyboard),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: _maxWidth, maxHeight: maxHeight),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: () {},
-                child: Material(
-                  color: t.card,
-                  clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(corner(t, 20))),
-                    side: hairline(t),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: cutout.add(
-                          EdgeInsetsDirectional.only(start: onBack == null ? 16 : 4, end: 4),
-                        ),
-                        child: Row(
-                          children: [
-                            if (onBack != null)
-                              IconButton(
-                                icon: const Icon(Icons.arrow_back),
-                                tooltip: context.ls.back,
-                                onPressed: onBack,
-                              ),
-                            if (leading != null) leading!,
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  title,
-                                  style: TextStyle(
-                                    color: t.foreground,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
+    final padding = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
+        // How far a cutout at the side reaches into the sheet.
+        final beside = math.max(0.0, (width - _maxWidth) / 2);
+        final cutout = EdgeInsets.only(
+          left: math.max(0, padding.left - beside),
+          right: math.max(0, padding.right - beside),
+        );
+        final topGap = keyboard > 0 ? 0.0 : 16.0;
+        final top = math.min(padding.top, math.max(0.0, height - keyboard - 49));
+        final maxHeight = math.max(0.0, height - top - keyboard - topGap);
+        final bottomInset = keyboard > 0 ? 0.0 : padding.bottom;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: onClose,
+              child: ColoredBox(color: scrimColor(t)),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(top: top, bottom: keyboard),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: _maxWidth, maxHeight: maxHeight),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: () {},
+                    child: Material(
+                      color: t.card,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(corner(t, 20))),
+                        side: hairline(t),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: cutout.add(
+                              EdgeInsetsDirectional.only(start: onBack == null ? 16 : 4, end: 4),
+                            ),
+                            child: Row(
+                              children: [
+                                if (onBack != null)
+                                  IconButton(
+                                    icon: const Icon(Icons.arrow_back),
+                                    tooltip: context.ls.back,
+                                    onPressed: onBack,
                                   ),
+                                if (leading != null) leading!,
+                                Expanded(
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      title,
+                                      style: TextStyle(
+                                        color: t.foreground,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close),
+                                  tooltip: context.ls.close,
+                                  onPressed: onClose,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Divider(height: 1, color: t.border.withValues(alpha: 0.35)),
+                          Flexible(
+                            child: MediaQuery.removeViewInsets(
+                              context: context,
+                              removeBottom: true,
+                              child: SingleChildScrollView(
+                                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                                padding: cutout +
+                                    EdgeInsets.fromLTRB(
+                                      16,
+                                      keyboard > 0 ? 8 : 12,
+                                      16,
+                                      (keyboard > 0 ? 12 : 16) + bottomInset,
+                                    ),
+                                // A ListTile would keep clear of the cutout wherever
+                                // it is.
+                                child: MediaQuery.removePadding(
+                                  context: context,
+                                  removeLeft: true,
+                                  removeRight: true,
+                                  child: child,
                                 ),
                               ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.close),
-                              tooltip: context.ls.close,
-                              onPressed: onClose,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Divider(height: 1, color: t.border.withValues(alpha: 0.35)),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          padding: cutout + EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-                          // A ListTile would keep clear of the cutout wherever
-                          // it is.
-                          child: MediaQuery.removePadding(
-                            context: context,
-                            removeLeft: true,
-                            removeRight: true,
-                            child: child,
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -881,13 +901,13 @@ class LsAction extends StatelessWidget {
     if (primary) return FilledButton(onPressed: onPressed, child: child);
     if (destructive) {
       final t = context.lt;
-      final idle = BorderSide(color: t.destructive.withValues(alpha: 0.6));
       return OutlinedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(foregroundColor: t.destructive).copyWith(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: t.destructive,
+        ).copyWith(
           side: WidgetStateProperty.resolveWith(
-            (s) =>
-                s.contains(WidgetState.focused) ? BorderSide(color: t.foreground, width: 2) : idle,
+            (s) => _focusRing(t, s, BorderSide(color: t.destructive.withValues(alpha: 0.6))),
           ),
         ),
         child: child,
@@ -959,7 +979,9 @@ class LsToast extends StatelessWidget {
     final card = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 480),
       child: Semantics(
-        liveRegion: true,
+        container: true,
+        // With a button, only the message is the live region.
+        liveRegion: !hasAction,
         child: Material(
           color: t.popover,
           elevation: 6,
@@ -976,7 +998,11 @@ class LsToast extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
+                        child: Semantics(
+                          container: true,
+                          liveRegion: true,
+                          child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       TextButton(

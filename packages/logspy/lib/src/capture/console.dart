@@ -18,6 +18,9 @@ class ConsoleCapture {
   /// The owning runtime.
   final LogSpyRuntime runtime;
 
+  // In the zone of a `debugPrint` call that is not to be recorded.
+  static final Object _unrecorded = Object();
+
   /// Most lines and characters one boxed entry collects before it is sent.
   static const int _maxBoxLines = 2000;
   static const int _maxBoxChars = 200 * 1024;
@@ -51,29 +54,53 @@ class ConsoleCapture {
   ZoneSpecification get zoneSpecification => ZoneSpecification(
         print: (self, parent, zone, line) {
           try {
-            if (runtime.config.capture.print) onPrint(line);
+            if (zone[_unrecorded] == true) {
+              // Its copy is used up, so that the app's own print of the same
+              // text still counts.
+              _fromDebugPrint.take(line);
+            } else if (runtime.capture.print) {
+              onPrint(line);
+            }
           } catch (_) {}
           parent.print(zone, line);
         },
       );
 
-  /// Wraps the global `debugPrint`.
+  /// Wraps the global `debugPrint`. It stays in place while
+  /// `capture.debugPrint` is off, so that the `print` of such a text is not
+  /// recorded either.
   void installDebugPrint() {
     // Each wrapper keeps its own previous callback: after a rehook, an older
     // wrapper may still be called from inside the newer one's chain.
     final previous = debugPrint;
     late final DebugPrintCallback ours;
     ours = (String? message, {int? wrapWidth}) {
+      var record = true;
       try {
         // A superseded wrapper only passes through.
-        if (message != null && identical(ours, _ourDebugPrint) && !LogSpyScrubber.busy) {
-          _expectPrinted(message, wrapWidth);
-          final handling = _handling;
-          final isCopy = handling != null && isErrorDump(message, handling);
-          if (runtime.accepting && !isCopy) _queue(message, LogSpySource.debugPrint);
+        if (identical(ours, _ourDebugPrint) && !LogSpyScrubber.busy) {
+          record = runtime.capture.debugPrint;
+          if (!record) {
+            // debugPrintThrottled may print it later, from a timer of a call
+            // that was recorded. `print` writes null as a word.
+            _expectPrinted('$message', wrapWidth);
+          } else if (message != null) {
+            _expectPrinted(message, wrapWidth);
+            final handling = _handling;
+            final isCopy = handling != null && isErrorDump(message, handling);
+            if (runtime.accepting && !isCopy) _queue(message, LogSpySource.debugPrint);
+          }
         }
       } catch (_) {}
-      previous(message, wrapWidth: wrapWidth);
+      if (record) {
+        previous(message, wrapWidth: wrapWidth);
+      } else {
+        // The mark covers a debugPrint of the app that changes the text.
+        runZoned(
+          () => previous(message, wrapWidth: wrapWidth),
+          zoneValues: {_unrecorded: true},
+        );
+      }
     };
     _previousDebugPrint = previous;
     _ourDebugPrint = ours;
@@ -91,6 +118,9 @@ class ConsoleCapture {
       pieces.forEach(_fromDebugPrint.add);
     }
   }
+
+  /// Whether LOGSPY's wrapper is in the `debugPrint` chain.
+  bool get debugPrintInstalled => _ourDebugPrint != null;
 
   /// Puts the earlier `debugPrint` back if nobody replaced ours since.
   void uninstallDebugPrint() {

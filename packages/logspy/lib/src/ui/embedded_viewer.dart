@@ -112,7 +112,8 @@ class _EmbeddedLayer extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           const LogSpyViewerPanel(key: ValueKey('logspy-embedded-viewer')),
-          if (ui.toastText != null) LsToast(ui.toastText!),
+          if (ui.toastText != null)
+            LsToast(ui.toastText!, actionLabel: ui.toastActionLabel, onAction: ui.toastAction),
         ],
       ),
     );

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added: `logspy settings get|set|reset|schema|history|rollback|try|push` to read, change and try the server's settings.
+- Added: `logspy lab run` shows what a device would send under a set of settings, on 13 built-in samples or your own data, with or without a server. It exits 1 when a secret is visible and 2 on errors, for use in CI. `logspy lab open` opens the page.
+- Added: the bundled agent skills and `agent-guide` cover the settings and the Lab.
+- Fixed: in an app that logs a lot, whoever connected later saw no page steps and no errors from before. `logspy routes`, `errors` and `report` now keep them, up to 500 of each, after newer lines have pushed them out of the console ([#72](https://github.com/alisinaee/logspy/issues/72)).
+
 ## 1.2.0 - 2026-12-25
 
 - `logspy network` shows when the device cut a body, with its real size, and leaves a cut request body out of the cURL command.

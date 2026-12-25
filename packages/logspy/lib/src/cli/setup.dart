@@ -20,6 +20,9 @@ enum PlanKind {
   /// A warning that does not count as missing (`!`).
   warning,
 
+  /// Something optional that is not used yet (`!`). Does not count as missing.
+  hint,
+
   /// A plain note.
   note,
 }
@@ -44,6 +47,7 @@ class PlanLine {
         return '+ $text';
       case PlanKind.missing:
       case PlanKind.warning:
+      case PlanKind.hint:
         return '! $text';
       case PlanKind.note:
         return '  $text';
@@ -92,6 +96,13 @@ class SetupPlan {
   /// True when something is missing: a planned edit or a missing item.
   bool get hasMissing =>
       changes.isNotEmpty || sections.any((s) => s.lines.any((l) => l.kind == PlanKind.missing));
+
+  /// The optional things that are not used yet.
+  List<PlanLine> get hintLines => [
+        for (final s in sections)
+          for (final l in s.lines)
+            if (l.kind == PlanKind.hint) l,
+      ];
 
   /// The planned edits and missing items only.
   List<PlanLine> get missingLines => [
@@ -364,9 +375,14 @@ PlanSection _checkProject(String projectDir) {
         PlanKind.missing, 'pubspec.yaml does not list logspy. Run: flutter pub add logspy'));
   }
   final main = File('$projectDir${sep}lib${sep}main.dart');
+  final unused = _unusedParts(Directory('$projectDir${sep}lib'));
+  // Shown with the lines that start LOGSPY, so all are added in one go.
+  final partLines = [for (final p in unused) PlanLine(PlanKind.note, '  ${p.line}')];
   if (!main.existsSync()) {
-    s.lines.add(const PlanLine(
-        PlanKind.missing, 'lib/main.dart not found. Start LOGSPY with LogSpy.run or LogSpy.init.'));
+    s.lines
+      ..add(const PlanLine(PlanKind.missing,
+          'lib/main.dart not found. Start LOGSPY with LogSpy.run or LogSpy.init.'))
+      ..addAll(partLines);
   } else {
     final text = main.readAsStringSync();
     if (text.contains('LogSpy.run') || text.contains('LogSpy.init')) {
@@ -380,49 +396,65 @@ PlanSection _checkProject(String projectDir) {
           'LogSpy.run, or print() calls from taps are not captured.',
         ));
       }
+      for (final p in unused) {
+        s.lines.add(PlanLine(PlanKind.hint, '${p.without} Add to your MaterialApp: ${p.line}'));
+      }
     } else {
       s.lines
         ..add(const PlanLine(
             PlanKind.missing, 'lib/main.dart does not start LOGSPY. Add these lines:'))
         ..add(const PlanLine(PlanKind.note, "  import 'package:logspy/logspy.dart';"))
         ..add(const PlanLine(
-            PlanKind.note, '  void main() => LogSpy.run(() => runApp(const MyApp()));'));
-    }
-  }
-  final libDir = Directory('$projectDir${sep}lib');
-  if (libDir.existsSync()) {
-    final sources = StringBuffer();
-    for (final file in libDir.listSync(recursive: true).whereType<File>()) {
-      if (file.path.endsWith('.dart')) {
-        sources.writeln(file.readAsStringSync());
-      }
-    }
-    final code = sources.toString();
-    if (code.contains('LogSpy.overlay') ||
-        code.contains('LogSpy.wrapBuilder') ||
-        code.contains('LogSpyViewer')) {
-      s.lines.add(const PlanLine(PlanKind.ok, 'app wires LogSpy.overlay (button and viewer)'));
-    } else {
-      s.lines
-        ..add(const PlanLine(
-            PlanKind.missing,
-            'no LogSpy.overlay found under lib/. Add to MaterialApp for the floating button '
-            'and viewer:'))
-        ..add(const PlanLine(PlanKind.note, '  builder: LogSpy.overlay,'));
-    }
-    if (code.contains('LogSpy.navigatorObserver') ||
-        code.contains('LogSpy.createNavigatorObserver')) {
-      s.lines.add(const PlanLine(PlanKind.ok, 'app wires LogSpy.navigatorObserver (Routes tab)'));
-    } else {
-      s.lines
-        ..add(const PlanLine(
-            PlanKind.missing,
-            'no LogSpy.navigatorObserver found under lib/. Add to MaterialApp or your router '
-            'for the Routes tab:'))
-        ..add(const PlanLine(PlanKind.note, '  navigatorObservers: [LogSpy.navigatorObserver],'));
+            PlanKind.note, '  void main() => LogSpy.run(() => runApp(const MyApp()));'))
+        ..addAll(partLines);
     }
   }
   return s;
+}
+
+/// An optional line of the app's own code.
+class _Part {
+  const _Part(this.use, this.without, this.line);
+
+  /// Matches code that already has it.
+  final String use;
+  final String without;
+  final String line;
+}
+
+const List<_Part> _parts = [
+  _Part(
+    r'\bLogSpy\.(overlay|wrapBuilder)\b|\bLogSpyViewer\b|\bLogSpyOverlay\b',
+    'Nothing in lib/ uses LogSpy.overlay, which gives the button and the viewer on the device.',
+    'builder: LogSpy.overlay,',
+  ),
+  _Part(
+    r'\bLogSpy\.(navigatorObserver|createNavigatorObserver)\b|\bLogSpyNavigatorObserver\b',
+    'Nothing in lib/ uses LogSpy.navigatorObserver, which records the pages.',
+    'navigatorObservers: [LogSpy.navigatorObserver],',
+  ),
+];
+
+/// The [_parts] that no Dart file under [lib] uses. Stops as soon as all are
+/// found, and does not follow links.
+List<_Part> _unusedParts(Directory lib) {
+  final unused = [..._parts];
+  final folders = [lib];
+  final comments = RegExp(r'^\s*//.*$', multiLine: true);
+  while (folders.isNotEmpty && unused.isNotEmpty) {
+    try {
+      for (final e in folders.removeLast().listSync(followLinks: false)) {
+        if (e is Directory) folders.add(e);
+        if (e is! File || !e.path.endsWith('.dart')) continue;
+        final code = e.readAsStringSync().replaceAll(comments, '');
+        unused.removeWhere((p) => RegExp(p.use).hasMatch(code));
+        if (unused.isEmpty) break;
+      }
+    } on FileSystemException {
+      // A folder or file that cannot be read only leaves a hint in place.
+    }
+  }
+  return unused;
 }
 
 bool _pubspecHasLogspy(String text) {
@@ -524,6 +556,8 @@ Future<int> runSetup(
         sink.writeln('No terminal to ask on, so nothing was written. '
             'Run `dart run logspy:setup --yes` to apply the + lines.');
       }
+    } else if (plan.hintLines.isNotEmpty) {
+      sink.writeln('Nothing is missing. The ! lines about your code are optional.');
     } else {
       sink.writeln('Everything is in place.');
     }

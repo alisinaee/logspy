@@ -161,6 +161,75 @@ void main() {
       expect(out, contains('push page "Home" /home json: http://x/j.json'));
     });
 
+    List<Map<String, Object?>> busyHistory() => [
+      FakeServer.consoleMsg('step', 'debug', [
+        FakeServer.atom(
+          '[ROUTE]\u001fpush\u001fpage\u001fCart\u001f/cart\u001f\u001f1',
+        ),
+      ]),
+      FakeServer.consoleMsg('bad', 'error', [FakeServer.atom('early boom')]),
+      for (var i = 0; i < maxConsole + 100; i++)
+        FakeServer.consoleMsg('p$i', 'log', [FakeServer.atom('plain $i')]),
+    ];
+
+    test('plain lines do not push out page steps and errors', () async {
+      fake.history = busyHistory();
+
+      Future<void> check() async {
+        final routes = await tools.readRoutes({'address': addr});
+        expect(routes, contains('Showing 1 of 1 navigation step(s)'));
+        expect(routes, contains('push page "Cart" /cart'));
+        final errors = await tools.readErrors({'address': addr});
+        expect(errors, contains('Showing 1 of 1 error(s)'));
+        expect(errors, contains('early boom'));
+        final console = await tools.readConsole({'address': addr, 'limit': 1});
+        expect(console, contains('Showing 1 of $maxConsole console line(s)'));
+        expect(console, contains('plain ${maxConsole + 99}'));
+        expect(
+          await tools.readConsole({'address': addr, 'search': 'early boom'}),
+          contains('No matching'),
+        );
+      }
+
+      await check();
+      // The device joins again and sends its history again.
+      fake.presence('leave', 'dev1');
+      fake.presence('join', 'dev1');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(
+        fake.received.where((f) => '$f'.contains('debugger-online')),
+        hasLength(2),
+      );
+      await check();
+    });
+
+    test('kept page steps and errors have limits of their own', () {
+      final cache = RoomCache();
+      Map<String, Object?> line(String id, String level, String text) => {
+        'id': id,
+        'logType': level,
+        'logs': [FakeServer.atom(text)],
+      };
+      cache.addConsole(
+        line(
+          'step',
+          'debug',
+          '[ROUTE]\u001fpush\u001fpage\u001fA\u001f/a\u001f\u001f1',
+        ),
+      );
+      for (var i = 0; i < maxKept + 10; i++) {
+        cache.addConsole(line('e$i', 'error', 'error $i'));
+      }
+      for (var i = 0; i < maxConsole; i++) {
+        cache.addConsole(line('p$i', 'log', 'plain $i'));
+      }
+      expect(cache.console, hasLength(maxConsole));
+      expect(cache.stepsAndErrors.map((c) => c['id']), [
+        'step',
+        for (var i = 10; i < maxKept + 10; i++) 'e$i',
+      ]);
+    });
+
     test('read_system', () async {
       final out = await tools.readSystem({'address': addr});
       expect(out, contains('device.model: Pixel 8'));
@@ -537,6 +606,8 @@ void main() {
       'list_actions',
       'wait_for',
       'bug_report',
+      'read_settings',
+      'simulate_settings',
     ]);
     final call = await ask({
       'jsonrpc': '2.0',

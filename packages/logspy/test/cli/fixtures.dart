@@ -110,11 +110,17 @@ dependencies:
 const String mainWith = '''import 'package:flutter/material.dart';
 import 'package:logspy/logspy.dart';
 
-void main() => LogSpy.run(() => runApp(const MaterialApp(
+void main() => LogSpy.run(() => runApp(MaterialApp(
       builder: LogSpy.overlay,
       navigatorObservers: [LogSpy.navigatorObserver],
-      home: Placeholder(),
     )));
+''';
+
+/// Starts LOGSPY, with no button and no pages.
+const String mainStartOnly = '''import 'package:flutter/material.dart';
+import 'package:logspy/logspy.dart';
+
+void main() => LogSpy.run(() => runApp(const Placeholder()));
 ''';
 
 const String mainWithout = '''import 'package:flutter/material.dart';

@@ -1,6 +1,6 @@
 # Configuration
 
-LOGSPY is configured by build flags, which turn it on and point it at a server, and by an optional `LogSpyConfig` in code. This page lists every setting with its default.
+LOGSPY is configured by build flags, which turn it on and point it at a server, and by an optional `LogSpyConfig` in code. The [Admin Panel](admin-panel.md) of the server can change most of them without a new build; what your code limits, it cannot open. To keep all of it on the server, see [Set up with no settings in code](admin-panel.md#set-up-with-no-settings-in-code). This page lists every app-side setting with its default.
 
 ## Build flags
 
@@ -97,8 +97,8 @@ void main() => LogSpy.run(
 | Field | Default | Meaning |
 | ----- | ------- | ------- |
 | `print` | `true` | Capture `print`. Needs `LogSpy.run` or `LogSpy.zoneSpecification`. |
-| `debugPrint` | `true` | Capture `debugPrint`, which the framework also uses. |
-| `errors` | `true` | Capture `FlutterError.onError` and `PlatformDispatcher.onError`. |
+| `debugPrint` | `true` | Capture `debugPrint`, which the framework also uses. When false its text is not recorded at all, not even as a `print` line. |
+| `errors` | `true` | Capture `FlutterError.onError` and `PlatformDispatcher.onError`. When false no error entries are recorded. What the app or Flutter prints about an error is console output and follows `print` and `debugPrint`. |
 | `network` | `true` | Capture network calls made through LOGSPY's wrappers and add-ons. |
 | `ioHttpClient` | `true` | On native platforms, also capture every `dart:io` `HttpClient` (`package:http`, Dio's default adapter, `Image.network`). No effect on web. Needs `network`. |
 | `routes` | `true` | Record navigation from the navigator observer. |
@@ -118,7 +118,7 @@ void main() => LogSpy.run(
 
 `LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. `defaultRedactPatterns` is `jwt`, `authScheme`, `namedValue`, `urlUserinfo` and `card`.
 
-The server can add names and patterns and lower `maxBodyBytes`; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+The server can add names, patterns and ignored URLs, lower the byte limits and turn channels off; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -126,10 +126,10 @@ LOGSPY keeps what it captures in memory, within fixed limits. The oldest items g
 
 | Kept for | Limit |
 | -------- | ----- |
-| Viewer console | 2000 lines |
+| Viewer console | 2000 lines; errors are also kept apart, up to 500 |
 | Viewer network | 1000 requests, and about 24 MB of request and response bodies |
 | Viewer routes | 500 steps |
-| Panel that connects later | 5000 messages, and about 24 MB of their text |
+| Panel that connects later | 5000 messages, and about 24 MB of their text; page steps and errors are then kept apart, up to 500 and about 4 MB |
 
 One boxed block of `print` lines (`┌` to `└`) is sent early when it reaches 2000 lines or 200 KB, or one second after its first line.
 

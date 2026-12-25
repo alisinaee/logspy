@@ -75,7 +75,7 @@ class LogSpyRecorder extends ChangeNotifier {
   }
 
   String _defaultTitle(DateTime now) {
-    final d = runtime.config.timeZone.convert(now);
+    final d = runtime.timeZone.convert(now);
     String two(int n) => n.toString().padLeft(2, '0');
     return '${runtime.look.strings.recordingTitle} ${two(d.hour)}:${two(d.minute)}';
   }

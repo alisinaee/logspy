@@ -73,6 +73,9 @@ class _UploadSheetState extends State<UploadSheet> {
     final runtime = context.runtime;
     final ui = context.ui;
     final s = context.ls;
+    final padding = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final compact = MediaQuery.sizeOf(context).height - padding.top - keyboard < 280;
     _title ??= TextEditingController(
       text: '${s.recordingTitle} ${formatHourMinute(runtime, DateTime.now())}',
     );
@@ -80,6 +83,7 @@ class _UploadSheetState extends State<UploadSheet> {
           labelText: label,
           hintText: hint,
           errorText: error,
+          isDense: compact,
           filled: true,
           fillColor: t.muted,
           labelStyle: TextStyle(color: t.mutedForeground),
@@ -140,12 +144,12 @@ class _UploadSheetState extends State<UploadSheet> {
                   textInputAction: TextInputAction.next,
                   decoration: decoration(s.titleLabel),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: compact ? 8 : 12),
                 TextField(
                   controller: _note,
                   enabled: !_busy,
-                  minLines: 3,
-                  maxLines: 6,
+                  minLines: compact ? 1 : 3,
+                  maxLines: compact ? 3 : 6,
                   style: TextStyle(color: t.foreground),
                   keyboardType: TextInputType.multiline,
                   decoration: decoration(
@@ -160,14 +164,14 @@ class _UploadSheetState extends State<UploadSheet> {
                   },
                 ),
                 if (_error != null) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(height: compact ? 8 : 12),
                   Text(_error!, style: TextStyle(color: t.destructive, fontSize: 13.5)),
                   Text(
                     s.stillOnDevice,
                     style: TextStyle(color: t.mutedForeground, fontSize: 12.5),
                   ),
                 ],
-                const SizedBox(height: 16),
+                SizedBox(height: compact ? 10 : 16),
                 FilledButton(
                   onPressed: _busy ? null : () => unawaited(_upload()),
                   child: _busy

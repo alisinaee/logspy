@@ -90,6 +90,7 @@ class LogSpyButtonState {
     required this.isTracking,
     required this.isRecording,
     this.recordingSince,
+    this.newErrorCount = 0,
   });
 
   /// The connection to the server.
@@ -97,6 +98,9 @@ class LogSpyButtonState {
 
   /// Errors kept on the device.
   final int errorCount;
+
+  /// Errors not seen on the Errors tab yet. The built-in button shows this.
+  final int newErrorCount;
 
   /// Whether this device is tracked.
   final bool isTracking;

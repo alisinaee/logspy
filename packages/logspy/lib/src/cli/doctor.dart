@@ -138,6 +138,9 @@ Future<int> runDoctor(
         sink.writeln('    ${l.printed}');
       }
     }
+    for (final l in plan.hintLines) {
+      sink.writeln('  ${l.printed}');
+    }
   } else {
     fail('Folder not found: $dir', 'run this in your Flutter app folder or pass --project-dir');
   }

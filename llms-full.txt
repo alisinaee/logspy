@@ -95,7 +95,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
   </tr>
 </table>
 
-Also: WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
+Also: storage and system details, WebSocket messages, logs from a run that crashed, [settings changed from the server](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md) with history and rollback, [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) to test them, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
 
 And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
 
@@ -440,6 +440,10 @@ LogSpy.resume();
 
 Every setting is in [Configuration](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md).
 
+### From the server
+
+The server's Settings page (`/#/settings`) changes what apps capture, hide and show, without a new build. What the app's own code limits, the panel cannot open. Everything else the panel decides. [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) shows what a device would send before you publish. To keep the app's code free of settings, see [Set up with no settings in code](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#set-up-with-no-settings-in-code). This comes with the next release.
+
 ## Control a device
 
 <p align="center">
@@ -492,7 +496,7 @@ logspy track on u_82
 logspy wait u_82 --error && logspy report u_82 --out bug.md
 ```
 
-Every reading command has `--json`. See [Command line](https://github.com/alisinaee/logspy/blob/main/docs/cli.md).
+Every reading command has `--json`. `logspy settings` changes the server settings and `logspy lab run` tests them. See [Command line](https://github.com/alisinaee/logspy/blob/main/docs/cli.md).
 
 ## AI agents
 
@@ -519,7 +523,7 @@ logspy agent install        # Claude Code, Codex or Cursor; shows every file fir
 </p>
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
-- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in Flutter/uncaught errors and in stored values; custom `redactor` callbacks run on bodies, WebSockets and `SharedPreferences` too. Console lines are not redacted: use `LogSpy.pause()` around sensitive screens.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in console lines, in Flutter/uncaught errors and in stored values; custom `redactor` and `consoleRedactor` callbacks run last. Add rules for every device on the server's [Settings page](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md) and test them in [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md).
 - **Safe exports:** **Copy cURL** keeps redacted headers hidden, shell-quotes unusual HTTP methods and omits multipart filenames that contain path traversal or curl option characters.
 - **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
 - **Keep the server private.** Run it on your network or VPN behind TLS and the panel password. Use `LOGSPY_SECRET` to lock single devices. Full details in [Security and privacy](https://github.com/alisinaee/logspy/blob/main/docs/security.md).
@@ -618,6 +622,9 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [On-device viewer](viewer.md): the floating button, the sheets and the six viewer tabs.
 - [Track, record and act from the panel](remote-control.md): switch tracking on per device, record a bug, run the app's actions.
 - [Customize the UI](customization.md): colours, light or dark, texts and languages, the button, tabs and menu items.
+- [Admin Panel](admin-panel.md): change what apps capture, hide and show from the server, set up with no settings in code, project overrides, history and the HTTP API.
+- [LOGSPY Lab](lab.md): see what a device would send before you publish, also in CI.
+- [Settings reference](settings-reference.md): every server setting with its limits and merge rule.
 - [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
 - [Command line](cli.md): read, control and wait for devices from a terminal or a script.
 - [AI agents](agents.md): set up Claude Code, Codex or Cursor, what they can read, and how to let them control a device.
@@ -729,6 +736,16 @@ Colours, light or dark, texts and languages, the button, extra tabs and menu ite
 ![The same viewer in several looks](assets/features/customize.gif)
 
 [Customize the UI](customization.md)
+
+## Change settings from the server
+
+### Settings page
+
+Change what connected apps capture, hide and show without a new build, for all of them or for one project, with history and rollback. What the app's own code limits, the panel cannot open. [Admin Panel](admin-panel.md)
+
+### LOGSPY Lab
+
+See what a device would send under draft settings, without a phone, and try a draft on one device. [LOGSPY Lab](lab.md)
 
 ## From the terminal and from AI agents
 
@@ -882,6 +899,8 @@ Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs
 
 On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. The link stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret.
 
+To change what the app captures, hides and shows without a new build, open `/#/settings`. See [Admin Panel](admin-panel.md).
+
 ## 7. Check everything
 
 ```bash
@@ -1025,7 +1044,7 @@ Setup changes nothing. Desktop apps can open outgoing connections without any en
 ## All platforms
 
 - Requests to the LOGSPY server itself are never recorded.
-- `dart run logspy:setup` also checks that `pubspec.yaml` lists `logspy` and that `lib/main.dart` contains `LogSpy.run` or `LogSpy.init`. If not, it prints the lines to add.
+- `dart run logspy:setup` also checks that `pubspec.yaml` lists `logspy` and that `lib/main.dart` contains `LogSpy.run` or `LogSpy.init`. If not, it prints the lines to add. It also says when nothing in `lib/` uses `LogSpy.overlay` (the button and the viewer) or `LogSpy.navigatorObserver` (the pages). Both are optional, so `--check` does not fail on them.
 - After you change platform files, do a full restart. Hot reload does not pick them up.
 
 # docs/integrations.md
@@ -1231,7 +1250,7 @@ Another package may replace a hook after LOGSPY. After the first frame, and agai
 
 One log line can reach LOGSPY by more than one road.
 
-- `debugPrint` output also ends up in `print`, at about 12 KB per second. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, and drops one `print` copy of it. It forgets a line when no copies came for 10 seconds, and the oldest lines above 4 million characters. Only whole lines match.
+- `debugPrint` output also ends up in `print`, at about 12 KB per second. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, and drops one `print` copy of it. It forgets a line when no copies came for 10 seconds, and the oldest lines above 4 million characters. Only whole lines match. With `capture.debugPrint` off the same rule drops the copy, so the text is not recorded at all.
 - Flutter prints each error it reports with `debugPrint`. LOGSPY has recorded the error by then, together with the widget or image Flutter names, and leaves this text out. What your own handler prints is recorded.
 - Talker prints each entry and also sends it on its stream. LOGSPY drops the printed copy that matches a line it already got from the stream, within 2 seconds.
 - Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first. What is recorded in the meantime waits behind it, so the order stays that of your app.
@@ -1251,7 +1270,7 @@ The Dio interceptor, the `http` wrapper, the Talker link and the MCP server neve
 
 # Configuration
 
-LOGSPY is configured by build flags, which turn it on and point it at a server, and by an optional `LogSpyConfig` in code. This page lists every setting with its default.
+LOGSPY is configured by build flags, which turn it on and point it at a server, and by an optional `LogSpyConfig` in code. The [Admin Panel](admin-panel.md) of the server can change most of them without a new build; what your code limits, it cannot open. To keep all of it on the server, see [Set up with no settings in code](admin-panel.md#set-up-with-no-settings-in-code). This page lists every app-side setting with its default.
 
 ## Build flags
 
@@ -1348,8 +1367,8 @@ void main() => LogSpy.run(
 | Field | Default | Meaning |
 | ----- | ------- | ------- |
 | `print` | `true` | Capture `print`. Needs `LogSpy.run` or `LogSpy.zoneSpecification`. |
-| `debugPrint` | `true` | Capture `debugPrint`, which the framework also uses. |
-| `errors` | `true` | Capture `FlutterError.onError` and `PlatformDispatcher.onError`. |
+| `debugPrint` | `true` | Capture `debugPrint`, which the framework also uses. When false its text is not recorded at all, not even as a `print` line. |
+| `errors` | `true` | Capture `FlutterError.onError` and `PlatformDispatcher.onError`. When false no error entries are recorded. What the app or Flutter prints about an error is console output and follows `print` and `debugPrint`. |
 | `network` | `true` | Capture network calls made through LOGSPY's wrappers and add-ons. |
 | `ioHttpClient` | `true` | On native platforms, also capture every `dart:io` `HttpClient` (`package:http`, Dio's default adapter, `Image.network`). No effect on web. Needs `network`. |
 | `routes` | `true` | Record navigation from the navigator observer. |
@@ -1369,7 +1388,7 @@ void main() => LogSpy.run(
 
 `LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. `defaultRedactPatterns` is `jwt`, `authScheme`, `namedValue`, `urlUserinfo` and `card`.
 
-The server can add names and patterns and lower `maxBodyBytes`; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+The server can add names, patterns and ignored URLs, lower the byte limits and turn channels off; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -1377,10 +1396,10 @@ LOGSPY keeps what it captures in memory, within fixed limits. The oldest items g
 
 | Kept for | Limit |
 | -------- | ----- |
-| Viewer console | 2000 lines |
+| Viewer console | 2000 lines; errors are also kept apart, up to 500 |
 | Viewer network | 1000 requests, and about 24 MB of request and response bodies |
 | Viewer routes | 500 steps |
-| Panel that connects later | 5000 messages, and about 24 MB of their text |
+| Panel that connects later | 5000 messages, and about 24 MB of their text; page steps and errors are then kept apart, up to 500 and about 4 MB |
 
 One boxed block of `print` lines (`┌` to `└`) is sent early when it reaches 2000 lines or 200 KB, or one second after its first line.
 
@@ -1472,7 +1491,7 @@ On a keyboard, Escape does the same as Back. While LOGSPY is open, Tab moves bet
 A round button with the letters `LS`. It shows:
 
 - a coloured dot for the connection: green for online, amber for connecting, red for offline, grey for off;
-- a red badge with the error count (`99+` above 99).
+- a red badge with the number of errors you have not seen on the Errors tab (`99+` above 99). Opening that tab clears it.
 
 Drag it. It snaps to the left or right edge and remembers where you left it. Tap it to open the LOGSPY sheet.
 
@@ -1488,6 +1507,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | Track this device | Switch. The same one the panel has. Off means nothing is captured. |
 | Keep logs on this device | Switch. The viewer and uploads need it on. |
 | View logs | Opens the viewer. |
+| View 3 new errors | Opens the viewer on the Errors tab. With no new errors it says `View 3 errors`. Only when errors are kept and the tab is there. |
 | Settings | What the device keeps (below). |
 | Upload logs | Opens the upload sheet. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
 | Start recording | Starts a recording. While it runs, the sheet shows its time with Save and Cancel, and the floating button shows a red ring. |
@@ -1527,7 +1547,7 @@ Every tab has a search box, and the search stays when you change tabs. While you
 
 The newest entry is on top. When you scroll down, open a line or select lines, the list stays as it is, and a button above it says how much is new. Tap it, or go back to the top, to follow the newest entries again.
 
-The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped.
+The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped. Errors are also kept apart, up to 500, so other lines do not push them out.
 
 ### Toolbar
 
@@ -1537,7 +1557,7 @@ The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route st
 | Download this tab | Saves the current tab as a text file. |
 | Download HAR | On the Network tab. Saves the requests shown as a `.har` file for Chrome DevTools, Charles or Proxyman. |
 | Download all | Saves every tab and LOGSPY's messages in one text file. |
-| Clear | Clears the console, requests, routes and errors. Not available on Storage and System. |
+| Clear all logs | Clears the console, requests, routes and errors, on every tab. The message that follows has **Undo** for a few seconds. Not available on Storage and System. |
 
 Long-press a console line to start selecting lines. Tap more lines, then choose Copy to copy only those.
 
@@ -1656,6 +1676,11 @@ The panel's buttons send short text commands. You can type them in the console o
 | `/record cancel` | Ends the recording without uploading. |
 | `/actions` | Lists the app's actions. |
 | `/run <name>` | Runs an action. |
+| `/settings` | Shows the version of the server settings in use, the overrides and what was left out. |
+| `/settings reload` | Reads the settings from the server again. |
+| `/settings try <json>`, `/settings try off` | Tries draft settings on this device, or ends the trial. See [Try a change on one device](admin-panel.md#try-a-change-on-one-device). |
+
+`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY from the next release.
 
 The answer goes only to the panel that asked.
 
@@ -1735,7 +1760,7 @@ LogSpyUi(
 )
 ```
 
-`state` has the connection, the number of errors, whether the device is tracked, and whether it is recording and since when.
+`state` has the connection, the number of errors kept on the device (`errorCount`) and of those not seen on the Errors tab yet (`newErrorCount`, the number on the built-in button), whether the device is tracked, and whether it is recording and since when.
 
 ## No button
 
@@ -1836,6 +1861,807 @@ Scaffold(
 | Embedded viewer | `LogSpyViewer` on your own screen |
 
 If one of your builders throws, LOGSPY shows the error or the standard part in its place. The app keeps running.
+
+# docs/admin-panel.md
+
+# Admin Panel
+
+The Settings page of the server (`/#/settings`) changes what connected apps capture, hide and show, without a new build. The same settings can be changed with `logspy settings`, with the MCP tools for [AI agents](agents.md), or over [HTTP](#http-api).
+
+**What the app's own code limits, the panel cannot open. Everything else the panel decides.**
+
+> This comes with the next release of the server and the packages. Apps with LOGSPY 1.2.0 or older do not read these settings. 1.2.0 takes only the [privacy rules](security.md#the-servers-privacy-policy).
+
+- [Set up with no settings in code](#set-up-with-no-settings-in-code)
+- [What the panel can change](#what-the-panel-can-change)
+- [In code and in the panel](#in-code-and-in-the-panel)
+- [When a change arrives](#when-a-change-arrives)
+- [Project overrides](#project-overrides)
+- [Password and what others can read](#password-and-what-others-can-read)
+- [History and rollback](#history-and-rollback)
+- [Try a change on one device](#try-a-change-on-one-device)
+- [HTTP API](#http-api)
+
+## Set up with no settings in code
+
+This is all the app needs:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:logspy/logspy.dart';
+
+void main() => LogSpy.run(() => runApp(const MyApp()));
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        builder: LogSpy.overlay, // floating button and viewer
+        navigatorObservers: [LogSpy.navigatorObserver], // routes
+        home: const Scaffold(),
+      );
+}
+```
+
+```bash
+flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752 --dart-define=LOGSPY_PROJECT=shop
+```
+
+Then:
+
+1. Start the server with a password, or nothing can be saved: `docker run -d -p 6752:6752 -e AUTH_PASSWORD=choose-a-password ghcr.io/alisinaee/logspy-server:latest`.
+2. Open `http://<host:port>/#/settings`, change what you want, and press **Save & Publish**.
+
+Keep the app's code free of limits: everything you leave at its default can still be restricted from the panel. Leave `LOGSPY_TRACKING` unset if the panel should decide the tracking mode.
+
+The app keeps its built-in privacy rules: the default secret names and [text patterns](security.md#text-patterns) stay on, and the panel cannot turn them off.
+
+## What the panel can change
+
+| Tab | Settings |
+| --- | --- |
+| **Privacy** | `privacy.*`: extra header and field names, patterns, body limits, limits per URL. |
+| **Capture** | `capture.*`: print, debugPrint, errors, network, `dart:io`, routes, storage, ignored URLs. |
+| **Tracking** | `tracking.*`: mode, keep the last run, remote control, time zone, the label in the device list. |
+| **UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
+| **Theme** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
+| **Devices** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
+
+Every setting, with its limits, is in the [Settings reference](settings-reference.md). A field you leave unset goes back to what the app does.
+
+These cannot be set from the panel:
+
+| Not in the panel | Why |
+| --- | --- |
+| `enabled` | A build without LOGSPY never asks the server, so the server cannot turn it on. |
+| `server`, `ssl`, `project` | The app needs them to find its settings. |
+| `secret` | It locks the device's room, and settings can be read without a password. |
+| Widgets and functions | Code cannot be sent: `logo`, the button's `icon` and `builder`, custom tabs, `menuItems`, `openShortcut`, `redactor`, `consoleRedactor`, and actions. |
+
+### How the app and the panel join
+
+| Setting | Result |
+| --- | --- |
+| `capture` switches | On only when the app and the panel both allow it. "On" in the panel means "allowed if the app allows it". |
+| Secret names, patterns, ignored URLs, hidden sheet items | The panel's list is added to the app's. |
+| Body limits | The lowest wins. |
+| `tracking.remoteControl` | The panel can turn it off. It cannot turn on what the app set to `false`. |
+| `tracking.mode` | The panel cannot make an on-demand app capture from the start. A choice a tester saved on the device wins over app and panel. |
+| Everything else | The panel's value replaces the app's: `ui.showButton`, the look, the texts, the titles, the time zone, `tracking.keepLastRun`. |
+
+`tracking.keepLastRun` keeps the end of a session on the device, already redacted. It leaves the device only when somebody uploads it.
+
+## In code and in the panel
+
+`LogSpyConfig`:
+
+| In code | In the panel |
+| --- | --- |
+| `enabled`, `server`, `ssl`, `secret`, `project` | Not there. |
+| `title` | `tracking.title` |
+| `timeZone` | `tracking.timeZone` |
+| `tracking` | `tracking.mode` |
+| `remoteControl` | `tracking.remoteControl` (off only) |
+| `keepLastRun` | `tracking.keepLastRun` |
+| `showFloatingButton` | `ui.showButton` |
+| `capture` | `capture.*` and `privacy.*`, below |
+| `theme` | `theme.*`, below |
+| `ui` | `ui.*`, `theme.*`, `strings.*`, below |
+
+`LogSpyCapture`:
+
+| In code | In the panel |
+| --- | --- |
+| `print`, `debugPrint`, `errors`, `network`, `ioHttpClient`, `routes`, `storage` | `capture.` and the same name (off only) |
+| `ignoreUrls` | `capture.ignoreUrls` (adds) |
+| `redactHeaders` | `privacy.headers` (adds) |
+| `redactBodyKeys`, `redactQueryParams` | `privacy.keys` (adds to both) |
+| `redactPatterns` | `privacy.patterns` (adds) |
+| `maxBodyBytes`, `bodyPreviewBytes` | `privacy.maxBodyBytes`, `privacy.bodyPreviewBytes` (lower only) |
+| `urlLimits` | `privacy.urlLimits` |
+| `redactor`, `consoleRedactor` | Code only. |
+
+With only the app's `urlLimits`, the first part of a URL that matches counts. Once the server has a body limit of its own, every matching entry of the app and the server counts and the lowest wins.
+
+`LogSpyUi` and `LogSpyTheme`:
+
+| In code | In the panel |
+| --- | --- |
+| `LogSpyUi.title`, `followAppTheme`, `openWithTwoFingerHold`, `showButton` | `ui.` and the same name |
+| `LogSpyUi.button`: `label`, `size`, `alignment`, `idleOpacity` | `ui.button.` and the same name |
+| `LogSpyUi.tabs` | `ui.tabs` (built-in tabs; your custom tabs stay) |
+| `LogSpyUi.hiddenMenuItems` | `ui.hiddenMenuItems` (adds) |
+| `LogSpyTheme.light()`, `.dark()`, from the app's scheme | `theme.preset`: `light`, `dark`, `app` |
+| `accent` of `LogSpyTheme.light` or `.dark` | `theme.accent` |
+| A colour of `LogSpyTheme`, such as `card` | `theme.colors.card` |
+| `radius`, `fontFamily`, `monoFontFamily` | `theme.` and the same name |
+| `logo`, `menuItems`, `openShortcut`, button `icon` and `builder`, custom tabs | Code only. |
+
+`LogSpyStrings`: every text is `strings.overrides.<name>` with the same name, `textDirection` is `strings.textDirection`, and `terms` is `strings.terms`.
+
+```bash
+logspy settings set 'strings.overrides={"viewLogs":"Open the logs"}' 'theme.colors={"card":"#1B1B22"}'
+```
+
+A map you set this way replaces the saved map, so send all the entries you want to keep.
+
+The server's values are also applied on top of a later `LogSpy.setUi`.
+
+## When a change arrives
+
+| Device | When |
+| --- | --- |
+| Connected | The server tells it at once. It reads the settings again within about 2 seconds, also with remote control off. |
+| Not connected | At its next start or connect. A mobile app reconnects when it returns to the foreground. |
+| Offline at start | It uses the settings it read last, saved on the device. A device that never reached the server uses the app's own. |
+| LOGSPY 1.2.0 or older | Never. 1.2.0 takes only the privacy rules. |
+
+- A switch you turn off stops new items. It does not remove what was already captured or sent.
+- `capture.debugPrint` off leaves that text out entirely, also as a `print` line. It still shows in the normal console.
+- `capture.errors` off stops the error entries. What the app or Flutter prints about an error is console output and follows `capture.print` and `capture.debugPrint`.
+- On the very first start, items captured before the first answer are redacted with the new names and patterns, but a switch that is off does not remove them.
+- `capture.ioHttpClient` turned back on reaches `HttpClient` objects made after that.
+- `capture.print` needs `LogSpy.run` or `LogSpy.zoneSpecification`, as without the panel.
+
+`logspy settings push <device>` asks a device that is behind to read the settings again. Type `/settings` in a device's console to see the version it applies, its overrides and what it left out. If a change does not show, see [Troubleshooting](troubleshooting.md#my-change-does-not-reach-the-app).
+
+## Project overrides
+
+Besides the global settings you can save overrides for a project (`LOGSPY_PROJECT`, `default` when unset). In the panel press **Add project override**. From the command line:
+
+```bash
+logspy settings set --project shop privacy.maxBodyBytes=65536 --note "Smaller bodies for shop"
+logspy settings get --project shop
+logspy settings reset --project shop --all   # removes the override
+```
+
+A device gets the global settings joined with its project's override:
+
+| Setting | Global and project together |
+| --- | --- |
+| `privacy.headers`, `privacy.keys`, `privacy.patterns`, `capture.ignoreUrls` | Both lists. |
+| `privacy.maxBodyBytes`, `privacy.bodyPreviewBytes`, each URL in `privacy.urlLimits` | The lower value. |
+| `capture.storage`, `tracking.remoteControl` | `false` in either wins. |
+| `theme.colors`, `strings.overrides`, `strings.terms` | Joined by name. The project wins on the same name. |
+| All others | The project's value when it has one, else the global one. |
+
+So a project can turn on again a switch such as `capture.network` that the global settings turned off. It still cannot open what the app's code closed.
+
+The name must match exactly. Override names have 1 to 64 letters, digits, `.`, `_` or `-`, and there are at most 50. A save is refused when a joined list would be too long for a device.
+
+## Password and what others can read
+
+Saving and rolling back need a panel password on the server (`AUTH_PASSWORD`). Without one the Settings page is read-only and a save gets `403 PASSWORD_REQUIRED`. The CLI and MCP server read the password from `LOGSPY_PASSWORD`.
+
+| Request | Without a password on the server | With a password |
+| --- | --- | --- |
+| `GET /api/v1/settings?project=<name>` | Open | Open |
+| `GET /api/v1/privacy-policy` | Open | Open |
+| `GET /api/v1/settings`, `GET /api/v1/settings/history` | Open | Needs login |
+
+The open project request returns the version and the merged settings of that project: names of hidden fields, ignored URLs, titles and texts. Anyone who can reach the server can read it, so never put a password, token or personal data in a setting.
+
+## History and rollback
+
+Every save gets the next version number and is kept with its time, note and settings. The server holds the newest 25, the current one included, in `/app/data/settings-history.json`.
+
+```bash
+logspy settings history
+logspy settings rollback 3 --note "Back to the old limits"
+```
+
+In the panel the history is on the **Devices** tab. A rollback restores the global settings and the project overrides of that version as a new version. To go back to "nothing set", use `logspy settings reset --all`, which resets the global settings and leaves project overrides.
+
+A save sends the version you loaded. When somebody else saved first it is refused with `409 VERSION_CONFLICT`. Load again and repeat your change.
+
+## Try a change on one device
+
+A trial puts a draft on one device without publishing it:
+
+```bash
+logspy settings try <device> theme.accent=#2563EB capture.print=false
+logspy settings try <device> draft.json
+logspy settings try <device> --stop
+```
+
+In the panel, open [LOGSPY Lab](lab.md) and use **Try on a device**.
+
+- The draft stays in memory. It ends after 60 minutes, at a restart or with `--stop`. A new trial replaces the old one.
+- It goes on top of the published settings with the same rules as above. It can hide and restrict more, and change the look. It cannot turn back on what the published settings turned off.
+- It needs remote control. A device with it off refuses the command.
+- The sheet on the device says that it is trying draft settings, and the room tag `settings` ends with `+try`.
+- The draft is at most 32 KB. The device's answer names the keys that were not valid.
+
+## HTTP API
+
+| Request | Purpose |
+| --- | --- |
+| `POST /api/v1/auth/verify` with `{"password": "..."}` | Returns `data.token`. Send it as `Authorization: Bearer <token>`. |
+| `GET /api/v1/settings` | `version`, `updatedAt`, `note`, `settings`, `projects`, `editable`, `historyCount`. |
+| `GET /api/v1/settings?project=<name>` | `version` and the merged `settings`. |
+| `PUT /api/v1/settings` | Save. Body: `version`, `note`, `settings`, `projects`. |
+| `GET /api/v1/settings/history` | Revisions, newest first. |
+| `POST /api/v1/settings/rollback` | Body: `version` (current), `targetVersion`, `note`. |
+
+Answers have the form `{"success": true, "data": ...}`.
+
+A `PUT` replaces everything. `settings` must have all six groups (`privacy`, `capture`, `tracking`, `ui`, `theme`, `strings`), a field you leave out becomes unset, `projects` must be there (`{}` for none), and an unknown field is refused. So read, change and send back:
+
+```bash
+TOKEN=$(curl -s "$SERVER/api/v1/auth/verify" -H 'Content-Type: application/json' \
+  -d "{\"password\":\"$LOGSPY_PASSWORD\"}" | jq -r .data.token)
+
+curl -s "$SERVER/api/v1/settings" -H "Authorization: Bearer $TOKEN" \
+  | jq '.data | {version, settings, projects, note: "Hide iban"}
+        | .settings.privacy.keys += ["iban"]' \
+  | curl -s -X PUT "$SERVER/api/v1/settings" -H "Authorization: Bearer $TOKEN" \
+      -H 'Content-Type: application/json' --data-binary @-
+```
+
+`SERVER` is for example `http://192.168.1.20:6752`.
+
+| Status and code | Meaning |
+| --- | --- |
+| `400 INVALID_SETTINGS` | A value or the shape is wrong; the message names it. The request is at most 256 KB and a note 200 characters. |
+| `403 PASSWORD_REQUIRED` | The server has no password. |
+| `404 VERSION_NOT_FOUND` | The version to roll back to is not in the history. |
+| `409 VERSION_CONFLICT` | `version` is not the current one. |
+| `500 SETTINGS_UNREADABLE`, `HISTORY_UNREADABLE`, `SETTINGS_NOT_SAVED` | A file in `/app/data` cannot be read or written. Nothing was changed. |
+
+After a save the server sends `{"type": "settings", "data": {"version": N}}` to the connected rooms; see the [protocol](protocol.md#settings-changed). The older `/api/v1/privacy-policy` request still works and reads and writes the global privacy values.
+
+See also: [LOGSPY Lab](lab.md), [Settings reference](settings-reference.md), [Command line](cli.md), [AI agents](agents.md) and [Security and privacy](security.md).
+
+# docs/lab.md
+
+# LOGSPY Lab
+
+LOGSPY Lab shows what a device would send under a set of settings, without a phone or live traffic. It runs the same redaction, body limit and capture code as the SDK on built-in samples or on your own.
+
+- **Web panel:** `http://<host:port>/#/lab`, or `logspy lab open`.
+- **Command line:** `logspy lab run`.
+- **AI agents:** the read-only `simulate_settings` tool.
+
+> Lab comes with the next release.
+
+## What it proves
+
+A result says: with these settings, and these app limits, this input would be sent like this. A planted secret is reported as `hidden`, `visible` or `not sent`.
+
+It does not say that your app sends no secrets:
+
+- It only sees the samples. Real traffic can have other names and shapes.
+- It does not run your `redactor` or `consoleRedactor` code.
+- It assumes the app sets no limits of its own, unless you give them (`--app`, or `app` in MCP). The web Lab cannot take them.
+- A scenario with no visible secret only proves that for its own values.
+
+## Built-in scenarios
+
+| Scenario | What it has |
+| --- | --- |
+| `login-auth` | A login with a bearer token, cookies, a password, an OTP and new tokens. |
+| `payment-pii` | A checkout with a card number, CVV, IBAN, phone numbers and an Iranian national id. |
+| `large-response` | A 1.5 MB JSON answer. |
+| `console-talker` | `print`, `debugPrint`, Talker and logged maps with secrets. |
+| `uncaught-error` | An exception that quotes a URL with a password and a token. |
+| `app-storage` | Stored values with secret names, a JSON value and LOGSPY's own keys. |
+| `noisy-endpoints` | Health checks, analytics, a product and an image. |
+| `navigation-routes` | A password-reset deep link with tokens. |
+| `big-upload` | A 3 MB upload, over the body limit. |
+| `websocket-chat` | A chat socket with a token, a card number and a burst of messages. |
+| `form-login` | A url-encoded form with a cookie answer. |
+| `offline-queue` | Large answers while no panel is connected. |
+| `log-flood` | 6000 console lines at once. |
+
+The scenarios plant secrets that the default rules do not all find, such as phone numbers. That is the point: add rules and see them turn `hidden`.
+
+## In the web panel
+
+1. Open the Lab, or press **Test in Lab** on the Settings page to bring your unsaved draft.
+2. Change a few settings under **Quick Inline Tweaks**, or go back to Settings for all of them.
+3. Read the results, switch between **draft** and **published**, and look at the phone preview.
+4. Paste your own request, console line, error, stored value or route under **Custom Payload Tester**, with the values that must not be sent.
+5. **Try on a device** puts the draft on one connected device; see [Try a change on one device](admin-panel.md#try-a-change-on-one-device).
+6. **Apply & Publish to Server** saves the draft for every device.
+
+## From the command line
+
+```bash
+logspy lab run --offline                       # every scenario, app defaults
+logspy lab run payment-pii --offline           # one scenario
+logspy lab run --scenario payment-pii --set privacy.keys=iban --compare
+logspy lab run --settings draft.json --compare
+logspy lab run --project shop --compare         # what devices of "shop" get
+logspy lab run --offline --url https://api.example.com/pay \
+  --body '{"iban":"TEST-IBAN-1234"}' --secret TEST-IBAN-1234
+logspy lab run --offline --text "session 12345abc opened" --secret 12345abc
+logspy lab open --print                        # only print the /#/lab address
+```
+
+Without `--offline`, and with a server set up, the run starts from the server's global settings, or with `--project` from what devices of that project get; `--settings` and `--set` go on top. `--compare` also runs the server settings alone.
+
+- `--settings` takes a JSON object such as `{"privacy":{"keys":["iban"]}}`, the panel's **Export JSON** file, or the output of `logspy settings get --json`; see [Settings files](cli.md#settings-files). With `--project`, an export's global settings and that project are joined.
+- `--app` takes the app's own limits by `LogSpyCapture` field name, such as `{"storage": false, "redactBodyKeys": ["password"], "maxBodyBytes": 65536}`. A list replaces the default list.
+- `--header "Name: Value"`, `--method`, `--body` and `--url` make your own request; `--text` makes your own console line.
+- `--json` prints every item with its input, what is sent and the state of each secret.
+
+Your own samples stay on your machine. The command only reads the settings from the server, and with `--offline` it contacts nothing. In the web panel they stay in the browser.
+
+## In CI
+
+`lab run` exits with 1 when a planted secret is visible, so a job fails when the settings stop hiding it. Every error, such as a wrong key, a missing file or an unreachable server, exits with 2, and wrong usage with 64. Put the settings you care about in a file and your own samples in the job:
+
+```yaml
+- run: dart pub global activate logspy_cli
+- run: |
+    logspy lab run --offline --settings logspy-settings.json \
+      --url https://api.example.com/pay \
+      --body '{"iban":"TEST-IBAN-1234","total":10}' \
+      --secret TEST-IBAN-1234
+```
+
+with `logspy-settings.json`:
+
+```json
+{ "privacy": { "keys": ["iban"] } }
+```
+
+Use made-up values, never real secrets.
+
+To check what is published instead, drop `--offline` and `--settings`, pass `--server`, and set `LOGSPY_PASSWORD` when the server has a password.
+
+## From AI agents
+
+`simulate_settings` takes `scenario`, `draft` (or `overrides`), `app`, `text`, `url`, `method`, `body`, `headers`, `secrets` and `compare_with_server`. It changes nothing.
+
+See also: [Admin Panel](admin-panel.md), [Settings reference](settings-reference.md), [Security and privacy](security.md), [Command line](cli.md) and [AI agents](agents.md).
+
+# docs/settings-reference.md
+
+# Settings reference
+
+Every setting you can configure from the [Admin Panel](admin-panel.md), test in [LOGSPY Lab](lab.md), or manage with `logspy settings`. An app needs only `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`; what its own code does not limit can then be set on the server. The [Admin Panel](admin-panel.md) page says when a change arrives, how project overrides join the global values and what the panel cannot set.
+
+> Generated from `tool/settings_schema.json` by `dart run tool/gen_settings.dart`. Do not edit by hand.
+
+## Security and merge rules
+
+**What the app's own code limits, the panel cannot open. Everything else the panel decides.**
+
+- **App limit wins:** a `capture.*` switch is on only when the app and the server have it on; redaction names and patterns and `capture.ignoreUrls` are joined with the app's own; byte limits are the lowest. Once the server has a body limit, every matching URL entry counts. `tracking.remoteControl` can turn remote control off, but never back on for an app that set `remoteControl: false`. `tracking.mode` cannot make an on-demand app capture from the start, and a tester's saved choice on the device wins over both.
+- **Panel decides:** the look, the texts, the button, `ui.showButton`, the titles, the time zone and `tracking.keepLastRun` override the app when set. Leaving a field unset (`null`) goes back to the app.
+- **Not in the panel:** `enabled`, `server`, `ssl`, `secret` and `project`, which are needed to find the settings, and code such as widgets and functions.
+- **Password required to write:** Saving or rolling back settings requires `AUTH_PASSWORD` on the server. Devices read settings without a password, so never put secrets in them.
+
+## Privacy & Limits
+
+Hide more secrets and keep less of large bodies. You can only hide and limit more than the app does, never less.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`privacy.headers`](#setting-privacy-headers) | `string_list` | Live | app limit wins | Extra redacted headers |
+| [`privacy.keys`](#setting-privacy-keys) | `string_list` | Live | app limit wins | Extra redacted field names |
+| [`privacy.patterns`](#setting-privacy-patterns) | `enum_list` | Live | app limit wins | Enforced built-in patterns |
+| [`privacy.maxBodyBytes`](#setting-privacy-maxbodybytes) | `nullable_int` | Live | app limit wins | Maximum body size (bytes) |
+| [`privacy.bodyPreviewBytes`](#setting-privacy-bodypreviewbytes) | `nullable_int` | Live | app limit wins | Over-limit body preview (bytes) |
+| [`privacy.urlLimits`](#setting-privacy-urllimits) | `int_map` | Live | app limit wins | Per-URL body limits |
+
+<a id="setting-privacy-headers"></a>
+### `privacy.headers`
+
+Names of more request and response headers to hide. Their values are replaced on the device before anything is sent. The app's own list still applies. In code: LogSpyCapture.redactHeaders.
+
+- **Label:** Extra redacted headers · **Type:** `string_list` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Max entries: `100` · Max length: `64` chars
+- **CLI:** `logspy settings set privacy.headers=x-internal-token,x-tenant-key`
+
+<a id="setting-privacy-keys"></a>
+### `privacy.keys`
+
+Names of more fields to hide, in bodies, forms, stored values and URLs, at any depth. Capitals, _ and - do not matter. The app's own lists still apply. In code: LogSpyCapture.redactBodyKeys and redactQueryParams.
+
+- **Label:** Extra redacted field names · **Type:** `string_list` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Max entries: `100` · Max length: `64` chars
+- **CLI:** `logspy settings set privacy.keys=iban,national_code`
+
+<a id="setting-privacy-patterns"></a>
+### `privacy.patterns`
+
+Kinds of secret text to hide wherever they appear. jwt, auth_scheme, named_value, url_userinfo and card are already hidden unless the app switched them off; choosing them here keeps them on. phone and iran_national_id are hidden only when chosen. In code: LogSpyCapture.redactPatterns.
+
+- **Label:** Enforced built-in patterns · **Type:** `enum_list` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Allowed: `jwt`, `auth_scheme`, `named_value`, `url_userinfo`, `card`, `phone`, `iran_national_id`
+- **CLI:** `logspy settings set privacy.patterns=jwt,card,phone`
+
+<a id="setting-privacy-maxbodybytes"></a>
+### `privacy.maxBodyBytes`
+
+The largest request, response or WebSocket body to keep, in bytes (0 to 2,097,152). 0 records no bodies. The lower of this and the app's own limit is used. Leave it empty to keep the app's limit. In code: LogSpyCapture.maxBodyBytes.
+
+- **Label:** Maximum body size (bytes) · **Type:** `nullable_int` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Range: `0 .. 2097152`
+- **CLI:** `logspy settings set privacy.maxBodyBytes=524288`
+
+<a id="setting-privacy-bodypreviewbytes"></a>
+### `privacy.bodyPreviewBytes`
+
+How much of a text body over the limit is still shown, in bytes (0 to 2,097,152), after secrets are hidden. 0 shows only its size. The lower of this and the app's own value is used; an app that sets none shows 200 KB. In code: LogSpyCapture.bodyPreviewBytes.
+
+- **Label:** Over-limit body preview (bytes) · **Type:** `nullable_int` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Range: `0 .. 2097152`
+- **CLI:** `logspy settings set privacy.bodyPreviewBytes=65536`
+
+<a id="setting-privacy-urllimits"></a>
+### `privacy.urlLimits`
+
+A smaller body limit for some addresses: a part of the URL and a number of bytes, 0 for no body. When several entries match, the lowest wins. In code: LogSpyCapture.urlLimits.
+
+- **Label:** Per-URL body limits · **Type:** `int_map` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Range: `0 .. 2097152` · Max entries: `50`
+- **CLI:** `logspy settings set 'privacy.urlLimits={"/export":65536,"/upload":0}'`
+
+## Capture & Network
+
+Choose what devices send, and skip noisy addresses. Anything the app's code switched off stays off.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`capture.print`](#setting-capture-print) | `nullable_bool` | Live | app limit wins | Capture print() |
+| [`capture.debugPrint`](#setting-capture-debugprint) | `nullable_bool` | Live | app limit wins | Capture debugPrint() |
+| [`capture.errors`](#setting-capture-errors) | `nullable_bool` | Live | app limit wins | Capture uncaught errors |
+| [`capture.network`](#setting-capture-network) | `nullable_bool` | Live | app limit wins | Capture network calls |
+| [`capture.ioHttpClient`](#setting-capture-iohttpclient) | `nullable_bool` | Live | app limit wins | Capture dart:io HttpClient |
+| [`capture.routes`](#setting-capture-routes) | `nullable_bool` | Live | app limit wins | Capture navigation routes |
+| [`capture.storage`](#setting-capture-storage) | `nullable_bool` | Live | app limit wins | Share app storage |
+| [`capture.ignoreUrls`](#setting-capture-ignoreurls) | `string_list` | Live | app limit wins | Ignored URL substrings |
+
+<a id="setting-capture-print"></a>
+### `capture.print`
+
+Send the lines the app writes with print. Switch it off to stop them. If the app's code switched it off, it stays off. In code: LogSpyCapture.print.
+
+- **Label:** Capture print() · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set capture.print=false`
+
+<a id="setting-capture-debugprint"></a>
+### `capture.debugPrint`
+
+Send the lines the app writes with debugPrint. Switch it off and that text is not sent at all, not even as a print line; it still shows in the normal console. If the app's code switched it off, it stays off. In code: LogSpyCapture.debugPrint.
+
+- **Label:** Capture debugPrint() · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set capture.debugPrint=false`
+
+<a id="setting-capture-errors"></a>
+### `capture.errors`
+
+Send an error entry for each crash and error the app did not handle. Switch it off to stop those entries; what the app or Flutter prints about an error is console output and follows the print and debugPrint switches. If the app's code switched it off, it stays off. In code: LogSpyCapture.errors.
+
+- **Label:** Capture uncaught errors · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set capture.errors=false`
+
+<a id="setting-capture-network"></a>
+### `capture.network`
+
+Send the app's network requests, answers and WebSocket messages. Switch it off to stop them. If the app's code switched it off, it stays off. In code: LogSpyCapture.network.
+
+- **Label:** Capture network calls · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set capture.network=false`
+
+<a id="setting-capture-iohttpclient"></a>
+### `capture.ioHttpClient`
+
+Also see requests made through Dart's own HTTP client, on phones and computers but not on the web. If the app's code switched it off, it stays off. When switched on again, only connections the app opens afterwards are seen. In code: LogSpyCapture.ioHttpClient.
+
+- **Label:** Capture dart:io HttpClient · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set capture.ioHttpClient=false`
+
+<a id="setting-capture-routes"></a>
+### `capture.routes`
+
+Send which screens, dialogs and sheets the user opens and closes. Switch it off to stop this. If the app's code switched it off, it stays off. In code: LogSpyCapture.routes.
+
+- **Label:** Capture navigation routes · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set capture.routes=false`
+
+<a id="setting-capture-storage"></a>
+### `capture.storage`
+
+Let the panel and the on-device viewer show the values the app has saved on the device. Switch it off to block this. If the app's code switched it off, it stays off. In code: LogSpyCapture.storage.
+
+- **Label:** Share app storage · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set capture.storage=false`
+
+<a id="setting-capture-ignoreurls"></a>
+### `capture.ignoreUrls`
+
+Requests whose address contains any of these texts are not recorded at all. The app's own list still applies. In code: LogSpyCapture.ignoreUrls.
+
+- **Label:** Ignored URL substrings · **Type:** `string_list` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Max entries: `100` · Max length: `200` chars
+- **CLI:** `logspy settings set capture.ignoreUrls=/health,/analytics`
+
+## Tracking & Control
+
+When devices record, whether the last session is kept, remote control and the device clock.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`tracking.mode`](#setting-tracking-mode) | `nullable_enum` | Live | app limit wins | Tracking mode |
+| [`tracking.keepLastRun`](#setting-tracking-keeplastrun) | `nullable_bool` | Live | panel decides | Keep last run for crash upload |
+| [`tracking.remoteControl`](#setting-tracking-remotecontrol) | `nullable_bool` | Live | app limit wins | Allow remote control |
+| [`tracking.timeZone`](#setting-tracking-timezone) | `nullable_string` | Live | panel decides | On-device time zone |
+| [`tracking.title`](#setting-tracking-title) | `nullable_string` | Live | panel decides | Device list label |
+
+<a id="setting-tracking-mode"></a>
+### `tracking.mode`
+
+Whether a device records from the start (always) or waits until a tester turns tracking on (on-demand). An app whose code says on-demand stays on-demand, and a choice the tester saved on the device wins. Leave it empty to keep the app's choice. In code: LogSpyConfig.tracking.
+
+- **Label:** Tracking mode · **Type:** `nullable_enum` · **Applies:** Live · **Rule:** app limit wins
+- **Constraints:** Allowed: `always`, `on-demand`
+- **CLI:** `logspy settings set tracking.mode=on-demand`
+
+<a id="setting-tracking-keeplastrun"></a>
+### `tracking.keepLastRun`
+
+Keep the last part of each session on the device, with secrets hidden, so a tester can upload it after a crash or restart. Nothing is sent until somebody uploads it. Leave it empty to keep the app's choice, which is off unless the app turns it on. In code: LogSpyConfig.keepLastRun.
+
+- **Label:** Keep last run for crash upload · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** panel decides
+- **CLI:** `logspy settings set tracking.keepLastRun=true`
+
+<a id="setting-tracking-remotecontrol"></a>
+### `tracking.remoteControl`
+
+Whether the panel, the command line and AI agents may turn tracking on and off, record and run the app's actions. You can switch it off here. If the app's code switched it off, it stays off. In code: LogSpyConfig.remoteControl.
+
+- **Label:** Allow remote control · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set tracking.remoteControl=false`
+
+<a id="setting-tracking-timezone"></a>
+### `tracking.timeZone`
+
+The clock used for times in the on-device viewer, export file names and recording titles: local, utc, or a fixed difference written as UTC+03:30 or UTC-05:00 (two digits for hours and minutes, hours up to 14). In code: LogSpyConfig.timeZone.
+
+- **Label:** On-device time zone · **Type:** `nullable_string` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max length: `24` chars
+- **CLI:** `logspy settings set tracking.timeZone=UTC+03:30`
+
+<a id="setting-tracking-title"></a>
+### `tracking.title`
+
+The name of these devices in the panel's device list, in place of the app's own name. In code: LogSpyConfig.title.
+
+- **Label:** Device list label · **Type:** `nullable_string` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max length: `60` chars
+- **CLI:** `logspy settings set 'tracking.title=Checkout build'`
+
+## Floating Button & UI
+
+The floating button, the title, the two-finger gesture, the viewer's tabs and the rows of the sheet.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`ui.showButton`](#setting-ui-showbutton) | `nullable_bool` | Live | panel decides | Show floating button |
+| [`ui.title`](#setting-ui-title) | `nullable_string` | Live | panel decides | On-device title |
+| [`ui.followAppTheme`](#setting-ui-followapptheme) | `nullable_bool` | Live | panel decides | Follow host app theme |
+| [`ui.openWithTwoFingerHold`](#setting-ui-openwithtwofingerhold) | `nullable_bool` | Live | panel decides | Open viewer with two-finger hold |
+| [`ui.button.label`](#setting-ui-button-label) | `nullable_string` | Live | panel decides | Floating button label |
+| [`ui.button.size`](#setting-ui-button-size) | `nullable_number` | Live | panel decides | Floating button size (px) |
+| [`ui.button.idleOpacity`](#setting-ui-button-idleopacity) | `nullable_number` | Live | panel decides | Button idle opacity |
+| [`ui.button.alignment`](#setting-ui-button-alignment) | `nullable_enum` | Live | panel decides | Default button position |
+| [`ui.tabs`](#setting-ui-tabs) | `nullable_enum_list` | Live | panel decides | Viewer tabs and order |
+| [`ui.hiddenMenuItems`](#setting-ui-hiddenmenuitems) | `enum_list` | Live | panel decides | Hidden sheet items |
+
+<a id="setting-ui-showbutton"></a>
+### `ui.showButton`
+
+Show or hide the small floating LOGSPY button in the app. Leave it empty to keep the app's choice, which is to show it. In code: LogSpyUi.showButton.
+
+- **Label:** Show floating button · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** panel decides
+- **CLI:** `logspy settings set ui.showButton=true`
+
+<a id="setting-ui-title"></a>
+### `ui.title`
+
+The title at the top of the on-device sheet and viewer. Leave it empty to keep the app's title, or LOGSPY. In code: LogSpyUi.title.
+
+- **Label:** On-device title · **Type:** `nullable_string` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max length: `48` chars
+- **CLI:** `logspy settings set 'ui.title=QA Inspector'`
+
+<a id="setting-ui-followapptheme"></a>
+### `ui.followAppTheme`
+
+Give the on-device viewer the colours of the app around it, adjusted so text stays readable. In code: LogSpyUi.followAppTheme.
+
+- **Label:** Follow host app theme · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** panel decides
+- **CLI:** `logspy settings set ui.followAppTheme=true`
+
+<a id="setting-ui-openwithtwofingerhold"></a>
+### `ui.openWithTwoFingerHold`
+
+Let testers open the viewer by holding two fingers on the screen. Useful when the floating button is hidden. In code: LogSpyUi.openWithTwoFingerHold.
+
+- **Label:** Open viewer with two-finger hold · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** panel decides
+- **CLI:** `logspy settings set ui.openWithTwoFingerHold=true`
+
+<a id="setting-ui-button-label"></a>
+### `ui.button.label`
+
+The letters inside the floating button, 1 to 6 characters. LS when nothing sets it. In code: LogSpyButton.label.
+
+- **Label:** Floating button label · **Type:** `nullable_string` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max length: `6` chars
+- **CLI:** `logspy settings set ui.button.label=QA`
+
+<a id="setting-ui-button-size"></a>
+### `ui.button.size`
+
+How wide the floating button is, 36 to 80 (52 when nothing sets it). The area that reacts to a touch is at least 44. In code: LogSpyButton.size.
+
+- **Label:** Floating button size (px) · **Type:** `nullable_number` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Range: `36 .. 80`
+- **CLI:** `logspy settings set ui.button.size=48`
+
+<a id="setting-ui-button-idleopacity"></a>
+### `ui.button.idleOpacity`
+
+How solid the floating button looks while nobody touches it, from 0.1 (faint) to 1 (solid). In code: LogSpyButton.idleOpacity.
+
+- **Label:** Button idle opacity · **Type:** `nullable_number` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Range: `0.1 .. 1.0`
+- **CLI:** `logspy settings set ui.button.idleOpacity=0.65`
+
+<a id="setting-ui-button-alignment"></a>
+### `ui.button.alignment`
+
+Where the floating button first appears. A tester can drag it elsewhere. In code: LogSpyButton.alignment.
+
+- **Label:** Default button position · **Type:** `nullable_enum` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Allowed: `right-top`, `right-center`, `right-bottom`, `left-top`, `left-center`, `left-bottom`
+- **CLI:** `logspy settings set ui.button.alignment=left-bottom`
+
+<a id="setting-ui-tabs"></a>
+### `ui.tabs`
+
+Which of the built-in tabs the viewer shows, in which order. Leave it empty to keep the app's tabs, all six when the app chose none. Tabs the app added itself always stay. In code: LogSpyUi.tabs.
+
+- **Label:** Viewer tabs and order · **Type:** `nullable_enum_list` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Allowed: `console`, `network`, `routes`, `errors`, `storage`, `system`
+- **CLI:** `logspy settings set ui.tabs=errors,network,console,routes`
+
+<a id="setting-ui-hiddenmenuitems"></a>
+### `ui.hiddenMenuItems`
+
+Rows to remove from the on-device sheet, in addition to those the app already hides. In code: LogSpyUi.hiddenMenuItems.
+
+- **Label:** Hidden sheet items · **Type:** `enum_list` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Allowed: `tracking`, `recording`, `status`, `details`, `debugLink`, `keepLogs`, `viewLogs`, `settings`, `upload`, `actions`
+- **CLI:** `logspy settings set ui.hiddenMenuItems=debugLink,keepLogs`
+
+## Theme & Branding
+
+Light or dark, colours, corners and fonts of the on-device screens.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`theme.preset`](#setting-theme-preset) | `nullable_enum` | Live | panel decides | Theme preset |
+| [`theme.accent`](#setting-theme-accent) | `nullable_color` | Live | panel decides | Brand accent color |
+| [`theme.colors`](#setting-theme-colors) | `string_map` | Live | panel decides | Theme colors |
+| [`theme.radius`](#setting-theme-radius) | `nullable_number` | Live | panel decides | Corner radius (px) |
+| [`theme.fontFamily`](#setting-theme-fontfamily) | `nullable_string` | Live | panel decides | UI font family |
+| [`theme.monoFontFamily`](#setting-theme-monofontfamily) | `nullable_string` | Live | panel decides | Monospace font family |
+
+<a id="setting-theme-preset"></a>
+### `theme.preset`
+
+The base look of the viewer: dark, light, or app to follow the app's own colours. dark and light replace colours the app chose. Leave it empty to keep the app's look. In code: LogSpyTheme.
+
+- **Label:** Theme preset · **Type:** `nullable_enum` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Allowed: `dark`, `light`, `app`
+- **CLI:** `logspy settings set theme.preset=light`
+
+<a id="setting-theme-accent"></a>
+### `theme.accent`
+
+The main colour of buttons, chips and the floating button, written as #RRGGBB. It is adjusted so text stays readable. A colour named accent under Theme colors wins over this. In code: the accent of LogSpyTheme.
+
+- **Label:** Brand accent color · **Type:** `nullable_color` · **Applies:** Live · **Rule:** panel decides
+- **CLI:** `logspy settings set theme.accent=#2563EB`
+
+<a id="setting-theme-colors"></a>
+### `theme.colors`
+
+Set any colour of the on-device screens by its name, as #RRGGBB. They are used exactly as written, so check that text stays readable. In code: the fields of LogSpyTheme.
+
+- **Label:** Theme colors · **Type:** `string_map` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Allowed: `background`, `card`, `popover`, `muted`, `foreground`, `mutedForeground`, `border`, `accent`, `accentForeground`, `accentText`, `success`, `warning`, `destructive`, `info` · Max entries: `14` · Max length: `7` chars
+- **CLI:** `logspy settings set 'theme.colors={"background":"#101014"}'`
+
+<a id="setting-theme-radius"></a>
+### `theme.radius`
+
+How round the corners of cards, sheets and buttons are, from 0 (square) to 24. In code: LogSpyTheme.radius.
+
+- **Label:** Corner radius (px) · **Type:** `nullable_number` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Range: `0 .. 24`
+- **CLI:** `logspy settings set theme.radius=8`
+
+<a id="setting-theme-fontfamily"></a>
+### `theme.fontFamily`
+
+The name of a font that the app already includes. Leave it empty for the device's usual font. In code: LogSpyTheme.fontFamily.
+
+- **Label:** UI font family · **Type:** `nullable_string` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max length: `64` chars
+- **CLI:** `logspy settings set theme.fontFamily=Inter`
+
+<a id="setting-theme-monofontfamily"></a>
+### `theme.monoFontFamily`
+
+The name of an equal-width font that the app already includes, used for logs, addresses and data. Leave it empty for the device's own. In code: LogSpyTheme.monoFontFamily.
+
+- **Label:** Monospace font family · **Type:** `nullable_string` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max length: `64` chars
+- **CLI:** `logspy settings set theme.monoFontFamily=JetBrainsMono`
+
+## Strings & Language
+
+Reading direction and the words of the on-device screens.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`strings.textDirection`](#setting-strings-textdirection) | `nullable_enum` | Live | panel decides | UI text direction |
+| [`strings.overrides`](#setting-strings-overrides) | `string_map` | Live | panel decides | UI text overrides |
+| [`strings.terms`](#setting-strings-terms) | `string_map` | Live | panel decides | Vocabulary term translations |
+
+<a id="setting-strings-textdirection"></a>
+### `strings.textDirection`
+
+The reading direction of the on-device screens: auto follows the app, ltr is left to right, rtl is right to left. Log lines and addresses always read left to right. In code: LogSpyStrings.textDirection.
+
+- **Label:** UI text direction · **Type:** `nullable_enum` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Allowed: `auto`, `ltr`, `rtl`
+- **CLI:** `logspy settings set strings.textDirection=rtl`
+
+<a id="setting-strings-overrides"></a>
+### `strings.overrides`
+
+Replace any text of the on-device screens with your own. Unknown names are reported and left out. In code: the fields of LogSpyStrings.
+
+- **Label:** UI text overrides · **Type:** `string_map` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max entries: `250` · Max length: `500` chars
+- **CLI:** `logspy settings set 'strings.overrides={"viewLogs":"Open Inspector"}'`
+
+<a id="setting-strings-terms"></a>
+### `strings.terms`
+
+Translate the short words the viewer shows for kinds of things, such as page, dialog, image or Screen. In code: LogSpyStrings.terms.
+
+- **Label:** Vocabulary term translations · **Type:** `string_map` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Max entries: `40` · Max length: `80` chars
+- **CLI:** `logspy settings set 'strings.terms={"page":"Screen"}'`
 
 # docs/recordings.md
 
@@ -1998,6 +2824,51 @@ logspy recordings show <fileId>
 logspy recordings download <fileId>
 ```
 
+## Remote settings and Lab
+
+Change the server's settings from the terminal (see [Admin Panel](admin-panel.md) and [Settings reference](settings-reference.md)). This comes with the next release.
+
+```bash
+logspy settings get                         # global settings that are set
+logspy settings get --project shop --all    # what a project gets, with unset values
+logspy settings schema --group privacy      # every setting, works offline
+logspy settings set privacy.keys=iban capture.print=false --note "Hide IBAN"
+logspy settings set --file overrides.json --project shop
+logspy settings reset privacy.keys          # or a group id, or --all --yes
+logspy settings history
+logspy settings rollback 2 --yes --note "Revert"
+logspy settings push u_82                   # ask a device that is behind to read again (or --all)
+logspy settings try u_82 theme.accent=#2563EB   # this device only, not saved
+logspy settings try u_82 --stop
+```
+
+Saving and rolling back need `AUTH_PASSWORD` on the server, and the command reads it from `LOGSPY_PASSWORD`. A list or map you `set` replaces the saved one. `push` is rarely needed: connected devices read a saved change by themselves.
+
+See what a device would send under draft settings (see [LOGSPY Lab](lab.md)):
+
+```bash
+logspy lab run --offline
+logspy lab run payment-pii --offline
+logspy lab run --settings draft.json --compare
+logspy lab run --scenario payment-pii --set privacy.patterns=card,phone,iran_national_id --compare
+logspy lab run --offline --url "https://api.test/pay?tenant=abc123" --secret abc123 --set privacy.keys=tenant
+logspy lab open                             # open /#/lab (--print for the address only)
+```
+
+`lab run` exits with 1 only when a planted secret is visible and with 2 on an error, which makes it usable [in CI](lab.md#in-ci).
+
+### Settings files
+
+`settings set --file`, `lab run --settings` and `settings try` read:
+
+- an object of settings, nested or with dotted keys;
+- the panel's **Export JSON** file;
+- the output of `settings get --json`, with or without `--project`.
+
+From a whole document one part is used, and the command says which on stderr: its `settings`, or with `--project` the override of that project when it has one. Other project overrides in the file are never saved. A whole document holds every setting, so saving it also clears what it leaves unset.
+
+A time zone can be typed as `UTC+3`, `+3` or `utc+03:30`; it is saved as `UTC+03:00` or `UTC+03:30`. `local` and `utc` also work, up to 14 hours either way.
+
 ## In scripts and CI
 
 - `--json` gives stable JSON. With `--follow` and `--watch` it is one object per line.
@@ -2011,6 +2882,8 @@ logspy recordings download <fileId>
 | 2 | Not found, or the name matches several devices |
 | 3 | Timed out |
 | 64 | Wrong usage |
+
+`lab run` differs: 1 means a planted secret is visible, and every error is 2.
 
 ## Settings
 
@@ -2156,8 +3029,10 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
+| `read_settings` | `project?` | Current remote settings (global, or merged for one project). |
+| `simulate_settings` | `scenario?`, `draft?`, `app?`, `text?`, `url?`, `method?`, `body?`, `headers?`, `secrets?`, `compare_with_server?` | Runs [LOGSPY Lab](lab.md) on built-in scenarios or your own sample. |
 
-With `--allow-control` there are five more:
+With `--allow-control` there are eight more:
 
 | Tool | Input | Does |
 | ---- | ----- | ---- |
@@ -2166,13 +3041,16 @@ With `--allow-control` there are five more:
 | `save_recording` | `address`, `note` | Uploads it. |
 | `cancel_recording` | `address` | Ends it without uploading. |
 | `run_action` | `address`, `name` | Runs one of the app's actions. |
+| `update_settings` | `overrides`, `project?`, `note?` | Saves [server settings](admin-panel.md) for every device (requires `AUTH_PASSWORD`). |
+| `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without saving them. |
+| `push_settings` | `address` | Asks a device that is behind to read the settings again (`/settings reload`). |
 
 Two prompts, `diagnose_device` and `write_bug_report`, start the common jobs.
 
 ### How it behaves
 
 - One WebSocket per watched device, opened on first use and closed after 10 minutes without use.
-- On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2,000 console lines and 1,000 requests per device. The first read waits up to 2 seconds for the device to flush its buffer.
+- On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2,000 console lines and 1,000 requests per device. Page steps and errors pushed out of those lines are kept too, up to 500 of each. The first read waits up to 2 seconds for the device to flush its buffer.
 - Data lives in memory only.
 - A command uses its own short connection. It waits 5 seconds for the answer, 35 for an action and 65 for saving a recording.
 - Logs go to stderr. Stdout is the MCP channel.
@@ -2268,6 +3146,7 @@ Every frame is one JSON text message:
 | `traits` | A JSON object of strings | When set |
 | `actions` | A JSON array of action names, at most 20 | When the app added some |
 | `privacy` | The version of the server's privacy policy that the device applies, `0` for none | SDKs with that feature |
+| `settings` | The version of the server settings that the device applies, with `+try` while it tries a draft | SDKs with that feature |
 
 With `remoteControl: false` the tags `tracking`, `recording` and `actions` are left out.
 
@@ -2302,7 +3181,7 @@ Frames that are not JSON text, or have no `type`, are ignored.
 
 ## 5. History flush
 
-The device keeps the last 5,000 broadcast messages. When the panel opens a device it sends the request `debugger-online`, with `data.latestId` set to the id of the last message it has. The device then sends every kept message after that id as `message` frames addressed to the panel. If the id is unknown, it sends the whole buffer.
+The device keeps the last 5,000 broadcast messages, and about 24 MB of their text. Page steps and errors that no longer fit are kept a while longer, up to 500 messages and about 4 MB, the oldest of them going first. When the panel opens a device it sends the request `debugger-online`, with `data.latestId` set to the id of the last message it has. The device then sends every kept message after that id as `message` frames addressed to the panel. If the id is unknown, it sends the whole buffer.
 
 This is why you see what happened before you opened the device. Messages that are only valid for one moment, such as `client-info`, are broadcast with "do not keep" so they do not fill the buffer.
 
@@ -2377,7 +3256,7 @@ Rules:
 - A request that failed has `status` 0, and `responseReason` holds the error. This is also so when the server had begun to answer. The reason then ends with that answer, such as `(after 200 OK)`.
 - Of a text body over `maxBodyBytes` (2,097,152 by default) only the start is sent, up to `bodyPreviewBytes` (204,800). `requestTruncated` or `responseTruncated` then holds `{ "kept": <bytes>, "total": <bytes or null> }`; the fields are absent otherwise. A cut response also has a `responseReason` such as `First 200 KB of 8.4 MB`.
 - A binary or media response over the limit, or any response when nothing of it can be kept, is sent with `responseReason: "Exceed maximum limit"` and no body.
-- On every connect the device asks `GET /api/v1/privacy-policy`, without a password, for `data: { version, headers, keys, patterns, maxBodyBytes }`. It only adds to the app's own rules. A server without it changes nothing.
+- On every connect the device asks `GET /api/v1/settings?project=<name>`, without a password, for `data: { version, settings }`. A server without it is asked for `GET /api/v1/privacy-policy` (`data: { version, headers, keys, patterns, maxBodyBytes }`) instead; a server with neither changes nothing.
 - When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.
 - The same `id` is sent again for each state change. The panel updates the row.
 
@@ -2388,6 +3267,10 @@ A wrapped WebSocket is one network row with `requestType: "websocket"`. Each mes
 - `status`: 200 while messages pass, 400 after an error, and the close code at the end
 - `response`: `{ type: "send" | "receive", data, timestamp }`, or `null` when nothing new was sent or received
 - `lastEventId`: the message's number, counted from 1
+
+### Settings changed
+
+After the settings are saved, the server sends a `broadcast` frame into the rooms whose devices get different settings. Its `content.data` is `{ "type": "settings", "data": { "version": N } }`. The device waits a random time under 2 s, asks `GET /api/v1/settings` again, and does so at most once per 2 s. Clients that do not know the type ignore it.
 
 ## 9. Atoms
 
@@ -2471,6 +3354,22 @@ The device is connected, but it captures nothing until tracking is on. Turn on t
 ## The panel has no switch or Record button for a device
 
 The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the package, or see [Who is in charge](remote-control.md#who-is-in-charge).
+
+## My change does not reach the app
+
+The [settings](admin-panel.md) were saved but the app behaves as before. Open the device in the panel and type `/settings` in its console: it shows the version in use, the overrides and what was left out.
+
+| What you see | Cause and fix |
+| --- | --- |
+| `/settings` is an unknown command, or the device has no `settings` tag | The app has LOGSPY 1.2.0 or older, which does not read settings. Update it and rebuild. |
+| An old version | The device is not connected, or it cannot reach `GET /api/v1/settings?project=<name>`. It then uses the settings it saved last. Check the proxy, and on the web the [CORS rules](#web-cors-error). Run `logspy settings push <device>`. |
+| The right version, but a switch is still off | The app's code turned it off, or set `remoteControl: false`, or the global settings or the project override turned it off. The panel cannot open what the code closed. |
+| The right version, but another value | A project override wins. Check `logspy settings get --project <name>`, and that the name is exactly the app's `LOGSPY_PROJECT` (`default` when unset). |
+| The tracking mode did not change | An `on-demand` app stays on-demand, and a choice a tester saved on the device wins. |
+| `Trying a draft on top of them.` | A trial is active. Run `logspy settings try <device> --stop`. |
+| `Not valid, left out: ...` | The device did not take those keys. Check them in the [Settings reference](settings-reference.md). |
+| Old lines are still there | A switch or limit stops new items; it does not remove what was captured. |
+| `dart:io` requests are still missing after `capture.ioHttpClient` was turned back on | It reaches `HttpClient` objects made after that. Restart the app. |
 
 ## Phone cannot reach the server
 
@@ -2664,7 +3563,7 @@ It works in two steps, on everything: console lines and the values you pass as `
 
 **Logged values.** In the maps and objects you log, and in the values you open in the panel, the value under one of the names for bodies is replaced. So is the part after a part that names a secret, as in `LogSpy.log('token:', data: token)` or `LogSpy.log('password', data: pin)`. Nothing, `true`, `false` and an empty string stay.
 
-**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced, and the text patterns and any custom `redactor` run on stored values as well.
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced. The text patterns and any custom `redactor` run on stored values as well.
 
 Add your own:
 
@@ -2711,9 +3610,13 @@ If one of them throws, LOGSPY records `<redacted>` in place of the text.
 
 ### The server's privacy policy
 
-The server can hold rules for every device: more header names, more field names, more patterns and a lower body limit. A device asks for them each time it connects, before it sends anything, and shows the version it applies in the `privacy` tag of its room.
+The server's [Admin Panel](admin-panel.md) (`/#/settings`) holds settings for every device, among them extra header names, field names, patterns, body limits, ignored URLs and capture switches. A device asks for them each time it connects, before it sends anything, and again when the server says they changed. The room tags `privacy` and `settings` show the version it applies.
 
-The strictest rule wins. The server can only add to what the app hides and only lower its limits. When the server has no policy, or cannot be asked, the app's own rules and the last known policy count.
+What the app's own code limits, the panel cannot open: for redaction, limits and capture the server can only add names and patterns, lower limits and turn channels off. It can also turn remote control off. It can show the floating button, change the look and keep the last run on the device; see [how they join](admin-panel.md#how-the-app-and-the-panel-join).
+
+A device keeps the settings it read last, also over a restart, and uses them when the server cannot be asked. A device that never got them uses the app's own rules. Test a change in [LOGSPY Lab](lab.md) before you publish it.
+
+Saving needs `AUTH_PASSWORD` on the server. Reading a project's settings needs no password, so [never put secrets in them](admin-panel.md#password-and-what-others-can-read).
 
 What was logged before the first answer arrived is checked again before it is sent. The list in the on-device viewer keeps what it had.
 

@@ -6,6 +6,8 @@ import (
 
 	"github.com/HuolalaTech/page-spy-api/config"
 	"github.com/HuolalaTech/page-spy-api/container"
+	"github.com/HuolalaTech/page-spy-api/room"
+	"github.com/HuolalaTech/page-spy-api/rpc"
 	"github.com/HuolalaTech/page-spy-api/serve"
 	"github.com/labstack/echo/v4"
 )
@@ -26,8 +28,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	err = container.Invoke(func(e *echo.Echo, cfg *config.Config) {
-		registerPrivacyPolicy(e, cfg, privacyPolicyFile)
+	err = container.Invoke(func(e *echo.Echo, cfg *config.Config, rooms *room.RemoteRpcRoomManager, rpcs *rpc.RpcManager) {
+		store := newSettingsStore(settingsFile, settingsHistoryFile, privacyPolicyFile)
+		store.hub = roomHub{rooms, rpcs}
+		registerSettings(e, cfg, store)
+		registerPrivacyPolicyWithStore(e, cfg, store)
 	})
 	if err != nil {
 		log.Fatal(err)

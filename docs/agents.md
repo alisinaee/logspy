@@ -117,8 +117,10 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
+| `read_settings` | `project?` | Current remote settings (global, or merged for one project). |
+| `simulate_settings` | `scenario?`, `draft?`, `app?`, `text?`, `url?`, `method?`, `body?`, `headers?`, `secrets?`, `compare_with_server?` | Runs [LOGSPY Lab](lab.md) on built-in scenarios or your own sample. |
 
-With `--allow-control` there are five more:
+With `--allow-control` there are eight more:
 
 | Tool | Input | Does |
 | ---- | ----- | ---- |
@@ -127,13 +129,16 @@ With `--allow-control` there are five more:
 | `save_recording` | `address`, `note` | Uploads it. |
 | `cancel_recording` | `address` | Ends it without uploading. |
 | `run_action` | `address`, `name` | Runs one of the app's actions. |
+| `update_settings` | `overrides`, `project?`, `note?` | Saves [server settings](admin-panel.md) for every device (requires `AUTH_PASSWORD`). |
+| `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without saving them. |
+| `push_settings` | `address` | Asks a device that is behind to read the settings again (`/settings reload`). |
 
 Two prompts, `diagnose_device` and `write_bug_report`, start the common jobs.
 
 ### How it behaves
 
 - One WebSocket per watched device, opened on first use and closed after 10 minutes without use.
-- On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2,000 console lines and 1,000 requests per device. The first read waits up to 2 seconds for the device to flush its buffer.
+- On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2,000 console lines and 1,000 requests per device. Page steps and errors pushed out of those lines are kept too, up to 500 of each. The first read waits up to 2 seconds for the device to flush its buffer.
 - Data lives in memory only.
 - A command uses its own short connection. It waits 5 seconds for the answer, 35 for an action and 65 for saving a recording.
 - Logs go to stderr. Stdout is the MCP channel.

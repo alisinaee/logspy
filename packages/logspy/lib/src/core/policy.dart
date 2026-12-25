@@ -4,11 +4,11 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../rules/merge.dart';
 import 'config.dart';
 
 /// What `GET /api/v1/privacy-policy` answered.
@@ -31,10 +31,7 @@ class LogSpyPolicy {
   /// How long an answer may take.
   static const Duration timeout = Duration(seconds: 5);
 
-  static const int _maxNames = 100;
   static const int _maxBody = 2 * 1024 * 1024;
-  static final RegExp _name = RegExp(r'^[A-Za-z0-9_.-]{1,64}$');
-  static final RegExp _separators = RegExp('[_-]');
 
   /// How often the server's policy was saved; 0 when never.
   final int version;
@@ -59,20 +56,12 @@ class LogSpyPolicy {
     if (data is! Map) return null;
     final version = data['version'];
     if (version is! int || version < 0) return null;
-    Set<String> names(Object? list) => {
-          if (list is List)
-            for (final item in list.take(_maxNames))
-              if (item is String &&
-                  _name.hasMatch(item) &&
-                  item.replaceAll(_separators, '').isNotEmpty)
-                item,
-        };
     final ids = data['patterns'];
     final max = data['maxBodyBytes'];
     return LogSpyPolicy._(
       version: version,
-      headers: names(data['headers']),
-      keys: names(data['keys']),
+      headers: parseSecretNames(data['headers']),
+      keys: parseSecretNames(data['keys']),
       patterns: {
         if (ids is List)
           for (final pattern in LogSpyPattern.values)
@@ -83,29 +72,15 @@ class LogSpyPolicy {
   }
 
   /// [own] with these rules added.
-  LogSpyCapture applyTo(LogSpyCapture own) {
-    final limit = maxBodyBytes;
-    int lower(int value) => limit == null ? value : math.min(value, limit);
-    return LogSpyCapture(
-      print: own.print,
-      debugPrint: own.debugPrint,
-      errors: own.errors,
-      network: own.network,
-      ioHttpClient: own.ioHttpClient,
-      routes: own.routes,
-      storage: own.storage,
-      redactHeaders: {...own.redactHeaders, ...headers},
-      maxBodyBytes: lower(own.maxBodyBytes),
-      ignoreUrls: own.ignoreUrls,
-      redactBodyKeys: {...own.redactBodyKeys, ...keys},
-      redactQueryParams: {...own.redactQueryParams, ...keys},
-      redactor: own.redactor,
-      redactPatterns: {...own.redactPatterns, ...patterns},
-      consoleRedactor: own.consoleRedactor,
-      bodyPreviewBytes: own.bodyPreviewBytes,
-      urlLimits: {for (final e in own.urlLimits.entries) e.key: lower(e.value)},
-    );
-  }
+  LogSpyCapture applyTo(LogSpyCapture own) => mergeCaptureRules(
+        own,
+        privacy: LogSpyRemotePrivacy(
+          headers: headers,
+          keys: keys,
+          patterns: patterns,
+          maxBodyBytes: maxBodyBytes,
+        ),
+      );
 
   /// Whether these are the same rules as [other].
   bool sameAs(LogSpyPolicy other) =>

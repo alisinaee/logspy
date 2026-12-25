@@ -52,6 +52,8 @@ logspy errors u_82
 | `record start\|save\|cancel <device>` | Record and upload. `save --note`. |
 | `actions <device>`, `run <device> <action>` | The app's own actions. |
 | `recordings list\|show\|download` | Uploaded recordings. |
+| `settings get\|set\|reset\|schema\|history\|rollback\|push\|try` | [Server settings](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md): read, save, roll back, ask a device that is behind to read them again, or try a draft on one device. |
+| `lab run\|open` | [Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md): show what a device would send under draft settings (`--settings`, `--app`, `--secret`, `--project`, `--compare`, `--offline`; exit 1 when a secret is visible, 2 on an error), or open `/#/lab`. |
 | `open [device]` | The web panel in a browser. |
 | `server start\|stop\|status\|logs` | The server with docker. `--dry-run`. |
 | `use <server>` | Save the default server. |
@@ -71,7 +73,7 @@ logspy errors u_82
 | `--ssl` | Use `https` and `wss`. |
 | `--json` | Stable JSON on the reading commands. Following prints one object per line. |
 | `--no-color`, `NO_COLOR` | No colors. |
-| `LOGSPY_PASSWORD` | Server password. Without it you are asked on a terminal. |
+| `LOGSPY_PASSWORD` | Server password, needed to save settings and, when the server has one, to read them all. Without it you are asked on a terminal. |
 | `LOGSPY_SECRET` | Secret of rooms that have one. |
 
 Results go to stdout, everything else to stderr.

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:logspy/src/capture/routes.dart';
 import 'package:logspy/src/core/config.dart';
+import 'package:logspy/src/core/remote_settings.dart';
 import 'package:logspy/src/core/runtime.dart';
 import 'package:logspy/src/model/entries.dart';
 
@@ -590,6 +591,29 @@ void main() {
         await tester.pumpAndSettle();
         expect(steps(), ['push page /tab0', 'push page /tab1', 'replace page /tab0']);
         expect(runtime.currentRoute, '/tab0');
+        await _finish(tester);
+      });
+
+      testWidgets('records no tab switch once the server turns routes off', (tester) async {
+        await startTabs(tester, ownObservers: false);
+        tester.state<_TabsState>(find.byType(_Tabs)).open(1);
+        await tester.pumpAndSettle();
+        final before = steps().length;
+        runtime.applySettings(LogSpyRemoteSettings.parse({
+          'success': true,
+          'data': {
+            'version': 1,
+            'settings': {
+              'capture': {'routes': false},
+            },
+          },
+        })!);
+        tester.state<_TabsState>(find.byType(_Tabs)).open(0);
+        await tester.pumpAndSettle();
+        expect(steps(), hasLength(before));
+        runtime.emitRoute(LogSpyRouteEntry(
+            time: DateTime(2024), operation: 'push', kind: 'page', name: 'x', address: '/x'));
+        expect(steps(), hasLength(before));
         await _finish(tester);
       });
 

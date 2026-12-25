@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "version": 3,
+  "settings": {
+    "privacy": {
+      "headers": [],
+      "keys": [
+        "iban"
+      ],
+      "patterns": [],
+      "maxBodyBytes": null,
+      "bodyPreviewBytes": null,
+      "urlLimits": {}
+    },
+    "capture": {
+      "print": false,
+      "debugPrint": null,
+      "errors": null,
+      "network": null,
+      "ioHttpClient": null,
+      "routes": null,
+      "storage": null,
+      "ignoreUrls": []
+    },
+    "tracking": {
+      "mode": null,
+      "keepLastRun": null,
+      "remoteControl": null,
+      "timeZone": "UTC+03:30",
+      "title": null
+    },
+    "ui": {
+      "showButton": null,
+      "title": null,
+      "followAppTheme": null,
+      "openWithTwoFingerHold": null,
+      "button": {
+        "label": null,
+        "size": null,
+        "idleOpacity": null,
+        "alignment": null
+      },
+      "tabs": null,
+      "hiddenMenuItems": []
+    },
+    "theme": {
+      "preset": null,
+      "accent": null,
+      "colors": {},
+      "radius": null,
+      "fontFamily": null,
+      "monoFontFamily": null
+    },
+    "strings": {
+      "textDirection": null,
+      "overrides": {},
+      "terms": {}
+    }
+  },
+  "projects": {
+    "shop": {
+      "privacy": {
+        "headers": [],
+        "keys": [
+          "basket_id"
+        ],
+        "patterns": [],
+        "maxBodyBytes": null,
+        "bodyPreviewBytes": null,
+        "urlLimits": {}
+      },
+      "capture": {
+        "print": null,
+        "debugPrint": null,
+        "errors": null,
+        "network": null,
+        "ioHttpClient": null,
+        "routes": null,
+        "storage": null,
+        "ignoreUrls": []
+      },
+      "tracking": {
+        "mode": null,
+        "keepLastRun": null,
+        "remoteControl": null,
+        "timeZone": null,
+        "title": null
+      },
+      "ui": {
+        "showButton": null,
+        "title": null,
+        "followAppTheme": null,
+        "openWithTwoFingerHold": null,
+        "button": {
+          "label": null,
+          "size": null,
+          "idleOpacity": null,
+          "alignment": null
+        },
+        "tabs": null,
+        "hiddenMenuItems": []
+      },
+      "theme": {
+        "preset": null,
+        "accent": null,
+        "colors": {},
+        "radius": null,
+        "fontFamily": null,
+        "monoFontFamily": null
+      },
+      "strings": {
+        "textDirection": null,
+        "overrides": {},
+        "terms": {}
+      }
+    }
+  }
+}

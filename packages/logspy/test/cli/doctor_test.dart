@@ -144,6 +144,18 @@ void main() {
     expect(out, isNot(contains('abc123')));
   });
 
+  test('a missing button and pages are hints, not failures', () async {
+    dir = await readyProject();
+    File('${dir.path}/lib/main.dart').writeAsStringSync(mainStartOnly);
+    server = FakeServer();
+    await server!.start();
+    final (code, out) = await doctor(dir, ['--server', server!.hostPort]);
+    expect(code, 0);
+    expect(out, contains('builder: LogSpy.overlay,'));
+    expect(out, contains('navigatorObservers: [LogSpy.navigatorObserver],'));
+    expect(out, contains('All checks passed.'));
+  });
+
   test('an https:// address is tested over TLS', () async {
     dir = await readyProject();
     server = FakeServer();

@@ -19,6 +19,16 @@ void installIoHttpCapture(LogSpyRuntime runtime) {
   HttpOverrides.global = _ours;
 }
 
+/// Installs or removes the capture as the rules say now. An override that
+/// another one has wrapped stays, and records nothing while it is off.
+void syncIoHttpCapture(LogSpyRuntime runtime, {required bool on}) {
+  if (on) {
+    if (_ours == null) installIoHttpCapture(runtime);
+  } else if (identical(HttpOverrides.current, _ours)) {
+    uninstallIoHttpCapture();
+  }
+}
+
 /// Puts the earlier override back, unless someone replaced LOGSPY's since.
 void uninstallIoHttpCapture() {
   if (_ours != null && identical(HttpOverrides.current, _ours)) {
@@ -79,6 +89,7 @@ class _CapturingClient implements HttpClient {
   LogSpyNetworkCall? _start(String method, Uri Function() url) {
     try {
       final uri = url().removeFragment();
+      if (!_recorder.runtime.capture.ioHttpClient) return null;
       if (!_recorder.wants(uri) || _recorder.takeClaim(method, uri)) return null;
       return _recorder.start(method: method, url: uri, source: 'io');
     } catch (_) {

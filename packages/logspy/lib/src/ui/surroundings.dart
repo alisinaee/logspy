@@ -38,6 +38,8 @@ class LogSpyThemeCache {
         monoFontFamily: theme.monoFontFamily,
       );
     }
+    // Also over the colours taken from the app's theme.
+    theme = runtime.remoteSettings.theme.paint(theme);
     _from = from;
     _scheme = scheme;
     _theme = theme;

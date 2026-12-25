@@ -31,7 +31,7 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
     void Function(_Stack stack, Route<dynamic> route) follow,
   ) {
     final runtime = LogSpyRuntime.instance;
-    if (runtime == null || route == null || !runtime.config.capture.routes) return;
+    if (runtime == null || route == null || !runtime.capture.routes) return;
     runtime.onBindingReady();
     runtime.safely(() {
       // A route is pushed, popped, removed or put in place once.
@@ -338,9 +338,9 @@ class _Stack {
       // tells which of them was open.
       stack.step = ++_steps;
       // Also without a switch: the settings of a page can change.
-      if (switched && runtime.config.capture.routes) {
+      if (switched && runtime.capture.routes) {
         runtime.emitRoute(LogSpyNavigatorObserver._entry('replace', route), page: stack.page);
-      } else {
+      } else if (runtime.capture.routes) {
         runtime.currentRoute = stack.page!;
       }
     });

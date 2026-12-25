@@ -93,7 +93,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
   </tr>
 </table>
 
-Also: WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
+Also: storage and system details, WebSocket messages, logs from a run that crashed, [settings changed from the server](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md) with history and rollback, [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) to test them, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
 
 And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
 
@@ -438,6 +438,10 @@ LogSpy.resume();
 
 Every setting is in [Configuration](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md).
 
+### From the server
+
+The server's Settings page (`/#/settings`) changes what apps capture, hide and show, without a new build. What the app's own code limits, the panel cannot open. Everything else the panel decides. [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) shows what a device would send before you publish. To keep the app's code free of settings, see [Set up with no settings in code](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#set-up-with-no-settings-in-code). This comes with the next release.
+
 ## Control a device
 
 <p align="center">
@@ -490,7 +494,7 @@ logspy track on u_82
 logspy wait u_82 --error && logspy report u_82 --out bug.md
 ```
 
-Every reading command has `--json`. See [Command line](https://github.com/alisinaee/logspy/blob/main/docs/cli.md).
+Every reading command has `--json`. `logspy settings` changes the server settings and `logspy lab run` tests them. See [Command line](https://github.com/alisinaee/logspy/blob/main/docs/cli.md).
 
 ## AI agents
 
@@ -517,7 +521,7 @@ logspy agent install        # Claude Code, Codex or Cursor; shows every file fir
 </p>
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
-- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in Flutter/uncaught errors and in stored values; custom `redactor` callbacks run on bodies, WebSockets and `SharedPreferences` too. Console lines are not redacted: use `LogSpy.pause()` around sensitive screens.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in console lines, in Flutter/uncaught errors and in stored values; custom `redactor` and `consoleRedactor` callbacks run last. Add rules for every device on the server's [Settings page](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md) and test them in [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md).
 - **Safe exports:** **Copy cURL** keeps redacted headers hidden, shell-quotes unusual HTTP methods and omits multipart filenames that contain path traversal or curl option characters.
 - **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
 - **Keep the server private.** Run it on your network or VPN behind TLS and the panel password. Use `LOGSPY_SECRET` to lock single devices. Full details in [Security and privacy](https://github.com/alisinaee/logspy/blob/main/docs/security.md).
