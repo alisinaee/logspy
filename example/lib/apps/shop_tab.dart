@@ -7,6 +7,7 @@ import 'package:logspy/logspy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../client.dart';
+import '../demo_targets.dart';
 import '../theme.dart';
 
 class ShopProduct {
@@ -141,6 +142,7 @@ class ShopTab extends StatefulWidget {
 }
 
 class _ShopTabState extends State<ShopTab> {
+  final ScrollController _scrollController = ScrollController();
   bool _checkingOut = false;
   bool _checkingPromo = false;
   String? _promoMessage;
@@ -157,6 +159,7 @@ class _ShopTabState extends State<ShopTab> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     shopCart.removeListener(_onCartChanged);
     super.dispose();
   }
@@ -223,6 +226,7 @@ class _ShopTabState extends State<ShopTab> {
   Widget build(BuildContext context) {
     final rid = roomShortId();
     return ListView(
+      controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
       children: [
         AppHeaderRow(title: 'LOGSPY Shop', subtitle: deviceSubtitle('Mini store demo')),
@@ -259,7 +263,11 @@ class _ShopTabState extends State<ShopTab> {
                 ),
               ),
               const SizedBox(width: 8),
-              TapBadge(text: '\$$_totalDollars', tint: AppPalette.violetSoft),
+              TapBadge(
+                key: DemoTargets.key('shop.cart_badge'),
+                text: '\$$_totalDollars',
+                tint: AppPalette.violetSoft,
+              ),
             ],
           ),
         ),
@@ -268,6 +276,13 @@ class _ShopTabState extends State<ShopTab> {
         const SizedBox(height: 8),
         for (final product in kShopProducts) ...[
           _ProductCard(
+            cardKey: product.id == 'sku-hoodie' ? DemoTargets.key('shop.hoodie_card') : null,
+            addKey:
+                product.id == 'sku-hoodie'
+                    ? DemoTargets.key('shop.hoodie_add')
+                    : product.id == 'sku-keycaps'
+                    ? DemoTargets.key('shop.keycaps_add')
+                    : null,
             product: product,
             qty: shopCart.quantity(product.id),
             onOpen: () async {
@@ -322,6 +337,7 @@ class _ShopTabState extends State<ShopTab> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton.icon(
+                      key: DemoTargets.key('shop.checkout'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppPalette.violet,
                         foregroundColor: Colors.white,
@@ -352,6 +368,7 @@ class _ShopTabState extends State<ShopTab> {
               ],
               const SizedBox(height: 10),
               TextButton.icon(
+                key: DemoTargets.key('shop.crash'),
                 style: TextButton.styleFrom(
                   foregroundColor: AppPalette.red,
                   minimumSize: const Size.fromHeight(40),
@@ -370,6 +387,8 @@ class _ShopTabState extends State<ShopTab> {
 
 class _ProductCard extends StatelessWidget {
   const _ProductCard({
+    this.cardKey,
+    this.addKey,
     required this.product,
     required this.qty,
     required this.onOpen,
@@ -377,6 +396,8 @@ class _ProductCard extends StatelessWidget {
     required this.onRemove,
   });
 
+  final GlobalKey? cardKey;
+  final GlobalKey? addKey;
   final ShopProduct product;
   final int qty;
   final VoidCallback onOpen;
@@ -386,6 +407,7 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      key: cardKey,
       decoration: BoxDecoration(
         color: AppPalette.card,
         borderRadius: BorderRadius.circular(16),
@@ -458,11 +480,12 @@ class _ProductCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      _MiniIconButton(icon: Icons.add_rounded, onTap: onAdd, filled: true),
+                      _MiniIconButton(key: addKey, icon: Icons.add_rounded, onTap: onAdd, filled: true),
                     ],
                   )
                 else
                   OutlinedButton(
+                    key: addKey,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppPalette.violetSoft,
                       side: BorderSide(color: AppPalette.violet.withValues(alpha: 0.4)),
@@ -547,7 +570,7 @@ class _ProductImage extends StatelessWidget {
 }
 
 class _MiniIconButton extends StatelessWidget {
-  const _MiniIconButton({required this.icon, required this.onTap, this.filled = false});
+  const _MiniIconButton({super.key, required this.icon, required this.onTap, this.filled = false});
 
   final IconData icon;
   final VoidCallback onTap;
@@ -579,7 +602,15 @@ class ProductDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(product.name)),
+      appBar: AppBar(
+        leading: IconButton(
+          key: DemoTargets.key('product.back'),
+          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(product.name),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -638,6 +669,7 @@ class ProductDetailPage extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
+                      key: DemoTargets.key('product.add'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppPalette.violet,
                         foregroundColor: Colors.white,
