@@ -235,6 +235,9 @@ void main() {
       expect(isErrorDump('#0      load (package:a/a.dart:1:2)', details), isTrue);
       expect(isErrorDump('#1      main (b.dart:3)\n(elided 2 frames)', details), isTrue);
       expect(isErrorDump('retrying', details), isFalse);
+      // Words and numbers that are somewhere in the stack are the app's own.
+      expect(isErrorDump('main', details), isFalse);
+      expect(isErrorDump('1', details), isFalse);
       expect(isErrorDump('', details), isFalse);
       expect(isErrorDump('Another exception was thrown: x', details), isTrue);
     });

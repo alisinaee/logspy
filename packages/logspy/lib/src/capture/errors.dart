@@ -179,7 +179,8 @@ bool isErrorDump(String message, FlutterErrorDetails details) {
   if (message == details.exception.toString()) return true;
   final stack = details.stack?.toString() ?? '';
   final firstLine = message.split('\n').first.trim();
-  return firstLine.isNotEmpty && stack.contains(firstLine);
+  // Whole lines: almost every stack has a short word like `main` somewhere.
+  return firstLine.isNotEmpty && stack.split('\n').any((line) => line.trim() == firstLine);
 }
 
 class _Sighting {
