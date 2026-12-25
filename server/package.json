@@ -17,7 +17,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --ext .js,.jsx,.ts,.tsx ./src",
-    "test": "node --no-warnings src/utils/log-format.selftest.mjs && node --no-warnings src/components/NetworkTable/request-info.selftest.mjs && node --no-warnings src/pages/Recordings/system-item.selftest.mjs && node --no-warnings src/utils/log-queue.selftest.mjs && node --no-warnings src/utils/route-trace.selftest.mjs && node --no-warnings src/utils/cut-body.selftest.mjs && node --no-warnings src/pages/Settings/settings-model.selftest.mjs && node --no-warnings src/pages/Settings/panel.selftest.mjs && node --no-warnings src/pages/Settings/draft-rebase.selftest.mjs && node --no-warnings src/pages/Lab/simulator.selftest.mjs && node --no-warnings src/pages/Lab/lab-model.selftest.mjs"
+    "test": "node --no-warnings src/utils/log-format.selftest.mjs && node --no-warnings src/components/NetworkTable/request-info.selftest.mjs && node --no-warnings src/pages/Recordings/system-item.selftest.mjs && node --no-warnings src/utils/log-queue.selftest.mjs && node --no-warnings src/utils/route-trace.selftest.mjs && node --no-warnings src/utils/cut-body.selftest.mjs && node --no-warnings src/pages/Settings/settings-model.selftest.mjs && node --no-warnings src/pages/Settings/panel.selftest.mjs && node --no-warnings src/pages/Settings/draft-rebase.selftest.mjs && node --no-warnings src/pages/Lab/simulator.selftest.mjs && node --no-warnings src/pages/Lab/lab-model.selftest.mjs && node --no-warnings src/utils/sdk-id.selftest.mjs"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^7.19.1",

@@ -36,3 +36,52 @@ jobs:
           for pkg in logspy logspy_dio logspy_talker logspy_mcp logspy_cli; do
             (cd packages/$pkg && dart pub publish --force)
           done
+
+  binaries:
+    name: Build CLI & MCP binaries (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x64, ext: '', archive: tar.gz }
+          - { os: macos-latest, target: macos-arm64, ext: '', archive: tar.gz }
+          - { os: windows-latest, target: windows-x64, ext: '.exe', archive: zip }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Compile standalone executables
+        shell: bash
+        run: |
+          mkdir -p dist
+          dart compile exe packages/logspy_cli/bin/logspy.dart -o "dist/logspy${{ matrix.ext }}"
+          dart compile exe packages/logspy_mcp/bin/logspy_mcp.dart -o "dist/logspy-mcp${{ matrix.ext }}"
+          "dist/logspy${{ matrix.ext }}" --version
+          "dist/logspy-mcp${{ matrix.ext }}" --help
+      - name: Package archives and checksums
+        shell: bash
+        run: |
+          asset="logspy-cli-mcp-${GITHUB_REF_NAME}-${{ matrix.target }}.${{ matrix.archive }}"
+          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
+            tar -czf "$asset" -C dist "logspy${{ matrix.ext }}" "logspy-mcp${{ matrix.ext }}"
+            (command -v sha256sum >/dev/null && sha256sum "$asset" || shasum -a 256 "$asset") > "$asset.sha256"
+          else
+            pwsh -NoProfile -Command "Compress-Archive -Path 'dist/*' -DestinationPath '$asset' -Force"
+            pwsh -NoProfile -Command "\$h = (Get-FileHash '$asset' -Algorithm SHA256).Hash.ToLower(); \"\$h  $asset\" | Out-File -Encoding ascii '$asset.sha256'"
+          fi
+          echo "ASSET=$asset" >> "$GITHUB_ENV"
+      - name: Upload to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes || true
+          fi
+          gh release upload "${GITHUB_REF_NAME}" "$ASSET" "$ASSET.sha256" --clobber

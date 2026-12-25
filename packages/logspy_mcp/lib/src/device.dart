@@ -7,7 +7,7 @@ import 'text.dart';
 String osOf(String name) {
   final lower = name.toLowerCase();
   final m = RegExp(
-    r'^(android|ios|macos|windows|linux)/([\w.\-]+)',
+    r'^(android|ios|ipados|macos|windows|linux|web)/([\w.\-]+)',
   ).firstMatch(lower);
   if (m != null) return '${m.group(1)} ${m.group(2)}';
   if (lower.contains('iphone') || lower.contains('ipad')) return 'ios';
@@ -18,10 +18,12 @@ String osOf(String name) {
   return 'unknown';
 }
 
-/// The LOGSPY SDK version in a room name, or `browser`.
+/// The LOGSPY SDK identifier and version in a room name, or `browser`.
 String sdkOf(String name) {
-  final m = RegExp(r'logspy/([\w.\-+]+)').firstMatch(name.toLowerCase());
-  return m != null ? 'logspy ${m.group(1)}' : 'browser';
+  final m = RegExp(
+    r'(logspy(?:-[a-z0-9]+)?)/([\w.\-+]+)',
+  ).firstMatch(name.toLowerCase());
+  return m != null ? '${m.group(1)} ${m.group(2)}' : 'browser';
 }
 
 /// Whether a device can be told what to do.
@@ -167,6 +169,7 @@ class LogspyDevice {
   /// SDK version in its name.
   RemoteControl get remoteControl {
     if (tracking != null) return RemoteControl.on;
+    if (sdk.startsWith('logspy-')) return RemoteControl.off;
     final v = RegExp(r'^logspy (\d+)\.(\d+)').firstMatch(sdk);
     if (v == null) return RemoteControl.unsupported;
     final major = int.parse(v[1]!);

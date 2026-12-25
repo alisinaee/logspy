@@ -15,3 +15,10 @@ server/node_modules/
 server/dist/
 server/dist-demo/
 server/backend/dist/
+sdks/js/node_modules/
+sdks/js/packages/*/node_modules/
+sdks/js/packages/*/dist/
+sdks/swift/.build/
+sdks/swift/.swiftpm/
+sdks/android/.gradle/
+sdks/android/build/
