@@ -953,6 +953,474 @@ void main() {
     });
   });
 
+  group('remote settings', () {
+    test('schema runs offline with group and key filters', () async {
+      final all = await h.call(['settings', 'schema'], server: false);
+      expect(all.code, 0);
+      expect(all.out, contains('privacy.headers'));
+      expect(all.out, contains('strings.terms'));
+
+      final groupJson = map(
+        (await h.call([
+          'settings',
+          'schema',
+          '--group',
+          'privacy',
+          '--json',
+        ], server: false)).json,
+      );
+      final items = list(groupJson['settings']);
+      expect(items, isNotEmpty);
+      expect(items.every((i) => map(i)['group'] == 'privacy'), isTrue);
+
+      final one = map(
+        (await h.call([
+          'settings',
+          'schema',
+          '--key',
+          'privacy.maxBodyBytes',
+          '--json',
+        ], server: false)).json,
+      );
+      expect(one['type'], 'nullable_int');
+      expect(one['applies'], 'live');
+
+      expect(
+        (await h.call([
+          'settings',
+          'schema',
+          '--group',
+          'nope',
+        ], server: false)).code,
+        1,
+      );
+    });
+
+    test(
+      'get works without password; write fails 403 when unconfigured',
+      () async {
+        final get = await ok(['settings', 'get']);
+        expect(get.out, contains('Version: v0'));
+        expect(get.out, contains('Editable: no'));
+        expect(get.err, contains('app defaults'));
+
+        final getAll = map(
+          (await ok(['settings', 'get', '--all', '--json'])).json,
+        );
+        expect(getAll['version'], 0);
+        expect(getAll['editable'], isFalse);
+
+        final write = await h.call([
+          'settings',
+          'set',
+          'privacy.keys=iban',
+          '--json',
+        ]);
+        expect(write.code, 1);
+        expect(write.err, contains('403'));
+        expect(write.err, contains('PASSWORD_REQUIRED'));
+      },
+    );
+
+    test('set, get, history, rollback, reset and push end-to-end', () async {
+      final authFake = await FakeServer.start(password: 'pw');
+      addTearDown(authFake.stop);
+      h.env['LOGSPY_PASSWORD'] = 'pw';
+
+      Future<Result> callAuth(List<String> args) =>
+          h.call(['--server', authFake.server, ...args], server: false);
+
+      final set1 = await callAuth([
+        'settings',
+        'set',
+        'privacy.keys=iban,national_code',
+        'capture.print=false',
+        '--note',
+        'Initial rules',
+        '--json',
+      ]);
+      expect(set1.code, 0, reason: set1.err);
+      expect(map(set1.json)['version'], 1);
+      expect(list(map(set1.json)['changes']), hasLength(2));
+
+      final file = h.file('overrides.json')..writeAsStringSync(
+        jsonEncode({
+          'privacy': {'maxBodyBytes': 65536},
+        }),
+      );
+      final setFile = await callAuth([
+        'settings',
+        'set',
+        '--file',
+        file.path,
+        '--project',
+        'shop',
+        '--note',
+        'Shop cap',
+        '--json',
+      ]);
+      expect(setFile.code, 0, reason: setFile.err);
+      expect(map(setFile.json)['scope'], 'project:shop');
+
+      final keyRead = await callAuth([
+        'settings',
+        'get',
+        '--project',
+        'shop',
+        '--key',
+        'privacy.maxBodyBytes',
+        '--json',
+      ]);
+      expect(keyRead.code, 0);
+      expect(map(keyRead.json)['value'], 65536);
+
+      final history = await callAuth(['settings', 'history', '--json']);
+      expect(history.code, 0);
+      expect(list(history.json), hasLength(1));
+      expect(map(list(history.json).single)['version'], 1);
+
+      final rb = await callAuth([
+        'settings',
+        'rollback',
+        '1',
+        '--yes',
+        '--note',
+        'back to v1',
+        '--json',
+      ]);
+      expect(rb.code, 0, reason: rb.err);
+      expect(map(rb.json)['version'], 3);
+
+      final resetOne = await callAuth([
+        'settings',
+        'reset',
+        'privacy.keys',
+        '--json',
+      ]);
+      expect(resetOne.code, 0, reason: resetOne.err);
+      expect(map(resetOne.json)['version'], 4);
+
+      final resetAllDenied = await callAuth(['settings', 'reset', '--all']);
+      expect(resetAllDenied.code, 1);
+
+      final resetAll = await callAuth([
+        'settings',
+        'reset',
+        '--all',
+        '--yes',
+        '--json',
+      ]);
+      expect(resetAll.code, 0, reason: resetAll.err);
+      expect(map(resetAll.json)['version'], 5);
+
+      final pushed = await ok(['settings', 'push', addr, '--json']);
+      expect(map(list(pushed.json).single)['ok'], isTrue);
+      expect(h.fake.commands, contains('/settings reload'));
+
+      final pushedAll = await ok(['settings', 'push', '--all', '--yes']);
+      expect(pushedAll.out, contains('Settings reloaded.'));
+    });
+  });
+
+  group('lab', () {
+    test('run takes the scenario as a plain argument', () async {
+      final r = await h.call([
+        'lab',
+        'run',
+        'payment-pii',
+        '--offline',
+        '--json',
+      ], server: false);
+      expect(r.code, 1);
+      expect(((r.json as Map)['results'] as List), hasLength(1));
+      final two = await h.call([
+        'lab',
+        'run',
+        'payment-pii',
+        '--scenario',
+        'form-login',
+        '--offline',
+      ], server: false);
+      expect(two.code, 64);
+    });
+
+    test('run plays every scenario and exits 1 on a visible secret', () async {
+      final all = await h.call([
+        'lab',
+        'run',
+        '--offline',
+        '--json',
+      ], server: false);
+      // The defaults leave phone numbers, among others.
+      expect(all.code, 1, reason: all.err);
+      expect(list(map(all.json)['results']), hasLength(13));
+      expect(map(all.json)['visible'], greaterThan(0));
+
+      final clean = await h.call([
+        'lab',
+        'run',
+        '--offline',
+        '--text',
+        'new_password=abc123',
+        '--secret',
+        'abc123',
+      ], server: false);
+      expect(clean.code, 0, reason: clean.err);
+      expect(clean.out, contains('<redacted>'));
+    });
+
+    test('run takes a settings file, app limits and your own data', () async {
+      final draft =
+          h.file('draft.json')
+            ..createSync(recursive: true)
+            ..writeAsStringSync(
+              jsonEncode({
+                'privacy': {
+                  'patterns': ['card', 'phone', 'iran_national_id'],
+                },
+              }),
+            );
+      final app =
+          h.file('app.json')
+            ..createSync(recursive: true)
+            ..writeAsStringSync(jsonEncode({'maxBodyBytes': 20}));
+      final single = await h.call([
+        'lab',
+        'simulate',
+        '--offline',
+        '--scenario',
+        'payment-pii',
+        '--settings',
+        draft.path,
+        '--compare',
+      ], server: false);
+      expect(single.out, contains('payment-pii'));
+      expect(single.out, contains('Sent (payment-pii)'));
+
+      final custom = await h.call([
+        'lab',
+        'run',
+        '--url',
+        'https://api.test/x?custom_secret=xyz987',
+        '--header',
+        'X-Custom-Key: secret-val',
+        '--body',
+        'a' * 100,
+        '--app',
+        app.path,
+        '--set',
+        'privacy.urlLimits={"/x":1000}',
+        '--set',
+        'privacy.headers=x-custom-key',
+        '--set',
+        'privacy.keys=custom_secret',
+        '--secret',
+        'xyz987',
+        '--secret',
+        'secret-val',
+        '--compare',
+        '--json',
+      ]);
+      expect(custom.code, 0, reason: custom.err);
+      final res = map(list(map(custom.json)['results']).single);
+      expect(res['id'], 'custom');
+      expect(res['changed'], isTrue);
+      // A URL limit of the panel cannot raise the app's own 20 bytes.
+      expect(map(res['draft'])['cut'], 1);
+
+      final conflict = await h.call([
+        'lab',
+        'run',
+        '--offline',
+        '--scenario',
+        'login-auth',
+        '--text',
+        'nope',
+      ], server: false);
+      expect(conflict.code, 64);
+    });
+
+    test('settings try sends only what is set, and stops', () async {
+      final file =
+          h.file('try.json')
+            ..createSync(recursive: true)
+            ..writeAsStringSync(
+              jsonEncode({
+                'capture': {'print': false},
+              }),
+            );
+      final tried = await ok([
+        'settings',
+        'try',
+        addr,
+        file.path,
+        'privacy.keys=iban',
+      ]);
+      expect(tried.out, contains('Trying the draft'));
+      expect(
+        h.fake.commands.last,
+        '/settings try {"capture":{"print":false},'
+        '"privacy":{"keys":["iban"]}}',
+      );
+      await ok(['settings', 'try', addr, '--stop']);
+      expect(h.fake.commands.last, '/settings try off');
+      expect((await h.call(['settings', 'try', addr])).code, 64);
+    });
+
+    test('lab open --print outputs /#/lab URL', () async {
+      final r = await ok(['lab', 'open', '--print']);
+      expect(r.out.trim(), 'http://${h.fake.server}/#/lab');
+    });
+  });
+
+  group('input from elsewhere', () {
+    final export = File('test/fixtures/panel_export.json').absolute.path;
+
+    String save(String name, String text) =>
+        (h.file(name)
+              ..createSync(recursive: true)
+              ..writeAsStringSync(text))
+            .path;
+
+    // Saving settings needs a server with a password.
+    setUp(() async {
+      await h.stop();
+      h = await Harness.start(password: 'pw');
+    });
+
+    test('time zones are saved in the one form devices take', () async {
+      for (final (typed, saved) in [
+        ('UTC+3', 'UTC+03:00'),
+        ('+3', 'UTC+03:00'),
+        ('utc+03:30', 'UTC+03:30'),
+        ('-05:00', 'UTC-05:00'),
+        ('UTC', 'utc'),
+        ('Local', 'local'),
+      ]) {
+        await ok(['settings', 'set', 'tracking.timeZone=$typed']);
+        expect(
+          (h.fake.settingsData['tracking']! as Map)['timeZone'],
+          saved,
+          reason: typed,
+        );
+      }
+      for (final bad in ['UTC+23', '+15:00', 'Europe/Paris', '3', 'UTC+3:7']) {
+        final r = await h.call(['settings', 'set', 'tracking.timeZone=$bad']);
+        expect(r.code, 1, reason: bad);
+        expect(r.err, contains('UTC+03:30'), reason: bad);
+      }
+    });
+
+    test('a trial from a file sends the same form', () async {
+      final file = save('zone.json', '{"tracking":{"timeZone":"+3"}}');
+      await ok(['settings', 'try', addr, file]);
+      expect(h.fake.commands.last, contains('"timeZone":"UTC+03:00"'));
+    });
+
+    test('--file and --settings take the panel export', () async {
+      final set = await ok(['settings', 'set', '--file', export]);
+      expect(set.err, contains('global settings'));
+      expect(set.err, contains('project overrides (shop) are not used'));
+      expect((h.fake.settingsData['privacy']! as Map)['keys'], ['iban']);
+      expect(h.fake.settingsProjects, isEmpty);
+
+      final shop = await ok([
+        'settings',
+        'set',
+        '--project',
+        'shop',
+        '--file',
+        export,
+      ]);
+      expect(shop.err, contains('project "shop"'));
+      expect(
+        ((h.fake.settingsProjects['shop']! as Map)['privacy'] as Map)['keys'],
+        ['basket_id'],
+      );
+
+      final lab = await h.call([
+        'lab',
+        'run',
+        '--offline',
+        '--settings',
+        export,
+        '--text',
+        'iban=TEST123',
+        '--secret',
+        'TEST123',
+      ], server: false);
+      expect(lab.code, 0, reason: lab.err);
+      expect(lab.err, contains('global settings'));
+
+      await ok(['settings', 'try', addr, export]);
+      expect(h.fake.commands.last, contains('"keys":["iban"]'));
+      expect(h.fake.commands.last, isNot(contains('basket_id')));
+    });
+
+    test('--file takes the output of settings get --json', () async {
+      await ok(['settings', 'set', 'privacy.keys=iban']);
+      await ok(['settings', 'set', '--project', 'shop', 'capture.print=false']);
+      final global = save(
+        'global.json',
+        (await ok(['settings', 'get', '--json'])).out,
+      );
+      final shop = save(
+        'shop.json',
+        (await ok(['settings', 'get', '--project', 'shop', '--json'])).out,
+      );
+      for (final file in [global, shop]) {
+        final lab = await h.call([
+          'lab',
+          'run',
+          '--offline',
+          '--settings',
+          file,
+          '--text',
+          'iban=TEST123',
+          '--secret',
+          'TEST123',
+        ], server: false);
+        expect(lab.code, 0, reason: lab.err);
+        await ok(['settings', 'try', addr, file]);
+      }
+      final r = await ok(['settings', 'set', '--file', shop]);
+      expect(r.err, contains('project "shop"'));
+      expect((h.fake.settingsData['capture']! as Map)['print'], isFalse);
+      expect(h.fake.settingsProjects.keys, ['shop']);
+    });
+
+    test('lab run --project starts from what that project gets', () async {
+      await ok(['settings', 'set', '--project', 'shop', 'privacy.keys=iban']);
+      const own = ['--text', 'iban=TEST123', '--secret', 'TEST123'];
+      expect((await h.call(['lab', 'run', ...own])).code, 1);
+      final shop = await h.call(['lab', 'run', '--project', 'shop', ...own]);
+      expect(shop.code, 0, reason: shop.err);
+      expect(shop.out, contains('project shop'));
+      final nowhere = await h.call([
+        'lab',
+        'run',
+        '--offline',
+        '--project',
+        'shop',
+      ], server: false);
+      expect(nowhere.code, 64);
+    });
+
+    test('lab run exits 2 on an error, 1 only for a visible secret', () async {
+      for (final args in [
+        ['--offline', '--set', 'nope=1'],
+        ['--offline', '--settings', 'missing.json'],
+        ['--offline', '--scenario', 'nope'],
+        ['--server', '127.0.0.1:1'],
+      ]) {
+        final r = await h.call(['lab', 'run', ...args], server: false);
+        expect(r.code, 2, reason: '$args ${r.err}');
+      }
+      h.env.remove('LOGSPY_PASSWORD');
+      expect((await h.call(['lab', 'run'])).code, 2);
+    });
+  });
+
   group('about', () {
     test('version, help and usage errors', () async {
       expect((await ok(['version'])).out, 'logspy $logspyCliVersion\n');
@@ -995,7 +1463,7 @@ void main() {
         [for (final c in commands) c['name']],
         [for (final (w, _) in leaves) w.join(' ')],
       );
-      expect(commands, hasLength(34));
+      expect(commands, hasLength(44));
       for (final (words, command) in leaves) {
         final entry = commands.firstWhere((c) => c['name'] == words.join(' '));
         expect(
@@ -1068,6 +1536,18 @@ void main() {
         await process.stdout.first;
         process.kill(ProcessSignal.sigint);
         expect(await process.exitCode.timeout(const Duration(seconds: 10)), 0);
+
+        // With no terminal, and /dev/null that Dart takes for one.
+        final locked = await FakeServer.start(password: 'pw');
+        addTearDown(locked.stop);
+        final asked = await Process.run(
+          'sh',
+          ['-c', '"$binary" settings history < /dev/null'],
+          environment: {...env, 'LOGSPY_SERVER': locked.server},
+        );
+        expect(asked.exitCode, 1);
+        expect(asked.stderr, contains('Set LOGSPY_PASSWORD'));
+        expect(asked.stderr, isNot(contains('Cannot reach')));
       },
       testOn: '!windows',
       timeout: const Timeout(Duration(minutes: 3)),

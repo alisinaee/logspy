@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: tools `read_settings` and `simulate_settings`, and with `--allow-control` also `update_settings`, `try_settings` and `push_settings`.
+- Added: `settings`, `saveSettings`, `settingsHistory`, `rollbackSettings`, `trySettings`, `pushSettings`, `settingsUrl` and `labUrl` on `LogspyClient`, the settings catalog, and `runLab`: LOGSPY Lab, which runs the device's own rules on built-in samples or your own.
+
 ## 1.2.0 - 2026-12-25
 
 - Fixed: bug reports showed secret headers such as `x-api-key` and `cookie` in their cURL commands.

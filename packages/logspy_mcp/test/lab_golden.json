@@ -1,0 +1,2735 @@
+[
+ {
+  "name": "defaults",
+  "input": {
+   "draft": {}
+  },
+  "result": {
+   "scenarios": [
+    {
+     "id": "login-auth",
+     "title": "Login & Authentication",
+     "category": "network",
+     "description": "A login with a bearer token, cookies, a password, an OTP and new tokens in the answer.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/auth/login",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 670,
+        "bytesAfter": 463,
+        "raw": "https://api.shop.test/api/v1/auth/login?api_key=ak_live_987654321&v=2\nBearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\napplication/json\nsession_id=sid_abc123xy; locale=en\nint_tok_441122\n{\"email\":\"sara@shop.test\",\"password\":\"Winter!Sunset42\",\"otp\":\"482913\",\"device\":\"Pixel 8\"}\napplication/json\nrefresh_cookie=rc_998877; HttpOnly\n{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\",\"refreshToken\":\"rt_live_774411\",\"tenant_key\":\"tk_prod_331982\",\"user\":{\"id\":\"u_86\",\"phone\":\"+14155552671\"}}",
+        "sent": "POST https://api.shop.test/api/v1/auth/login?api_key=%3Credacted%3E&v=2\nauthorization: <redacted>\ncontent-type: application/json\ncookie: <redacted>\nx-internal-token: int_tok_441122\n{\"email\":\"sara@shop.test\",\"password\":\"<redacted>\",\"otp\":\"<redacted>\",\"device\":\"Pixel 8\"}\n--- response ---\ncontent-type: application/json\nset-cookie: <redacted>\n{\"access_token\":\"<redacted>\",\"refreshToken\":\"<redacted>\",\"tenant_key\":\"tk_prod_331982\",\"user\":{\"id\":\"u_86\",\"phone\":\"+14155552671\"}}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/auth/login?api_key=%3Credacted%3E&v=2' \\\n  -H 'authorization: <redacted>' \\\n  -H 'content-type: application/json' \\\n  -H 'cookie: <redacted>' \\\n  -H 'x-internal-token: int_tok_441122' \\\n  --data-raw '{\"email\":\"sara@shop.test\",\"password\":\"<redacted>\",\"otp\":\"<redacted>\",\"device\":\"Pixel 8\"}'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 670,
+      "bytesAfter": 463,
+      "redactions": 8,
+      "secrets": [
+       {
+        "id": "api_key",
+        "label": "API key in the URL",
+        "status": "hidden"
+       },
+       {
+        "id": "jwt",
+        "label": "Login token",
+        "status": "hidden"
+       },
+       {
+        "id": "session",
+        "label": "Session cookie",
+        "status": "hidden"
+       },
+       {
+        "id": "internal",
+        "label": "Custom token header",
+        "status": "visible"
+       },
+       {
+        "id": "password",
+        "label": "Password",
+        "status": "hidden"
+       },
+       {
+        "id": "otp",
+        "label": "One-time code",
+        "status": "hidden"
+       },
+       {
+        "id": "refresh_cookie",
+        "label": "Set-Cookie value",
+        "status": "hidden"
+       },
+       {
+        "id": "refresh",
+        "label": "Refresh token",
+        "status": "hidden"
+       },
+       {
+        "id": "tenant",
+        "label": "Tenant key",
+        "status": "visible"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "payment-pii",
+     "title": "Payment & Personal Data",
+     "category": "network",
+     "description": "A checkout with a card number, CVV, IBAN, phone numbers and an Iranian national id.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/checkout/pay",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 480,
+        "bytesAfter": 418,
+        "raw": "https://api.shop.test/api/v1/checkout/pay\nBearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\napplication/json\nmk_live_991100\n{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"4242-4242-4242-4242\",\"cvv\":\"9317\",\"iban\":\"IR820540102680020817909002\",\"national_code\":\"0013542419\",\"mobile\":\"09123456789\"}\napplication/json\n{\"status\":\"paid\",\"maskedCard\":\"4242-4242-4242-4242\",\"customerPhone\":\"09123456789\"}",
+        "sent": "POST https://api.shop.test/api/v1/checkout/pay\nauthorization: <redacted>\ncontent-type: application/json\nx-merchant-key: mk_live_991100\n{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"<redacted>\",\"cvv\":\"<redacted>\",\"iban\":\"IR820540102680020817909002\",\"national_code\":\"0013542419\",\"mobile\":\"09123456789\"}\n--- response ---\ncontent-type: application/json\n{\"status\":\"paid\",\"maskedCard\":\"<redacted>\",\"customerPhone\":\"09123456789\"}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/checkout/pay' \\\n  -H 'authorization: <redacted>' \\\n  -H 'content-type: application/json' \\\n  -H 'x-merchant-key: mk_live_991100' \\\n  --data-raw '{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"<redacted>\",\"cvv\":\"<redacted>\",\"iban\":\"IR820540102680020817909002\",\"national_code\":\"0013542419\",\"mobile\":\"09123456789\"}'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 480,
+      "bytesAfter": 418,
+      "redactions": 4,
+      "secrets": [
+       {
+        "id": "card",
+        "label": "Card number",
+        "status": "hidden"
+       },
+       {
+        "id": "cvv",
+        "label": "CVV",
+        "status": "hidden"
+       },
+       {
+        "id": "iban",
+        "label": "IBAN",
+        "status": "visible"
+       },
+       {
+        "id": "national",
+        "label": "National id",
+        "status": "visible"
+       },
+       {
+        "id": "mobile",
+        "label": "Mobile number",
+        "status": "visible"
+       },
+       {
+        "id": "merchant",
+        "label": "Merchant key header",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "large-response",
+     "title": "Large Export Response",
+     "category": "network",
+     "description": "A 1.5 MB JSON answer: kept whole under the 2 MB limit, cut when a byte limit is lower.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "GET /api/v1/export/orders",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 1524897,
+        "bytesAfter": 1524931,
+        "raw": "https://api.shop.test/api/v1/export/orders?limit=6500\napplication/json\n{\"exportToken\":\"exp_tok_first_9911\",\"count\":6500,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199\n… 1171 more characters …\nvered\",\"notes\":\"Warehouse dispatch batch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Editi",
+        "sent": "GET https://api.shop.test/api/v1/export/orders?limit=6500\n--- response ---\ncontent-type: application/json\n{\"exportToken\":\"exp_tok_first_9911\",\"count\":6500,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancellin\n… 1524034 more characters …\n Headphones Edition 6499\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #5 verified with standard packaging and express carrier handoff.\"}],\"downloadSecret\":\"dl_secret_last_7733\"}",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/export/orders?limit=6500'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 1524897,
+      "bytesAfter": 1524931,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "first",
+        "label": "Token at the start",
+        "status": "visible"
+       },
+       {
+        "id": "last",
+        "label": "Secret at the end",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "console-talker",
+     "title": "Console & Talker Logs",
+     "category": "console",
+     "description": "print(), debugPrint(), Talker and logged maps with secret names, split arguments, bearer tokens and passwords in URLs.",
+     "draft": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 90,
+        "bytesAfter": 85,
+        "raw": "auth.token=sk_live_55443322 connecting to postgres://admin:dbPass99x@db.internal:5432/shop",
+        "sent": "auth.token=<redacted> connecting to postgres://admin:<redacted>@db.internal:5432/shop"
+       },
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 32,
+        "bytesAfter": 34,
+        "raw": "reset form new_password=Abc77xyz",
+        "sent": "reset form new_password=<redacted>"
+       },
+       {
+        "kind": "console",
+        "title": "debugPrint",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 174,
+        "bytesAfter": 51,
+        "raw": "Authorization header was Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk on retry",
+        "sent": "Authorization header was Bearer <redacted> on retry"
+       },
+       {
+        "kind": "console",
+        "title": "talker",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 39,
+        "bytesAfter": 43,
+        "raw": "token:\ntok_split_889900\nphone:\n09123456789",
+        "sent": "[auth] token: <redacted> phone: 09123456789"
+       },
+       {
+        "kind": "console",
+        "title": "log",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 57,
+        "bytesAfter": 133,
+        "raw": "profile\n{user: sara, profile: {pin: 7731zz, city: Tehran}}",
+        "sent": "profile {user: \"sara\", profile: {…}}\nuser: sara\nprofile: {pin: <redacted>, city: \"Tehran\"}\nprofile.pin: <redacted>\nprofile.city: Tehran"
+       }
+      ],
+      "sent": 5,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 392,
+      "bytesAfter": 346,
+      "redactions": 7,
+      "secrets": [
+       {
+        "id": "live",
+        "label": "Key after a dotted name",
+        "status": "hidden"
+       },
+       {
+        "id": "db",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "jwt",
+        "label": "Bearer token",
+        "status": "hidden"
+       },
+       {
+        "id": "new_password",
+        "label": "new_password=",
+        "status": "hidden"
+       },
+       {
+        "id": "split",
+        "label": "Token as a second argument",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       },
+       {
+        "id": "pin",
+        "label": "PIN inside a map",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "uncaught-error",
+     "title": "Uncaught Error & Stack Trace",
+     "category": "error",
+     "description": "An uncaught exception that quotes a URL with a password and a token.",
+     "draft": {
+      "items": [
+       {
+        "kind": "error",
+        "title": "Uncaught error",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 247,
+        "bytesAfter": 259,
+        "raw": "StateError: Charge failed for https://svc:topSecret99@pay.internal/v2/charge?access_token=at_991122 (customer 09123456789)\n#0      PaymentService.charge (package:shop/pay.dart:84:7)\n#1      CheckoutBloc._onSubmit (package:shop/checkout.dart:112:18)",
+        "sent": "[uncaught] StateError: Charge failed for https://svc:<redacted>@pay.internal/v2/charge?access_token=<redacted> (customer 09123456789) #0      PaymentService.charge (package:shop/pay.dart:84:7)\n#1      CheckoutBloc._onSubmit (package:shop/checkout.dart:112:18)"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 247,
+      "bytesAfter": 259,
+      "redactions": 2,
+      "secrets": [
+       {
+        "id": "url_password",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "token",
+        "label": "Token in a query",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "app-storage",
+     "title": "App Storage (SharedPreferences)",
+     "category": "storage",
+     "description": "Stored values: secret key names, a JSON value and LOGSPY's own keys.",
+     "draft": {
+      "items": [
+       {
+        "kind": "storage",
+        "title": "theme_mode",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 4,
+        "bytesAfter": 17,
+        "raw": "dark",
+        "sent": "theme_mode = dark"
+       },
+       {
+        "kind": "storage",
+        "title": "auth.token",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 133,
+        "bytesAfter": 23,
+        "raw": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        "sent": "auth.token = <redacted>"
+       },
+       {
+        "kind": "storage",
+        "title": "userToken",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 15,
+        "bytesAfter": 22,
+        "raw": "tok_user_987654",
+        "sent": "userToken = <redacted>"
+       },
+       {
+        "kind": "storage",
+        "title": "token_expiry",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 20,
+        "bytesAfter": 35,
+        "raw": "2026-12-31T23:59:59Z",
+        "sent": "token_expiry = 2026-12-31T23:59:59Z"
+       },
+       {
+        "kind": "storage",
+        "title": "cached_profile",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 75,
+        "bytesAfter": 92,
+        "raw": "{\"name\":\"Sara\",\"phone\":\"+989123456789\",\"iban\":\"IR820540102680020817909002\"}",
+        "sent": "cached_profile = {\"name\":\"Sara\",\"phone\":\"+989123456789\",\"iban\":\"IR820540102680020817909002\"}"
+       },
+       {
+        "kind": "storage",
+        "title": "logspy.room_id",
+        "state": "dropped",
+        "reason": "LOGSPY's own keys are never shared",
+        "count": 1,
+        "bytesBefore": 8,
+        "bytesAfter": 0,
+        "raw": "internal",
+        "sent": ""
+       }
+      ],
+      "sent": 5,
+      "dropped": 1,
+      "cut": 0,
+      "bytesBefore": 255,
+      "bytesAfter": 189,
+      "redactions": 2,
+      "secrets": [
+       {
+        "id": "jwt",
+        "label": "Stored login token",
+        "status": "hidden"
+       },
+       {
+        "id": "user_token",
+        "label": "userToken",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone in JSON",
+        "status": "visible"
+       },
+       {
+        "id": "iban",
+        "label": "IBAN in JSON",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "noisy-endpoints",
+     "title": "Noisy Endpoints",
+     "category": "network",
+     "description": "Health checks, analytics, a product and an image: what ignored URLs and capture switches leave out.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "GET /health",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 55,
+        "bytesAfter": 89,
+        "raw": "https://api.shop.test/health\napplication/json\n{\"ok\":true}",
+        "sent": "GET https://api.shop.test/health\n--- response ---\ncontent-type: application/json\n{\"ok\":true}",
+        "curl": "curl -X GET 'https://api.shop.test/health'"
+       },
+       {
+        "kind": "request",
+        "title": "POST /analytics/events",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 121,
+        "bytesAfter": 170,
+        "raw": "https://api.shop.test/analytics/events\napplication/json\n{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}\napplication/json",
+        "sent": "POST https://api.shop.test/analytics/events\ncontent-type: application/json\n{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}\n--- response ---\ncontent-type: application/json",
+        "curl": "curl -X POST 'https://api.shop.test/analytics/events' \\\n  -H 'content-type: application/json' \\\n  --data-raw '{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}'"
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/products/42",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 103,
+        "bytesAfter": 137,
+        "raw": "https://api.shop.test/api/v1/products/42\napplication/json\n{\"id\":42,\"name\":\"Espresso Machine\",\"price\":420}",
+        "sent": "GET https://api.shop.test/api/v1/products/42\n--- response ---\ncontent-type: application/json\n{\"id\":42,\"name\":\"Espresso Machine\",\"price\":420}",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/products/42'"
+       },
+       {
+        "kind": "request",
+        "title": "GET /p/42.png",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 58,
+        "bytesAfter": 94,
+        "raw": "https://cdn.shop.test/p/42.png?token=img_tok_5511\nimage/png",
+        "sent": "GET https://cdn.shop.test/p/42.png?token=%3Credacted%3E\n--- response ---\ncontent-type: image/png",
+        "curl": "curl -X GET 'https://cdn.shop.test/p/42.png?token=%3Credacted%3E'"
+       }
+      ],
+      "sent": 4,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 337,
+      "bytesAfter": 490,
+      "redactions": 1,
+      "secrets": [
+       {
+        "id": "ad",
+        "label": "Advertising id",
+        "status": "visible"
+       },
+       {
+        "id": "image",
+        "label": "Token in an image URL",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "navigation-routes",
+     "title": "Navigation & Deep Links",
+     "category": "routes",
+     "description": "Route steps with a password-reset deep link that carries tokens.",
+     "draft": {
+      "items": [
+       {
+        "kind": "route",
+        "title": "push route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 9,
+        "bytesAfter": 15,
+        "raw": "Home\n/home",
+        "sent": "push Home /home"
+       },
+       {
+        "kind": "route",
+        "title": "push route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 111,
+        "bytesAfter": 123,
+        "raw": "ResetPassword\n/reset-password?token=reset_999&next=https://sara:pw123zz@app.shop.test/home#access_token=frag_123",
+        "sent": "push ResetPassword /reset-password?token=<redacted>&next=https://sara:<redacted>@app.shop.test/home#access_token=<redacted>"
+       },
+       {
+        "kind": "route",
+        "title": "replace route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 26,
+        "bytesAfter": 35,
+        "raw": "Checkout\n/checkout/ord_1001",
+        "sent": "replace Checkout /checkout/ord_1001"
+       }
+      ],
+      "sent": 3,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 146,
+      "bytesAfter": 173,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "reset",
+        "label": "Reset token",
+        "status": "hidden"
+       },
+       {
+        "id": "url_password",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "fragment",
+        "label": "Token in a fragment",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "big-upload",
+     "title": "Big Upload (3 MB)",
+     "category": "network",
+     "description": "A request body over the limit: only its start is sent, after secrets are hidden.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/kyc/upload",
+        "state": "sent",
+        "cut": "First 200 KB of 2.9 MB",
+        "count": 1,
+        "bytesBefore": 3081195,
+        "bytesAfter": 204931,
+        "raw": "https://api.shop.test/api/v1/kyc/upload\napplication/json\n{\"uploadSignature\":\"sig_upload_first_2244\",\"fileName\":\"passport.jpg\",\"chunks\":[\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5\n… 1186 more characters …\n5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVV\napplication/json\n{\"ok\":true}",
+        "sent": "POST https://api.shop.test/api/v1/kyc/upload\ncontent-type: application/json\n{\"uploadSignature\":\"sig_upload_first_2244\",\"fileName\":\"passport.jpg\",\"chunks\":[\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldY\n… 204036 more characters …\nMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1R\n--- response ---\ncontent-type: application/json\n{\"ok\":true}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/kyc/upload' \\\n  -H 'content-type: application/json' \\\n  # body left out"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 1,
+      "bytesBefore": 3081195,
+      "bytesAfter": 204931,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "first",
+        "label": "Signature at the start",
+        "status": "visible"
+       },
+       {
+        "id": "last",
+        "label": "Code at the end",
+        "status": "not sent"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "websocket-chat",
+     "title": "WebSocket Chat",
+     "category": "network",
+     "description": "A chat socket with a token, a card number and a burst of messages over the limit of one second.",
+     "draft": {
+      "items": [
+       {
+        "kind": "message",
+        "title": "Connect /socket",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 47,
+        "bytesAfter": 48,
+        "raw": "wss://chat.shop.test/socket?token=ws_tok_661122",
+        "sent": "wss://chat.shop.test/socket?token=%3Credacted%3E"
+       },
+       {
+        "kind": "message",
+        "title": "send",
+        "state": "sent",
+        "count": 2,
+        "bytesBefore": 123,
+        "bytesAfter": 110,
+        "raw": "{\"type\":\"auth\",\"access_token\":\"at_chat_334455\"}",
+        "sent": "{\"type\":\"auth\",\"access_token\":\"<redacted>\"}"
+       },
+       {
+        "kind": "message",
+        "title": "receive",
+        "state": "sent",
+        "count": 52,
+        "bytesBefore": 1308,
+        "bytesAfter": 1308,
+        "raw": "{\"type\":\"ready\",\"agent\":\"Reza\"}",
+        "sent": "{\"type\":\"ready\",\"agent\":\"Reza\"}"
+       },
+       {
+        "kind": "message",
+        "title": "receive",
+        "state": "dropped",
+        "reason": "Over 50 messages in one second",
+        "count": 20,
+        "bytesBefore": 517,
+        "bytesAfter": 0,
+        "raw": "{\"type\":\"typing\",\"at\":50}",
+        "sent": ""
+       },
+       {
+        "kind": "message",
+        "title": "Skipped messages",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 0,
+        "bytesAfter": 21,
+        "raw": "",
+        "sent": "(20 messages skipped)"
+       }
+      ],
+      "sent": 56,
+      "dropped": 20,
+      "cut": 0,
+      "bytesBefore": 1995,
+      "bytesAfter": 1487,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "ws",
+        "label": "Token in the socket URL",
+        "status": "hidden"
+       },
+       {
+        "id": "auth",
+        "label": "Token in a message",
+        "status": "hidden"
+       },
+       {
+        "id": "card",
+        "label": "Card number in a message",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       },
+       {
+        "id": "burst",
+        "label": "Code inside the burst",
+        "status": "not sent"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "form-login",
+     "title": "Form Login (urlencoded)",
+     "category": "network",
+     "description": "A form posted as name=value pairs, with a cookie answer.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /login",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 234,
+        "bytesAfter": 272,
+        "raw": "https://api.shop.test/login\napplication/x-www-form-urlencoded\nusername=sara&password=Form-Pass-2026&client_secret=cs_web_112233&captcha=captcha_7yq2&remember=true\ntext/html\nsid=sess_form_8899; Path=/\n<html><body>Welcome, sara</body></html>",
+        "sent": "POST https://api.shop.test/login\ncontent-type: application/x-www-form-urlencoded\nusername=sara&password=<redacted>&client_secret=<redacted>&captcha=captcha_7yq2&remember=true\n--- response ---\ncontent-type: text/html\nset-cookie: <redacted>\n<html><body>Welcome, sara</body></html>",
+        "curl": "curl -X POST 'https://api.shop.test/login' \\\n  -H 'content-type: application/x-www-form-urlencoded' \\\n  --data-raw 'username=sara&password=<redacted>&client_secret=<redacted>&captcha=captcha_7yq2&remember=true'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 234,
+      "bytesAfter": 272,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "password",
+        "label": "Password",
+        "status": "hidden"
+       },
+       {
+        "id": "client",
+        "label": "Client secret",
+        "status": "hidden"
+       },
+       {
+        "id": "code",
+        "label": "Captcha answer",
+        "status": "visible"
+       },
+       {
+        "id": "cookie",
+        "label": "Session cookie",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "offline-queue",
+     "title": "Offline Queue",
+     "category": "console",
+     "description": "No panel is connected while 60 large answers arrive: what the device's history still has when one joins.",
+     "draft": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "dropped",
+        "reason": "Too old: the device keeps 5000 messages or 24 million characters",
+        "count": 1,
+        "bytesBefore": 35,
+        "bytesAfter": 0,
+        "raw": "session token=early_tok_1100 opened",
+        "sent": ""
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/sync/orders",
+        "state": "dropped",
+        "reason": "Too old: the device keeps 5000 messages or 24 million characters",
+        "count": 7,
+        "bytesBefore": 3279241,
+        "bytesAfter": 0,
+        "raw": "https://api.shop.test/api/v1/sync/orders?page=0\napplication/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse \n… 1165 more characters …\nbatch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 8\",\"price\":199,\"status\":\"deliver",
+        "sent": ""
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/sync/orders",
+        "state": "sent",
+        "count": 53,
+        "bytesBefore": 24828589,
+        "bytesAfter": 24830391,
+        "raw": "https://api.shop.test/api/v1/sync/orders?page=7\napplication/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse \n… 1165 more characters …\nbatch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 8\",\"price\":199,\"status\":\"deliver",
+        "sent": "GET https://api.shop.test/api/v1/sync/orders?page=7\n--- response ---\ncontent-type: application/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"stat\n… 467600 more characters …\n99\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1999\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #10 verified with standard packaging and express carrier handoff.\"}]}",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/sync/orders?page=7'"
+       },
+       {
+        "kind": "console",
+        "title": "print sync step",
+        "state": "sent",
+        "count": 200,
+        "bytesBefore": 3490,
+        "bytesAfter": 3490,
+        "raw": "sync step 0 done",
+        "sent": "sync step 0 done"
+       },
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 37,
+        "bytesAfter": 34,
+        "raw": "session token=late_tok_2200 refreshed",
+        "sent": "session token=<redacted> refreshed"
+       }
+      ],
+      "sent": 254,
+      "dropped": 8,
+      "cut": 0,
+      "bytesBefore": 28111392,
+      "bytesAfter": 24833915,
+      "redactions": 1,
+      "secrets": [
+       {
+        "id": "early",
+        "label": "Token logged first",
+        "status": "not sent"
+       },
+       {
+        "id": "late",
+        "label": "Token logged last",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     }
+    },
+    {
+     "id": "log-flood",
+     "title": "Log Flood",
+     "category": "console",
+     "description": "6000 lines at once: all reach a connected panel, a later one gets the last 5000.",
+     "draft": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print frames",
+        "state": "sent",
+        "count": 6000,
+        "bytesBefore": 112920,
+        "bytesAfter": 112916,
+        "raw": "frame 0 rendered",
+        "sent": "frame 0 rendered"
+       }
+      ],
+      "sent": 6000,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 112920,
+      "bytesAfter": 112916,
+      "redactions": 1,
+      "secrets": [
+       {
+        "id": "early",
+        "label": "Token in line 10",
+        "status": "hidden"
+       },
+       {
+        "id": "name",
+        "label": "Customer e-mail",
+        "status": "visible"
+       }
+      ],
+      "notes": [
+       "A panel that joins later gets the last 5000 messages."
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "strict draft against published",
+  "input": {
+   "draft": {
+    "privacy": {
+     "headers": [
+      "x-internal-token",
+      "x-merchant-key"
+     ],
+     "keys": [
+      "iban",
+      "tenant_key",
+      "phone",
+      "customerPhone"
+     ],
+     "patterns": [
+      "phone",
+      "iran_national_id"
+     ],
+     "maxBodyBytes": 100000,
+     "bodyPreviewBytes": 2000
+    },
+    "capture": {
+     "debugPrint": false,
+     "ignoreUrls": [
+      "/health",
+      "wss://"
+     ]
+    },
+    "tracking": {
+     "mode": "on-demand"
+    }
+   },
+   "published": {},
+   "app": {
+    "storage": false,
+    "ioHttpClient": false
+   }
+  },
+  "result": {
+   "scenarios": [
+    {
+     "id": "login-auth",
+     "title": "Login & Authentication",
+     "category": "network",
+     "description": "A login with a bearer token, cookies, a password, an OTP and new tokens in the answer.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/auth/login",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 670,
+        "bytesAfter": 453,
+        "raw": "https://api.shop.test/api/v1/auth/login?api_key=ak_live_987654321&v=2\nBearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\napplication/json\nsession_id=sid_abc123xy; locale=en\nint_tok_441122\n{\"email\":\"sara@shop.test\",\"password\":\"Winter!Sunset42\",\"otp\":\"482913\",\"device\":\"Pixel 8\"}\napplication/json\nrefresh_cookie=rc_998877; HttpOnly\n{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\",\"refreshToken\":\"rt_live_774411\",\"tenant_key\":\"tk_prod_331982\",\"user\":{\"id\":\"u_86\",\"phone\":\"+14155552671\"}}",
+        "sent": "POST https://api.shop.test/api/v1/auth/login?api_key=%3Credacted%3E&v=2\nauthorization: <redacted>\ncontent-type: application/json\ncookie: <redacted>\nx-internal-token: <redacted>\n{\"email\":\"sara@shop.test\",\"password\":\"<redacted>\",\"otp\":\"<redacted>\",\"device\":\"Pixel 8\"}\n--- response ---\ncontent-type: application/json\nset-cookie: <redacted>\n{\"access_token\":\"<redacted>\",\"refreshToken\":\"<redacted>\",\"tenant_key\":\"<redacted>\",\"user\":{\"id\":\"u_86\",\"phone\":\"<redacted>\"}}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/auth/login?api_key=%3Credacted%3E&v=2' \\\n  -H 'authorization: <redacted>' \\\n  -H 'content-type: application/json' \\\n  -H 'cookie: <redacted>' \\\n  -H 'x-internal-token: <redacted>' \\\n  --data-raw '{\"email\":\"sara@shop.test\",\"password\":\"<redacted>\",\"otp\":\"<redacted>\",\"device\":\"Pixel 8\"}'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 670,
+      "bytesAfter": 453,
+      "redactions": 11,
+      "secrets": [
+       {
+        "id": "api_key",
+        "label": "API key in the URL",
+        "status": "hidden"
+       },
+       {
+        "id": "jwt",
+        "label": "Login token",
+        "status": "hidden"
+       },
+       {
+        "id": "session",
+        "label": "Session cookie",
+        "status": "hidden"
+       },
+       {
+        "id": "internal",
+        "label": "Custom token header",
+        "status": "hidden"
+       },
+       {
+        "id": "password",
+        "label": "Password",
+        "status": "hidden"
+       },
+       {
+        "id": "otp",
+        "label": "One-time code",
+        "status": "hidden"
+       },
+       {
+        "id": "refresh_cookie",
+        "label": "Set-Cookie value",
+        "status": "hidden"
+       },
+       {
+        "id": "refresh",
+        "label": "Refresh token",
+        "status": "hidden"
+       },
+       {
+        "id": "tenant",
+        "label": "Tenant key",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "hidden"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/auth/login",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 670,
+        "bytesAfter": 463,
+        "raw": "https://api.shop.test/api/v1/auth/login?api_key=ak_live_987654321&v=2\nBearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\napplication/json\nsession_id=sid_abc123xy; locale=en\nint_tok_441122\n{\"email\":\"sara@shop.test\",\"password\":\"Winter!Sunset42\",\"otp\":\"482913\",\"device\":\"Pixel 8\"}\napplication/json\nrefresh_cookie=rc_998877; HttpOnly\n{\"access_token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\",\"refreshToken\":\"rt_live_774411\",\"tenant_key\":\"tk_prod_331982\",\"user\":{\"id\":\"u_86\",\"phone\":\"+14155552671\"}}",
+        "sent": "POST https://api.shop.test/api/v1/auth/login?api_key=%3Credacted%3E&v=2\nauthorization: <redacted>\ncontent-type: application/json\ncookie: <redacted>\nx-internal-token: int_tok_441122\n{\"email\":\"sara@shop.test\",\"password\":\"<redacted>\",\"otp\":\"<redacted>\",\"device\":\"Pixel 8\"}\n--- response ---\ncontent-type: application/json\nset-cookie: <redacted>\n{\"access_token\":\"<redacted>\",\"refreshToken\":\"<redacted>\",\"tenant_key\":\"tk_prod_331982\",\"user\":{\"id\":\"u_86\",\"phone\":\"+14155552671\"}}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/auth/login?api_key=%3Credacted%3E&v=2' \\\n  -H 'authorization: <redacted>' \\\n  -H 'content-type: application/json' \\\n  -H 'cookie: <redacted>' \\\n  -H 'x-internal-token: int_tok_441122' \\\n  --data-raw '{\"email\":\"sara@shop.test\",\"password\":\"<redacted>\",\"otp\":\"<redacted>\",\"device\":\"Pixel 8\"}'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 670,
+      "bytesAfter": 463,
+      "redactions": 8,
+      "secrets": [
+       {
+        "id": "api_key",
+        "label": "API key in the URL",
+        "status": "hidden"
+       },
+       {
+        "id": "jwt",
+        "label": "Login token",
+        "status": "hidden"
+       },
+       {
+        "id": "session",
+        "label": "Session cookie",
+        "status": "hidden"
+       },
+       {
+        "id": "internal",
+        "label": "Custom token header",
+        "status": "visible"
+       },
+       {
+        "id": "password",
+        "label": "Password",
+        "status": "hidden"
+       },
+       {
+        "id": "otp",
+        "label": "One-time code",
+        "status": "hidden"
+       },
+       {
+        "id": "refresh_cookie",
+        "label": "Set-Cookie value",
+        "status": "hidden"
+       },
+       {
+        "id": "refresh",
+        "label": "Refresh token",
+        "status": "hidden"
+       },
+       {
+        "id": "tenant",
+        "label": "Tenant key",
+        "status": "visible"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "payment-pii",
+     "title": "Payment & Personal Data",
+     "category": "network",
+     "description": "A checkout with a card number, CVV, IBAN, phone numbers and an Iranian national id.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/checkout/pay",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 480,
+        "bytesAfter": 396,
+        "raw": "https://api.shop.test/api/v1/checkout/pay\nBearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\napplication/json\nmk_live_991100\n{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"4242-4242-4242-4242\",\"cvv\":\"9317\",\"iban\":\"IR820540102680020817909002\",\"national_code\":\"0013542419\",\"mobile\":\"09123456789\"}\napplication/json\n{\"status\":\"paid\",\"maskedCard\":\"4242-4242-4242-4242\",\"customerPhone\":\"09123456789\"}",
+        "sent": "POST https://api.shop.test/api/v1/checkout/pay\nauthorization: <redacted>\ncontent-type: application/json\nx-merchant-key: <redacted>\n{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"<redacted>\",\"cvv\":\"<redacted>\",\"iban\":\"<redacted>\",\"national_code\":\"<redacted>\",\"mobile\":\"<redacted>\"}\n--- response ---\ncontent-type: application/json\n{\"status\":\"paid\",\"maskedCard\":\"<redacted>\",\"customerPhone\":\"<redacted>\"}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/checkout/pay' \\\n  -H 'authorization: <redacted>' \\\n  -H 'content-type: application/json' \\\n  -H 'x-merchant-key: <redacted>' \\\n  --data-raw '{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"<redacted>\",\"cvv\":\"<redacted>\",\"iban\":\"<redacted>\",\"national_code\":\"<redacted>\",\"mobile\":\"<redacted>\"}'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 480,
+      "bytesAfter": 396,
+      "redactions": 9,
+      "secrets": [
+       {
+        "id": "card",
+        "label": "Card number",
+        "status": "hidden"
+       },
+       {
+        "id": "cvv",
+        "label": "CVV",
+        "status": "hidden"
+       },
+       {
+        "id": "iban",
+        "label": "IBAN",
+        "status": "hidden"
+       },
+       {
+        "id": "national",
+        "label": "National id",
+        "status": "hidden"
+       },
+       {
+        "id": "mobile",
+        "label": "Mobile number",
+        "status": "hidden"
+       },
+       {
+        "id": "merchant",
+        "label": "Merchant key header",
+        "status": "hidden"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/checkout/pay",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 480,
+        "bytesAfter": 418,
+        "raw": "https://api.shop.test/api/v1/checkout/pay\nBearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\napplication/json\nmk_live_991100\n{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"4242-4242-4242-4242\",\"cvv\":\"9317\",\"iban\":\"IR820540102680020817909002\",\"national_code\":\"0013542419\",\"mobile\":\"09123456789\"}\napplication/json\n{\"status\":\"paid\",\"maskedCard\":\"4242-4242-4242-4242\",\"customerPhone\":\"09123456789\"}",
+        "sent": "POST https://api.shop.test/api/v1/checkout/pay\nauthorization: <redacted>\ncontent-type: application/json\nx-merchant-key: mk_live_991100\n{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"<redacted>\",\"cvv\":\"<redacted>\",\"iban\":\"IR820540102680020817909002\",\"national_code\":\"0013542419\",\"mobile\":\"09123456789\"}\n--- response ---\ncontent-type: application/json\n{\"status\":\"paid\",\"maskedCard\":\"<redacted>\",\"customerPhone\":\"09123456789\"}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/checkout/pay' \\\n  -H 'authorization: <redacted>' \\\n  -H 'content-type: application/json' \\\n  -H 'x-merchant-key: mk_live_991100' \\\n  --data-raw '{\"amount\":129000,\"currency\":\"IRR\",\"card_number\":\"<redacted>\",\"cvv\":\"<redacted>\",\"iban\":\"IR820540102680020817909002\",\"national_code\":\"0013542419\",\"mobile\":\"09123456789\"}'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 480,
+      "bytesAfter": 418,
+      "redactions": 4,
+      "secrets": [
+       {
+        "id": "card",
+        "label": "Card number",
+        "status": "hidden"
+       },
+       {
+        "id": "cvv",
+        "label": "CVV",
+        "status": "hidden"
+       },
+       {
+        "id": "iban",
+        "label": "IBAN",
+        "status": "visible"
+       },
+       {
+        "id": "national",
+        "label": "National id",
+        "status": "visible"
+       },
+       {
+        "id": "mobile",
+        "label": "Mobile number",
+        "status": "visible"
+       },
+       {
+        "id": "merchant",
+        "label": "Merchant key header",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "large-response",
+     "title": "Large Export Response",
+     "category": "network",
+     "description": "A 1.5 MB JSON answer: kept whole under the 2 MB limit, cut when a byte limit is lower.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "GET /api/v1/export/orders",
+        "state": "sent",
+        "cut": "First 2 KB of 1.5 MB",
+        "count": 1,
+        "bytesBefore": 1524897,
+        "bytesAfter": 2103,
+        "raw": "https://api.shop.test/api/v1/export/orders?limit=6500\napplication/json\n{\"exportToken\":\"exp_tok_first_9911\",\"count\":6500,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199\n… 1171 more characters …\nvered\",\"notes\":\"Warehouse dispatch batch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Editi",
+        "sent": "GET https://api.shop.test/api/v1/export/orders?limit=6500\n--- response ---\ncontent-type: application/json\n{\"exportToken\":\"exp_tok_first_9911\",\"count\":6500,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancellin\n… 1206 more characters …\nvered\",\"notes\":\"Warehouse dispatch batch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Editi",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/export/orders?limit=6500'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 1,
+      "bytesBefore": 1524897,
+      "bytesAfter": 2103,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "first",
+        "label": "Token at the start",
+        "status": "visible"
+       },
+       {
+        "id": "last",
+        "label": "Secret at the end",
+        "status": "not sent"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "GET /api/v1/export/orders",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 1524897,
+        "bytesAfter": 1524931,
+        "raw": "https://api.shop.test/api/v1/export/orders?limit=6500\napplication/json\n{\"exportToken\":\"exp_tok_first_9911\",\"count\":6500,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199\n… 1171 more characters …\nvered\",\"notes\":\"Warehouse dispatch batch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Editi",
+        "sent": "GET https://api.shop.test/api/v1/export/orders?limit=6500\n--- response ---\ncontent-type: application/json\n{\"exportToken\":\"exp_tok_first_9911\",\"count\":6500,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancellin\n… 1524034 more characters …\n Headphones Edition 6499\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #5 verified with standard packaging and express carrier handoff.\"}],\"downloadSecret\":\"dl_secret_last_7733\"}",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/export/orders?limit=6500'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 1524897,
+      "bytesAfter": 1524931,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "first",
+        "label": "Token at the start",
+        "status": "visible"
+       },
+       {
+        "id": "last",
+        "label": "Secret at the end",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "console-talker",
+     "title": "Console & Talker Logs",
+     "category": "console",
+     "description": "print(), debugPrint(), Talker and logged maps with secret names, split arguments, bearer tokens and passwords in URLs.",
+     "draft": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 90,
+        "bytesAfter": 85,
+        "raw": "auth.token=sk_live_55443322 connecting to postgres://admin:dbPass99x@db.internal:5432/shop",
+        "sent": "auth.token=<redacted> connecting to postgres://admin:<redacted>@db.internal:5432/shop"
+       },
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 32,
+        "bytesAfter": 34,
+        "raw": "reset form new_password=Abc77xyz",
+        "sent": "reset form new_password=<redacted>"
+       },
+       {
+        "kind": "console",
+        "title": "debugPrint",
+        "state": "dropped",
+        "reason": "capture.debugPrint is off",
+        "count": 1,
+        "bytesBefore": 174,
+        "bytesAfter": 0,
+        "raw": "Authorization header was Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk on retry",
+        "sent": ""
+       },
+       {
+        "kind": "console",
+        "title": "talker",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 39,
+        "bytesAfter": 42,
+        "raw": "token:\ntok_split_889900\nphone:\n09123456789",
+        "sent": "[auth] token: <redacted> phone: <redacted>"
+       },
+       {
+        "kind": "console",
+        "title": "log",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 57,
+        "bytesAfter": 133,
+        "raw": "profile\n{user: sara, profile: {pin: 7731zz, city: Tehran}}",
+        "sent": "profile {user: \"sara\", profile: {…}}\nuser: sara\nprofile: {pin: <redacted>, city: \"Tehran\"}\nprofile.pin: <redacted>\nprofile.city: Tehran"
+       }
+      ],
+      "sent": 4,
+      "dropped": 1,
+      "cut": 0,
+      "bytesBefore": 392,
+      "bytesAfter": 294,
+      "redactions": 7,
+      "secrets": [
+       {
+        "id": "live",
+        "label": "Key after a dotted name",
+        "status": "hidden"
+       },
+       {
+        "id": "db",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "jwt",
+        "label": "Bearer token",
+        "status": "not sent"
+       },
+       {
+        "id": "new_password",
+        "label": "new_password=",
+        "status": "hidden"
+       },
+       {
+        "id": "split",
+        "label": "Token as a second argument",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "hidden"
+       },
+       {
+        "id": "pin",
+        "label": "PIN inside a map",
+        "status": "hidden"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 90,
+        "bytesAfter": 85,
+        "raw": "auth.token=sk_live_55443322 connecting to postgres://admin:dbPass99x@db.internal:5432/shop",
+        "sent": "auth.token=<redacted> connecting to postgres://admin:<redacted>@db.internal:5432/shop"
+       },
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 32,
+        "bytesAfter": 34,
+        "raw": "reset form new_password=Abc77xyz",
+        "sent": "reset form new_password=<redacted>"
+       },
+       {
+        "kind": "console",
+        "title": "debugPrint",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 174,
+        "bytesAfter": 51,
+        "raw": "Authorization header was Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk on retry",
+        "sent": "Authorization header was Bearer <redacted> on retry"
+       },
+       {
+        "kind": "console",
+        "title": "talker",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 39,
+        "bytesAfter": 43,
+        "raw": "token:\ntok_split_889900\nphone:\n09123456789",
+        "sent": "[auth] token: <redacted> phone: 09123456789"
+       },
+       {
+        "kind": "console",
+        "title": "log",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 57,
+        "bytesAfter": 133,
+        "raw": "profile\n{user: sara, profile: {pin: 7731zz, city: Tehran}}",
+        "sent": "profile {user: \"sara\", profile: {…}}\nuser: sara\nprofile: {pin: <redacted>, city: \"Tehran\"}\nprofile.pin: <redacted>\nprofile.city: Tehran"
+       }
+      ],
+      "sent": 5,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 392,
+      "bytesAfter": 346,
+      "redactions": 7,
+      "secrets": [
+       {
+        "id": "live",
+        "label": "Key after a dotted name",
+        "status": "hidden"
+       },
+       {
+        "id": "db",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "jwt",
+        "label": "Bearer token",
+        "status": "hidden"
+       },
+       {
+        "id": "new_password",
+        "label": "new_password=",
+        "status": "hidden"
+       },
+       {
+        "id": "split",
+        "label": "Token as a second argument",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       },
+       {
+        "id": "pin",
+        "label": "PIN inside a map",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "uncaught-error",
+     "title": "Uncaught Error & Stack Trace",
+     "category": "error",
+     "description": "An uncaught exception that quotes a URL with a password and a token.",
+     "draft": {
+      "items": [
+       {
+        "kind": "error",
+        "title": "Uncaught error",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 247,
+        "bytesAfter": 258,
+        "raw": "StateError: Charge failed for https://svc:topSecret99@pay.internal/v2/charge?access_token=at_991122 (customer 09123456789)\n#0      PaymentService.charge (package:shop/pay.dart:84:7)\n#1      CheckoutBloc._onSubmit (package:shop/checkout.dart:112:18)",
+        "sent": "[uncaught] StateError: Charge failed for https://svc:<redacted>@pay.internal/v2/charge?access_token=<redacted> (customer <redacted>) #0      PaymentService.charge (package:shop/pay.dart:84:7)\n#1      CheckoutBloc._onSubmit (package:shop/checkout.dart:112:18)"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 247,
+      "bytesAfter": 258,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "url_password",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "token",
+        "label": "Token in a query",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "hidden"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "error",
+        "title": "Uncaught error",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 247,
+        "bytesAfter": 259,
+        "raw": "StateError: Charge failed for https://svc:topSecret99@pay.internal/v2/charge?access_token=at_991122 (customer 09123456789)\n#0      PaymentService.charge (package:shop/pay.dart:84:7)\n#1      CheckoutBloc._onSubmit (package:shop/checkout.dart:112:18)",
+        "sent": "[uncaught] StateError: Charge failed for https://svc:<redacted>@pay.internal/v2/charge?access_token=<redacted> (customer 09123456789) #0      PaymentService.charge (package:shop/pay.dart:84:7)\n#1      CheckoutBloc._onSubmit (package:shop/checkout.dart:112:18)"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 247,
+      "bytesAfter": 259,
+      "redactions": 2,
+      "secrets": [
+       {
+        "id": "url_password",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "token",
+        "label": "Token in a query",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "app-storage",
+     "title": "App Storage (SharedPreferences)",
+     "category": "storage",
+     "description": "Stored values: secret key names, a JSON value and LOGSPY's own keys.",
+     "draft": {
+      "items": [
+       {
+        "kind": "storage",
+        "title": "theme_mode",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 4,
+        "bytesAfter": 0,
+        "raw": "dark",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "auth.token",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 133,
+        "bytesAfter": 0,
+        "raw": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "userToken",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 15,
+        "bytesAfter": 0,
+        "raw": "tok_user_987654",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "token_expiry",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 20,
+        "bytesAfter": 0,
+        "raw": "2026-12-31T23:59:59Z",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "cached_profile",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 75,
+        "bytesAfter": 0,
+        "raw": "{\"name\":\"Sara\",\"phone\":\"+989123456789\",\"iban\":\"IR820540102680020817909002\"}",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "logspy.room_id",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 8,
+        "bytesAfter": 0,
+        "raw": "internal",
+        "sent": ""
+       }
+      ],
+      "sent": 0,
+      "dropped": 6,
+      "cut": 0,
+      "bytesBefore": 255,
+      "bytesAfter": 0,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "jwt",
+        "label": "Stored login token",
+        "status": "not sent"
+       },
+       {
+        "id": "user_token",
+        "label": "userToken",
+        "status": "not sent"
+       },
+       {
+        "id": "phone",
+        "label": "Phone in JSON",
+        "status": "not sent"
+       },
+       {
+        "id": "iban",
+        "label": "IBAN in JSON",
+        "status": "not sent"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "storage",
+        "title": "theme_mode",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 4,
+        "bytesAfter": 0,
+        "raw": "dark",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "auth.token",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 133,
+        "bytesAfter": 0,
+        "raw": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1Xzg2IiwiZW1haWwiOiJzYXJhQHNob3AudGVzdCJ9.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "userToken",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 15,
+        "bytesAfter": 0,
+        "raw": "tok_user_987654",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "token_expiry",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 20,
+        "bytesAfter": 0,
+        "raw": "2026-12-31T23:59:59Z",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "cached_profile",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 75,
+        "bytesAfter": 0,
+        "raw": "{\"name\":\"Sara\",\"phone\":\"+989123456789\",\"iban\":\"IR820540102680020817909002\"}",
+        "sent": ""
+       },
+       {
+        "kind": "storage",
+        "title": "logspy.room_id",
+        "state": "dropped",
+        "reason": "capture.storage is off",
+        "count": 1,
+        "bytesBefore": 8,
+        "bytesAfter": 0,
+        "raw": "internal",
+        "sent": ""
+       }
+      ],
+      "sent": 0,
+      "dropped": 6,
+      "cut": 0,
+      "bytesBefore": 255,
+      "bytesAfter": 0,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "jwt",
+        "label": "Stored login token",
+        "status": "not sent"
+       },
+       {
+        "id": "user_token",
+        "label": "userToken",
+        "status": "not sent"
+       },
+       {
+        "id": "phone",
+        "label": "Phone in JSON",
+        "status": "not sent"
+       },
+       {
+        "id": "iban",
+        "label": "IBAN in JSON",
+        "status": "not sent"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "noisy-endpoints",
+     "title": "Noisy Endpoints",
+     "category": "network",
+     "description": "Health checks, analytics, a product and an image: what ignored URLs and capture switches leave out.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "GET /health",
+        "state": "dropped",
+        "reason": "Ignored URL \"/health\"",
+        "count": 1,
+        "bytesBefore": 55,
+        "bytesAfter": 0,
+        "raw": "https://api.shop.test/health\napplication/json\n{\"ok\":true}",
+        "sent": ""
+       },
+       {
+        "kind": "request",
+        "title": "POST /analytics/events",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 121,
+        "bytesAfter": 170,
+        "raw": "https://api.shop.test/analytics/events\napplication/json\n{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}\napplication/json",
+        "sent": "POST https://api.shop.test/analytics/events\ncontent-type: application/json\n{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}\n--- response ---\ncontent-type: application/json",
+        "curl": "curl -X POST 'https://api.shop.test/analytics/events' \\\n  -H 'content-type: application/json' \\\n  --data-raw '{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}'"
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/products/42",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 103,
+        "bytesAfter": 137,
+        "raw": "https://api.shop.test/api/v1/products/42\napplication/json\n{\"id\":42,\"name\":\"Espresso Machine\",\"price\":420}",
+        "sent": "GET https://api.shop.test/api/v1/products/42\n--- response ---\ncontent-type: application/json\n{\"id\":42,\"name\":\"Espresso Machine\",\"price\":420}",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/products/42'"
+       },
+       {
+        "kind": "request",
+        "title": "GET /p/42.png",
+        "state": "dropped",
+        "reason": "capture.ioHttpClient is off",
+        "count": 1,
+        "bytesBefore": 58,
+        "bytesAfter": 0,
+        "raw": "https://cdn.shop.test/p/42.png?token=img_tok_5511\nimage/png",
+        "sent": ""
+       }
+      ],
+      "sent": 2,
+      "dropped": 2,
+      "cut": 0,
+      "bytesBefore": 337,
+      "bytesAfter": 307,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "ad",
+        "label": "Advertising id",
+        "status": "visible"
+       },
+       {
+        "id": "image",
+        "label": "Token in an image URL",
+        "status": "not sent"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "GET /health",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 55,
+        "bytesAfter": 89,
+        "raw": "https://api.shop.test/health\napplication/json\n{\"ok\":true}",
+        "sent": "GET https://api.shop.test/health\n--- response ---\ncontent-type: application/json\n{\"ok\":true}",
+        "curl": "curl -X GET 'https://api.shop.test/health'"
+       },
+       {
+        "kind": "request",
+        "title": "POST /analytics/events",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 121,
+        "bytesAfter": 170,
+        "raw": "https://api.shop.test/analytics/events\napplication/json\n{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}\napplication/json",
+        "sent": "POST https://api.shop.test/analytics/events\ncontent-type: application/json\n{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}\n--- response ---\ncontent-type: application/json",
+        "curl": "curl -X POST 'https://api.shop.test/analytics/events' \\\n  -H 'content-type: application/json' \\\n  --data-raw '{\"event\":\"scroll\",\"advertising_id\":\"adid_5f3c91ab\"}'"
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/products/42",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 103,
+        "bytesAfter": 137,
+        "raw": "https://api.shop.test/api/v1/products/42\napplication/json\n{\"id\":42,\"name\":\"Espresso Machine\",\"price\":420}",
+        "sent": "GET https://api.shop.test/api/v1/products/42\n--- response ---\ncontent-type: application/json\n{\"id\":42,\"name\":\"Espresso Machine\",\"price\":420}",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/products/42'"
+       },
+       {
+        "kind": "request",
+        "title": "GET /p/42.png",
+        "state": "dropped",
+        "reason": "capture.ioHttpClient is off",
+        "count": 1,
+        "bytesBefore": 58,
+        "bytesAfter": 0,
+        "raw": "https://cdn.shop.test/p/42.png?token=img_tok_5511\nimage/png",
+        "sent": ""
+       }
+      ],
+      "sent": 3,
+      "dropped": 1,
+      "cut": 0,
+      "bytesBefore": 337,
+      "bytesAfter": 396,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "ad",
+        "label": "Advertising id",
+        "status": "visible"
+       },
+       {
+        "id": "image",
+        "label": "Token in an image URL",
+        "status": "not sent"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "navigation-routes",
+     "title": "Navigation & Deep Links",
+     "category": "routes",
+     "description": "Route steps with a password-reset deep link that carries tokens.",
+     "draft": {
+      "items": [
+       {
+        "kind": "route",
+        "title": "push route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 9,
+        "bytesAfter": 15,
+        "raw": "Home\n/home",
+        "sent": "push Home /home"
+       },
+       {
+        "kind": "route",
+        "title": "push route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 111,
+        "bytesAfter": 123,
+        "raw": "ResetPassword\n/reset-password?token=reset_999&next=https://sara:pw123zz@app.shop.test/home#access_token=frag_123",
+        "sent": "push ResetPassword /reset-password?token=<redacted>&next=https://sara:<redacted>@app.shop.test/home#access_token=<redacted>"
+       },
+       {
+        "kind": "route",
+        "title": "replace route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 26,
+        "bytesAfter": 35,
+        "raw": "Checkout\n/checkout/ord_1001",
+        "sent": "replace Checkout /checkout/ord_1001"
+       }
+      ],
+      "sent": 3,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 146,
+      "bytesAfter": 173,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "reset",
+        "label": "Reset token",
+        "status": "hidden"
+       },
+       {
+        "id": "url_password",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "fragment",
+        "label": "Token in a fragment",
+        "status": "hidden"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "route",
+        "title": "push route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 9,
+        "bytesAfter": 15,
+        "raw": "Home\n/home",
+        "sent": "push Home /home"
+       },
+       {
+        "kind": "route",
+        "title": "push route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 111,
+        "bytesAfter": 123,
+        "raw": "ResetPassword\n/reset-password?token=reset_999&next=https://sara:pw123zz@app.shop.test/home#access_token=frag_123",
+        "sent": "push ResetPassword /reset-password?token=<redacted>&next=https://sara:<redacted>@app.shop.test/home#access_token=<redacted>"
+       },
+       {
+        "kind": "route",
+        "title": "replace route",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 26,
+        "bytesAfter": 35,
+        "raw": "Checkout\n/checkout/ord_1001",
+        "sent": "replace Checkout /checkout/ord_1001"
+       }
+      ],
+      "sent": 3,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 146,
+      "bytesAfter": 173,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "reset",
+        "label": "Reset token",
+        "status": "hidden"
+       },
+       {
+        "id": "url_password",
+        "label": "Password in a URL",
+        "status": "hidden"
+       },
+       {
+        "id": "fragment",
+        "label": "Token in a fragment",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "big-upload",
+     "title": "Big Upload (3 MB)",
+     "category": "network",
+     "description": "A request body over the limit: only its start is sent, after secrets are hidden.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/kyc/upload",
+        "state": "sent",
+        "cut": "First 2 KB of 2.9 MB",
+        "count": 1,
+        "bytesBefore": 3081195,
+        "bytesAfter": 2131,
+        "raw": "https://api.shop.test/api/v1/kyc/upload\napplication/json\n{\"uploadSignature\":\"sig_upload_first_2244\",\"fileName\":\"passport.jpg\",\"chunks\":[\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5\n… 1186 more characters …\n5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVV\napplication/json\n{\"ok\":true}",
+        "sent": "POST https://api.shop.test/api/v1/kyc/upload\ncontent-type: application/json\n{\"uploadSignature\":\"sig_upload_first_2244\",\"fileName\":\"passport.jpg\",\"chunks\":[\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldY\n… 1236 more characters …\nU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVV\n--- response ---\ncontent-type: application/json\n{\"ok\":true}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/kyc/upload' \\\n  -H 'content-type: application/json' \\\n  --data-raw '{\"uploadSignature\":\"sig_upload_first_2244\",\"fileName\":\"passport.jpg\",\"chunks\":[\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldY\",\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVV'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 1,
+      "bytesBefore": 3081195,
+      "bytesAfter": 2131,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "first",
+        "label": "Signature at the start",
+        "status": "visible"
+       },
+       {
+        "id": "last",
+        "label": "Code at the end",
+        "status": "not sent"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /api/v1/kyc/upload",
+        "state": "sent",
+        "cut": "First 200 KB of 2.9 MB",
+        "count": 1,
+        "bytesBefore": 3081195,
+        "bytesAfter": 204931,
+        "raw": "https://api.shop.test/api/v1/kyc/upload\napplication/json\n{\"uploadSignature\":\"sig_upload_first_2244\",\"fileName\":\"passport.jpg\",\"chunks\":[\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5\n… 1186 more characters …\n5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVV\napplication/json\n{\"ok\":true}",
+        "sent": "POST https://api.shop.test/api/v1/kyc/upload\ncontent-type: application/json\n{\"uploadSignature\":\"sig_upload_first_2244\",\"fileName\":\"passport.jpg\",\"chunks\":[\"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldY\n… 204036 more characters …\nMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1RVVldYQUJDREVGR0hJSktMTU5PUFFSU1R\n--- response ---\ncontent-type: application/json\n{\"ok\":true}",
+        "curl": "curl -X POST 'https://api.shop.test/api/v1/kyc/upload' \\\n  -H 'content-type: application/json' \\\n  # body left out"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 1,
+      "bytesBefore": 3081195,
+      "bytesAfter": 204931,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "first",
+        "label": "Signature at the start",
+        "status": "visible"
+       },
+       {
+        "id": "last",
+        "label": "Code at the end",
+        "status": "not sent"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "websocket-chat",
+     "title": "WebSocket Chat",
+     "category": "network",
+     "description": "A chat socket with a token, a card number and a burst of messages over the limit of one second.",
+     "draft": {
+      "items": [
+       {
+        "kind": "message",
+        "title": "Connect /socket",
+        "state": "dropped",
+        "reason": "Ignored URL \"wss://\"",
+        "count": 1,
+        "bytesBefore": 47,
+        "bytesAfter": 0,
+        "raw": "wss://chat.shop.test/socket?token=ws_tok_661122",
+        "sent": ""
+       },
+       {
+        "kind": "message",
+        "title": "send",
+        "state": "dropped",
+        "reason": "Ignored URL \"wss://\"",
+        "count": 2,
+        "bytesBefore": 123,
+        "bytesAfter": 0,
+        "raw": "{\"type\":\"auth\",\"access_token\":\"at_chat_334455\"}",
+        "sent": ""
+       },
+       {
+        "kind": "message",
+        "title": "receive",
+        "state": "dropped",
+        "reason": "Ignored URL \"wss://\"",
+        "count": 72,
+        "bytesBefore": 1825,
+        "bytesAfter": 0,
+        "raw": "{\"type\":\"ready\",\"agent\":\"Reza\"}",
+        "sent": ""
+       }
+      ],
+      "sent": 0,
+      "dropped": 75,
+      "cut": 0,
+      "bytesBefore": 1995,
+      "bytesAfter": 0,
+      "redactions": 0,
+      "secrets": [
+       {
+        "id": "ws",
+        "label": "Token in the socket URL",
+        "status": "not sent"
+       },
+       {
+        "id": "auth",
+        "label": "Token in a message",
+        "status": "not sent"
+       },
+       {
+        "id": "card",
+        "label": "Card number in a message",
+        "status": "not sent"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "not sent"
+       },
+       {
+        "id": "burst",
+        "label": "Code inside the burst",
+        "status": "not sent"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "message",
+        "title": "Connect /socket",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 47,
+        "bytesAfter": 48,
+        "raw": "wss://chat.shop.test/socket?token=ws_tok_661122",
+        "sent": "wss://chat.shop.test/socket?token=%3Credacted%3E"
+       },
+       {
+        "kind": "message",
+        "title": "send",
+        "state": "sent",
+        "count": 2,
+        "bytesBefore": 123,
+        "bytesAfter": 110,
+        "raw": "{\"type\":\"auth\",\"access_token\":\"at_chat_334455\"}",
+        "sent": "{\"type\":\"auth\",\"access_token\":\"<redacted>\"}"
+       },
+       {
+        "kind": "message",
+        "title": "receive",
+        "state": "sent",
+        "count": 52,
+        "bytesBefore": 1308,
+        "bytesAfter": 1308,
+        "raw": "{\"type\":\"ready\",\"agent\":\"Reza\"}",
+        "sent": "{\"type\":\"ready\",\"agent\":\"Reza\"}"
+       },
+       {
+        "kind": "message",
+        "title": "receive",
+        "state": "dropped",
+        "reason": "Over 50 messages in one second",
+        "count": 20,
+        "bytesBefore": 517,
+        "bytesAfter": 0,
+        "raw": "{\"type\":\"typing\",\"at\":50}",
+        "sent": ""
+       },
+       {
+        "kind": "message",
+        "title": "Skipped messages",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 0,
+        "bytesAfter": 21,
+        "raw": "",
+        "sent": "(20 messages skipped)"
+       }
+      ],
+      "sent": 56,
+      "dropped": 20,
+      "cut": 0,
+      "bytesBefore": 1995,
+      "bytesAfter": 1487,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "ws",
+        "label": "Token in the socket URL",
+        "status": "hidden"
+       },
+       {
+        "id": "auth",
+        "label": "Token in a message",
+        "status": "hidden"
+       },
+       {
+        "id": "card",
+        "label": "Card number in a message",
+        "status": "hidden"
+       },
+       {
+        "id": "phone",
+        "label": "Phone number",
+        "status": "visible"
+       },
+       {
+        "id": "burst",
+        "label": "Code inside the burst",
+        "status": "not sent"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "form-login",
+     "title": "Form Login (urlencoded)",
+     "category": "network",
+     "description": "A form posted as name=value pairs, with a cookie answer.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /login",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 234,
+        "bytesAfter": 272,
+        "raw": "https://api.shop.test/login\napplication/x-www-form-urlencoded\nusername=sara&password=Form-Pass-2026&client_secret=cs_web_112233&captcha=captcha_7yq2&remember=true\ntext/html\nsid=sess_form_8899; Path=/\n<html><body>Welcome, sara</body></html>",
+        "sent": "POST https://api.shop.test/login\ncontent-type: application/x-www-form-urlencoded\nusername=sara&password=<redacted>&client_secret=<redacted>&captcha=captcha_7yq2&remember=true\n--- response ---\ncontent-type: text/html\nset-cookie: <redacted>\n<html><body>Welcome, sara</body></html>",
+        "curl": "curl -X POST 'https://api.shop.test/login' \\\n  -H 'content-type: application/x-www-form-urlencoded' \\\n  --data-raw 'username=sara&password=<redacted>&client_secret=<redacted>&captcha=captcha_7yq2&remember=true'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 234,
+      "bytesAfter": 272,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "password",
+        "label": "Password",
+        "status": "hidden"
+       },
+       {
+        "id": "client",
+        "label": "Client secret",
+        "status": "hidden"
+       },
+       {
+        "id": "code",
+        "label": "Captcha answer",
+        "status": "visible"
+       },
+       {
+        "id": "cookie",
+        "label": "Session cookie",
+        "status": "hidden"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /login",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 234,
+        "bytesAfter": 272,
+        "raw": "https://api.shop.test/login\napplication/x-www-form-urlencoded\nusername=sara&password=Form-Pass-2026&client_secret=cs_web_112233&captcha=captcha_7yq2&remember=true\ntext/html\nsid=sess_form_8899; Path=/\n<html><body>Welcome, sara</body></html>",
+        "sent": "POST https://api.shop.test/login\ncontent-type: application/x-www-form-urlencoded\nusername=sara&password=<redacted>&client_secret=<redacted>&captcha=captcha_7yq2&remember=true\n--- response ---\ncontent-type: text/html\nset-cookie: <redacted>\n<html><body>Welcome, sara</body></html>",
+        "curl": "curl -X POST 'https://api.shop.test/login' \\\n  -H 'content-type: application/x-www-form-urlencoded' \\\n  --data-raw 'username=sara&password=<redacted>&client_secret=<redacted>&captcha=captcha_7yq2&remember=true'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 234,
+      "bytesAfter": 272,
+      "redactions": 3,
+      "secrets": [
+       {
+        "id": "password",
+        "label": "Password",
+        "status": "hidden"
+       },
+       {
+        "id": "client",
+        "label": "Client secret",
+        "status": "hidden"
+       },
+       {
+        "id": "code",
+        "label": "Captcha answer",
+        "status": "visible"
+       },
+       {
+        "id": "cookie",
+        "label": "Session cookie",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "offline-queue",
+     "title": "Offline Queue",
+     "category": "console",
+     "description": "No panel is connected while 60 large answers arrive: what the device's history still has when one joins.",
+     "draft": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 35,
+        "bytesAfter": 31,
+        "raw": "session token=early_tok_1100 opened",
+        "sent": "session token=<redacted> opened"
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/sync/orders",
+        "state": "sent",
+        "cut": "First 2 KB of 457.4 KB",
+        "count": 60,
+        "bytesBefore": 28107830,
+        "bytesAfter": 125870,
+        "raw": "https://api.shop.test/api/v1/sync/orders?page=0\napplication/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse \n… 1165 more characters …\nbatch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 8\",\"price\":199,\"status\":\"deliver",
+        "sent": "GET https://api.shop.test/api/v1/sync/orders?page=0\n--- response ---\ncontent-type: application/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"stat\n… 1200 more characters …\nbatch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 8\",\"price\":199,\"status\":\"deliver",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/sync/orders?page=0'"
+       },
+       {
+        "kind": "console",
+        "title": "print sync step",
+        "state": "sent",
+        "count": 200,
+        "bytesBefore": 3490,
+        "bytesAfter": 3490,
+        "raw": "sync step 0 done",
+        "sent": "sync step 0 done"
+       },
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 37,
+        "bytesAfter": 34,
+        "raw": "session token=late_tok_2200 refreshed",
+        "sent": "session token=<redacted> refreshed"
+       }
+      ],
+      "sent": 262,
+      "dropped": 0,
+      "cut": 60,
+      "bytesBefore": 28111392,
+      "bytesAfter": 129425,
+      "redactions": 2,
+      "secrets": [
+       {
+        "id": "early",
+        "label": "Token logged first",
+        "status": "hidden"
+       },
+       {
+        "id": "late",
+        "label": "Token logged last",
+        "status": "hidden"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "dropped",
+        "reason": "Too old: the device keeps 5000 messages or 24 million characters",
+        "count": 1,
+        "bytesBefore": 35,
+        "bytesAfter": 0,
+        "raw": "session token=early_tok_1100 opened",
+        "sent": ""
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/sync/orders",
+        "state": "dropped",
+        "reason": "Too old: the device keeps 5000 messages or 24 million characters",
+        "count": 7,
+        "bytesBefore": 3279241,
+        "bytesAfter": 0,
+        "raw": "https://api.shop.test/api/v1/sync/orders?page=0\napplication/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse \n… 1165 more characters …\nbatch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 8\",\"price\":199,\"status\":\"deliver",
+        "sent": ""
+       },
+       {
+        "kind": "request",
+        "title": "GET /api/v1/sync/orders",
+        "state": "sent",
+        "count": 53,
+        "bytesBefore": 24828589,
+        "bytesAfter": 24830391,
+        "raw": "https://api.shop.test/api/v1/sync/orders?page=7\napplication/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse \n… 1165 more characters …\nbatch #7 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10008\",\"sku\":\"SKU-00008\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 8\",\"price\":199,\"status\":\"deliver",
+        "sent": "GET https://api.shop.test/api/v1/sync/orders?page=7\n--- response ---\ncontent-type: application/json\n{\"count\":2000,\"items\":[{\"orderId\":\"ord_10000\",\"sku\":\"SKU-00000\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 0\",\"price\":199,\"status\":\"shipped\",\"notes\":\"Warehouse dispatch batch #0 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10001\",\"sku\":\"SKU-00001\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #1 verified with standard packaging and express carrier handoff.\"},{\"orderId\":\"ord_10002\",\"sku\":\"SKU-00002\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 2\",\"price\":199,\"stat\n… 467600 more characters …\n99\",\"title\":\"Wireless Noise-Cancelling Headphones Edition 1999\",\"price\":199,\"status\":\"delivered\",\"notes\":\"Warehouse dispatch batch #10 verified with standard packaging and express carrier handoff.\"}]}",
+        "curl": "curl -X GET 'https://api.shop.test/api/v1/sync/orders?page=7'"
+       },
+       {
+        "kind": "console",
+        "title": "print sync step",
+        "state": "sent",
+        "count": 200,
+        "bytesBefore": 3490,
+        "bytesAfter": 3490,
+        "raw": "sync step 0 done",
+        "sent": "sync step 0 done"
+       },
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 37,
+        "bytesAfter": 34,
+        "raw": "session token=late_tok_2200 refreshed",
+        "sent": "session token=<redacted> refreshed"
+       }
+      ],
+      "sent": 254,
+      "dropped": 8,
+      "cut": 0,
+      "bytesBefore": 28111392,
+      "bytesAfter": 24833915,
+      "redactions": 1,
+      "secrets": [
+       {
+        "id": "early",
+        "label": "Token logged first",
+        "status": "not sent"
+       },
+       {
+        "id": "late",
+        "label": "Token logged last",
+        "status": "hidden"
+       }
+      ],
+      "notes": []
+     },
+     "changed": true
+    },
+    {
+     "id": "log-flood",
+     "title": "Log Flood",
+     "category": "console",
+     "description": "6000 lines at once: all reach a connected panel, a later one gets the last 5000.",
+     "draft": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print frames",
+        "state": "sent",
+        "count": 6000,
+        "bytesBefore": 112920,
+        "bytesAfter": 112916,
+        "raw": "frame 0 rendered",
+        "sent": "frame 0 rendered"
+       }
+      ],
+      "sent": 6000,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 112920,
+      "bytesAfter": 112916,
+      "redactions": 1,
+      "secrets": [
+       {
+        "id": "early",
+        "label": "Token in line 10",
+        "status": "hidden"
+       },
+       {
+        "id": "name",
+        "label": "Customer e-mail",
+        "status": "visible"
+       }
+      ],
+      "notes": [
+       "On-demand tracking: nothing is sent until tracking is turned on for the device.",
+       "A panel that joins later gets the last 5000 messages."
+      ]
+     },
+     "published": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print frames",
+        "state": "sent",
+        "count": 6000,
+        "bytesBefore": 112920,
+        "bytesAfter": 112916,
+        "raw": "frame 0 rendered",
+        "sent": "frame 0 rendered"
+       }
+      ],
+      "sent": 6000,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 112920,
+      "bytesAfter": 112916,
+      "redactions": 1,
+      "secrets": [
+       {
+        "id": "early",
+        "label": "Token in line 10",
+        "status": "hidden"
+       },
+       {
+        "id": "name",
+        "label": "Customer e-mail",
+        "status": "visible"
+       }
+      ],
+      "notes": [
+       "A panel that joins later gets the last 5000 messages."
+      ]
+     },
+     "changed": true
+    }
+   ]
+  }
+ },
+ {
+  "name": "a URL limit cannot raise the app's own limit",
+  "input": {
+   "app": {
+    "maxBodyBytes": 20
+   },
+   "draft": {
+    "privacy": {
+     "urlLimits": {
+      "/x": 1000
+     }
+    }
+   },
+   "custom": {
+    "type": "request",
+    "method": "POST",
+    "url": "https://api.shop.test/x",
+    "body": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij"
+   }
+  },
+  "result": {
+   "scenarios": [
+    {
+     "id": "custom",
+     "title": "Your sample",
+     "category": "custom",
+     "description": "What the device would send for your own data.",
+     "draft": {
+      "items": [
+       {
+        "kind": "request",
+        "title": "POST /x",
+        "state": "sent",
+        "cut": "Over the limit: a note is sent in place of the body",
+        "count": 1,
+        "bytesBefore": 523,
+        "bytesAfter": 57,
+        "raw": "https://api.shop.test/x\nabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        "sent": "POST https://api.shop.test/x\n(text, 500 B, over the limit)",
+        "curl": "curl -X POST 'https://api.shop.test/x' \\\n  --data-raw '(text, 500 B, over the limit)'"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 1,
+      "bytesBefore": 523,
+      "bytesAfter": 57,
+      "redactions": 0,
+      "secrets": [],
+      "notes": []
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "own console line",
+  "input": {
+   "draft": {},
+   "custom": {
+    "type": "console",
+    "line": "new_password=abc12 sent",
+    "secrets": [
+     "abc12",
+     "not in it"
+    ]
+   }
+  },
+  "result": {
+   "scenarios": [
+    {
+     "id": "custom",
+     "title": "Your sample",
+     "category": "custom",
+     "description": "What the device would send for your own data.",
+     "draft": {
+      "items": [
+       {
+        "kind": "console",
+        "title": "print",
+        "state": "sent",
+        "count": 1,
+        "bytesBefore": 23,
+        "bytesAfter": 28,
+        "raw": "new_password=abc12 sent",
+        "sent": "new_password=<redacted> sent"
+       }
+      ],
+      "sent": 1,
+      "dropped": 0,
+      "cut": 0,
+      "bytesBefore": 23,
+      "bytesAfter": 28,
+      "redactions": 1,
+      "secrets": [
+       {
+        "id": "value_1",
+        "label": "Your value 1",
+        "status": "hidden"
+       },
+       {
+        "id": "value_2",
+        "label": "Your value 2",
+        "status": "not sent"
+       }
+      ],
+      "notes": [
+       "Your value 2 is not in the input."
+      ]
+     }
+    }
+   ]
+  }
+ }
+]

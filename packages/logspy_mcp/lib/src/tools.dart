@@ -6,9 +6,11 @@ import 'command.dart';
 import 'device.dart' as dev;
 import 'events.dart';
 import 'format.dart';
+import 'lab.dart';
 import 'recording.dart';
 import 'report.dart';
 import 'session.dart';
+import 'settings.dart';
 import 'text.dart';
 import 'views.dart';
 import 'wait.dart';
@@ -450,4 +452,294 @@ class LogspyTools {
 
   Future<String> runAction(Map<String, Object?> a) =>
       _control(a, '/run ${oneLine(_str(a, 'name', need: true))}');
+
+  // ---- settings and lab
+
+  static Map<String, Object?> _objectArg(
+    Map<String, Object?> a,
+    String key, {
+    bool need = false,
+  }) {
+    final v = a[key];
+    if (v == null) {
+      if (need) throw LogspyException('"$key" is required.');
+      return const {};
+    }
+    if (v is! Map) {
+      throw LogspyException('"$key" must be a JSON object.');
+    }
+    final out = v.cast<String, Object?>();
+    if (need && out.isEmpty) {
+      throw LogspyException('"$key" must not be empty.');
+    }
+    return out;
+  }
+
+  static Map<String, String>? _stringMapArg(
+    Map<String, Object?> a,
+    String key,
+  ) {
+    final v = a[key];
+    if (v == null) return null;
+    if (v is! Map) {
+      throw LogspyException('"$key" must be a JSON object of strings.');
+    }
+    return {
+      for (final e in v.entries)
+        '${e.key}':
+            e.value is String
+                ? e.value as String
+                : throw LogspyException('"$key.${e.key}" must be a string.'),
+    };
+  }
+
+  Future<String> readSettings(Map<String, Object?> a) async {
+    final project = _str(a, 'project').trim();
+    final doc = await api.getSettings(
+      project: project.isEmpty ? null : project,
+    );
+    final rawSettings =
+        doc['settings'] is Map
+            ? (doc['settings'] as Map).cast<String, Object?>()
+            : const <String, Object?>{};
+    final nonDefault = flattenSettings(rawSettings, onlyNonDefault: true);
+    final projects =
+        doc['projects'] is Map
+            ? (doc['projects'] as Map).cast<String, Object?>()
+            : const <String, Object?>{};
+    final out =
+        StringBuffer()
+          ..writeln('version: ${doc['version'] ?? 0}')
+          ..writeln(
+            'scope: ${project.isEmpty ? 'global' : 'project:$project'}',
+          );
+    // The view of one project holds only its version and settings.
+    if (doc.containsKey('editable')) {
+      out.writeln('editable: ${doc['editable'] == true}');
+    }
+    if (doc.containsKey('historyCount')) {
+      out.writeln('history count: ${doc['historyCount']}');
+    }
+    final updatedAt = doc['updatedAt'];
+    if (updatedAt is String && updatedAt.isNotEmpty) {
+      out.writeln('updated: $updatedAt');
+    }
+    final note = doc['note'];
+    if (note is String && note.isNotEmpty) {
+      out.writeln('note: ${oneLine(note)}');
+    }
+    if (nonDefault.isEmpty) {
+      out.writeln('\nAll settings are at app defaults.');
+    } else {
+      out.writeln('\nNon-default settings (${nonDefault.length}):');
+      for (final e in nonDefault.entries) {
+        final meta = lookupSettingMeta(e.key);
+        final rule = meta == null ? '' : ' [${meta.applies}, ${meta.security}]';
+        out.writeln('  ${e.key}: ${oneLine(formatSettingValue(e.value))}$rule');
+      }
+      out.writeln('All other settings are at app defaults.');
+    }
+    if (project.isEmpty && projects.isNotEmpty) {
+      final names = projects.keys.map(oneLine).toList()..sort();
+      out.writeln('\nProject overrides: ${names.join(', ')}');
+    }
+    return out.toString().trimRight();
+  }
+
+  static String _formatLabRun(Map<String, Object?> run, {bool items = false}) {
+    final secrets = (run['secrets']! as List).cast<Map<String, Object?>>();
+    String named(String status) => [
+      for (final s in secrets)
+        if (s['status'] == status) oneLine('${s['label']}'),
+    ].join(', ');
+    final out =
+        StringBuffer()..writeln(
+          '  items: ${run['sent']} sent, ${run['dropped']} dropped, '
+          '${run['cut']} cut; bytes ${run['bytesBefore']} -> '
+          '${run['bytesAfter']}; redactions ${run['redactions']}',
+        );
+    for (final status in [labVisible, labHidden, labNotSent]) {
+      final list = named(status);
+      if (list.isNotEmpty) out.writeln('  $status: $list');
+    }
+    for (final note in run['notes']! as List) {
+      out.writeln('  note: ${oneLine('$note')}');
+    }
+    for (final item in (run['items']! as List).cast<Map<String, Object?>>()) {
+      final why = item['reason'] ?? item['cut'];
+      if (!items && why == null) continue;
+      out.writeln(
+        '  - ${oneLine('${item['title']}')} x${item['count']} '
+        '${item['state']}${why == null ? '' : ' (${oneLine('$why')})'}',
+      );
+      if (items && item['state'] == 'sent') {
+        out.writeln('    ${truncate(oneLine('${item['sent']}'), 900)}');
+      }
+    }
+    return out.toString().trimRight();
+  }
+
+  Future<String> simulateSettings(Map<String, Object?> a) async {
+    final scenario = _str(a, 'scenario').trim();
+    final overrides = {
+      ..._objectArg(a, 'overrides'),
+      ..._objectArg(a, 'draft'),
+    };
+    final compareWithServer = _bool(a, 'compare_with_server');
+    final text = _str(a, 'text');
+    final url = _str(a, 'url');
+    final body = _str(a, 'body');
+    final headers = _stringMapArg(a, 'headers');
+    final isRequest =
+        url.isNotEmpty ||
+        body.isNotEmpty ||
+        (headers != null && headers.isNotEmpty);
+    final isCustom = text.isNotEmpty || isRequest;
+    if (isCustom && scenario.isNotEmpty) {
+      throw LogspyException(
+        'Pass either "scenario" or custom payload fields '
+        '(text, url, body, headers), not both.',
+      );
+    }
+    if (text.isNotEmpty && isRequest) {
+      throw LogspyException('Pass "text" or a request, not both.');
+    }
+
+    Map<String, Object?> base = const {};
+    var baseLabel = 'no server settings';
+    if (compareWithServer) {
+      final doc = await api.getSettings();
+      if (doc['settings'] is Map) {
+        base = (doc['settings'] as Map).cast<String, Object?>();
+      }
+      baseLabel = 'server settings v${doc['version'] ?? 0}';
+    }
+    final compare = compareWithServer || overrides.isNotEmpty;
+    final Map<String, Object?> result;
+    try {
+      result = runLab({
+        'draft': overrides.isEmpty ? base : patchSettings(base, overrides),
+        if (compare) 'published': base,
+        if (a['app'] != null) 'app': a['app'],
+        if (scenario.isNotEmpty && scenario != 'all') 'scenarios': [scenario],
+        if (isCustom)
+          'custom': {
+            if (text.isNotEmpty) ...{
+              'type': 'console',
+              'line': text,
+            } else ...{
+              'type': 'request',
+              'method': _str(a, 'method').isEmpty ? 'POST' : _str(a, 'method'),
+              'url': url.isEmpty ? 'https://example.test/' : url,
+              'headers': headers ?? const <String, String>{},
+              'body': body,
+            },
+            if (a['secrets'] != null) 'secrets': a['secrets'],
+          },
+      });
+    } on LabException catch (e) {
+      throw LogspyException(e.message);
+    }
+    final scenarios =
+        (result['scenarios']! as List).cast<Map<String, Object?>>();
+    final single = scenarios.length == 1;
+    final out =
+        StringBuffer()..writeln(
+          'Lab: the draft'
+          '${overrides.isEmpty ? '' : ' (${overrides.length} override key(s))'}'
+          ' on $baseLabel.',
+        );
+    for (final s in scenarios) {
+      out
+        ..writeln()
+        ..writeln('${s['id']}: ${s['title']}')
+        ..writeln(
+          _formatLabRun(s['draft']! as Map<String, Object?>, items: single),
+        );
+      if (s['changed'] == true) {
+        out
+          ..writeln(' published instead:')
+          ..writeln(_formatLabRun(s['published']! as Map<String, Object?>));
+      } else if (compare) {
+        out.writeln('  same as published');
+      }
+    }
+    return out.toString().trimRight();
+  }
+
+  Future<String> trySettings(Map<String, Object?> a) {
+    final stop = _bool(a, 'stop');
+    final overrides = _objectArg(a, 'overrides');
+    if (stop == overrides.isNotEmpty) {
+      throw LogspyException('Pass "overrides" to try, or "stop": true.');
+    }
+    return _control(
+      a,
+      trySettingsCommand(stop ? null : draftSettings(overrides)),
+    );
+  }
+
+  Future<String> updateSettings(Map<String, Object?> a) async {
+    final overrides = _objectArg(a, 'overrides', need: true);
+    final project = _str(a, 'project').trim();
+    final note = _str(a, 'note').trim();
+    // Validate before touching the server so bad keys fail fast.
+    applyOverridesMap(defaultSettingsMap(), overrides);
+
+    final current = await api.getSettings();
+    final version = current['version'] is int ? current['version'] as int : 0;
+    final rawGlobal =
+        current['settings'] is Map
+            ? (current['settings'] as Map).cast<String, Object?>()
+            : const <String, Object?>{};
+    final rawProjects =
+        current['projects'] is Map
+            ? deepCopySettings(
+              (current['projects'] as Map).cast<String, Object?>(),
+            )
+            : <String, Object?>{};
+
+    var nextGlobal = keepSettings(rawGlobal);
+    List<SettingDiffEntry> changes;
+    if (project.isNotEmpty) {
+      final existing =
+          rawProjects[project] is Map
+              ? (rawProjects[project] as Map).cast<String, Object?>()
+              : const <String, Object?>{};
+      final updated = patchSettings(existing, overrides);
+      changes = diffSettings(existing, updated);
+      rawProjects[project] = updated;
+    } else {
+      final updated = patchSettings(nextGlobal, overrides);
+      changes = diffSettings(nextGlobal, updated);
+      nextGlobal = updated;
+    }
+    if (changes.isEmpty) {
+      return 'No settings changed (still at version $version).';
+    }
+    final saved = await api.saveSettings(
+      version: version,
+      settings: nextGlobal,
+      projects: rawProjects,
+      note: note.isEmpty ? null : note,
+    );
+    final scope = project.isEmpty ? 'global' : 'project:$project';
+    final out =
+        StringBuffer()
+          ..writeln('Saved $scope settings: v$version -> v${saved['version']}.')
+          ..writeln('Changed ${changes.length} setting(s):');
+    for (final c in changes) {
+      out.writeln(
+        '  ${c.key}: ${oneLine(formatSettingValue(c.before))} -> '
+        '${oneLine(formatSettingValue(c.after))}',
+      );
+    }
+    out.write(
+      'Connected devices get it now, others when they next connect or start.',
+    );
+    return out.toString();
+  }
+
+  Future<String> pushSettings(Map<String, Object?> a) =>
+      _control(a, '/settings reload');
 }

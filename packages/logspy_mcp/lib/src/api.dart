@@ -154,10 +154,24 @@ class LogspyApi {
     );
   }
 
-  Future<http.Response> _get(Uri url) async {
+  Future<http.Response> _send(String method, Uri url, {Object? body}) async {
+    Future<http.Response> dispatch() {
+      final headers = {
+        ..._headers,
+        if (body != null) 'Content-Type': 'application/json',
+      };
+      final encoded = body == null ? null : jsonEncode(body);
+      return switch (method) {
+        'GET' => _client.get(url, headers: headers),
+        'PUT' => _client.put(url, headers: headers, body: encoded),
+        'POST' => _client.post(url, headers: headers, body: encoded),
+        _ => throw ArgumentError('Unsupported HTTP method: $method'),
+      };
+    }
+
     http.Response res;
     try {
-      res = await _client.get(url, headers: _headers);
+      res = await dispatch();
       if (res.statusCode == 401) {
         password ??= await onPasswordNeeded?.call();
         if (password == null || password!.isEmpty) {
@@ -168,7 +182,7 @@ class LogspyApi {
           );
         }
         await _login();
-        res = await _client.get(url, headers: _headers);
+        res = await dispatch();
       }
     } on LogspyException {
       rethrow;
@@ -182,13 +196,38 @@ class LogspyApi {
       throw LogspyException('The server rejected the credentials (401).');
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
+      String? code;
+      String? message;
+      try {
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+        if (decoded is Map) {
+          if (decoded['code'] is String &&
+              (decoded['code'] as String).isNotEmpty) {
+            code = decoded['code'] as String;
+          }
+          if (decoded['message'] is String &&
+              (decoded['message'] as String).isNotEmpty) {
+            message = decoded['message'] as String;
+          }
+        }
+      } catch (_) {}
+      final codePart = code == null ? '' : ' ($code)';
+      final msgPart = message == null ? '.' : ': ${redact(message)}';
       throw LogspyException(
-        'Server answered HTTP ${res.statusCode} for '
-        '${url.path}.',
+        'Server answered HTTP ${res.statusCode}$codePart for '
+        '${url.path}$msgPart',
       );
     }
     return res;
   }
+
+  Future<http.Response> _get(Uri url) => _send('GET', url);
+
+  Future<http.Response> _put(Uri url, Object? body) =>
+      _send('PUT', url, body: body);
+
+  Future<http.Response> _post(Uri url, Object? body) =>
+      _send('POST', url, body: body);
 
   Object? _decode(http.Response res) {
     try {
@@ -252,6 +291,62 @@ class LogspyApi {
     final body = _decode(res);
     if (body is Map && body.containsKey('success')) return _data(body);
     return body;
+  }
+
+  /// `GET /settings`. Readable without a password so devices can fetch it.
+  Future<Map<String, Object?>> getSettings({String? project}) async {
+    final p = project?.trim();
+    final res = await _get(
+      uri('/settings', {if (p != null && p.isNotEmpty) 'project': p}),
+    );
+    final data = _data(_decode(res));
+    if (data is Map) return data.cast<String, Object?>();
+    throw LogspyException('Server sent unexpected settings data.');
+  }
+
+  /// `PUT /settings`. Requires a configured panel password and Bearer token.
+  Future<Map<String, Object?>> saveSettings({
+    required int version,
+    required Map<String, Object?> settings,
+    Map<String, Object?>? projects,
+    String? note,
+  }) async {
+    final res = await _put(uri('/settings'), {
+      'version': version,
+      'note': note?.trim() ?? '',
+      'settings': settings,
+      'projects': projects ?? const <String, Object?>{},
+    });
+    final data = _data(_decode(res));
+    if (data is Map) return data.cast<String, Object?>();
+    throw LogspyException('Server sent unexpected settings data.');
+  }
+
+  /// `GET /settings/history`. Requires a Bearer token when password-protected.
+  Future<List<Map<String, Object?>>> getSettingsHistory() async {
+    final res = await _get(uri('/settings/history'));
+    final data = _data(_decode(res));
+    return [
+      if (data is List)
+        for (final item in data)
+          if (item is Map) item.cast<String, Object?>(),
+    ];
+  }
+
+  /// `POST /settings/rollback`. Requires a configured panel password and token.
+  Future<Map<String, Object?>> rollbackSettings({
+    required int version,
+    required int targetVersion,
+    String? note,
+  }) async {
+    final res = await _post(uri('/settings/rollback'), {
+      'version': version,
+      'targetVersion': targetVersion,
+      'note': note?.trim() ?? '',
+    });
+    final data = _data(_decode(res));
+    if (data is Map) return data.cast<String, Object?>();
+    throw LogspyException('Server sent unexpected settings data.');
   }
 
   void close() => _client.close();

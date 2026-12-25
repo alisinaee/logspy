@@ -26,10 +26,15 @@ class Result {
 class Harness {
   Harness._(this.fake, this.dir);
 
-  static Future<Harness> start() async => Harness._(
-    await FakeServer.start(),
-    Directory.systemTemp.createTempSync('logspy_cli_'),
-  );
+  /// With [password] the server wants one and the environment holds it.
+  static Future<Harness> start({String? password}) async {
+    final h = Harness._(
+      await FakeServer.start(password: password),
+      Directory.systemTemp.createTempSync('logspy_cli_'),
+    );
+    if (password != null) h.env['LOGSPY_PASSWORD'] = password;
+    return h;
+  }
 
   final FakeServer fake;
   final Directory dir;

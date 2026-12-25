@@ -537,6 +537,8 @@ void main() {
       'list_actions',
       'wait_for',
       'bug_report',
+      'read_settings',
+      'simulate_settings',
     ]);
     final call = await ask({
       'jsonrpc': '2.0',

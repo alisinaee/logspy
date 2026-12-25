@@ -38,7 +38,7 @@ class CliIo {
     env: Platform.environment,
     workingDirectory: Directory.current.path,
     outIsTerminal: stdout.hasTerminal,
-    inputIsTerminal: stdin.hasTerminal,
+    inputIsTerminal: _canPrompt(),
     isWindows: Platform.isWindows,
     isMacOS: Platform.isMacOS,
     readLine: stdin.readLineSync,
@@ -73,6 +73,17 @@ class CliIo {
   /// Runs the MCP server until its input closes.
   final Future<int> Function(List<String> args, Map<String, String> env)
   serveMcp;
+}
+
+// Dart takes /dev/null for a terminal; only a real one has an echo mode.
+bool _canPrompt() {
+  if (!stdin.hasTerminal) return false;
+  try {
+    stdin.echoMode;
+    return true;
+  } on StdinException {
+    return false;
+  }
 }
 
 Future<void> _interrupted() {

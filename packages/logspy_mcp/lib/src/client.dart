@@ -37,10 +37,17 @@ class LogspyClient {
   final LogspyApi _api;
   late final SessionManager _sessions;
 
-  /// The address of the web panel, or of one device's page in it.
-  Uri panelUrl([LogspyDevice? device]) {
+  Uri _panelRoute(String page) {
     final base = _api.uri('');
     final root = base.path.replaceAll(RegExp(r'/api/v1$'), '/');
+    return Uri.parse(
+      '${base.scheme}://${base.authority}$root'
+      '${page.isEmpty ? '' : '#$page'}',
+    );
+  }
+
+  /// The address of the web panel, or of one device's page in it.
+  Uri panelUrl([LogspyDevice? device]) {
     // A device with a secret is opened from the list, which asks for it.
     final page =
         device == null
@@ -48,11 +55,14 @@ class LogspyClient {
             : device.hasSecret
             ? '/room-list'
             : '/devtools?address=${Uri.encodeQueryComponent(device.address)}';
-    return Uri.parse(
-      '${base.scheme}://${base.authority}$root'
-      '${page.isEmpty ? '' : '#$page'}',
-    );
+    return _panelRoute(page);
   }
+
+  /// The address of the Admin Panel settings page (`/#/settings`).
+  Uri settingsUrl() => _panelRoute('/settings');
+
+  /// The address of the LOGSPY Lab simulator page (`/#/lab`).
+  Uri labUrl() => _panelRoute('/lab');
 
   /// The devices the server lists, filtered.
   Future<List<LogspyDevice>> devices({
@@ -108,6 +118,50 @@ class LogspyClient {
   /// One recording as the server stores it (the panel's JSON format).
   Future<Object?> downloadRecording(String fileId) =>
       _api.downloadRecording(fileId);
+
+  /// Remote server settings document (merged when [project] is given).
+  Future<Map<String, Object?>> settings({String? project}) =>
+      _api.getSettings(project: project);
+
+  /// Saves global settings and project overrides using optimistic concurrency.
+  Future<Map<String, Object?>> saveSettings({
+    required int version,
+    required Map<String, Object?> settings,
+    Map<String, Object?>? projects,
+    String? note,
+  }) => _api.saveSettings(
+    version: version,
+    settings: settings,
+    projects: projects,
+    note: note,
+  );
+
+  /// Saved settings revisions, newest first.
+  Future<List<Map<String, Object?>>> settingsHistory() =>
+      _api.getSettingsHistory();
+
+  /// Rolls settings back to [targetVersion] using optimistic concurrency.
+  Future<Map<String, Object?>> rollbackSettings({
+    required int version,
+    required int targetVersion,
+    String? note,
+  }) => _api.rollbackSettings(
+    version: version,
+    targetVersion: targetVersion,
+    note: note,
+  );
+
+  /// Asks a connected device to reload settings from the server immediately.
+  Future<CommandReply> pushSettings(String deviceQuery, {Duration? timeout}) =>
+      sendCommand(deviceQuery, '/settings reload', timeout: timeout);
+
+  /// Tries [draft] (server settings, nested) on top of the published settings
+  /// of one device, in its memory only, or ends the trial when [draft] is null.
+  Future<CommandReply> trySettings(
+    String deviceQuery,
+    Map<String, Object?>? draft, {
+    Duration? timeout,
+  }) => sendCommand(deviceQuery, trySettingsCommand(draft), timeout: timeout);
 
   /// Closes every connection.
   Future<void> close() async {

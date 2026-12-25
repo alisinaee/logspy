@@ -77,6 +77,9 @@ const control = [
   'save_recording',
   'cancel_recording',
   'run_action',
+  'update_settings',
+  'try_settings',
+  'push_settings',
 ];
 
 void main() {
@@ -166,7 +169,12 @@ void main() {
       expect(notes['readOnlyHint'], isFalse, reason: name);
       if (notes['destructiveHint'] == true) destructive.add(name);
     }
-    expect(destructive, ['start_recording', 'cancel_recording', 'run_action']);
+    expect(destructive, [
+      'start_recording',
+      'cancel_recording',
+      'run_action',
+      'update_settings',
+    ]);
     final res = await rpc.call('tools/call', {
       'name': 'set_tracking',
       'arguments': {'address': 'u_82', 'enabled': false},
