@@ -105,4 +105,91 @@ final class LogSpyTests: XCTestCase {
         XCTAssertEqual(LogSpy.historyCount, before)
         LogSpy.stop()
     }
+
+    // The cases every LOGSPY SDK shares. The mirror repository has no copy.
+    func testSharedPatternCases() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("../../../../packages/logspy/test/format/vectors.json")
+            .standardizedFileURL
+        guard FileManager.default.fileExists(atPath: file.path) else {
+            throw XCTSkip("No shared cases here")
+        }
+        let cases = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]]
+        )
+        XCTAssertGreaterThan(cases.count, 20)
+        let names = Set(LogSpyRedactor.defaultKeys.union(LogSpyRedactor.defaultHeaders)
+            .map(LogSpyRedactor.normalizeKey))
+        for item in cases {
+            let text = try XCTUnwrap(item["in"] as? String)
+            let expected = try XCTUnwrap(item["out"] as? String)
+            let extra = try (item["enable"] as? [String] ?? []).map {
+                try XCTUnwrap(LogSpyPattern(rawValue: $0))
+            }
+            let patterns = LogSpyRedactor.defaultPatterns.union(extra)
+            let out = SecretPatterns.apply(text, patterns: patterns, names: names)
+            XCTAssertEqual(out, expected, text)
+            XCTAssertEqual(SecretPatterns.apply(out, patterns: patterns, names: names), expected, text)
+        }
+    }
+
+    func testURLsRelativeFragmentsAndPasswords() {
+        let cases = [
+            "/login?token=hunter2&page=2": "/login?token=%3Credacted%3E&page=2",
+            "https://a.test/x?accessToken=s1&page=2#idToken=s2":
+                "https://a.test/x?accessToken=%3Credacted%3E&page=2#idToken=%3Credacted%3E",
+            "https://bob:p@hunter2@a.test/x": "https://bob:%3Credacted%3E@a.test/x",
+            "https://a.test/p?q=a%20b&page=2": "https://a.test/p?q=a%20b&page=2",
+        ]
+        for (url, expected) in cases {
+            XCTAssertEqual(LogSpyRedactor.redactURL(url), expected)
+        }
+    }
+
+    func testNoSecretIsKeptOrSent() throws {
+        // Port 1 is closed, so nothing connects.
+        LogSpy.start(config: LogSpyConfig(enabled: true, server: "127.0.0.1:1"))
+        defer { LogSpy.stop() }
+        let before = LogSpy.historyCount
+        LogSpy.identify("sara", traits: ["plan": "pro", "accessToken": "hunter2", "note": "pin=hunter2"])
+        LogSpy.log("password=hunter2 done", route: "/reset?token=hunter2")
+        LogSpy.log("Authorization: Bearer hunter2.123456", tag: "http")
+        LogSpy.log(#"{"user":"sara","password":"hunter2","otp":["hunter2"]}"#)
+        LogSpy.log("failed: https://svc:hunter2@pay.test/x?access_token=hunter2, errno 1", level: .error)
+        LogSpy.route(operation: "push", name: "reset", address: "/reset?token=hunter2")
+
+        let kept = LogSpy.shared.historyItems.suffix(LogSpy.historyCount - before)
+        XCTAssertEqual(kept.count, 5)
+        let info = try JSONSerialization.data(withJSONObject: XCTUnwrap(LogSpy.shared.roomInfoFrame()))
+        let all = kept.joined(separator: "\n") + String(decoding: info, as: UTF8.self)
+        XCTAssertFalse(all.contains("hunter2"), all)
+        for word in ["sara", "pro", "done", "http", "errno 1", "reset"] {
+            XCTAssertTrue(all.contains(word), word)
+        }
+
+        // The panel splits the marker at U+001F.
+        let last = try XCTUnwrap(kept.last?.data(using: .utf8))
+        let message = try JSONSerialization.jsonObject(with: last) as? [String: Any]
+        let logs = (message?["data"] as? [String: Any])?["logs"] as? [[String: Any]]
+        let parts = (logs?.first?["value"] as? String)?.components(separatedBy: "\u{001F}")
+        XCTAssertEqual(parts?.count, 7)
+        XCTAssertEqual(parts?[4], "/reset?token=<redacted>")
+    }
+
+    func testAppChoosesItsOwnNamesAndPatterns() {
+        let own = LogSpyScrubber(config: LogSpyConfig(
+            enabled: true, server: "x", redactBodyKeys: ["loyalty"], redactQueryParams: [],
+            redactPatterns: [.namedValue, .phone]
+        ))
+        XCTAssertEqual(own.text("loyalty=x token=y 09123456789"), "loyalty=<redacted> token=y <redacted>")
+    }
+
+    func testLongTextIsReadQuickly() {
+        let scrubber = LogSpyScrubber(config: LogSpyConfig(enabled: true, server: "x"))
+        let text = String(repeating: "row 12: name=value, ", count: 50_000) + "token=hunter2"
+        let start = Date()
+        XCTAssertFalse(scrubber.text(text).contains("hunter2"))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 10)
+    }
 }
