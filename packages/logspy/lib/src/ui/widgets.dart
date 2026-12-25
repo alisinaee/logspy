@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -908,7 +909,8 @@ class _LsElapsedState extends State<LsElapsed> {
   }
 }
 
-/// The toast at the bottom of the screen.
+/// The toast at the bottom of the screen (top on Android, clear of the system
+/// clipboard card).
 class LsToast extends StatelessWidget {
   /// Creates a toast.
   const LsToast(this.text, {super.key, this.actionLabel, this.onAction});
@@ -926,6 +928,7 @@ class LsToast extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.lt;
     final mq = MediaQuery.of(context);
+    final top = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final hasAction = actionLabel != null && onAction != null;
     final card = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 480),
@@ -962,9 +965,11 @@ class LsToast extends StatelessWidget {
       ),
     );
     return Align(
-      alignment: Alignment.bottomCenter,
+      alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
+        padding: top
+            ? EdgeInsets.fromLTRB(16, 16 + mq.padding.top, 16, 16)
+            : EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
         child: hasAction ? card : IgnorePointer(child: card),
       ),
     );

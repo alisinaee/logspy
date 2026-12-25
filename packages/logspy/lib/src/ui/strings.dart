@@ -99,11 +99,11 @@ class LogSpyStrings {
     this.newEntries = '{count} new',
     this.socketOpen = 'Open',
     this.socketClosed = 'Closed {code}',
-    this.chipDebug = 'debug',
-    this.chipLog = 'log',
-    this.chipInfo = 'info',
-    this.chipWarn = 'warn',
-    this.chipError = 'error',
+    this.chipDebug = 'Debug',
+    this.chipLog = 'Log',
+    this.chipInfo = 'Info',
+    this.chipWarn = 'Warning',
+    this.chipError = 'Error',
     this.selectedCount = '{count} selected',
     this.cancelSelection = 'Cancel selection',
     this.copyAll = 'Copy all',
@@ -458,19 +458,19 @@ class LogSpyStrings {
   /// Network, a WebSocket and the code it was closed with: `Closed {code}`
   final String socketClosed;
 
-  /// Viewer: `debug`
+  /// Viewer: `Debug`
   final String chipDebug;
 
-  /// Viewer: `log`
+  /// Viewer: `Log`
   final String chipLog;
 
-  /// Viewer: `info`
+  /// Viewer: `Info`
   final String chipInfo;
 
-  /// Viewer: `warn`
+  /// Viewer: `Warning`
   final String chipWarn;
 
-  /// Viewer: `error`
+  /// Viewer: `Error`
   final String chipError;
 
   /// Viewer: `{count} selected`

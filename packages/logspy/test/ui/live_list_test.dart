@@ -236,7 +236,7 @@ void main() {
     expect(_entry(139), findsOneWidget);
     await _scroll(tester, 900);
     expect(_entry(139), findsNothing);
-    await tester.tap(find.text('info'));
+    await tester.tap(find.text('Info'));
     await settle(tester);
     expect(_entry(59), findsOneWidget);
     await finish(tester);
@@ -254,7 +254,7 @@ void main() {
     expect(find.textContaining(' new'), findsNothing);
 
     await _scroll(tester, 900);
-    await tester.tap(find.byTooltip('Clear'));
+    await tester.tap(find.byTooltip('Clear all logs'));
     await settle(tester);
     _log(runtime, 0, 60);
     await settle(tester);

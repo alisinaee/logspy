@@ -248,7 +248,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       context.ui.toast(context.ls.nothingToDownload);
       return;
     }
-    unawaited(exportToDevice(context.ui, text));
+    unawaited(exportToDevice(context.ui, text, part: _tab?.name));
   }
 
   void _downloadHar() {
@@ -258,11 +258,14 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       context.ui.toast(context.ls.harEmpty);
       return;
     }
-    unawaited(exportToDevice(context.ui, buildHar(items), har: true));
+    unawaited(exportToDevice(context.ui, buildHar(items), har: true, part: 'network'));
   }
 
-  void _downloadAll() => unawaited(
-      exportToDevice(context.ui, fullExport(context.runtime, storage: _storage ?? const [])));
+  void _downloadAll() => unawaited(exportToDevice(
+        context.ui,
+        fullExport(context.runtime, storage: _storage ?? const []),
+        part: 'all',
+      ));
 
   void _clear() {
     final runtime = context.runtime;
@@ -681,21 +684,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 4, 2),
                   child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s.actions,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: t.mutedForeground,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      ...actions,
-                    ],
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: actions,
                   ),
                 ),
               ],

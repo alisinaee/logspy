@@ -101,14 +101,14 @@ void main() {
     final lines = find.textContaining('with a fairly long message');
     expect(lines, findsNWidgets(5));
 
-    final info = _nodes(tester).singleWhere((node) => node.label == 'info');
+    final info = _nodes(tester).singleWhere((node) => node.label == 'Info');
     expect(info.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     info.owner!.performAction(info.id, SemanticsAction.tap);
     await settle(tester);
     expect(lines, findsOneWidget);
 
     // Tab goes from the chip that has the focus to the next one.
-    Focus.of(tester.element(find.text('info'))).requestFocus();
+    Focus.of(tester.element(find.text('Info'))).requestFocus();
     await settle(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await settle(tester);
