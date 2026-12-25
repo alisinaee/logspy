@@ -266,6 +266,8 @@ class _Stack {
           TickerMode(:final enabled) => enabled,
           Offstage(:final offstage) => !offstage,
           Visibility(:final visible) => visible,
+          // All that IndexedStack puts around a hidden child since Flutter 3.50.
+          ExcludeFocus(:final excluding) => !excluding,
           _ => true,
         };
         return open;

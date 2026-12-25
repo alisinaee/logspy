@@ -593,38 +593,50 @@ void main() {
         await _finish(tester);
       });
 
-      testWidgets('keeps the open tab under a page that no observer sees', (tester) async {
-        runtime = _runtime();
-        var index = 0;
-        late StateSetter rebuild;
-        final key = GlobalKey<NavigatorState>();
-        await tester.pumpWidget(MaterialApp(
-          navigatorKey: key,
-          home: StatefulBuilder(builder: (_, setState) {
-            rebuild = setState;
-            // Every tab is built at once, so the hidden one is pushed last.
-            return IndexedStack(index: index, children: [
-              for (final tab in [0, 1])
-                Navigator(
-                  observers: [LogSpyNavigatorObserver()],
-                  onGenerateInitialRoutes: (_, __) => [_page('/tab$tab')],
-                ),
-            ]);
-          }),
-        ));
-        await tester.pumpAndSettle();
-        unawaited_(key.currentState!.push<void>(_page('/above')));
-        await tester.pumpAndSettle();
-        key.currentState!.pop();
-        await tester.pumpAndSettle();
-        expect(steps(), ['push page /tab0', 'push page /tab1']);
-        expect(runtime.currentRoute, '/tab0');
-        rebuild(() => index = 1);
-        await tester.pumpAndSettle();
-        expect(steps().last, 'replace page /tab1');
-        expect(steps().length, 3);
-        await _finish(tester);
-      });
+      for (final (how, tabs) in [
+        ('', (int index, List<Widget> children) => IndexedStack(index: index, children: children)),
+        // What IndexedStack builds since Flutter 3.50.
+        (
+          ', marked by ExcludeFocus',
+          (int index, List<Widget> children) => Stack(children: [
+                for (final (i, child) in children.indexed)
+                  ExcludeFocus(excluding: i != index, child: child),
+              ]),
+        ),
+      ]) {
+        testWidgets('keeps the open tab under a page that no observer sees$how', (tester) async {
+          runtime = _runtime();
+          var index = 0;
+          late StateSetter rebuild;
+          final key = GlobalKey<NavigatorState>();
+          await tester.pumpWidget(MaterialApp(
+            navigatorKey: key,
+            home: StatefulBuilder(builder: (_, setState) {
+              rebuild = setState;
+              // Every tab is built at once, so the hidden one is pushed last.
+              return tabs(index, [
+                for (final tab in [0, 1])
+                  Navigator(
+                    observers: [LogSpyNavigatorObserver()],
+                    onGenerateInitialRoutes: (_, __) => [_page('/tab$tab')],
+                  ),
+              ]);
+            }),
+          ));
+          await tester.pumpAndSettle();
+          unawaited_(key.currentState!.push<void>(_page('/above')));
+          await tester.pumpAndSettle();
+          key.currentState!.pop();
+          await tester.pumpAndSettle();
+          expect(steps(), ['push page /tab0', 'push page /tab1']);
+          expect(runtime.currentRoute, '/tab0');
+          rebuild(() => index = 1);
+          await tester.pumpAndSettle();
+          expect(steps().last, 'replace page /tab1');
+          expect(steps().length, 3);
+          await _finish(tester);
+        });
+      }
     });
 
     testWidgets('has the name of its widget when it is given as a Page', (tester) async {
