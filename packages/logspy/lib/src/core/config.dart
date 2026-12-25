@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
 
+import '../format/patterns.dart';
 import '../format/redact_body.dart';
 import '../ui/customization.dart';
 import '../ui/theme.dart';
 
+export '../format/patterns.dart' show LogSpyPattern;
 export '../format/redact_body.dart' show LogSpyRedactor;
 
 /// How serious a log line is. Matches the panel's console levels.
@@ -81,7 +83,21 @@ class LogSpyCapture {
     this.redactBodyKeys = defaultRedactedBodyKeys,
     this.redactQueryParams = defaultRedactedQueryParams,
     this.redactor,
+    this.redactPatterns = defaultRedactPatterns,
+    this.consoleRedactor,
+    this.bodyPreviewBytes = 200 * 1024,
+    this.urlLimits = const {},
   });
+
+  /// The text patterns that are on by default. [LogSpyPattern.phone] and
+  /// [LogSpyPattern.iranNationalId] are not among them.
+  static const Set<LogSpyPattern> defaultRedactPatterns = {
+    LogSpyPattern.jwt,
+    LogSpyPattern.authScheme,
+    LogSpyPattern.namedValue,
+    LogSpyPattern.urlUserinfo,
+    LogSpyPattern.card,
+  };
 
   /// Body fields whose values are replaced by `<redacted>` by default. Case,
   /// `_` and `-` do not count: `access_token` is also `accessToken`.
@@ -164,8 +180,30 @@ class LogSpyCapture {
   /// Header names to redact. Compared case-insensitively.
   final Set<String> redactHeaders;
 
-  /// Request and response bodies larger than this are not sent.
+  /// A request, response or WebSocket text body up to this many bytes is kept
+  /// whole. Of a larger text body only the start is kept, see
+  /// [bodyPreviewBytes]; of a larger binary or media body only a note. LOGSPY
+  /// never holds more than this of a body that is still arriving.
   final int maxBodyBytes;
+
+  /// How much of a text body over [maxBodyBytes] is kept, after secrets are
+  /// hidden. 0 keeps a note only.
+  final int bodyPreviewBytes;
+
+  /// A limit of its own for some URLs: a part of the URL and the most bytes of
+  /// its bodies. The first part that the URL contains counts, in place of
+  /// [maxBodyBytes]; 0 keeps no bodies of it.
+  final Map<String, int> urlLimits;
+
+  /// Secrets to find by their shape in every text LOGSPY keeps or sends:
+  /// console lines, errors, bodies, headers, URLs and stored values. An empty
+  /// set turns them off; the secret names still count.
+  final Set<LogSpyPattern> redactPatterns;
+
+  /// Runs last on every console text: lines, the strings in `data`, tags and
+  /// stack traces. Return the text to record, or null to keep it as it is. If
+  /// it throws, `<redacted>` is recorded instead.
+  final String? Function(String text)? consoleRedactor;
 
   /// Requests whose URL contains any of these strings are ignored.
   final List<String> ignoreUrls;
@@ -175,9 +213,8 @@ class LogSpyCapture {
   /// Case, `_` and `-` do not count. An empty set turns this off.
   ///
   /// It covers JSON at any depth, form-encoded bodies and multipart text
-  /// fields. Bodies that are neither JSON nor forms are left as they are, so a
-  /// secret in XML, HTML, plain text or a server-sent event stream is
-  /// recorded; use [redactor] for those. Console lines are not covered.
+  /// fields, and the same names in maps and objects you log. In other text they
+  /// are found by [LogSpyPattern.namedValue].
   ///
   /// Stored values with one of these names are hidden too.
   final Set<String> redactBodyKeys;

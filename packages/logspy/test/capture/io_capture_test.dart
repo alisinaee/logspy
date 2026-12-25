@@ -394,7 +394,8 @@ void main() {
           body: List.filled(4096, 65), contentType: 'text/plain');
       await _settle();
       expect(server.seen.single.body, hasLength(4096));
-      expect(runtime.store.requests.single.requestBody, '(body over the 2 KB limit)');
+      expect(runtime.store.requests.single.requestBody,
+          matches(r'^\(text, [\d.]+ KB, over the limit\)$'));
     });
 
     test('the convenience methods all go through the capture', () async {

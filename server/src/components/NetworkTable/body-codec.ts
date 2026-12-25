@@ -2,9 +2,10 @@ import {
   LOST_REQUEST_BODIES,
   shellQuote,
   buildCurlCommand,
+  cutText,
 } from '@/utils/log-format.js';
 
-export { LOST_REQUEST_BODIES, shellQuote, buildCurlCommand };
+export { LOST_REQUEST_BODIES, shellQuote, buildCurlCommand, cutText };
 
 const dataUrlParts = (data: string) => {
   if (!data.startsWith('data:')) return null;
@@ -73,10 +74,25 @@ export const parseMediaSummary = (
   return null;
 };
 
+export interface BodyCut {
+  /** Bytes the device kept. */
+  kept: number;
+  /** Bytes of the whole body, or null when unknown. */
+  total: number | null;
+}
+
 export const responseLogText = (
   response: unknown,
   responseReason?: string | null,
+  truncated?: BodyCut,
 ) => {
+  const cut = cutText(truncated);
+  if (cut) {
+    // The start of a body is not valid JSON; show it as it came.
+    const start =
+      typeof response === 'string' ? response : JSON.stringify(response ?? '');
+    return `# body incomplete: ${cut}${start ? `\n${start}` : ''}`;
+  }
   if (typeof response === 'string' && response.startsWith('data:')) {
     const mime = dataUrlParts(response)?.mime || '';
     if (isMediaMime(mime)) return `[${mime}]`;

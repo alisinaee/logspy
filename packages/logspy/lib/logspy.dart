@@ -13,6 +13,7 @@ export 'src/core/config.dart'
         LogSpyCapture,
         LogSpyConfig,
         LogSpyLevel,
+        LogSpyPattern,
         LogSpyRedactor,
         LogSpyTimeZone,
         LogSpyTracking;

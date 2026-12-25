@@ -1,3 +1,4 @@
+import type { BodyCut } from '@/components/NetworkTable/body-codec';
 import type { RequestItem } from '@huolala-tech/page-spy-base';
 import { isString } from 'lodash-es';
 
@@ -91,4 +92,9 @@ export function resolveUrlInfo(url: string): ResolvedUrlInfo {
   }
 }
 
-export type ResolvedNetworkInfo = RequestItem & ResolvedUrlInfo;
+export type ResolvedNetworkInfo = RequestItem &
+  ResolvedUrlInfo & {
+    /** Set by devices that keep only the start of a large body. */
+    requestTruncated?: BodyCut;
+    responseTruncated?: BodyCut;
+  };

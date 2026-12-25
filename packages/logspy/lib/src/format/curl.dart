@@ -65,6 +65,9 @@ String buildCurl(LogSpyNetworkEntry request) {
   final notes = <String>[];
   if (head) {
     if (body.isNotEmpty) notes.add('body left out: curl sends none with --head');
+  } else if (request.requestTruncated case final cut?) {
+    // Never sent as if it were whole.
+    notes.add('body incomplete: ${cut.label}');
   } else if (form != null) {
     for (final field in form) {
       if (field.size == null) {
@@ -102,6 +105,7 @@ String describeRequest(LogSpyNetworkEntry r) {
     }
   }
   if ((r.requestBody ?? '').isNotEmpty) out.writeln('\nRequest body:\n${r.requestBody}');
+  if (r.requestTruncated case final cut?) out.writeln('\n(Request body: ${cut.label})');
   if (r.responseHeaders.isNotEmpty) {
     out.writeln('\nResponse headers:');
     for (final h in r.responseHeaders) {

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../capture/network/body_limit.dart';
 import '../format/curl.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
@@ -128,23 +129,45 @@ class _NetworkDetailState extends State<NetworkDetail> {
         onPressed: () => unawaited(copyText(context, body, context.ls.bodyCopied)),
       );
 
-  Widget _requestBody(BuildContext context, String body) {
+  String _cut(BuildContext context, LogSpyCut cut) {
+    final total = cut.total;
+    return context.ls.cutBody(
+      LogSpyCut.sizeText(cut.kept),
+      total == null ? null : LogSpyCut.sizeText(total),
+    );
+  }
+
+  Widget _requestBody(BuildContext context, String body, LogSpyCut? cut) {
     final s = context.ls;
     if (body.isEmpty) {
-      return LsCard(title: s.requestBody, child: _muted(context, s.noRequestBody));
+      return LsCard(
+          title: s.requestBody,
+          child: _muted(context, cut == null ? s.noRequestBody : _cut(context, cut)));
     }
     final shown = _prettyRequest(body);
     return LsCard(
       title: s.requestBody,
       trailing: _copyBody(context, s.copyRequestBody, shown),
-      child: _text(context, shown, s.requestBody),
+      child: cut == null
+          ? _text(context, shown, s.requestBody)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: _muted(context, _cut(context, cut)),
+                ),
+                _text(context, shown, s.requestBody),
+              ],
+            ),
     );
   }
 
   Widget _responseBody(BuildContext context, LogSpyNetworkEntry e) {
     final s = context.ls;
     final body = e.responseBody ?? '';
-    final reason = s.terms[e.responseReason] ?? e.responseReason;
+    final cut = e.responseTruncated;
+    final reason = cut != null ? _cut(context, cut) : s.terms[e.responseReason] ?? e.responseReason;
     final image = _responseImage(body);
     if (image != null) {
       return LsCard(
@@ -295,7 +318,7 @@ class _NetworkDetailState extends State<NetworkDetail> {
               else if (e.error == null || (e.responseBody ?? '').isNotEmpty)
                 _responseBody(context, e),
               if (requestBody.isNotEmpty || const {'POST', 'PUT', 'PATCH'}.contains(e.method))
-                _requestBody(context, requestBody),
+                _requestBody(context, requestBody, e.requestTruncated),
               if (e.responseHeaders.isNotEmpty || (e.status > 0 && !socket))
                 LsCard(title: s.responseHeaders, child: _headers(context, e.responseHeaders)),
               if (e.requestHeaders.isNotEmpty)

@@ -17,7 +17,7 @@ WORKDIR /app
 
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
-COPY backend/main.go ./
+COPY backend/*.go ./
 COPY --from=client /src/dist ./dist
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
 

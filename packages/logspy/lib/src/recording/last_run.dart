@@ -201,6 +201,26 @@ class LastRunKeeper extends ChangeNotifier {
     _timer = Timer(urgent ? errorDelay : interval, () => unawaited(flush()));
   }
 
+  /// Replaces the data of every kept item with what [change] makes of it.
+  void rewrite(Object? Function(Object? data) change) {
+    (String, int) redo((String, int) line) {
+      final item = jsonDecode(line.$1) as Map<String, Object?>;
+      item['data'] = change(item['data']);
+      final text = jsonEncode(item);
+      return (text, utf8.encode(text).length + 1);
+    }
+
+    final tail = _tail.map(redo).toList();
+    _tail
+      ..clear()
+      ..addAll(tail);
+    final system = _system;
+    if (system != null) _system = redo(system);
+    _bytes = _tail.fold(_system?.$2 ?? 0, (sum, line) => sum + line.$2);
+    _dirty = true;
+    if (_ready) _schedule(urgent: true);
+  }
+
   /// Writes now if something changed. Completes when the writes are done.
   Future<void> flush() {
     _timer?.cancel();
@@ -229,7 +249,15 @@ class LastRunKeeper extends ChangeNotifier {
     _sending = true;
     try {
       final count = await runtime.recorder.send(
-        _lastItems,
+        // Written under the rules of that run; today's count too.
+        [
+          for (final i in _lastItems)
+            (
+              type: i.type,
+              timestamp: i.timestamp,
+              json: jsonEncode(runtime.scrubber.wire(jsonDecode(i.json))),
+            ),
+        ],
         title: title ?? 'Last run',
         note: note,
         start: run.startedAt,

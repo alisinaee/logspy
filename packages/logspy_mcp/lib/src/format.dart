@@ -234,6 +234,14 @@ final _bodyNote = RegExp(
 // A file in the fields of a form, such as `(file name="me.png" size=3)`.
 final _formFile = RegExp(r'^\(file\b(?:.*?\bname="([^"]*)")?.*\)$');
 
+/// `First 204800 of 8812345 bytes` when the device kept only the start of a
+/// body, else null. [cut] is `requestTruncated` or `responseTruncated`.
+String? cutLabel(Object? cut) {
+  if (cut is! Map) return null;
+  final total = cut['total'];
+  return 'First ${cut['kept']} ${total == null ? '' : 'of $total '}bytes';
+}
+
 /// A cURL command that repeats the request. What the device did not keep, and a
 /// body over [maxBodyBytes], is left out with a comment line saying so: neither
 /// a note nor a cut body must be sent.
@@ -263,6 +271,10 @@ String curlFor(Map<String, Object?> r) {
     buf.write(' -H ${shellQuote('${h.key}: ${h.value}')}');
   }
   final body = bodyText(r['postData'] ?? payload);
+  final cut = cutLabel(r['requestTruncated']);
+  if (cut != null) {
+    return '# body incomplete: the device kept only the $cut of the request body.\n$buf';
+  }
   if (body.isEmpty) return buf.toString();
   if (head) {
     return '# Request body left out: curl sends none with --head.\n$buf';
@@ -332,8 +344,9 @@ String describeRequest(Map<String, Object?> r) {
   }
   final reqBody = bodyText(r['postData'] ?? r['requestPayload']);
   if (reqBody.isNotEmpty) {
+    final cut = cutLabel(r['requestTruncated']);
     b
-      ..writeln('\n--- Request body')
+      ..writeln('\n--- Request body${cut == null ? '' : ' (cut: $cut)'}')
       ..writeln(truncateBody(reqBody));
   }
   b.writeln('\n--- Response headers');
@@ -343,8 +356,9 @@ String describeRequest(Map<String, Object?> r) {
     b.writeln('${h.key}: ${h.value}');
   }
   final resBody = bodyText(r['response']);
+  final cut = cutLabel(r['responseTruncated']);
   b
-    ..writeln('\n--- Response body')
+    ..writeln('\n--- Response body${cut == null ? '' : ' (cut: $cut)'}')
     ..writeln(resBody.isEmpty ? '(empty)' : truncateBody(resBody))
     ..writeln('\n--- cURL')
     ..writeln(curlFor(r));

@@ -140,11 +140,16 @@ void main() {
         method: 'GET',
         url: url,
         source: 'io',
-        headers: const [MapEntry('X-Custom', 'v'), MapEntry('Authorization', 'visible')],
+        headers: const [
+          MapEntry('X-Custom', 'v'),
+          MapEntry('X-Api-Key', 'visible'),
+          MapEntry('Authorization', 'still-secret-by-body-key'),
+        ],
       )!;
       final values = {for (final h in call.entry.requestHeaders) h.key: h.value};
       expect(values['X-Custom'], '<redacted>');
-      expect(values['Authorization'], 'visible');
+      expect(values['X-Api-Key'], 'visible');
+      expect(values['Authorization'], '<redacted>');
     });
 
     test('byte bodies use the request content type', () {
@@ -161,17 +166,17 @@ void main() {
 
   group('a form', () {
     const form = LogSpyFormBody(
-      fields: [MapEntry('card', '4111111111111111'), MapEntry('note', 'a\nb=c')],
+      fields: [MapEntry('card', '4111111111111112'), MapEntry('note', 'a\nb=c')],
       files: [(field: 'photo', filename: 'a "b".png', length: 3)],
     );
     const type = 'multipart/form-data';
 
     test('goes to the panel as fields and is lines for people', () {
       final entry = network.start(method: 'POST', url: url, source: 'dio', body: form)!.entry;
-      expect(entry.requestBody, 'card=4111111111111111\nnote=a\nb=c\nphoto=@a "b".png (3 bytes)');
+      expect(entry.requestBody, 'card=4111111111111112\nnote=a\nb=c\nphoto=@a "b".png (3 bytes)');
       final wire = entry.toWire();
       expect(wire['requestPayload'], [
-        ['card', '4111111111111111'],
+        ['card', '4111111111111112'],
         ['note', 'a\nb=c'],
         ['photo', '(file name="a %22b%22.png" size=3)'],
       ]);
@@ -196,12 +201,26 @@ void main() {
           ['photo', '(file name="a %22b%22.png" size=3)']);
     });
 
-    test('over the limit is only a note', () {
+    test('over the limit keeps the start of the redacted lines', () {
       LogSpyRuntime.reset();
       final runtime = LogSpyRuntime.forTest(const LogSpyConfig(
         enabled: true,
         server: 'srv:1',
-        capture: LogSpyCapture(maxBodyBytes: 20),
+        capture: LogSpyCapture(maxBodyBytes: 30),
+      ));
+      final entry =
+          runtime.network.start(method: 'POST', url: url, source: 'dio', body: form)!.entry;
+      expect(entry.requestForm, isNull);
+      expect(entry.requestBody, startsWith('card='));
+      expect(entry.requestTruncated!.kept, lessThanOrEqualTo(30));
+    });
+
+    test('over the limit with no preview is only a note', () {
+      LogSpyRuntime.reset();
+      final runtime = LogSpyRuntime.forTest(const LogSpyConfig(
+        enabled: true,
+        server: 'srv:1',
+        capture: LogSpyCapture(maxBodyBytes: 20, bodyPreviewBytes: 0),
       ));
       final entry =
           runtime.network.start(method: 'POST', url: url, source: 'dio', body: form)!.entry;

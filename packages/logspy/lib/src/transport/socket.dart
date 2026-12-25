@@ -64,6 +64,7 @@ class LogSpySocket {
     this.extraTags,
     this.memory,
     this.onRoomConfirmed,
+    this.beforeJoin,
   })  : _title = title,
         _http = httpClient ?? http.Client(),
         _channelFactory = channelFactory ?? WebSocketChannel.connect;
@@ -90,6 +91,10 @@ class LogSpySocket {
   /// Called when the server has accepted the room of the last run, which
   /// [room] does not show before.
   final VoidCallback? onRoomConfirmed;
+
+  /// Done on every connect before the room is joined, so before anything is
+  /// sent. A failure does not stop the connection.
+  final Future<void> Function()? beforeJoin;
 
   /// Project, shown as the room group.
   final String project;
@@ -209,6 +214,20 @@ class LogSpySocket {
     if (state.value == LogSpyConnection.online) _send(frame);
   }
 
+  /// Replaces every kept message with what [change] makes of it.
+  void rewrite(Object? Function(Object? message) change) {
+    final kept = [
+      for (final (frame, _) in _history) change(frame)! as Map<String, Object?>,
+    ];
+    _history.clear();
+    _historySize = 0;
+    for (final frame in kept) {
+      final size = _sizeOf(frame);
+      _history.add((frame, size));
+      _historySize += size;
+    }
+  }
+
   // Rough size of a message: string lengths, a few units for anything else.
   static int _sizeOf(Object? value) {
     if (value is String) return value.length;
@@ -237,10 +256,14 @@ class LogSpySocket {
     _closeChannel();
     state.value = LogSpyConnection.connecting;
     try {
+      // Beside finding the room, so it costs no time of its own.
+      final ready = beforeJoin?.call().catchError((Object _) {});
       if (_room == null) {
         await _findRoom(generation);
         if (generation != _generation) return;
       }
+      if (ready != null) await ready;
+      if (generation != _generation) return;
       final channel = _channelFactory(endpoints.joinRoom(_room!.address, secret: secret));
       _channel = channel;
       await channel.ready.timeout(const Duration(seconds: 10));

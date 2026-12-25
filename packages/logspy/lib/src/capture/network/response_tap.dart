@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'body_limit.dart';
 import 'recorder.dart';
 
 /// Why a row is finished although its response was not read to the end.
@@ -16,26 +16,35 @@ bool hasNoBody(String method, int status, int? contentLength) =>
 
 /// The body [source] for the app, as it is, while [call] records it: up to
 /// [max] bytes, the error if one ends it, and when the app stops reading.
-Stream<List<int>> tapResponse(Stream<List<int>> source, LogSpyNetworkCall call, int max) {
-  final kept = BytesBuilder();
-  var over = false;
+/// [length] is the size the server announced, or null or negative.
+Stream<List<int>> tapResponse(
+  Stream<List<int>> source,
+  LogSpyNetworkCall call,
+  int max, {
+  int? length,
+}) {
+  // Only holds bytes; there is nothing to close.
+  // ignore: close_sinks
+  final kept = CappedBytes(max);
   void finish({String? reason}) {
     try {
-      call.complete(body: over ? null : kept.takeBytes(), oversize: over, reason: reason);
+      // The whole size is known at the end, or when the server told it.
+      final total = reason == null
+          ? kept.total
+          : length != null && length >= kept.total
+              ? length
+              : null;
+      call.complete(
+        body: kept.isCut ? LogSpyPartialBody(kept.bytes, total) : kept.bytes,
+        reason: reason,
+      );
     } catch (_) {}
   }
 
   final recorded = source.transform<List<int>>(StreamTransformer.fromHandlers(
     handleData: (chunk, sink) {
       try {
-        if (!over) {
-          if (kept.length + chunk.length > max) {
-            over = true;
-            kept.clear();
-          } else {
-            kept.add(chunk);
-          }
-        }
+        kept.add(chunk);
       } catch (_) {}
       sink.add(chunk);
     },

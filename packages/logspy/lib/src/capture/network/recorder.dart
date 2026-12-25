@@ -7,13 +7,17 @@ import 'package:meta/meta.dart';
 
 import '../../core/ids.dart';
 import '../../core/runtime.dart';
-import '../../format/redact.dart';
 import '../../format/redact_body.dart';
 import '../../format/text.dart';
 import '../../model/entries.dart';
 import '../../model/form_field.dart';
 import '../../protocol/atoms.dart';
+import 'body_limit.dart';
 import 'form_body.dart';
+
+/// A body as it is recorded: its [text], how it was [cut], and whether the
+/// text is a note because the body was [over] the limit.
+typedef _Body = ({String? text, LogSpyCut? cut, bool over});
 
 /// Turns raw request and response data into panel updates. Shared by the
 /// `dart:io` capture, the `package:http` wrapper and add-ons such as
@@ -108,8 +112,9 @@ class NetworkRecorder {
   }) {
     if (!wants(url)) return null;
     if (claimIo) claim(method, url);
-    final capture = runtime.config.capture;
-    final safeUrl = redactUrl(url, capture.redactQueryParams);
+    final rules = runtime.scrubber;
+    final limit = LogSpyBodyLimit(runtime.capture, url.toString());
+    final safeUrl = rules.url(url);
     if (body is LogSpyFormBody) {
       // Clients set this header, with the boundary, after LOGSPY has looked.
       headers = [
@@ -124,61 +129,194 @@ class NetworkRecorder {
       url: safeUrl,
       startTime: DateTime.now(),
       source: source,
-      requestHeaders:
-          redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
+      requestHeaders: rules.headers(headers),
     );
-    _setRequestBody(entry, body);
+    _setRequestBody(entry, body, limit);
     runtime.emitNetwork(entry);
-    return LogSpyNetworkCall._(this, entry);
+    return LogSpyNetworkCall._(this, entry, limit);
   }
 
-  void _setRequestBody(LogSpyNetworkEntry entry, Object? body) {
-    final max = runtime.config.capture.maxBodyBytes;
+  void _setRequestBody(
+    LogSpyNetworkEntry entry,
+    Object? body,
+    LogSpyBodyLimit limit,
+  ) {
     final contentType = _header(entry.requestHeaders, 'content-type');
-    var form = body is LogSpyFormBody ? _formFields(body, entry.url) : null;
-    final lines = form?.join('\n');
-    final text = _safeBody(
-      describeBody(lines ?? body, contentType: contentType, max: max),
-      entry.url,
-      contentType,
+    int? total;
+    List<LogSpyFormField>? form;
+    String? lines;
+    if (body is LogSpyFormBody) {
+      final fields = _formFields(body, entry.url, limit);
+      form = fields.fields;
+      lines = form.join('\n');
+      total = fields.total;
+    }
+    final read = _readBody(
+      lines ?? body,
+      url: entry.url,
+      contentType: contentType,
+      limit: limit,
+      total: total,
     );
-    if (lines != null && lines.length > max) form = null;
+    final text = read.text;
+    if (read.cut != null || read.over) form = null;
     // What was hidden in the text, for example by the app's redactor, must not
     // come back with the fields.
     if (form != null && text != lines) form = LogSpyFormField.parse(text ?? '');
     entry
       ..requestBody = text
+      ..requestTruncated = read.cut
       ..requestForm = form == null || form.isEmpty ? null : form;
   }
 
   // Hides the secret fields here and not in the joined text, where a value
-  // with line breaks in it looks like more fields.
-  List<LogSpyFormField> _formFields(LogSpyFormBody form, Uri url) {
-    final keys = runtime.config.capture.redactBodyKeys;
-    final secret = SecretNames(keys);
-    return [
+  // with line breaks in it looks like more fields. `total` is the size the
+  // lines would have had, when a value was too long to take whole.
+  ({List<LogSpyFormField> fields, int? total}) _formFields(
+    LogSpyFormBody form,
+    Uri url,
+    LogSpyBodyLimit limit,
+  ) {
+    final rules = runtime.scrubber;
+    var left = 0;
+    String value(String raw) {
+      final size = utf8Length(raw);
+      if (size <= limit.max) return raw;
+      final head = dropLastRun(utf8Prefix(raw, limit.max));
+      left += size - utf8Length(head);
+      return head;
+    }
+
+    final fields = [
       for (final f in form.fields)
         LogSpyFormField(
           wellFormed(f.key),
-          secret.contains(f.key)
+          rules.isSecretName(f.key)
               ? redacted
-              : wellFormed(redactBody(f.value, url: url, keys: keys) ?? ''),
+              : wellFormed(
+                  redactBody(
+                        value(f.value),
+                        url: url,
+                        keys: rules.capture.redactBodyKeys,
+                        patterns: rules.patterns,
+                      ) ??
+                      '',
+                ),
         ),
       for (final f in form.files)
         LogSpyFormField.file(wellFormed(f.field), wellFormed(f.filename ?? ''), f.length),
     ];
+    return (
+      fields: fields,
+      total: left == 0 ? null : utf8Length(fields.join('\n')) + left,
+    );
   }
 
   String? _safeBody(String? text, Uri url, String? contentType) {
-    final capture = runtime.config.capture;
-    final safe = redactBody(
+    final safe = runtime.scrubber.body(
       text,
       url: url,
-      keys: capture.redactBodyKeys,
-      redactor: capture.redactor,
       contentType: contentType,
     );
     return safe == null ? null : wellFormed(safe);
+  }
+
+  // Cuts [body] to the [limit] and hides its secrets, in this order: at most
+  // the limit is taken, secrets are hidden, then it is cut to the preview.
+  // [total] is the size of the whole, when [body] is only its start, and
+  // [incomplete] says that the rest never arrived.
+  _Body _readBody(Object? body,
+      {required Uri url,
+      required LogSpyBodyLimit limit,
+      String? contentType,
+      int? total,
+      bool incomplete = false}) {
+    if (body == null) return (text: null, cut: null, over: false);
+    final type = (contentType ?? '').toLowerCase();
+    final max = limit.max;
+    var kind = 'text';
+    var over = false;
+    int? size = total;
+    String text;
+
+    _Body note(String value) => (text: value, cut: null, over: true);
+
+    if (body is List<int> || body is LogSpyPartialBody) {
+      final List<int> bytes;
+      if (body is LogSpyPartialBody) {
+        bytes = body.head;
+        size = body.total;
+        over = true;
+      } else {
+        bytes = body as List<int>;
+        size = bytes.length;
+        over = bytes.length > max;
+      }
+      final sizeNote = _size(size ?? bytes.length);
+      if (type.startsWith('image/')) {
+        if (over || bytes.length > math.min(max, 512 * 1024)) return note('(image, $sizeNote)');
+        return (
+          text: describeBytes(bytes, contentType: contentType, max: max),
+          cut: null,
+          over: false
+        );
+      }
+      final textual = type.isEmpty ||
+          type.contains('json') ||
+          type.contains('text') ||
+          type.contains('xml') ||
+          type.contains('javascript') ||
+          type.contains('urlencoded');
+      if (!textual) {
+        return (text: '(binary, $sizeNote)', cut: null, over: over);
+      }
+      if (over || incomplete) {
+        final head = wholeUtf8(bytes.length > max ? bytes.sublist(0, max) : bytes);
+        try {
+          text = utf8.decode(head);
+        } catch (_) {
+          if (type.isEmpty) return (text: '(binary, $sizeNote)', cut: null, over: over);
+          text = utf8.decode(head, allowMalformed: true);
+        }
+      } else {
+        text = describeBytes(bytes, contentType: contentType, max: max);
+      }
+    } else if (body is Map || body is List) {
+      try {
+        // Closed by encodeJson.
+        // ignore: close_sinks
+        final json = encodeJson(body, max);
+        over = json.isCut;
+        size = json.total;
+        kind = 'json';
+        text = utf8.decode(over ? wholeUtf8(json.bytes) : json.bytes, allowMalformed: true);
+      } catch (_) {
+        text = utf8Prefix(safeToString(body), max);
+      }
+    } else {
+      final whole = body is String
+          ? body
+          : body is Stream
+              ? '(stream)'
+              : safeToString(body);
+      final length = utf8Length(whole);
+      over = length > max || (size != null && size > length);
+      size ??= length;
+      if (over && whole.startsWith('data:')) return note('(binary, ${_size(size)})');
+      text = over ? utf8Prefix(whole, max) : whole;
+    }
+
+    _Body nothingKept() => note(size == null
+        ? '(body over the ${max ~/ 1024} KB limit)'
+        : '($kind, ${_size(size)}, over the limit)');
+    if (over && limit.preview == 0) return nothingKept();
+    if (over || incomplete) text = dropLastRun(text);
+    final safe = _safeBody(text, url, contentType) ?? '';
+    if (!over) return (text: safe, cut: null, over: false);
+    final kept = utf8Prefix(safe, limit.preview);
+    // Not one whole word of it fits, for example a long run of base64.
+    if (kept.isEmpty) return nothingKept();
+    return (text: kept, cut: LogSpyCut(utf8Length(kept), size), over: true);
   }
 
   static String? _header(Iterable<MapEntry<String, String>> headers, String name) {
@@ -245,9 +383,14 @@ class NetworkRecorder {
 /// One request being recorded. Every method is safe to call in any order and
 /// more than once; only the first [complete] or [fail] counts.
 class LogSpyNetworkCall {
-  LogSpyNetworkCall._(this._recorder, this.entry);
+  LogSpyNetworkCall._(this._recorder, this.entry, this._limit);
 
   final NetworkRecorder _recorder;
+  final LogSpyBodyLimit _limit;
+
+  /// The most of a body that may be buffered for this request.
+  @internal
+  int get maxBody => _limit.max;
 
   /// The entry this call updates. Part of LOGSPY's internal model, so add-ons
   /// must not read it.
@@ -257,7 +400,7 @@ class LogSpyNetworkCall {
   /// Replaces the request body once it is known (for streamed bodies).
   void requestBody(Object? body) {
     if (entry.isDone || entry.dropped || !_recorder.runtime.accepting) return;
-    _recorder._setRequestBody(entry, body);
+    _recorder._setRequestBody(entry, body, _limit);
   }
 
   /// What the app sends, for a call that was started before that was known.
@@ -265,13 +408,10 @@ class LogSpyNetworkCall {
   void sent({Iterable<MapEntry<String, String>> headers = const [], Object? body}) {
     final runtime = _recorder.runtime;
     if (entry.isDone || entry.dropped || !runtime.accepting) return;
-    final capture = runtime.config.capture;
     entry.requestHeaders
       ..clear()
-      ..addAll(
-        redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
-      );
-    _recorder._setRequestBody(entry, body);
+      ..addAll(runtime.scrubber.headers(headers));
+    _recorder._setRequestBody(entry, body, _limit);
     runtime.emitNetwork(entry);
   }
 
@@ -282,19 +422,21 @@ class LogSpyNetworkCall {
     Iterable<MapEntry<String, String>> headers = const [],
   }) {
     if (entry.isDone) return;
+    final rules = _recorder.runtime.scrubber;
     entry
       ..status = status
-      ..statusText = statusText ?? _reason(status)
+      ..statusText = rules.patterns(statusText ?? _reason(status))
       ..readyState = 2
       // While not capturing the status is kept, the headers are not.
-      ..responseHeaders = !_recorder.runtime.accepting || entry.dropped
-          ? const []
-          : redactHeaders(
-              headers,
-              _recorder.runtime.config.capture.redactHeaders,
-              queryParams: _recorder.runtime.config.capture.redactQueryParams,
-            )
-      ..contentType = NetworkRecorder._header(headers, 'content-type');
+      ..responseHeaders =
+          !_recorder.runtime.accepting || entry.dropped ? const [] : rules.headers(headers)
+      ..contentType = switch (NetworkRecorder._header(
+        headers,
+        'content-type',
+      )) {
+        final type? => rules.patterns(type),
+        null => null,
+      };
     _recorder.runtime.emitNetwork(entry);
   }
 
@@ -315,35 +457,34 @@ class LogSpyNetworkCall {
     if (status != null && entry.readyState < 2) {
       this.headers(status: status, statusText: statusText, headers: headers ?? const []);
     }
-    final max = _recorder.runtime.config.capture.maxBodyBytes;
-    final size = body is List<int>
-        ? body.length
-        : body is String
-            ? body.length
-            : 0;
+    final why = reason == null ? null : _recorder.runtime.scrubber.patterns(reason);
     if (_recorder.runtime.paused) {
       entry.responseReason = 'LOGSPY was paused';
     } else if (!_recorder.runtime.accepting || entry.dropped) {
       entry.responseReason = 'Tracking was off';
-    } else if (oversize || size > max) {
+    } else if (oversize) {
       entry
         ..responseBody = ''
-        ..responseReason = reason ?? 'Exceed maximum limit';
-    } else if (reason != null && entry.kind == LogSpyNetworkKind.image) {
+        ..responseReason = why ?? 'Exceed maximum limit';
+    } else if (why != null && entry.kind == LogSpyNetworkKind.image) {
       // A part of an image cannot be shown.
       entry
         ..responseBody = ''
-        ..responseReason = reason;
+        ..responseReason = why;
     } else {
+      final read = _recorder._readBody(
+        body,
+        url: entry.url,
+        contentType: entry.contentType,
+        limit: _limit,
+        incomplete: why != null,
+      );
+      // A note about a body over the limit is the reason, not the body.
+      final dropped = read.over && read.cut == null;
       entry
-        ..responseReason = reason
-        ..responseBody = _recorder._safeBody(
-          body is List<int>
-              ? NetworkRecorder.describeBytes(body, contentType: entry.contentType, max: max)
-              : NetworkRecorder.describeBody(body, contentType: entry.contentType, max: max),
-          entry.url,
-          entry.contentType,
-        );
+        ..responseBody = dropped ? '' : read.text
+        ..responseTruncated = read.cut
+        ..responseReason = read.cut?.label ?? (dropped ? why ?? 'Exceed maximum limit' : why);
     }
     entry
       ..readyState = 4
@@ -354,10 +495,7 @@ class LogSpyNetworkCall {
   /// The request failed before a full response.
   void fail(Object error, {int? status}) {
     if (entry.isDone) return;
-    final text = wellFormed(redactUrlsInText(
-      safeToString(error),
-      _recorder.runtime.config.capture.redactQueryParams,
-    ));
+    final text = wellFormed(_recorder.runtime.scrubber.text(safeToString(error)));
     entry
       ..error = text
       ..status = status ?? entry.status

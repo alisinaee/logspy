@@ -104,15 +104,21 @@ void main() => LogSpy.run(
 | `routes` | `true` | Record navigation from the navigator observer. |
 | `storage` | `true` | Answer the panel's storage requests with `SharedPreferences` values. |
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
-| `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
+| `maxBodyBytes` | `2097152` (2 MB) | A body up to this size is kept whole. Of a longer text body only the start is kept, of a longer binary or media body only a note. |
+| `bodyPreviewBytes` | `204800` (200 KB) | How much of a longer text body is kept, after secrets are hidden. 0 keeps a note only. |
+| `urlLimits` | `{}` | A limit of its own for some URLs: `{'/upload': 0, '/report': 10000}`. The first part that the URL contains replaces `maxBodyBytes`; 0 keeps no bodies. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
 | `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any spelling: JSON at any depth, form fields, WebSocket text messages and stored values. An empty set turns it off. |
 | `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any spelling. An empty set turns it off. |
+| `redactPatterns` | `defaultRedactPatterns` | Secrets to find by their shape in every text. An empty set turns them off. See [Text patterns](security.md#text-patterns). |
+| `consoleRedactor` | `null` | Your own function. It runs last on every console text. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
 `LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token` and `x-session-id`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
 
-`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. `defaultRedactPatterns` is `jwt`, `authScheme`, `namedValue`, `urlUserinfo` and `card`.
+
+The server can add names and patterns and lower `maxBodyBytes`; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 

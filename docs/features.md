@@ -109,6 +109,7 @@ Claude Code, Codex and Cursor can find a bug on a real device and write the repo
 ## Always
 
 - **Off unless you turn it on.** Without the build flags there are no hooks, no socket and no button.
-- **Secrets are hidden.** Passwords, tokens and auth headers are replaced on the device, before anything is sent. [What is covered](security.md#redaction)
+- **Secrets are hidden.** Passwords, tokens, auth headers and card numbers are replaced on the device, before anything is sent, also in console lines. The server can add rules for every device. [What is covered](security.md#redaction)
+- **Long bodies are cut, not lost.** Of a text body over 2 MB you see the first 200 KB and how big it was. [Limits](configuration.md#logspycapture)
 - **Your server only.** You run it. LOGSPY has no analytics and no cloud.
 - **Six platforms.** Android, iOS, web, macOS, Windows and Linux.

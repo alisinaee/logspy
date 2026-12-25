@@ -5,11 +5,11 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/ids.dart';
 import '../../core/runtime.dart';
-import '../../format/redact_body.dart';
 import '../../format/text.dart';
 import '../../model/websocket_entry.dart';
 import '../../platform/platform.dart' as platform;
 import '../../protocol/atoms.dart';
+import 'body_limit.dart';
 
 /// A [WebSocketChannel] that records its messages in LOGSPY.
 ///
@@ -138,13 +138,13 @@ class _LogSpySink implements WebSocketSink {
 
 /// The recording side. No method throws.
 class _SocketLog {
-  _SocketLog(this.runtime, this.entry);
+  _SocketLog(this.runtime, this.entry, this.address);
 
   static _SocketLog? start(Uri url) {
     final runtime = LogSpyRuntime.instance;
     if (runtime == null) return null;
     try {
-      final capture = runtime.config.capture;
+      final capture = runtime.capture;
       final text = url.toString();
       if (!capture.network ||
           runtime.endpoints.owns(url) ||
@@ -171,9 +171,10 @@ class _SocketLog {
         runtime,
         LogSpyWebSocketEntry(
           id: randomId(),
-          url: redactUrl(url, capture.redactQueryParams),
+          url: runtime.scrubber.url(url),
           startTime: runtime.network.now(),
         )..readyState = 0,
+        text,
       );
       log._emit();
       return log;
@@ -185,6 +186,9 @@ class _SocketLog {
 
   final LogSpyRuntime runtime;
   final LogSpyWebSocketEntry entry;
+
+  // As the app wrote it, for the limit of this URL.
+  final String address;
 
   bool _shown = false;
   bool _closed = false;
@@ -241,16 +245,18 @@ class _SocketLog {
   String _describe(Object? data) {
     if (data is List<int>) return '[binary ${data.length} bytes]';
     final text = data is String ? data : safeToString(data);
-    final capture = runtime.config.capture;
-    if (text.length > capture.maxBodyBytes) return '(text, ${text.length} chars, over the limit)';
-    final safe = redactBody(
-      text,
+    final limit = LogSpyBodyLimit(runtime.capture, address);
+    final over = utf8Length(text) > limit.max;
+    if (over && limit.preview == 0) return '(text, ${text.length} chars, over the limit)';
+    var safe = runtime.scrubber.body(
+      over ? dropLastRun(utf8Prefix(text, limit.max)) : text,
       url: entry.url,
-      keys: capture.redactBodyKeys,
-      redactor: capture.redactor,
     )!;
+    if (over) safe = utf8Prefix(safe, limit.preview);
     const max = LogSpyWebSocketChannel.maxTextLength;
-    return wellFormed(safe.length > max ? '${cutText(safe, max)}… (cut)' : safe);
+    final long = safe.length > max;
+    if (long) safe = cutText(safe, max);
+    return wellFormed(over || long ? '$safe… (cut)' : safe);
   }
 
   void _record(String data, {required bool sent, bool binary = false}) {
@@ -286,9 +292,8 @@ class _SocketLog {
 
   void failed(Object error) => runtime.safely(() {
         if (_closed) return;
-        final params = runtime.config.capture.redactQueryParams;
         entry
-          ..error = redactUrlsInText(safeToString(error), params)
+          ..error = runtime.scrubber.text(safeToString(error))
           ..statusText = 'WebSocket Error'
           ..readyState = 4
           ..endTime = runtime.network.now();
@@ -301,9 +306,7 @@ class _SocketLog {
         _closed = true;
         entry
           ..closeCode = code ?? 1005
-          ..closeReason = reason == null || reason.isEmpty
-              ? null
-              : redactUrlsInText(reason, runtime.config.capture.redactQueryParams);
+          ..closeReason = reason == null || reason.isEmpty ? null : runtime.scrubber.text(reason);
         if (entry.error == null) entry.statusText = entry.closeReason ?? 'Connection Closed';
         entry
           ..readyState = 4

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/config.dart';
 import '../core/runtime.dart';
+import '../format/scrubber.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
 import 'errors.dart';
@@ -65,7 +66,7 @@ class ConsoleCapture {
     ours = (String? message, {int? wrapWidth}) {
       try {
         // A superseded wrapper only passes through.
-        if (message != null && identical(ours, _ourDebugPrint)) {
+        if (message != null && identical(ours, _ourDebugPrint) && !LogSpyScrubber.busy) {
           _expectPrinted(message, wrapWidth);
           final handling = _handling;
           final isCopy = handling != null && isErrorDump(message, handling);
@@ -132,7 +133,7 @@ class ConsoleCapture {
   /// Handles one `print` line.
   @visibleForTesting
   void onPrint(String line) {
-    if (_fromDebugPrint.take(line)) return;
+    if (LogSpyScrubber.busy || _fromDebugPrint.take(line)) return;
     // Decided now, not when the queue drains: resume() may come first.
     if (!runtime.accepting) return;
     // Group boxed output (Talker, logger) into one entry.

@@ -1,7 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 
+import '../core/config.dart';
+import '../core/runtime.dart';
 import '../core/version.dart';
+import '../format/scrubber.dart';
 import '../platform/device_facts.dart';
 import '../platform/platform.dart' as platform;
 
@@ -83,7 +86,9 @@ class SystemSnapshot {
                 ? 'profile'
                 : 'debug',
         'Runtime': platform.runtimeDescription,
-        if (platform.isWeb) 'Page': platform.pageUrl,
+        if (platform.isWeb)
+          'Page': (LogSpyRuntime.instance?.scrubber ?? LogSpyScrubber(const LogSpyCapture()))
+              .text(platform.pageUrl),
       },
       'Screen': {
         if (view != null && !view.physicalSize.isEmpty) ...{

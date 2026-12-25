@@ -111,4 +111,20 @@ void main() {
     expect(texts.where((t) => t.contains('boom once')), hasLength(1),
         reason: texts.join('\n---\n'));
   });
+
+  test('a token and a password do not get through Talker', () async {
+    const jwt = 'eyJhbGciOiJGQUtFIn0.eyJzdWIiOiJmYWtlLXVzZXIifQ.ZmFrZS1zaWduYXR1cmU';
+    final runtime = _on();
+    final talker = _talker();
+    LogSpyTalker.attach(talker);
+
+    talker.info('password=Fak3Pa55word $jwt');
+    talker.handle(Exception('token $jwt'), StackTrace.fromString('#0 f password=Fak3Pa55word'));
+    await _pump();
+
+    final all = runtime.store.logs.map((l) => '${l.text} ${l.tag} ${l.stackTrace}').join();
+    expect(runtime.store.logs, hasLength(2));
+    expect(all, isNot(contains('Fak3Pa55word')));
+    expect(all, isNot(contains('eyJ')));
+  });
 }

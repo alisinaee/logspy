@@ -12,6 +12,7 @@ import '../capture/network/io_capture.dart';
 import '../capture/network/recorder.dart';
 import '../capture/storage.dart';
 import '../capture/system.dart';
+import '../format/scrubber.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
 import '../model/store.dart';
@@ -32,6 +33,7 @@ import 'commands.dart';
 import 'config.dart';
 import 'ids.dart';
 import 'internal_log.dart';
+import 'policy.dart';
 import 'version.dart';
 
 /// The running LOGSPY instance. One per app. Everything public goes through
@@ -43,14 +45,14 @@ class LogSpyRuntime {
     LogSpyChannelFactory? channelFactory,
     LogSpyRoomMemory? roomMemory,
     bool rememberRoom = false,
-  })  : endpoints = LogSpyEndpoints(
-          config.server,
-          ssl: config.ssl ??
-              (LogSpyEndpoints.hasTlsScheme(config.server) ||
-                  (platform.isWeb && platform.pageIsHttps)),
-        ),
+  })  : _http = httpClient ?? http.Client(),
+        endpoints = LogSpyEndpoints(config.server,
+            ssl: config.ssl ??
+                (LogSpyEndpoints.hasTlsScheme(config.server) ||
+                    (platform.isWeb && platform.pageIsHttps))),
         tracking = ValueNotifier(config.tracking == LogSpyTracking.always),
         _holding = config.tracking == LogSpyTracking.onDemand {
+    diagnostics.scrub = (message) => scrubber.text(message);
     actions = LogSpyActions(this);
     commands = LogSpyCommands(this);
     network = NetworkRecorder(this);
@@ -65,7 +67,8 @@ class LogSpyRuntime {
       onRequest: _onPanelRequest,
       onDebuggerJoined: _sendClientInfo,
       extraTags: roomTags,
-      httpClient: httpClient,
+      beforeJoin: refreshPolicy,
+      httpClient: _http,
       channelFactory: channelFactory,
       memory: roomMemory ??
           (rememberRoom
@@ -140,7 +143,44 @@ class LogSpyRuntime {
   final LogSpyStore store = LogSpyStore();
 
   /// Turns values into panel atoms.
-  final AtomEncoder atoms = AtomEncoder();
+  late final AtomEncoder atoms = AtomEncoder(rules: () => scrubber);
+
+  final http.Client _http;
+
+  // The server's rules, and since when they have been added.
+  LogSpyPolicy _policy = LogSpyPolicy.none;
+  DateTime? _policySince;
+
+  /// The capture settings that count now: the app's own with the server's
+  /// privacy policy added.
+  LogSpyCapture get capture => scrubber.capture;
+
+  /// The rules of [capture].
+  LogSpyScrubber get scrubber => _scrubber ??= LogSpyScrubber(_policy.applyTo(config.capture));
+  LogSpyScrubber? _scrubber;
+
+  /// Asks the server for its privacy policy. On any failure the rules that are
+  /// known stay.
+  Future<void> refreshPolicy() async {
+    final policy = await LogSpyPolicy.fetch(_http, endpoints.privacyPolicy);
+    if (policy != null) safely(() => applyPolicy(policy));
+  }
+
+  /// Adds the rules of [policy], in place of those of the one before.
+  @visibleForTesting
+  void applyPolicy(LogSpyPolicy policy) {
+    if (policy.sameAs(_policy)) return;
+    _policy = policy;
+    _scrubber = null;
+    changed();
+    if (!policy.hides) return;
+    // What was kept while these rules were not known goes out later.
+    _policySince = DateTime.now();
+    final rules = scrubber;
+    socket.rewrite(rules.wire);
+    recorder.rewrite(rules.wire);
+    lastRun?.rewrite(rules.wire);
+  }
 
   /// The connection to the server.
   late final LogSpySocket socket;
@@ -455,13 +495,14 @@ class LogSpyRuntime {
   /// Sets who is using the device. A null or blank [userId] forgets.
   void identify(String? userId, {Map<String, String> traits = const {}}) {
     safely(() {
-      final id = cutText(userId?.trim() ?? '', 80);
+      // Patterns only: what the app calls a trait is up to the app.
+      final id = cutText(scrubber.patterns(userId?.trim() ?? ''), 80);
       final kept = <String, String>{};
       if (id.isNotEmpty) {
         for (final trait in traits.entries) {
           if (kept.length >= 10) break;
           final key = cutText(trait.key.trim(), 40);
-          if (key.isNotEmpty) kept[key] = cutText(trait.value, 80);
+          if (key.isNotEmpty) kept[key] = cutText(scrubber.patterns(trait.value), 80);
         }
       }
       _userId = id.isEmpty ? null : id;
@@ -479,8 +520,10 @@ class LogSpyRuntime {
     return {
       if (control) 'tracking': tracking.value ? 'on' : 'off',
       if (control && started != null) 'recording': '${started.millisecondsSinceEpoch}',
-      if (_userId != null) 'user': _userId!,
-      if (_traits.isNotEmpty) 'traits': jsonEncode(_traits),
+      if (_userId != null) 'user': scrubber.patterns(_userId!),
+      if (_traits.isNotEmpty)
+        'traits': jsonEncode({for (final e in _traits.entries) e.key: scrubber.patterns(e.value)}),
+      'privacy': '${_policy.version}',
       if (control && names.isNotEmpty)
         'actions': jsonEncode(names.take(LogSpyActions.maxListed).toList()),
     };
@@ -503,28 +546,41 @@ class LogSpyRuntime {
     String? page,
     bool ignorePause = false,
   }) {
+    // What the app's console redactor logs would come back to it.
+    if (LogSpyScrubber.busy) return;
     if (paused && !ignorePause) return;
     if (!tracking.value && !_holding) return;
     safely(() {
       final id = randomId();
       final writtenAt = time ?? DateTime.now();
-      final route = page ?? currentRoute;
-      final text = wellFormed(cleanPrinted(parts.map(safeToString).join(' ')));
+      final rules = scrubber;
+      final route = rules.text(page ?? currentRoute);
+      // Before they are joined or turned into atoms.
+      final values = rules.parts(parts);
+      final text = wellFormed(
+        rules.console(
+          cleanPrinted(
+            values.map((p) => safeToString(rules.plain(p))).join(' '),
+          ),
+        ),
+      );
+      final safeTag = tag == null ? null : wellFormed(rules.console(tag));
+      final stack = stackTrace == null ? null : rules.console(stackTrace);
       final entry = LogSpyLogEntry(
         id: id,
         time: writtenAt,
         level: level,
         text: text,
         source: source,
-        tag: tag == null ? null : wellFormed(tag),
-        stackTrace: stackTrace,
+        tag: safeTag,
+        stackTrace: stack,
       );
       _inOrder(() {
         store.addLog(entry);
         final logs = [
-          if (tag != null) atoms.encode('[$tag]'),
-          for (final p in parts) p is String ? atoms.encode(cleanPrinted(p)) : atoms.encode(p),
-          if (stackTrace != null && stackTrace.isNotEmpty) atoms.encode(stackTrace),
+          if (safeTag != null) atoms.encode('[$safeTag]', raw: true),
+          for (final p in values) p is String ? atoms.encode(cleanPrinted(p)) : atoms.encode(p),
+          if (stack != null && stack.isNotEmpty) atoms.encode(stack, raw: true),
         ];
         final message = makeMessage('console', {
           'id': id,
@@ -568,6 +624,10 @@ class LogSpyRuntime {
     entry.revision++;
     store.upsertRequest(entry);
     data ??= entry.toWire();
+    // Started before the server's rules were known.
+    if (_policySince case final since? when entry.startTime.isBefore(since)) {
+      data = scrubber.wire(data)! as Map<String, Object?>;
+    }
     socket.broadcast(makeMessage('network', data));
     if ((done ?? entry.isDone) && (_records || store.settings.keepLogs)) {
       recorder.add('network', data, time: entry.endTime);
@@ -579,16 +639,27 @@ class LogSpyRuntime {
   void emitRoute(LogSpyRouteEntry entry, {String? page}) {
     // Followed even while nothing is recorded, so later lines name the right
     // page.
-    if (page != null) currentRoute = page;
+    if (page != null) currentRoute = scrubber.text(page);
     if (!accepting) return;
     safely(() {
       final route = currentRoute;
+      final rules = scrubber;
+      final safe = LogSpyRouteEntry(
+        time: entry.time,
+        operation: entry.operation,
+        kind: entry.kind,
+        name: rules.text(entry.name),
+        isNamed: entry.isNamed,
+        address: rules.text(entry.address),
+      );
       _inOrder(() {
-        store.addRoute(entry);
+        store.addRoute(safe);
         final marker = makeMessage('console', {
           'logType': 'debug',
-          'logs': [atoms.encode(entry.toMarker())],
-          'time': entry.time.millisecondsSinceEpoch,
+          // Its fields were scrubbed one by one, so no pattern eats into the
+          // next.
+          'logs': [atoms.encode(safe.toMarker(), raw: true)],
+          'time': safe.time.millisecondsSinceEpoch,
           'url': route,
         });
         socket.broadcast(marker);
@@ -632,10 +703,8 @@ class LogSpyRuntime {
             );
           } else if (_sharesStorage &&
               (what == 'AppStorage' || what == 'asyncStorage' || what == 'mpStorage')) {
-            unawaited(readStorage(
-              redactKeys: config.capture.redactBodyKeys,
-              redactor: config.capture.redactor,
-            ).then((data) {
+            unawaited(readStorage(redactKeys: capture.redactBodyKeys, redactor: capture.redactor)
+                .then((data) {
               // The app may have paused while it was read.
               if (_sharesStorage) socket.reply(makeMessage('storage', data), request.from);
             }).catchError((Object _) {}));
