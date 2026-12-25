@@ -96,7 +96,7 @@ The panel's buttons send short text commands. You can type them in the console o
 | `/settings reload` | Reads the settings from the server again. |
 | `/settings try <json>`, `/settings try off` | Tries draft settings on this device, or ends the trial. See [Try a change on one device](admin-panel.md#try-a-change-on-one-device). |
 
-`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY from the next release.
+`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY 1.2.0 or later.
 
 The answer goes only to the panel that asked.
 

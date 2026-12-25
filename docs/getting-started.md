@@ -124,6 +124,8 @@ On the device, tap the floating button and choose **Copy debug link** to get a d
 
 To change what the app captures, hides and shows without a new build, open `/#/settings`. See [Admin Panel](admin-panel.md).
 
+To keep errors on the server after a device disconnects, open **Overview** and press **Turn on reports**. It needs a panel password, a newer server and a LOGSPY newer than 1.2.0 in the app. See [Reports](reports.md).
+
 ## 7. Check everything
 
 ```bash

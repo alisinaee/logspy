@@ -88,6 +88,12 @@ Colours, light or dark, texts and languages, the button, extra tabs and menu ite
 
 [Customize the UI](customization.md)
 
+## See what broke
+
+### Issues
+
+Switch reports on and the server keeps errors and failed requests, grouped into issues with their stack, versions, devices and the steps before. Off by default. It needs a newer server and a LOGSPY newer than 1.2.0 in the app. [Reports](reports.md)
+
 ## Change settings from the server
 
 ### Settings page
@@ -121,5 +127,6 @@ Claude Code, Codex and Cursor can find a bug on a real device and write the repo
 - **Off unless you turn it on.** Without the build flags there are no hooks, no socket and no button.
 - **Secrets are hidden.** Passwords, tokens, auth headers and card numbers are replaced on the device, before anything is sent, also in console lines. The server can add rules for every device. [What is covered](security.md#redaction)
 - **Long bodies are cut, not lost.** Of a text body over 2 MB you see the first 200 KB and how big it was. [Limits](configuration.md#logspycapture)
+- **Reports are opt-in.** Nothing is stored about errors until an admin switches it on.
 - **Your server only.** You run it. LOGSPY has no analytics and no cloud.
 - **Six platforms.** Android, iOS, web, macOS, Windows and Linux.

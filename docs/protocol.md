@@ -219,6 +219,32 @@ An expandable atom is sent as a one-line preview such as `{a: 1, b: "x", …}` o
 
 Recordings do not use the socket. See [Recordings](recordings.md) for `POST /api/v1/log/upload`.
 
+## Reports
+
+While `reports.errors` or `reports.requests` is on for its project, a device posts events to `POST /api/v1/reports/events`, without a login. The server reads the body as JSON whatever the content type; the Flutter SDK sends it as plain text, so a web app needs no preflight.
+
+```json
+{"v": 1, "project": "shop",
+ "sdk": {"name": "logspy-flutter", "version": "<version>"},
+ "app": {"name": "Shop", "version": "2.4.1", "build": "87"},
+ "device": {"id": "<room address>", "name": "Pixel 9", "os": "Android", "osVersion": "16"},
+ "user": "demo-1042",
+ "events": [{"id": "<uuid>", "time": 1766650000000, "count": 1, "kind": "request",
+   "source": "api", "type": "HttpError", "message": "503 Service Unavailable",
+   "route": "/checkout",
+   "request": {"method": "POST", "url": "https://api.test/pay", "status": 503,
+               "statusText": "Service Unavailable", "durationMs": 812},
+   "crumbs": [{"time": 1766649999000, "kind": "route", "level": "info", "text": "push page /checkout"}]}]}
+```
+
+- `v`, `project` and `events` are required. `user` is optional.
+- `kind` is `error` (with `type` or `message`, and `stack` when known) or `request` (status 0 for no answer, or 500 and above).
+- The same event `id` sent twice counts once.
+- At most 256 KB and 20 events. Longer texts are cut, not refused.
+- The answer is `{"success": true, "data": {"accepted": n, "dropped": n}}`. After `403 REPORTS_OFF` drop what waits and do not send again until the settings change. After `429`, a `5xx` or no network, wait longer each time.
+
+Older parts: a device with LOGSPY 1.2.0 or older ignores the `reports` settings and sends nothing. An older server has no `reports` settings, so a newer device sends nothing to it. A settings save without the `reports` group, as the 1.2.0 panel and command line make it, keeps the stored values. See [Reports](reports.md).
+
 ## A minimal client
 
 1. `POST` room create. Read `data.address`.

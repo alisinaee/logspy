@@ -111,7 +111,9 @@ window.addEventListener('message', (e: MessageEvent) => {
   phoneConnected(data.address);
   // The panel keeps its own tab after a second '#', as in `#/devtools?address=…#System`.
   const current = panelHash()?.replace(/^(#[^#]*)#.*$/, '$1') ?? null;
-  if (current !== null && current !== '' && current !== '#/' && current !== '#/room-list' && current !== autoHash) return;
+  // `/` opens the overview; it and the device list count as not moved.
+  const untouched = ['', '#/', '#/overview', '#/room-list'];
+  if (current !== null && current !== autoHash && !untouched.includes(current.split('?')[0])) return;
   const address = encodeURIComponent(data.address);
   autoHash = `#/devtools?address=${address}`;
   // A new query string loads the panel afresh, so it drops the previous device.
