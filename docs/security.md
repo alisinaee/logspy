@@ -19,6 +19,8 @@ With `LogSpyTracking.onDemand`, logs, requests and routes leave the device only 
 
 With `keepLastRun`, the end of each run is also written to the app's private storage on the device (the browser's local storage on the web), already redacted.
 
+LOGSPY also keeps the room's address there for up to 24 hours (on the web in the tab's session storage), so a restart keeps the debug link. Whoever has the link and can reach the server can watch the device, so treat it like a key.
+
 LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction

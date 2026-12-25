@@ -53,6 +53,17 @@ function painted(frame: HTMLIFrameElement): boolean {
   }
 }
 
+// Each phone is a new device, so it must not come back to the room of the last one.
+function forgetRooms(): void {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('logspy.room.')) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Storage is blocked, so no room is remembered.
+  }
+}
+
 export async function loadPhone(frame: HTMLIFrameElement, url: string, events: PhoneEvents): Promise<void> {
   const mine = ++run;
   const box = $('phone-loading');
@@ -97,6 +108,7 @@ export async function loadPhone(frame: HTMLIFrameElement, url: string, events: P
 
   status.textContent = 'Opening';
   bar.removeAttribute('value');
+  forgetRooms();
   frame.src = url;
   events.downloaded();
   poll = window.setInterval(() => {

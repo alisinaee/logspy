@@ -8,8 +8,10 @@ import 'package:logspy/src/core/runtime.dart';
 import 'package:logspy/src/core/logspy.dart';
 import 'package:logspy/src/model/entries.dart';
 import 'package:logspy/src/model/store.dart';
+import 'package:logspy/src/transport/room_memory.dart';
 import 'package:logspy/src/transport/socket.dart';
 
+import '../support/memory_room_store.dart';
 import '../transport/fake_channel.dart';
 
 const LogSpyConfig _config =
@@ -79,6 +81,39 @@ void main() {
       expect(r.debugLink, 'http://srv:1/#/room-list');
       expect(r.debugLink, isNot(contains('room-1')));
       expect(r.debugLink, isNot(contains('hunter2')));
+    });
+
+    test('of a remembered room shows once the server accepts it', () async {
+      final store = MemoryRoomStore();
+      LogSpyRoomMemory memory() =>
+          LogSpyRoomMemory(store: store, server: 'http://srv:1', locked: false);
+      await memory().save('old-room');
+      final channel = FakeChannel();
+      final r = LogSpyRuntime.forTest(
+        _config.copyWith(ssl: false),
+        roomMemory: memory(),
+        httpClient: client,
+        channelFactory: (_) => channel,
+      );
+      addTearDown(r.socket.stop);
+      var notified = 0;
+      r.changes.addListener(() => notified++);
+      r.socket.start('d');
+      await pumpEventQueue();
+      expect(r.socket.state.value, LogSpyConnection.online);
+      expect(r.debugLink, isNull);
+      expect(notified, 0);
+
+      channel.serverSend({
+        'type': 'connect',
+        'content': {
+          'selfConnection': {'address': 'self-1', 'userId': 'Client'},
+          'roomConnections': <Object?>[],
+        },
+      });
+      await pumpEventQueue();
+      expect(r.debugLink, 'http://srv:1/#/devtools?address=old-room&group=proj');
+      expect(notified, 1);
     });
   });
 

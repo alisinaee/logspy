@@ -115,9 +115,13 @@ Future<CommandReply> sendRoomCommand(
             self = content['selfConnection'];
             final conns = content['roomConnections'];
             if (conns is List) {
+              // A connection that was cut off stays listed for up to 30 s. The
+              // newest one is last.
+              Object? device;
               for (final c in conns) {
-                if (c is Map && c['userId'] == 'Client') send(c);
+                if (c is Map && c['userId'] == 'Client') device = c;
               }
+              if (device != null) send(device);
             }
           case 'join':
             final c = content is Map ? content['connection'] : null;

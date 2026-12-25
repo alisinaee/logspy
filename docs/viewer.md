@@ -25,7 +25,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | ---- | ------------ |
 | Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying` or `LOGSPY is not connected`. |
 | Project, Room, LOGSPY | Your project name, the room id on the server and the LOGSPY version. |
-| Copy debug link | Copies the panel link for this device. Disabled until the room exists. With a room secret it opens the device list, which asks for the secret. |
+| Copy debug link | Copies the panel link for this device. Disabled until the room exists. The link stays the same when the app restarts, for 24 hours. On the web this goes for a reload of the tab. With a room secret it opens the device list, which asks for the secret. |
 | Track this device | Switch. The same one the panel has. Off means nothing is captured. |
 | Keep logs on this device | Switch. The viewer and uploads need it on. |
 | View logs | Opens the viewer. |

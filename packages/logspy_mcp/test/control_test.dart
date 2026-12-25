@@ -103,6 +103,37 @@ void main() {
     await fake.stop();
   });
 
+  test('a command goes to the newest device only', () async {
+    fake.staleDevices = ['dev0'];
+    final (device, room) = await sessions.resolve(addr);
+    final reply = await sendRoomCommand(api, device, room, '/status');
+    expect(reply.ok, isTrue);
+    final sent = fake.received.where((f) => f['type'] == 'message').toList();
+    expect(sent, hasLength(1));
+    expect(((sent.single['content'] as Map)['to'] as Map)['address'], 'dev1');
+  });
+
+  test('a session stays online when an old connection leaves', () async {
+    final session = await sessions.session(addr);
+    fake.presence('join', 'dev2');
+    fake.presence('leave', 'dev1');
+    // Frames keep their order, so the leave was handled once this arrives.
+    final line = session.events.firstWhere((e) => e.data['id'] == 'after');
+    fake.broadcast(
+      FakeServer.consoleMsg('after', 'log', [FakeServer.atom('x')]),
+    );
+    await line;
+    expect(session.isOnline, isTrue);
+
+    // The history asked from dev2 may still be coming in.
+    final offline = session.events.firstWhere(
+      (e) => e.kind == LogspyEventKind.offline,
+    );
+    fake.presence('leave', 'dev2');
+    await offline;
+    expect(session.isOnline, isFalse);
+  });
+
   test('control is off by default: not listed and not callable', () async {
     final rpc = Rpc(tools);
     addTearDown(rpc.server.shutdown);

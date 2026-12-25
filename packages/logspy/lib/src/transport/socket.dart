@@ -9,6 +9,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../core/internal_log.dart';
 import '../protocol/messages.dart';
 import 'room.dart';
+import 'room_memory.dart';
 
 /// Where the connection to the server stands.
 enum LogSpyConnection {
@@ -61,6 +62,8 @@ class LogSpySocket {
     LogSpyChannelFactory? channelFactory,
     this.historyLimit = 5000,
     this.extraTags,
+    this.memory,
+    this.onRoomConfirmed,
   })  : _title = title,
         _http = httpClient ?? http.Client(),
         _channelFactory = channelFactory ?? WebSocketChannel.connect;
@@ -80,6 +83,13 @@ class LogSpySocket {
   /// Room tags besides `title`, `name` and `group`, read each time the room
   /// info is sent.
   final Map<String, String> Function()? extraTags;
+
+  /// Keeps the room for the next run of the app. Null to always make one.
+  final LogSpyRoomMemory? memory;
+
+  /// Called when the server has accepted the room of the last run, which
+  /// [room] does not show before.
+  final VoidCallback? onRoomConfirmed;
 
   /// Project, shown as the room group.
   final String project;
@@ -113,14 +123,19 @@ class LogSpySocket {
   /// Connection state for the UI.
   final ValueNotifier<LogSpyConnection> state = ValueNotifier(LogSpyConnection.off);
 
-  /// The joined room, once created.
-  LogSpyRoom? get room => _room;
+  /// The joined room, once created. The room of the last run shows only after
+  /// the server accepts it, so no link leads to a refused room.
+  LogSpyRoom? get room => _unconfirmed ? null : _room;
 
   /// Whether a panel is in the room right now.
   bool get hasDebugger => _debugger != null;
 
   String _deviceName = '';
   LogSpyRoom? _room;
+  // The room of the last run, until the server's `connect` frame.
+  bool _unconfirmed = false;
+  Future<String?>? _recall;
+  bool _askedMemory = false;
   WebSocketChannel? _channel;
   StreamSubscription<Object?>? _subscription;
   Object? _self;
@@ -222,15 +237,10 @@ class LogSpySocket {
     _closeChannel();
     state.value = LogSpyConnection.connecting;
     try {
-      _room ??= await createRoom(
-        _http,
-        endpoints,
-        name: _deviceName,
-        project: project,
-        title: title,
-        secret: secret,
-      );
-      if (generation != _generation) return;
+      if (_room == null) {
+        await _findRoom(generation);
+        if (generation != _generation) return;
+      }
       final channel = _channelFactory(endpoints.joinRoom(_room!.address, secret: secret));
       _channel = channel;
       await channel.ready.timeout(const Duration(seconds: 10));
@@ -252,14 +262,49 @@ class LogSpySocket {
     } catch (error) {
       if (generation != _generation) return;
       // A stale room id is the most common reason to fail after a server
-      // restart; forceCreate covers it, but drop it if creating failed.
-      if (error is FormatException || error is StateError) _room = null;
+      // restart; forceCreate covers it, but drop it if creating failed. The room
+      // of the last run stays until the server itself refuses it.
+      if (!_unconfirmed && (error is FormatException || error is StateError)) _room = null;
       _offline(generation, 'Could not connect to ${endpoints.server}: $error');
     }
   }
 
+  // The room of the last run, asked for once, or else a new one.
+  Future<void> _findRoom(int generation) async {
+    final memory = this.memory;
+    if (memory != null && !_askedMemory) {
+      final address = await (_recall ??= memory.recall());
+      if (generation != _generation) return;
+      _askedMemory = true;
+      if (address != null) {
+        _room = LogSpyRoom(address: address, name: _deviceName);
+        _unconfirmed = true;
+        return;
+      }
+    }
+    final room = await createRoom(
+      _http,
+      endpoints,
+      name: _deviceName,
+      project: project,
+      title: title,
+      secret: secret,
+    );
+    if (generation != _generation) return;
+    _room = room;
+    _unconfirmed = false;
+    unawaited(memory?.save(room.address));
+  }
+
   void _offline(int generation, String reason) {
     if (generation != _generation || _stopped) return;
+    // The socket opened and ended without a `connect` frame: the server does
+    // not take the room of the last run.
+    if (_unconfirmed && state.value == LogSpyConnection.online) {
+      _room = null;
+      _unconfirmed = false;
+      unawaited(memory?.forget());
+    }
     _generation++;
     _clearTimers();
     _closeChannel();
@@ -291,6 +336,10 @@ class LogSpySocket {
     try {
       switch (type) {
         case 'connect':
+          if (_unconfirmed) {
+            _unconfirmed = false;
+            onRoomConfirmed?.call();
+          }
           if (content is Map) {
             _self = content['selfConnection'];
             final peers = content['roomConnections'];

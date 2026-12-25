@@ -18,11 +18,13 @@ import '../model/store.dart';
 import '../model/websocket_entry.dart';
 import '../platform/last_run_store.dart';
 import '../platform/platform.dart' as platform;
+import '../platform/room_store.dart';
 import '../protocol/atoms.dart';
 import '../protocol/messages.dart';
 import '../recording/last_run.dart';
 import '../recording/recorder.dart';
 import '../transport/room.dart';
+import '../transport/room_memory.dart';
 import '../transport/socket.dart';
 import '../ui/customization.dart';
 import 'actions.dart';
@@ -39,6 +41,8 @@ class LogSpyRuntime {
     this.config, {
     http.Client? httpClient,
     LogSpyChannelFactory? channelFactory,
+    LogSpyRoomMemory? roomMemory,
+    bool rememberRoom = false,
   })  : endpoints = LogSpyEndpoints(
           config.server,
           ssl: config.ssl ??
@@ -63,6 +67,15 @@ class LogSpyRuntime {
       extraTags: roomTags,
       httpClient: httpClient,
       channelFactory: channelFactory,
+      memory: roomMemory ??
+          (rememberRoom
+              ? LogSpyRoomMemory(
+                  store: createRoomStore(config.project),
+                  server: endpoints.httpBase,
+                  locked: _locked,
+                )
+              : null),
+      onRoomConfirmed: changed,
     );
   }
 
@@ -78,7 +91,7 @@ class LogSpyRuntime {
   static LogSpyRuntime? ensure(LogSpyConfig config) {
     if (_instance != null) return _instance;
     if (!config.canConnect) return null;
-    final runtime = LogSpyRuntime._(config);
+    final runtime = LogSpyRuntime._(config, rememberRoom: true);
     _instance = runtime;
     runtime._install();
     return runtime;
@@ -87,14 +100,21 @@ class LogSpyRuntime {
   /// A runtime with no hooks, socket or timers, for widget and unit tests.
   /// With [activate] it also becomes [instance], so `LogSpy` and add-ons
   /// see it. [httpClient] and [channelFactory] let a test drive the socket.
+  /// No room is remembered unless a test passes [roomMemory].
   @visibleForTesting
   static LogSpyRuntime forTest(
     LogSpyConfig config, {
     bool activate = false,
     http.Client? httpClient,
     LogSpyChannelFactory? channelFactory,
+    LogSpyRoomMemory? roomMemory,
   }) {
-    final runtime = LogSpyRuntime._(config, httpClient: httpClient, channelFactory: channelFactory);
+    final runtime = LogSpyRuntime._(
+      config,
+      httpClient: httpClient,
+      channelFactory: channelFactory,
+      roomMemory: roomMemory,
+    );
     if (activate) _instance = runtime;
     return runtime;
   }
