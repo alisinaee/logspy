@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added screenshots, and expanded the README with badges, a live preview, quick start, and package family links.
 - Fixed: parts of secret fields in multipart forms could be recorded in plain text, when the value had several lines or when the app sets a JSON content type ([#6](https://github.com/alisinaee/logspy/issues/6)).

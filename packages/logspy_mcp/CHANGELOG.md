@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
 - Fixed: bug reports showed secret headers such as `x-api-key` and `cookie` in their cURL commands.
 - Fixed: a cURL command could send a second local file when the name of an uploaded file had a comma, or the name of its field an `=`.

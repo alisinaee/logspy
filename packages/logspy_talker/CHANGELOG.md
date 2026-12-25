@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added screenshots, and expanded the README with badges, a live preview, quick start, and package family links.
 - Added author branding, portfolio, GitHub, and LinkedIn links to the README.
