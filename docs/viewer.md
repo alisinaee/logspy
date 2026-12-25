@@ -69,7 +69,7 @@ Every tab has a search box, and the search stays when you change tabs. While you
 
 The newest entry is on top. When you scroll down, open a line or select lines, the list stays as it is, and a button above it says how much is new. Tap it, or go back to the top, to follow the newest entries again.
 
-The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped. Errors stay longer: once newer lines push them out of the console, up to 200 of the newest errors are still kept on the Errors tab.
+The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped. Errors are also kept apart, up to 500, so other lines do not push them out.
 
 ### Toolbar
 
@@ -79,7 +79,7 @@ The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route st
 | Download this tab | Saves the current tab as a text file. |
 | Download HAR | On the Network tab. Saves the requests shown as a `.har` file for Chrome DevTools, Charles or Proxyman. |
 | Download all | Saves every tab and LOGSPY's messages in one text file. |
-| Clear | Clears the console, requests, routes and errors. Not available on Storage and System. |
+| Clear all logs | Clears the console, requests, routes and errors, on every tab. The message that follows has **Undo** for a few seconds. Not available on Storage and System. |
 
 Long-press a console line to start selecting lines. Tap more lines, then choose Copy to copy only those.
 

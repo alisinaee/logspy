@@ -129,5 +129,5 @@ Setup changes nothing. Desktop apps can open outgoing connections without any en
 ## All platforms
 
 - Requests to the LOGSPY server itself are never recorded.
-- `dart run logspy:setup` also checks that `pubspec.yaml` lists `logspy` and that `lib/main.dart` contains `LogSpy.run` or `LogSpy.init`. If not, it prints the lines to add.
+- `dart run logspy:setup` also checks that `pubspec.yaml` lists `logspy` and that `lib/main.dart` contains `LogSpy.run` or `LogSpy.init`. If not, it prints the lines to add. It also says when nothing in `lib/` uses `LogSpy.overlay` (the button and the viewer) or `LogSpy.navigatorObserver` (the pages). Both are optional, so `--check` does not fail on them.
 - After you change platform files, do a full restart. Hot reload does not pick them up.

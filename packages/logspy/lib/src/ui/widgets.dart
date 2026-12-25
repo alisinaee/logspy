@@ -313,6 +313,14 @@ TextStyle monoStyle(LogSpyTheme t, {double size = 12.5, Color? color, FontWeight
       fontWeight: weight,
     );
 
+// A clear ring on a focused button when someone moves through the UI with a
+// keyboard; none on a touch screen.
+BorderSide? _focusRing(LogSpyTheme t, Set<WidgetState> states, [BorderSide? rest]) =>
+    states.contains(WidgetState.focused) &&
+            FocusManager.instance.highlightMode == FocusHighlightMode.traditional
+        ? BorderSide(color: t.foreground, width: 2)
+        : rest;
+
 /// The Material theme for LOGSPY's own widgets.
 ThemeData buildLogSpyThemeData(LogSpyTheme t) {
   final base = t.brightness == Brightness.dark ? ColorScheme.dark : ColorScheme.light;
@@ -320,6 +328,10 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
   final shape = radius == null
       ? null
       : RoundedRectangleBorder(borderRadius: BorderRadius.circular(math.max(0, radius)));
+  final ring = WidgetStateProperty.resolveWith<BorderSide?>((s) => _focusRing(t, s));
+  final outlinedRing = WidgetStateProperty.resolveWith<BorderSide?>(
+    (s) => _focusRing(t, s, BorderSide(color: t.border.withValues(alpha: 0.6))),
+  );
   final scheme = base(
     primary: t.accent,
     onPrimary: t.accentForeground,
@@ -335,15 +347,6 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     onSurfaceVariant: t.mutedForeground,
   );
   const size = Size(64, 48);
-  final focusColor = t.foreground.withValues(alpha: 0.22);
-  final focusRing = BorderSide(color: t.foreground, width: 2);
-  final focusOverlay = WidgetStateProperty.resolveWith<Color?>(
-    (s) => s.contains(WidgetState.focused) ? focusColor : null,
-  );
-  WidgetStateProperty<BorderSide?> focusSide([BorderSide? idle]) =>
-      WidgetStateProperty.resolveWith<BorderSide?>(
-        (s) => s.contains(WidgetState.focused) ? focusRing : idle,
-      );
   return ThemeData(
     useMaterial3: true,
     brightness: t.brightness,
@@ -353,7 +356,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     canvasColor: t.card,
     cardColor: t.card,
     dividerColor: t.border,
-    focusColor: focusColor,
+    focusColor: t.foreground.withValues(alpha: 0.2),
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     textSelectionTheme: TextSelectionThemeData(
@@ -369,7 +372,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         foregroundColor: t.accentForeground,
         disabledBackgroundColor: t.muted,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
+      ).copyWith(side: ring),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -377,10 +380,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(
-        side: focusSide(BorderSide(color: t.border.withValues(alpha: 0.6))),
-        overlayColor: focusOverlay,
-      ),
+      ).copyWith(side: outlinedRing),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
@@ -388,14 +388,14 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.accentText,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
+      ).copyWith(side: ring),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
+      ).copyWith(side: ring),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -405,24 +405,25 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         (s) => s.contains(WidgetState.selected) ? t.accent : t.muted,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.focused) ? t.foreground : t.border.withValues(alpha: 0.5),
+        (s) => _focusRing(t, s)?.color ?? t.border.withValues(alpha: 0.5),
       ),
-      trackOutlineWidth: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.focused) ? 2 : null,
-      ),
-      overlayColor: focusOverlay,
+      trackOutlineWidth: WidgetStateProperty.resolveWith((s) => _focusRing(t, s)?.width),
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
       ),
       checkColor: WidgetStateProperty.all(t.accentForeground),
+      // A ticked box has no line of its own, unless it has the ring.
       side: WidgetStateBorderSide.resolveWith(
-        (s) => s.contains(WidgetState.focused)
-            ? focusRing
-            : BorderSide(color: t.mutedForeground, width: 1.5),
+        (s) => _focusRing(
+          t,
+          s,
+          s.contains(WidgetState.selected)
+              ? null
+              : BorderSide(color: t.mutedForeground, width: 1.5),
+        ),
       ),
-      overlayColor: focusOverlay,
     ),
   );
 }
@@ -900,13 +901,13 @@ class LsAction extends StatelessWidget {
     if (primary) return FilledButton(onPressed: onPressed, child: child);
     if (destructive) {
       final t = context.lt;
-      final idle = BorderSide(color: t.destructive.withValues(alpha: 0.6));
       return OutlinedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(foregroundColor: t.destructive).copyWith(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: t.destructive,
+        ).copyWith(
           side: WidgetStateProperty.resolveWith(
-            (s) =>
-                s.contains(WidgetState.focused) ? BorderSide(color: t.foreground, width: 2) : idle,
+            (s) => _focusRing(t, s, BorderSide(color: t.destructive.withValues(alpha: 0.6))),
           ),
         ),
         child: child,

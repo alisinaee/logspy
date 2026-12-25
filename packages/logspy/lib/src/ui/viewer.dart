@@ -273,6 +273,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     final s = context.ls;
     final snapshot = runtime.store.clearWithUndo();
     setState(_places.clear);
+    // An Undo still shown brings back what was cleared before this, too.
+    final earlier = ui.toastAction;
     ui
       ..stopSelecting()
       ..toast(
@@ -281,6 +283,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
         onAction: () {
           runtime.store.restore(snapshot);
           ui.dismissToast();
+          earlier?.call();
         },
       );
   }
