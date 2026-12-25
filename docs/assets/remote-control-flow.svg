@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="466" viewBox="0 0 880 466" role="img" aria-label="LOGSPY remote control and recordings flow: on-demand fleet tracking persisted across restarts, manual bug recordings and keepLastRun crash uploads, whitelisted app actions, and precedence ladder where LogSpy.pause always wins">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#110F1A"/>
+      <stop offset="100%" stop-color="#0B0A10"/>
+    </linearGradient>
+    <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#94A3B8"/>
+    </marker>
+    <style>
+      .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .mono{font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+      .title{fill:#F4F4F5;font-size:17px;font-weight:700}
+      .sub{fill:#A1A1AA;font-size:11.5px}
+      .h{fill:#F4F4F5;font-size:12.5px;font-weight:700}
+      .lbl{fill:#E4E4E7;font-size:10.5px;font-weight:600}
+      .muted{fill:#A1A1AA;font-size:9.8px}
+      .card{fill:#16141F;stroke:#2E2A40;stroke-width:1.25}
+      .step{fill:#1E1A2D;stroke:#352F4D;stroke-width:1}
+    </style>
+  </defs>
+
+  <rect width="880" height="466" rx="18" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="464.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="142" height="22" rx="11" fill="#231B3D" stroke="#7C3AED" stroke-width="1"/>
+  <text class="sans" x="95" y="34.5" text-anchor="middle" fill="#C4B5FD" font-size="9.5" font-weight="700" letter-spacing="0.7">REMOTE CONTROL</text>
+  <text class="sans title" x="178" y="36">On-Demand Fleet Tracking, Recordings &amp; Safety Precedence</text>
+  <text class="sans sub" x="24" y="59">Keep large QA fleets quiet until needed, record bugs or crashes remotely, and always keep the app in charge.</text>
+
+  <!-- Card 1: On-Demand Tracking (x=24..288, w=264) -->
+  <rect class="card" x="24" y="76" width="264" height="254" rx="13"/>
+  <text class="sans h" x="40" y="100">1. On-Demand Fleet Tracking</text>
+  <text class="mono" x="40" y="116" fill="#7DD3FC" font-size="9.8">LOGSPY_TRACKING=on-demand</text>
+
+  <rect class="step" x="40" y="128" width="232" height="44" rx="8"/>
+  <text class="sans lbl" x="52" y="146">Joins silent ("Not tracking")</text>
+  <text class="sans muted" x="52" y="162">Sends name, identify(), actions &amp; system</text>
+
+  <path d="M156 172 V188" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
+
+  <rect x="40" y="192" width="232" height="46" rx="8" fill="#1E1733" stroke="#7C3AED" stroke-width="1.2"/>
+  <text class="mono" x="52" y="211" fill="#C4B5FD" font-size="10" font-weight="700">/tracking on  (Panel · CLI · MCP)</text>
+  <text class="sans muted" x="52" y="227">Starts capturing logs, HTTP &amp; routes live</text>
+
+  <path d="M156 238 V254" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
+
+  <rect x="40" y="258" width="232" height="56" rx="8" fill="#0F241E" stroke="#10B981" stroke-width="1.2"/>
+  <text class="sans" x="52" y="276" fill="#6EE7B7" font-size="10.5" font-weight="700">Persisted Across App Restarts</text>
+  <text class="sans muted" x="52" y="292">Saved in SharedPreferences so cold-start</text>
+  <text class="sans muted" x="52" y="305">bugs are captured automatically</text>
+
+  <!-- Card 2: Recordings & Crash Recovery (x=308..572, w=264) -->
+  <rect class="card" x="308" y="76" width="264" height="254" rx="13"/>
+  <text class="sans h" x="324" y="100">2. Recordings &amp; Crash Recovery</text>
+  <text class="sans muted" x="324" y="116">Two paths to shareable team replays</text>
+
+  <rect class="step" x="324" y="128" width="232" height="50" rx="8"/>
+  <text class="mono" x="336" y="145" fill="#7DD3FC" font-size="9.8" font-weight="700">A. /record start → /record save</text>
+  <text class="sans muted" x="336" y="160">Reproduce bug, attach note; auto-enables</text>
+  <text class="sans muted" x="336" y="172">tracking and trims earlier noise</text>
+
+  <rect x="324" y="186" width="232" height="52" rx="8" fill="#29131B" stroke="#F43F5E" stroke-width="1.2"/>
+  <text class="mono" x="336" y="203" fill="#FDA4AF" font-size="9.8" font-weight="700">B. keepLastRun: true  (500 items)</text>
+  <text class="sans muted" x="336" y="218">Writes redacted tail to disk on errors</text>
+  <text class="sans muted" x="336" y="231">Upload or discard on the next launch</text>
+
+  <path d="M440 238 V254" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
+
+  <rect x="324" y="258" width="232" height="56" rx="8" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.2"/>
+  <text class="mono" x="336" y="276" fill="#7DD3FC" font-size="10" font-weight="700">POST /api/v1/log/upload</text>
+  <text class="sans muted" x="336" y="292">Native: zlib compressed · Web: plain JSON</text>
+  <text class="sans muted" x="336" y="305">Team replays anytime in Recordings page</text>
+
+  <!-- Card 3: Whitelisted Actions (x=592..856, w=264) -->
+  <rect class="card" x="592" y="76" width="264" height="254" rx="13"/>
+  <text class="sans h" x="608" y="100">3. Whitelisted App Actions</text>
+  <text class="sans muted" x="608" y="116">Buttons for testers — no remote eval</text>
+
+  <rect class="step" x="608" y="128" width="232" height="44" rx="8"/>
+  <text class="mono" x="620" y="146" fill="#C4B5FD" font-size="9.5" font-weight="700">LogSpy.addAction('Clear cache', fn)</text>
+  <text class="sans muted" x="620" y="162">Up to 20 actions · 40-char max name</text>
+
+  <path d="M724 172 V188" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
+
+  <rect x="608" y="192" width="232" height="46" rx="8" fill="#1E1733" stroke="#7C3AED" stroke-width="1.2"/>
+  <text class="mono" x="620" y="211" fill="#E4E4E7" font-size="9.8" font-weight="700">/run &lt;name&gt; or Panel Actions</text>
+  <text class="sans muted" x="620" y="227">Runs your Dart callback inside the app</text>
+
+  <path d="M724 238 V254" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
+
+  <rect x="608" y="258" width="232" height="56" rx="8" fill="#261D0F" stroke="#F59E0B" stroke-width="1.2"/>
+  <text class="sans" x="620" y="276" fill="#FCD34D" font-size="10.5" font-weight="700">Scoped Reply &amp; Safeguard</text>
+  <text class="sans muted" x="620" y="292">Returns value/error (30s long-run notice)</text>
+  <text class="sans muted" x="620" y="305">Never executes arbitrary panel code</text>
+
+  <!-- Bottom Authority Ladder (y=346..444) -->
+  <rect class="card" x="24" y="346" width="832" height="98" rx="13"/>
+  <text class="sans" x="40" y="367" fill="#A1A1AA" font-size="9.8" font-weight="700" letter-spacing="0.7">AUTHORITY PRECEDENCE (HIGHEST PRIORITY → LOWEST)</text>
+
+  <!-- Priority 1 -->
+  <rect x="40" y="378" width="180" height="52" rx="9" fill="#29131B" stroke="#F43F5E" stroke-width="1.4"/>
+  <text class="mono" x="52" y="397" fill="#FDA4AF" font-size="10.2" font-weight="700">1. LogSpy.pause()</text>
+  <text class="sans muted" x="52" y="412">App always wins; halts all</text>
+  <text class="sans muted" x="52" y="424">capture &amp; storage reads</text>
+
+  <path d="M222 404 H244" stroke="#94A3B8" stroke-width="1.75" fill="none" marker-end="url(#arrR)"/>
+
+  <!-- Priority 2 -->
+  <rect x="248" y="378" width="184" height="52" rx="9" fill="#261D0F" stroke="#F59E0B" stroke-width="1.3"/>
+  <text class="mono" x="260" y="397" fill="#FCD34D" font-size="10" font-weight="700">2. remoteControl: false</text>
+  <text class="sans muted" x="260" y="412">Hides switches &amp; rejects</text>
+  <text class="sans muted" x="260" y="424">commands (read-only)</text>
+
+  <path d="M434 404 H456" stroke="#94A3B8" stroke-width="1.75" fill="none" marker-end="url(#arrR)"/>
+
+  <!-- Priority 3 -->
+  <rect x="460" y="378" width="176" height="52" rx="9" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.3"/>
+  <text class="mono" x="472" y="397" fill="#7DD3FC" font-size="10.2" font-weight="700">3. LOGSPY_SECRET</text>
+  <text class="sans muted" x="472" y="412">Per-device room lock</text>
+  <text class="sans muted" x="472" y="424">checked before commands</text>
+
+  <path d="M638 404 H660" stroke="#94A3B8" stroke-width="1.75" fill="none" marker-end="url(#arrR)"/>
+
+  <!-- Priority 4 -->
+  <rect x="664" y="378" width="176" height="52" rx="9" fill="#1E1733" stroke="#7C3AED" stroke-width="1.3"/>
+  <text class="sans" x="676" y="397" fill="#C4B5FD" font-size="10.5" font-weight="700">4. Panel / CLI / MCP</text>
+  <text class="sans muted" x="676" y="412">Tracking, recordings &amp;</text>
+  <text class="sans muted" x="676" y="424">whitelisted actions</text>
+</svg>

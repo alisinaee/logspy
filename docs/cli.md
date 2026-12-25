@@ -2,6 +2,8 @@
 
 The `logspy` command does from a terminal what the panel does in a browser: find a device, read its logs, turn tracking on, record, and write a bug report. It is made for people, scripts and AI agents.
 
+![Terminal CLI and AI agent workflow showing read-only commands, opt-in control tools, server connection, and deliverables](assets/cli-agent-workflow.svg)
+
 ## Install
 
 ```bash

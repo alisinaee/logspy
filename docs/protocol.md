@@ -2,6 +2,8 @@
 
 The LOGSPY protocol is version 1.x of the server API. This page is a readable summary for people who want to write another client, for example for a different language. It describes what the Dart device client sends and what it answers. The server does not change.
 
+![Room connection, 5-second ping/pong heartbeat with backoff retry, late-join debugger-online history flush, and on-demand atom-detail expansion](assets/connection-lifecycle.svg)
+
 If the server version changes, check this page again.
 
 `{api}` below is the server address without a scheme, such as `192.168.1.20:6752`. With TLS the schemes are `https://` and `wss://`. Otherwise they are `http://` and `ws://`.

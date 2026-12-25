@@ -178,7 +178,10 @@ function stripMarkdown(md: string): string {
     .trim();
 }
 
+const usedDocAssets = new Set<string>();
+
 function compileDocs() {
+  usedDocAssets.clear();
   return DOC_SPECS.map((spec) => {
     const abs = resolve(__dirname, spec.file);
     const md = readFileSync(abs, 'utf8');
@@ -208,6 +211,13 @@ function compileDocs() {
           const clip = token.href.match(/^assets\/features\/([\w-]+)\.gif$/)?.[1];
           if (clip && existsSync(resolve(__dirname, `public/media/${clip}.mp4`))) {
             return `<video class="docs-clip" src="../media/${clip}.mp4" poster="../media/${clip}.webp" aria-label="${alt}" controls muted loop playsinline preload="none"></video>`;
+          }
+          const docAsset =
+            token.href.match(/^assets\/([\w.-]+\.(?:svg|png))$/)?.[1] ??
+            token.href.match(/^https:\/\/raw\.githubusercontent\.com\/alisinaee\/logspy\/main\/docs\/assets\/([\w.-]+\.(?:svg|png))$/)?.[1];
+          if (docAsset && existsSync(resolve(__dirname, '../docs/assets', docAsset))) {
+            usedDocAssets.add(docAsset);
+            return `<img src="../docs-assets/${docAsset}" alt="${alt}" loading="lazy">`;
           }
           return `<img src="${token.href}" alt="${alt}" loading="lazy">`;
         },
@@ -248,6 +258,29 @@ function logspyDocsPlugin(): Plugin {
     load(id) {
       if (id !== RESOLVED_VIRTUAL_ID) return null;
       return `export default ${JSON.stringify(compileDocs())};`;
+    },
+    configureServer(server) {
+      server.middlewares.use('/docs-assets/', (req, res, next) => {
+        const file = (req.url ?? '').replace(/^\//, '').split('?')[0];
+        if (!/^[\w.-]+\.(svg|png)$/.test(file)) return next();
+        const abs = resolve(__dirname, '../docs/assets', file);
+        if (!existsSync(abs)) return next();
+        res.setHeader('Content-Type', file.endsWith('.svg') ? 'image/svg+xml' : 'image/png');
+        res.end(readFileSync(abs));
+      });
+    },
+    generateBundle() {
+      if (usedDocAssets.size === 0) compileDocs();
+      for (const file of usedDocAssets) {
+        const abs = resolve(__dirname, '../docs/assets', file);
+        if (existsSync(abs)) {
+          this.emitFile({
+            type: 'asset',
+            fileName: `docs-assets/${file}`,
+            source: readFileSync(abs),
+          });
+        }
+      }
     },
   };
 }

@@ -76,12 +76,16 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
     <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/customization.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/customize.gif" alt="Your own look" width="100%"></a><br><b>Your own look</b><br>Colours, texts, languages, extra tabs and menu items.</td>
   </tr>
   <tr>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/features.md#errors"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/errors.gif" alt="Errors and stack traces" width="100%"></a><br><b>Errors &amp; stack traces</b><br>Flutter errors and uncaught async errors with full stack traces.</td>
+    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/features.md#storage-and-system"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/storage.gif" alt="Storage and system details" width="100%"></a><br><b>Storage &amp; system</b><br>Inspect SharedPreferences, device specs, OS and screen metrics live.</td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/cli.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/cli.gif" alt="Command line" width="100%"></a><br><b>Command line</b><br>Read, control and wait for devices from a terminal or a script.</td>
     <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/agents.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/ai-agents.gif" alt="AI agents" width="100%"></a><br><b>AI agents</b><br>Claude Code, Codex and Cursor find the bug and write the report.</td>
   </tr>
 </table>
 
-Also: storage and system details, WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
+Also: WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
 
 And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
 
@@ -157,8 +161,15 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
 **5. Open the panel** at `http://192.168.1.20:6752`, pick your device, and watch the logs arrive. Tap the floating button on the device for a direct link.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-console.png" alt="The web panel showing a device's console with logs, warnings and errors" width="720">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-console.png" alt="The web panel showing a device's console with logs, warnings and errors" width="760">
 </p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-devices.png" alt="LOGSPY web panel Devices fleet view with search, bulk tracking switches, recording buttons and device cards" width="100%"><br><sub><b>Fleet devices</b> — search users, toggle tracking on demand, record or jump in</sub></td>
+    <td width="50%" align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-network.png" alt="LOGSPY web panel Network tab showing captured GET 200, 404 and POST 201 HTTP requests with timing and filters" width="100%"><br><sub><b>Network inspector</b> — status, headers, bodies, timing, cURL &amp; HAR</sub></td>
+  </tr>
+</table>
 
 Without the two flags LOGSPY is off: no hooks, no socket, no button. Your release builds stay exactly as they were.
 
@@ -169,12 +180,26 @@ Without the two flags LOGSPY is off: no hooks, no socket, no button. Your releas
 ## How it works
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/architecture.svg" alt="App with LOGSPY connects to the server over a WebSocket; the panel and logspy_mcp join the same room" width="760">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/architecture.svg" alt="LOGSPY end-to-end architecture: Flutter app hooks, companion packages, on-device redaction, and ring buffer connect over WebSocket and HTTP upload to the self-hosted server, which feeds the browser panel, logspy_cli, and logspy_mcp" width="840">
 </p>
 
 `LogSpy.run` adds light hooks: a zone `print` handler, a wrapper around `debugPrint`, chained `FlutterError.onError` and `PlatformDispatcher.onError` handlers, and `HttpOverrides` on native platforms. Each hook calls whatever was there before it, so other tools keep working.
 
-The app creates a room on the server and joins it over a WebSocket. Messages are kept in a buffer until someone opens the device in the panel, so you also see what happened before you looked. The panel, the `logspy` command and AI agents join the same room as debuggers. Recordings are uploaded to the server and can be opened from the panel's Recordings page.
+### Capture, deduplication & memory caps
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/capture-pipeline.svg" alt="LOGSPY capture pipeline showing all 6 capture sources, handler chaining, frame-1 and 5-second hook self-healing, deduplication rules, on-device redaction, and bounded memory buffers" width="840">
+</p>
+
+Because a single event can arrive through more than one path (for example `debugPrint` also writes to `print`, Talker logs to its stream and prints, and Dio runs on top of `dart:io`), LOGSPY deduplicates lines and claims in-flight requests before storing them. Secrets are redacted on the device before items enter any bounded buffer: `5,000` messages (`24 MB`) for late-join socket replay, `2,000` logs / `1,000` requests / `500` routes for the on-device viewer, `5,000` items (`40 MB`) for recordings, and `500` disk-persisted items when `keepLastRun` is enabled.
+
+### Connection, heartbeat & late-join history flush
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/connection-lifecycle.svg" alt="LOGSPY wire lifecycle sequence chart: waiting for WidgetsFlutterBinding, POST room create, WebSocket join, 5-second ping/pong heartbeat with 2s to 30s reconnect backoff, late-join debugger-online history flush, and on-demand atom-detail expansion" width="840">
+</p>
+
+The app creates a room on the server (`POST /api/v1/room/create`) and joins it over a WebSocket (`forceCreate=true` recovers transparently after a server restart). Messages are buffered on the device until a debugger opens the room and sends `debugger-online`, flushing everything captured before you looked. Expandable maps and lists are sent as compact previews and resolved lazily via `atom-detail`. Recordings upload separately over `POST /api/v1/log/upload`.
 
 ## Platform setup
 
@@ -235,6 +260,10 @@ The app creates a room on the server and joins it over a WebSocket. Messages are
 ## Works with Dio, Talker, Sentry and friends
 
 LOGSPY only watches. It never changes a request, a response or a log line, and every hook passes everything on to the handler that was there before.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/integrations-chaining.svg" alt="Safe nesting order with LogSpy.run outermost around Sentry, WidgetsFlutterBinding.ensureInitialized, and runApp; Dio and package:http request claim deduplication; and Talker stream listener coexistence" width="840">
+</p>
 
 ### Dio
 
@@ -390,6 +419,10 @@ Every setting is in [Configuration](https://github.com/alisinaee/logspy/blob/mai
 
 ## Control a device
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/remote-control-flow.svg" alt="On-demand fleet tracking persisted across restarts, manual bug recordings and keepLastRun crash recovery uploads, whitelisted app actions, and authority precedence where LogSpy.pause always wins" width="840">
+</p>
+
 With many test devices, let them stay silent and switch on the one you need:
 
 ```bash
@@ -411,11 +444,20 @@ The viewer has Console, Network, Routes, Errors, Storage and System tabs, with s
 
 <table>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-console.png" alt="Console tab" width="240"><br><sub>Console</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-network.png" alt="Network tab with 200, 404 and 201 rows" width="240"><br><sub>Network</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-request.png" alt="Request detail with the authorization header redacted" width="240"><br><sub>Request detail</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/app-button.png" alt="Flutter app showing the floating violet LS debug button with green online status dot" width="215"><br><sub>Floating LS button</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-console.png" alt="On-device viewer Console tab" width="215"><br><sub>Console</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-errors.png" alt="On-device viewer Errors tab showing uncaught exceptions with expanded stack traces" width="215"><br><sub>Errors &amp; stack traces</sub></td>
   </tr>
 </table>
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-network.png" alt="On-device viewer Network tab with 200, 404 and 201 rows" width="215"><br><sub>Network</sub></td>
+      <td align="center"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-request.png" alt="On-device viewer Request detail with the authorization header redacted" width="215"><br><sub>Request detail (redacted)</sub></td>
+    </tr>
+  </table>
+</div>
 
 ## Command line
 
@@ -431,6 +473,10 @@ Every reading command has `--json`. See [Command line](https://github.com/alisin
 
 ## AI agents
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/cli-agent-workflow.svg" alt="Workflow showing logspy_cli and AI coding agents (Claude Code, Codex, Cursor) using logspy_mcp and three Agent Skills with read-only tools by default and opt-in --allow-control" width="840">
+</p>
+
 A coding agent can add LOGSPY to your app, find a bug on a real device, and write the report:
 
 ```bash
@@ -444,6 +490,10 @@ logspy agent install        # Claude Code, Codex or Cursor; shows every file fir
 - **Docs for models.** [`llms.txt`](https://github.com/alisinaee/logspy/blob/main/llms.txt) indexes the docs, and [`llms-full.txt`](https://github.com/alisinaee/logspy/blob/main/llms-full.txt) has all of them in one file.
 
 ## Security and privacy
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/redaction-security.svg" alt="On-device redaction pipeline scrubbing headers, nested JSON/form/multipart/WebSocket bodies, URLs, routes, errors, and SharedPreferences before leaving the device, alongside release zero-hook gate and network auth boundaries" width="840">
+</p>
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
 - **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords and tokens in JSON and form bodies and in URLs are replaced too; add names with `redactBodyKeys`. Console lines are not: use `LogSpy.pause()` around sensitive screens.

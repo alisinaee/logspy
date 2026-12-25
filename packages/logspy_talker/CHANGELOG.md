@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added Talker stream coexistence architecture diagram to the README.
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.

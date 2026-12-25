@@ -18,7 +18,11 @@ import 'package:logspy_dio/logspy_dio.dart';
 dio.interceptors.add(LogSpyDioInterceptor());
 ```
 
-## Rules
+## How it works & rules
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/integrations-chaining.svg" alt="Dio request claim protocol preventing duplicate dart:io rows and safe startup nesting order" width="760">
+</p>
 
 - Add it last, after your other interceptors, so it records the request as it
   leaves your app.

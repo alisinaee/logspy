@@ -2,6 +2,8 @@
 
 A coding agent can add LOGSPY to an app, read what the app is doing, wait for a bug, and write the report. With your permission it can also turn tracking on, record, and run the app's actions.
 
+![CLI and AI coding agent workflow with logspy_mcp, three Agent Skills, default read-only tools, and opt-in --allow-control](assets/cli-agent-workflow.svg)
+
 ## Set it up
 
 In your project's folder:

@@ -2,6 +2,8 @@
 
 From the panel, a tester can switch log tracking on for one device, record a bug, and run actions your app offers. Nobody touches the device. This page needs LOGSPY 1.1.0 or later in the app and in the server.
 
+![On-demand fleet tracking persisted across restarts, manual bug recordings and keepLastRun crash recovery uploads, whitelisted app actions, and authority precedence](assets/remote-control-flow.svg)
+
 ## Track only the devices you need
 
 By default LOGSPY captures from the start. With many devices, start them quiet and switch on the ones you want:
