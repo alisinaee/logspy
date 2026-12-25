@@ -14,9 +14,17 @@ import {
   ALL_SETTING_KEYS,
   THEME_COLOR_NAMES,
   createEmptySettings,
+  diffSettings,
+  mergeProjectSettings,
   normalizeSettings,
   validateSettings,
 } from './settings-model.js';
+import {
+  scopeRule,
+  searchSettings,
+  SECTIONS,
+  splitDescription,
+} from './search-model.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const schema = JSON.parse(read('../../generated/settings-schema.json'));
@@ -98,5 +106,56 @@ assert.equal(
   where('projects.shop.strings.overrides: unknown text "x"', ['shop']).project,
   'shop',
 );
+
+// Search: label, key and description, every word.
+const keys = (query) => [...(searchSettings(schema.settings, query) ?? [])];
+assert.equal(searchSettings(schema.settings, '  '), null);
+assert.deepEqual(keys('reports.breadcrumbs'), ['reports.breadcrumbs']);
+assert.deepEqual(keys('STORE failed'), ['reports.requests']);
+assert.ok(keys('allowReports').includes('reports.errors'));
+assert.deepEqual(keys('no such setting'), []);
+// Every group of the schema has a section.
+for (const group of schema.groups) {
+  assert.ok(
+    SECTIONS.some((section) => section.groups.includes(group.id)),
+    `no section for ${group.id}`,
+  );
+}
+for (const field of schema.settings) {
+  const { summary } = splitDescription(field.description);
+  assert.ok(summary.endsWith('.'), `${field.key}: ${summary}`);
+}
+assert.equal(splitDescription('One. Two. In code: A.b.').inCode, 'A.b');
+assert.equal(scopeRule('privacy.keys'), 'joined');
+assert.equal(scopeRule('reports.errors'), 'replaces');
+
+// Reports: always in the saved JSON, checked, merged and in the diff.
+const reporting = createEmptySettings();
+assert.ok('reports' in JSON.parse(JSON.stringify(normalizeSettings({}))));
+reporting.reports.errors = true;
+reporting.reports.breadcrumbs = 51;
+assert.deepEqual(Object.keys(validateSettings(reporting).errors), [
+  'reports.breadcrumbs',
+]);
+reporting.reports.breadcrumbs = 30;
+const saved = JSON.parse(
+  JSON.stringify({ settings: normalizeSettings(reporting) }),
+);
+assert.deepEqual(saved.settings.reports, {
+  errors: true,
+  requests: null,
+  breadcrumbs: 30,
+});
+assert.deepEqual(
+  diffSettings(createEmptySettings(), reporting).map((change) => change.key),
+  ['reports.errors', 'reports.breadcrumbs'],
+);
+assert.equal(
+  mergeProjectSettings(reporting, { reports: { errors: false } }).reports
+    .errors,
+  false,
+);
+assert.equal(mergeProjectSettings(reporting, {}).reports.errors, true);
+assert.equal(where('reports.breadcrumbs must be from 0 to 50').tab, 'reports');
 
 console.log('panel.selftest: ok');

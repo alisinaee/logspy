@@ -55,8 +55,8 @@ const LoadState = ({
   error: string | null;
   onRetry: () => void;
 }) => (
-  <div className="min-h-0 flex-1 overflow-y-auto">
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 p-3 sm:p-4">
+  <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+    <div className="flex w-full max-w-5xl flex-col gap-3 p-3 sm:p-4">
       {error === null ? (
         <div aria-busy="true" className="flex flex-col gap-3">
           <Skeleton className="h-12 w-full" />
@@ -93,7 +93,11 @@ const Kpis = ({ comparison }: { comparison: Comparison }) => (
       },
       { label: 'Changed scenarios', value: String(comparison.changedCount) },
     ].map((kpi) => (
-      <Card key={kpi.label} size="sm" className="gap-0.5 p-3">
+      <Card
+        key={kpi.label}
+        size="sm"
+        className="gap-0.5 p-3 border border-border/40 ring-0"
+      >
         <span className="text-[11px] text-muted-foreground">{kpi.label}</span>
         <span className="font-mono text-base font-semibold">{kpi.value}</span>
       </Card>
@@ -115,9 +119,9 @@ const Scenarios = ({
 
   return (
     <>
-      <Card className="gap-3 p-4">
+      <Card className="gap-3 p-4 border border-border/40 ring-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="m-0 text-base font-semibold">Simulation Scenarios</h2>
+          <h2 className="m-0 text-sm font-semibold">Simulation Scenarios</h2>
           <Button
             type="button"
             variant={selected === 'all' ? 'default' : 'outline'}
@@ -242,22 +246,21 @@ const Lab = () => {
   const own = customComparison?.item ? sideOf(customComparison.item) : null;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 p-3 sm:p-4">
-        <LabHeader
-          version={serverState.version}
-          changes={changes}
-          project={projectScope}
-          editable={serverState.editable}
-          publishing={lab.publishing}
-          viewMode={viewMode}
-          cliCommand={() => settingsToCliCommand(draftGlobal, projectScope)}
-          onViewMode={setViewMode}
-          onBack={backToSettings}
-          onCheck={lab.check}
-          onPublish={lab.publish}
-        />
-
+    <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      <LabHeader
+        version={serverState.version}
+        changes={changes}
+        project={projectScope}
+        editable={serverState.editable}
+        publishing={lab.publishing}
+        viewMode={viewMode}
+        cliCommand={() => settingsToCliCommand(draftGlobal, projectScope)}
+        onViewMode={setViewMode}
+        onBack={backToSettings}
+        onCheck={lab.check}
+        onPublish={lab.publish}
+      />
+      <div className="flex w-full max-w-5xl flex-col gap-4 p-3 sm:p-4">
         {lab.notice && (
           <DraftNotice notice={lab.notice} onDiscard={lab.discard} />
         )}
