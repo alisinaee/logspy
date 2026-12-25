@@ -53,6 +53,8 @@ logspy errors u_82
 | `actions <device>`, `run <device> <action>` | The app's own actions. |
 | `recordings list\|show\|download` | Uploaded recordings. |
 | `settings get\|set\|reset\|schema\|history\|rollback\|push\|try` | [Server settings](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md): read, save, roll back, ask a device that is behind to read them again, or try a draft on one device. |
+| `issues [list]`, `issues show <id>` | Errors and failed requests the server stored (needs a server and apps newer than 1.2.0, and reports on). `--project`, `--status`, `--kind`, `--range`, `--search`, `--limit`, `--json`. |
+| `issues resolve\|ignore\|reopen <id...>` | Triage them. |
 | `lab run\|open` | [Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md): show what a device would send under draft settings (`--settings`, `--app`, `--secret`, `--project`, `--compare`, `--offline`; exit 1 when a secret is visible, 2 on an error), or open `/#/lab`. |
 | `open [device]` | The web panel in a browser. |
 | `server start\|stop\|status\|logs` | The server with docker. `--dry-run`. |
@@ -64,6 +66,19 @@ logspy errors u_82
 | `completion bash\|zsh\|fish`, `version` | Shell completion and version. |
 
 `track`, `record`, `actions` and `run` need remote control. `devices` and `status` say when it is missing: `no remote` means the app set `remoteControl: false`, `old sdk` means it needs LOGSPY 1.1 or later.
+
+## Issues
+
+Reports are off until you turn them on, because the server then stores data:
+
+```sh
+logspy settings set reports.errors=true    # and reports.requests=true
+logspy issues
+logspy issues show <id>
+logspy issues resolve <id>
+```
+
+Server settings and the Lab are in 1.2.0; apps with LOGSPY 1.1.x or older do not read the settings. Issues need a server and apps newer than 1.2.0.
 
 ## Options and environment
 
