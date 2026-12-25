@@ -335,6 +335,15 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     onSurfaceVariant: t.mutedForeground,
   );
   const size = Size(64, 48);
+  final focusColor = t.foreground.withValues(alpha: 0.22);
+  final focusRing = BorderSide(color: t.foreground, width: 2);
+  final focusOverlay = WidgetStateProperty.resolveWith<Color?>(
+    (s) => s.contains(WidgetState.focused) ? focusColor : null,
+  );
+  WidgetStateProperty<BorderSide?> focusSide([BorderSide? idle]) =>
+      WidgetStateProperty.resolveWith<BorderSide?>(
+        (s) => s.contains(WidgetState.focused) ? focusRing : idle,
+      );
   return ThemeData(
     useMaterial3: true,
     brightness: t.brightness,
@@ -344,6 +353,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     canvasColor: t.card,
     cardColor: t.card,
     dividerColor: t.border,
+    focusColor: focusColor,
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     textSelectionTheme: TextSelectionThemeData(
@@ -359,7 +369,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         foregroundColor: t.accentForeground,
         disabledBackgroundColor: t.muted,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -367,7 +377,9 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-        side: BorderSide(color: t.border.withValues(alpha: 0.6)),
+      ).copyWith(
+        side: focusSide(BorderSide(color: t.border.withValues(alpha: 0.6))),
+        overlayColor: focusOverlay,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -376,14 +388,14 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.accentText,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -392,14 +404,25 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : t.muted,
       ),
-      trackOutlineColor: WidgetStateProperty.all(t.border.withValues(alpha: 0.5)),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.focused) ? t.foreground : t.border.withValues(alpha: 0.5),
+      ),
+      trackOutlineWidth: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.focused) ? 2 : null,
+      ),
+      overlayColor: focusOverlay,
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
       ),
       checkColor: WidgetStateProperty.all(t.accentForeground),
-      side: BorderSide(color: t.mutedForeground, width: 1.5),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => s.contains(WidgetState.focused)
+            ? focusRing
+            : BorderSide(color: t.mutedForeground, width: 1.5),
+      ),
+      overlayColor: focusOverlay,
     ),
   );
 }
@@ -858,11 +881,14 @@ class LsAction extends StatelessWidget {
     if (primary) return FilledButton(onPressed: onPressed, child: child);
     if (destructive) {
       final t = context.lt;
+      final idle = BorderSide(color: t.destructive.withValues(alpha: 0.6));
       return OutlinedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: t.destructive,
-          side: BorderSide(color: t.destructive.withValues(alpha: 0.6)),
+        style: OutlinedButton.styleFrom(foregroundColor: t.destructive).copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (s) =>
+                s.contains(WidgetState.focused) ? BorderSide(color: t.foreground, width: 2) : idle,
+          ),
         ),
         child: child,
       );
