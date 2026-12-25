@@ -54,6 +54,23 @@ docker run -d -p 6752:6752 -v "$PWD/config.json:/app/config.json" ghcr.io/alisin
 
 The server writes to `config.json` when you set a password through the environment, so user `10001` must be able to read and write a mounted file: `sudo chown 10001 config.json`. The container does not change the owner of that file itself.
 
+## Privacy & limits
+
+The **Privacy** page of the panel adds rules on top of what each app already hides: more header names and field names, built-in patterns, and a smaller largest body to record. The rules can only make a device stricter. Devices whose SDK supports them fetch the rules each time they connect; the page shows which online devices have them.
+
+Changing the rules needs a panel password. Without one the page is read only.
+
+| Request | Password | Meaning |
+| --- | --- | --- |
+| `GET /api/v1/privacy-policy` | no | The saved rules. `version` 0 means never saved. |
+| `PUT /api/v1/privacy-policy` | yes (`Authorization: Bearer <token>`) | Replaces them. Send `version`, `headers`, `keys`, `patterns`, `maxBodyBytes`. |
+
+The token is the one `POST /api/v1/auth/verify` returns. `PUT` answers `409 VERSION_CONFLICT` when `version` is not the saved one, `400 INVALID_POLICY` for invalid input, and `403 PASSWORD_REQUIRED` when the server has no password.
+
+Because `GET` needs no password, anyone who can reach the server can read the names in the rules. Do not put secret values there.
+
+The rules are kept in `/app/data/privacy-policy.json`, so mount `/app/data` to keep them. A folder mounted from the host must be writable by user id 10001. If the file is damaged, `GET` answers `500` instead of an empty policy; fix or delete the file.
+
 ## Production security
 
 - Run the container behind TLS (`https`/`wss`) and a VPN or reverse-proxy authentication; do not expose port `6752` directly to the public internet without a password and TLS.

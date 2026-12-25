@@ -21,7 +21,7 @@ export const Layouts = () => {
           <Logo />
           <nav
             aria-label={t('nav.label', { defaultValue: 'Main' })!}
-            className="ml-3 flex items-center gap-1"
+            className="ml-1 flex items-center md:ml-3 md:gap-1"
           >
             {[
               {
@@ -31,6 +31,10 @@ export const Layouts = () => {
               {
                 to: '/recordings',
                 label: t('nav.recordings', { defaultValue: 'Recordings' }),
+              },
+              {
+                to: '/privacy',
+                label: t('nav.privacy', { defaultValue: 'Privacy' }),
               },
             ].map((item) => {
               const active = pathname.startsWith(item.to);
@@ -43,7 +47,7 @@ export const Layouts = () => {
                   render={<Link to={item.to} />}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'px-3 text-sm md:h-8 md:min-h-0',
+                    'px-2 text-sm md:h-8 md:min-h-0 md:px-3',
                     active
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground',

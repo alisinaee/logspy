@@ -151,7 +151,8 @@ void main() {
       final row = runtime.store.requests.single;
       expect(row.isDone, isTrue);
       expect(row.isFailed, isFalse);
-      expect(row.responseBody, '{"token":"<redacted>","text":"Hel');
+      // What follows the last delimiter may be half a secret, so it is left out.
+      expect(row.responseBody, '{"token":"<redacted>","text":"');
       expect(row.responseReason, 'The app stopped reading the response');
     });
 

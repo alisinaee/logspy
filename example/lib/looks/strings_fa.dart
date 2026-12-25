@@ -167,6 +167,8 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   noResponseBody: 'پاسخ بدنه ندارد.',
   waitingForResponse: 'در انتظار پاسخ.',
   truncated: '{count} نویسهٔ اول نمایش داده شده است. برای دیدن همه، بدنه را کپی کنید.',
+  bodyCut: '{kept} نخست از {total}',
+  bodyCutUnknown: '{kept} نخست',
   badImage: 'این تصویر نمایش داده نشد.',
   downloading: 'در حال دانلود {name}',
   downloadFailed: 'دانلود شروع نشد.',

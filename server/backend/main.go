@@ -7,6 +7,7 @@ import (
 	"github.com/HuolalaTech/page-spy-api/config"
 	"github.com/HuolalaTech/page-spy-api/container"
 	"github.com/HuolalaTech/page-spy-api/serve"
+	"github.com/labstack/echo/v4"
 )
 
 //go:embed dist/*
@@ -21,6 +22,13 @@ func main() {
 		}
 	})
 
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = container.Invoke(func(e *echo.Echo, cfg *config.Config) {
+		registerPrivacyPolicy(e, cfg, privacyPolicyFile)
+	})
 	if err != nil {
 		log.Fatal(err)
 	}

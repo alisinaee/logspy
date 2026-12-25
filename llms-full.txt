@@ -751,7 +751,8 @@ Claude Code, Codex and Cursor can find a bug on a real device and write the repo
 ## Always
 
 - **Off unless you turn it on.** Without the build flags there are no hooks, no socket and no button.
-- **Secrets are hidden.** Passwords, tokens and auth headers are replaced on the device, before anything is sent. [What is covered](security.md#redaction)
+- **Secrets are hidden.** Passwords, tokens, auth headers and card numbers are replaced on the device, before anything is sent, also in console lines. The server can add rules for every device. [What is covered](security.md#redaction)
+- **Long bodies are cut, not lost.** Of a text body over 2 MB you see the first 200 KB and how big it was. [Limits](configuration.md#logspycapture)
 - **Your server only.** You run it. LOGSPY has no analytics and no cloud.
 - **Six platforms.** Android, iOS, web, macOS, Windows and Linux.
 
@@ -1354,15 +1355,21 @@ void main() => LogSpy.run(
 | `routes` | `true` | Record navigation from the navigator observer. |
 | `storage` | `true` | Answer the panel's storage requests with `SharedPreferences` values. |
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
-| `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
+| `maxBodyBytes` | `2097152` (2 MB) | A body up to this size is kept whole. Of a longer text body only the start is kept, of a longer binary or media body only a note. |
+| `bodyPreviewBytes` | `204800` (200 KB) | How much of a longer text body is kept, after secrets are hidden. 0 keeps a note only. |
+| `urlLimits` | `{}` | A limit of its own for some URLs: `{'/upload': 0, '/report': 10000}`. The first part that the URL contains replaces `maxBodyBytes`; 0 keeps no bodies. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
 | `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any spelling: JSON at any depth, form fields, WebSocket text messages and stored values. An empty set turns it off. |
 | `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any spelling. An empty set turns it off. |
+| `redactPatterns` | `defaultRedactPatterns` | Secrets to find by their shape in every text. An empty set turns them off. See [Text patterns](security.md#text-patterns). |
+| `consoleRedactor` | `null` | Your own function. It runs last on every console text. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
 `LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token` and `x-session-id`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
 
-`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. `defaultRedactPatterns` is `jwt`, `authScheme`, `namedValue`, `urlUserinfo` and `card`.
+
+The server can add names and patterns and lower `maxBodyBytes`; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -2260,6 +2267,7 @@ Every frame is one JSON text message:
 | `user` | The id from `LogSpy.identify` | When set |
 | `traits` | A JSON object of strings | When set |
 | `actions` | A JSON array of action names, at most 20 | When the app added some |
+| `privacy` | The version of the server's privacy policy that the device applies, `0` for none | SDKs with that feature |
 
 With `remoteControl: false` the tags `tracking`, `recording` and `actions` are left out.
 
@@ -2367,7 +2375,9 @@ Rules:
 - A request body that was not kept is a note such as `(binary, 3 B)`, `(stream)` or `(text, 3.0 MB, over the limit)`.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
 - A request that failed has `status` 0, and `responseReason` holds the error. This is also so when the server had begun to answer. The reason then ends with that answer, such as `(after 200 OK)`.
-- A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
+- Of a text body over `maxBodyBytes` (2,097,152 by default) only the start is sent, up to `bodyPreviewBytes` (204,800). `requestTruncated` or `responseTruncated` then holds `{ "kept": <bytes>, "total": <bytes or null> }`; the fields are absent otherwise. A cut response also has a `responseReason` such as `First 200 KB of 8.4 MB`.
+- A binary or media response over the limit, or any response when nothing of it can be kept, is sent with `responseReason: "Exceed maximum limit"` and no body.
+- On every connect the device asks `GET /api/v1/privacy-policy`, without a password, for `data: { version, headers, keys, patterns, maxBodyBytes }`. It only adds to the app's own rules. A server without it changes nothing.
 - When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.
 - The same `id` is sent again for each state change. The panel updates the row.
 
@@ -2642,15 +2652,19 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
 
-LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change.
+LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change. If hiding a value fails, the whole value becomes `<redacted>`.
 
-**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+It works in two steps, on everything: console lines and the values you pass as `data`, tags, stack traces and errors, routes and page addresses, request and response bodies, headers, URLs, WebSocket messages, stored values, recordings, the logs of the last run and the on-device viewer. First the secret names below, then the [text patterns](#text-patterns), then your own function.
+
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A header with one of the names for bodies below, such as `token`, is hidden too. A copied cURL command keeps them redacted.
 
 **Bodies.** The fields `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
 
 **URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, in route paths, and in Flutter and uncaught error messages. Passwords in URL user-info (`user:pass@host`) are always hidden too.
 
-**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
+**Logged values.** In the maps and objects you log, and in the values you open in the panel, the value under one of the names for bodies is replaced. So is the part after a part that names a secret, as in `LogSpy.log('token:', data: token)` or `LogSpy.log('password', data: pin)`. Nothing, `true`, `false` and an empty string stay.
+
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced, and the text patterns and any custom `redactor` run on stored values as well.
 
 Add your own:
 
@@ -2662,21 +2676,52 @@ capture: const LogSpyCapture(
 ),
 ```
 
-For anything else, pass `redactor`. It gets the text of every recorded body and the URL, and returns the text to keep, or `null` to leave it alone:
+### Text patterns
+
+Some secrets are known by their shape, wherever they are. `redactPatterns` picks which ones LOGSPY looks for.
+
+| Pattern | Default | What it hides |
+| ------- | ------- | ------------- |
+| `jwt` | on | JSON web tokens. |
+| `authScheme` | on | What follows `Bearer` or `Basic`, when it looks like a credential. |
+| `namedValue` | on | The value in `password=…`, `token: …` or `"api_key":"…"`, for every secret name, header names included. |
+| `urlUserinfo` | on | The password in `scheme://user:password@host`. |
+| `card` | on | Card numbers of 13 to 19 digits that pass the Luhn check. |
+| `phone` | off | `+` international numbers and Iranian `09` numbers. |
+| `iranNationalId` | off | Iranian national ids with a valid check digit. |
 
 ```dart
-capture: LogSpyCapture(
-  redactor: (body, url) => body.replaceAll(RegExp(r'\b\d{16}\b'), '<card>'),
+capture: const LogSpyCapture(
+  redactPatterns: {...LogSpyCapture.defaultRedactPatterns, LogSpyPattern.phone},
 ),
 ```
 
-If it throws, LOGSPY records `<redacted>` in place of the body.
+An empty set turns the patterns off. The secret names still count.
 
-**What is not redacted:** console lines, values you pass as `data`, stored values with other names, bodies that are neither JSON nor forms (XML, HTML, plain text, event streams), and a URL nested inside another URL's parameter. Protect those yourself:
+For anything else there are two functions of your own. `redactor` gets the text of every recorded body and stored value, with the URL, and `consoleRedactor` gets every console text. Both return the text to keep, or `null` to leave it alone:
+
+```dart
+capture: LogSpyCapture(
+  redactor: (body, url) => body.replaceAll(RegExp(r'AC-\d{8}'), '<account>'),
+  consoleRedactor: (text) => text.replaceAll(RegExp(r'AC-\d{8}'), '<account>'),
+),
+```
+
+If one of them throws, LOGSPY records `<redacted>` in place of the text.
+
+### The server's privacy policy
+
+The server can hold rules for every device: more header names, more field names, more patterns and a lower body limit. A device asks for them each time it connects, before it sends anything, and shows the version it applies in the `privacy` tag of its room.
+
+The strictest rule wins. The server can only add to what the app hides and only lower its limits. When the server has no policy, or cannot be asked, the app's own rules and the last known policy count.
+
+What was logged before the first answer arrived is checked again before it is sent. The list in the on-device viewer keeps what it had.
+
+**What is not redacted:** a secret that has no secret name and no known shape, such as a password on its own in a sentence, and everything inside an image or another binary file. A URL nested inside another URL's parameter is only checked against the patterns. `identify` values are checked against the patterns, not the names. Protect the rest yourself:
 
 - `ignoreUrls: ['/login', '/payment']` skips every request whose URL contains one of the strings.
 - `LogSpy.pause()` and `LogSpy.resume()` around a sensitive screen stop all recording and sending in between.
-- `maxBodyBytes` caps how much of a body is kept. The default is 2 MB.
+- `maxBodyBytes` caps how much of a body is kept, 2 MB by default. Of a longer text body LOGSPY keeps the first 200 KB (`bodyPreviewBytes`). `urlLimits` sets a limit for some URLs, and 0 keeps no bodies of them.
 - `capture: LogSpyCapture(storage: false)` stops answering storage requests.
 
 ```dart

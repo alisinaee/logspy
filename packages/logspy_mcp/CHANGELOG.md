@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
 - Fixed: bug reports showed secret headers such as `x-api-key` and `cookie` in their cURL commands.
 - Fixed: a cURL command could send a second local file when the name of an uploaded file had a comma, or the name of its field an `=`.
 - Fixed: a device that comes back to the same room can be listed twice for up to 30 s, when its old connection was cut off. The tools now follow the newest one, and commands go to it only.
+- A body that the device cut is now said to be cut, with its real size, and a cut request body is not put into the cURL command.
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added a screenshot, and expanded the README with badges, a live preview, and package family links.
 - Fixed: `list_recordings` and `get_recording` showed the name of the app as the title of a recording. They now show the title it was saved with, and the app on its own ([#20](https://github.com/alisinaee/logspy/issues/20)).
 - Fixed: cURL commands sent the note of a body that the device did not keep, images and multipart forms as text. Missing bodies are now a comment, forms use `--form`, and `HEAD` requests use `--head` ([#17](https://github.com/alisinaee/logspy/issues/17)).

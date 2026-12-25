@@ -26,6 +26,9 @@ class LogSpyDiagnostics extends ChangeNotifier {
   /// Newest last.
   List<LogSpyDiagnostic> get items => List.unmodifiable(_items);
 
+  /// Hides secrets in a message, which can quote an error with a URL in it.
+  String Function(String message)? scrub;
+
   /// Records an informational message.
   void info(String message) => _add(LogSpyDiagnostic(DateTime.now(), message));
 
@@ -34,6 +37,8 @@ class LogSpyDiagnostics extends ChangeNotifier {
 
   void _add(LogSpyDiagnostic item) {
     try {
+      final safe = scrub?.call(item.message) ?? item.message;
+      item = LogSpyDiagnostic(item.time, safe, isWarning: item.isWarning);
       if (_items.isNotEmpty && _items.last.message == item.message) return;
       _items.add(item);
       if (_items.length > _max) _items.removeAt(0);

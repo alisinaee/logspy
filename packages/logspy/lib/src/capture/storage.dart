@@ -1,6 +1,9 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/config.dart';
+import '../core/runtime.dart';
 import '../format/redact_body.dart';
+import '../format/scrubber.dart';
 import '../format/text.dart';
 
 /// SharedPreferences as the panel's `AppStorage` storage. Read-only.
@@ -15,7 +18,13 @@ Future<Map<String, Object?>> readStorage({
   final prefs = await SharedPreferences.getInstance();
   await prefs.reload();
   final keys = prefs.getKeys().toList()..sort();
-  final secret = SecretNames(redactKeys);
+  // The server's rules, also for the viewer, which passes the app's own.
+  final rules = LogSpyRuntime.instance?.scrubber ?? LogSpyScrubber(const LogSpyCapture());
+  final names = {
+    ...redactKeys,
+    ...?LogSpyRuntime.instance?.capture.redactBodyKeys,
+  };
+  final secret = SecretNames(names);
   return {
     'type': 'AppStorage',
     'action': 'get',
@@ -23,8 +32,9 @@ Future<Map<String, Object?>> readStorage({
       for (final key in keys)
         if (!key.startsWith('logspy.'))
           {
-            'name': wellFormed(key),
-            'value': wellFormed(_safeValue(key, '${prefs.get(key)}', secret, redactKeys, redactor)),
+            'name': wellFormed(rules.patterns(key)),
+            'value':
+                wellFormed(_safeValue(key, '${prefs.get(key)}', secret, names, rules, redactor)),
           },
     ],
   };
@@ -62,10 +72,12 @@ String _safeValue(
   String value,
   SecretNames secret,
   Set<String> keys,
+  LogSpyScrubber rules,
   LogSpyRedactor? redactor,
 ) {
   // That nothing is stored is worth knowing, and no secret.
   if (value.isEmpty) return value;
   if (_secretName(key, secret)) return redacted;
-  return redactBody(value, url: Uri(), keys: keys, redactor: redactor) ?? value;
+  return redactBody(value, url: Uri(), keys: keys, patterns: rules.patterns, redactor: redactor) ??
+      value;
 }
