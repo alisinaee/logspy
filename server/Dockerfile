@@ -22,13 +22,17 @@ COPY --from=client /src/dist ./dist
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates \
+RUN apk add --no-cache ca-certificates su-exec \
   && adduser -D -H -u 10001 logspy \
   && mkdir -p /app/data /app/log \
   && chown -R logspy:logspy /app
 WORKDIR /app
 COPY --from=backend --chown=logspy:logspy /app/main /app/main
-USER logspy
+COPY scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
+# Starts as root only to take over volumes of older images, then runs the server
+# as logspy.
+ENTRYPOINT ["docker-entrypoint.sh"]
 # Panel and API share this port. Logs live in /app/log, the database in /app/data.
 EXPOSE 6752
 CMD ["/app/main"]
