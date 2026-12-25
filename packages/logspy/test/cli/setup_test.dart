@@ -317,6 +317,74 @@ void main() => LogSpy.run(() {
     });
   });
 
+  group('button and pages', () {
+    const button = 'Add to your MaterialApp: builder: LogSpy.overlay,';
+    const pages = 'navigatorObservers: [LogSpy.navigatorObserver],';
+
+    void write(String rel, String text) => File('${dir.path}/$rel')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(text);
+
+    setUp(() {
+      dir = makeProject(withLogspy: true, platforms: []);
+      write('lib/main.dart', mainStartOnly);
+    });
+
+    test('are hints, which do not fail the check', () async {
+      final (code, out) = await setup(dir, ['--check']);
+      expect(code, 0);
+      expect(out, contains('button and the viewer'));
+      expect(out, contains(button));
+      expect(out, contains('pages'));
+      expect(out, contains(pages));
+      expect(out, isNot(contains('Everything is in place.')));
+      expect(planSetup(dir.path).hasMissing, isFalse);
+    });
+
+    test('are found in any file under lib/', () async {
+      write(
+          'lib/src/app/app.dart',
+          'final a = MaterialApp(builder: LogSpy.overlay,\n'
+              '    navigatorObservers: [LogSpy.createNavigatorObserver()]);\n');
+      final (_, out) = await setup(dir, ['--check']);
+      expect(out, isNot(contains(button)));
+      expect(out, isNot(contains(pages)));
+      expect(out, contains('Everything is in place.'));
+    });
+
+    test('wrapBuilder and createNavigatorObserver count too', () async {
+      write('lib/app.dart', 'final a = [LogSpy.wrapBuilder, LogSpy.createNavigatorObserver];\n');
+      final (_, out) = await setup(dir, ['--check']);
+      expect(out, contains('Everything is in place.'));
+    });
+
+    test('a viewer of your own and your own observer count too', () async {
+      for (final widget in ['LogSpyViewer', 'LogSpyOverlay']) {
+        write('lib/debug.dart', 'final a = [$widget(), LogSpyNavigatorObserver()];\n');
+        final (_, out) = await setup(dir, ['--check']);
+        expect(out, contains('Everything is in place.'), reason: widget);
+      }
+    });
+
+    test('comments and linked folders do not count', () async {
+      write('lib/notes.dart', '// builder: LogSpy.overlay\n  /// [LogSpyNavigatorObserver]\n');
+      write('other/app.dart', 'final a = [LogSpy.overlay, LogSpy.navigatorObserver];\n');
+      Link('${dir.path}/lib/linked').createSync('${dir.path}/other');
+      final (_, out) = await setup(dir, ['--check']);
+      expect(out, contains(button));
+      expect(out, contains(pages));
+    });
+
+    test('come with the start lines when LOGSPY is not started', () async {
+      write('lib/main.dart', mainWithout);
+      final (code, out) = await setup(dir, ['--check']);
+      expect(code, 1);
+      expect(out, contains('LogSpy.run(() => runApp(const MyApp()));'));
+      expect(out, contains('builder: LogSpy.overlay,'));
+      expect(out, contains(pages));
+    });
+  });
+
   group('iOS exception domain', () {
     Future<String> plistFor(String server, [List<String> extra = const []]) async {
       dir = makeProject(withLogspy: true, platforms: ['ios']);
@@ -459,31 +527,6 @@ void main() => LogSpy.run(() {
     expect(code, 0);
     expect(out, contains('✓ pubspec.yaml lists logspy'));
     expect(out, contains('✓ lib/main.dart starts LOGSPY'));
-    expect(out, contains('✓ app wires LogSpy.overlay (button and viewer)'));
-    expect(out, contains('✓ app wires LogSpy.navigatorObserver (Routes tab)'));
-  });
-
-  test('reports missing LogSpy.overlay and LogSpy.navigatorObserver', () async {
-    dir = makeProject(withLogspy: true, platforms: []);
-    File('${dir.path}/lib/main.dart').writeAsStringSync(
-      "import 'package:flutter/material.dart';\n"
-      "import 'package:logspy/logspy.dart';\n"
-      'void main() => LogSpy.run(() => runApp(const Placeholder()));\n',
-    );
-    final (code, out) = await setup(dir, ['--check']);
-    expect(code, 1);
-    expect(out, contains('no LogSpy.overlay found under lib/'));
-    expect(out, contains('builder: LogSpy.overlay,'));
-    expect(out, contains('no LogSpy.navigatorObserver found under lib/'));
-    expect(out, contains('navigatorObservers: [LogSpy.navigatorObserver],'));
-
-    File('${dir.path}/lib/app.dart').writeAsStringSync(
-      'final b = LogSpy.wrapBuilder;\n'
-      'final o = LogSpy.createNavigatorObserver;\n',
-    );
-    final (code2, out2) = await setup(dir, ['--check']);
-    expect(code2, 0);
-    expect(out2, contains('Everything is in place.'));
   });
 
   test('rejects a bad server address', () async {
