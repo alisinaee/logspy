@@ -126,10 +126,10 @@ export const DeviceAdoption = ({ version }: { version: number }) => {
   };
 
   return (
-    <Card className="gap-3 p-4">
+    <Card className="gap-3 border border-border/40 p-4 ring-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="m-0 text-base font-semibold">
+          <h2 className="m-0 text-sm font-semibold">
             {t('settings.devices.title')}
           </h2>
           <p className="m-0 text-xs text-muted-foreground">

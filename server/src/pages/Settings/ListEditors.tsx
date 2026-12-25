@@ -2,7 +2,6 @@ import { FormEvent, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
   Select,
   SelectContent,
@@ -10,7 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { FieldDocLink, SCHEMA_MAP } from './FieldDocLink';
+import { SCHEMA_MAP } from './FieldDocLink';
+import { ChoiceSelect } from './RowControls';
+import { SettingRow } from './SettingRow';
 import { MAX_BODY_BYTES, nameProblem } from './settings-model';
 
 const NAME_PROBLEM_TEXT: Record<string, string> = {
@@ -55,8 +56,7 @@ export const NameListEditor = ({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <FieldDocLink settingKey={settingKey} error={error} />
+    <SettingRow settingKey={settingKey} error={error}>
       {names.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           {names.map((name) => (
@@ -113,7 +113,7 @@ export const NameListEditor = ({
           {NAME_PROBLEM_TEXT[problem] || problem}
         </p>
       )}
-    </div>
+    </SettingRow>
   );
 };
 
@@ -162,8 +162,7 @@ export const UrlListEditor = ({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <FieldDocLink settingKey={settingKey} error={error} />
+    <SettingRow settingKey={settingKey} error={error}>
       {items.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           {items.map((item) => (
@@ -220,7 +219,7 @@ export const UrlListEditor = ({
           {problem}
         </p>
       )}
-    </div>
+    </SettingRow>
   );
 };
 
@@ -282,51 +281,45 @@ export const BodyLimitEditor = ({
     onChange(bytes);
   };
 
+  const label = SCHEMA_MAP.get(settingKey)?.label ?? settingKey;
   return (
-    <div className="flex flex-col gap-2">
-      <FieldDocLink
-        settingKey={settingKey}
-        error={error || localError || undefined}
-      />
-      <RadioGroup
-        value={isLimited ? 'limit' : 'app'}
-        disabled={disabled}
-        onValueChange={handleMode}
-        className="flex flex-wrap gap-4"
-      >
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-          <RadioGroupItem value="app" />
-          App default
-        </label>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-          <RadioGroupItem value="limit" />
-          Set limit
-        </label>
-      </RadioGroup>
-      {isLimited && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="text"
-            inputMode="decimal"
-            aria-label={`${settingKey} KB`}
+    <SettingRow
+      settingKey={settingKey}
+      error={error || localError || undefined}
+      control={
+        <>
+          <ChoiceSelect
+            label={label}
+            value={isLimited ? 'limit' : null}
+            options={[{ value: 'limit', label: 'Set limit' }]}
             disabled={disabled}
-            value={
-              valueBytes === null
-                ? ''
-                : text.trim() !== '' &&
-                  Math.round(Number(text) * 1024) === valueBytes
-                ? text
-                : String(Number((valueBytes / 1024).toFixed(2)))
-            }
-            onChange={(e) => handleInput(e.target.value)}
-            className="h-11 max-w-40 font-mono"
+            onChange={(next) => handleMode(next ?? 'app')}
           />
-          <span className="text-xs text-muted-foreground">
-            KB ({valueBytes.toLocaleString()} bytes · max 2048 KB)
-          </span>
-        </div>
+          {isLimited && (
+            <Input
+              type="text"
+              inputMode="decimal"
+              aria-label={`${label} in KB`}
+              disabled={disabled}
+              value={
+                text.trim() !== '' &&
+                Math.round(Number(text) * 1024) === valueBytes
+                  ? text
+                  : String(Number((valueBytes / 1024).toFixed(2)))
+              }
+              onChange={(e) => handleInput(e.target.value)}
+              className="h-11 w-24 font-mono"
+            />
+          )}
+        </>
+      }
+    >
+      {isLimited && (
+        <p className="m-0 text-xs text-muted-foreground sm:text-right">
+          KB ({valueBytes.toLocaleString()} bytes · max 2048 KB)
+        </p>
       )}
-    </div>
+    </SettingRow>
   );
 };
 
@@ -378,8 +371,7 @@ export const UrlLimitsEditor = ({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <FieldDocLink settingKey={settingKey} error={error} />
+    <SettingRow settingKey={settingKey} error={error}>
       {entries.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {entries.map(([key, bytes]) => (
@@ -454,7 +446,7 @@ export const UrlLimitsEditor = ({
           {problem}
         </p>
       )}
-    </div>
+    </SettingRow>
   );
 };
 
@@ -472,49 +464,24 @@ export const TriStateToggle = ({
   disabled,
   error,
   onChange,
-}: TriStateToggleProps) => {
-  const current = value === null ? 'default' : value ? 'on' : 'off';
-  const options: Array<{ id: string; label: string; next: boolean | null }> = [
-    { id: 'default', label: 'App default', next: null },
-    { id: 'on', label: 'On', next: true },
-    { id: 'off', label: 'Off', next: false },
-  ];
-
-  return (
-    <div className="flex flex-col gap-2 border-b border-border/60 pb-3 last:border-b-0 last:pb-0">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <FieldDocLink
-          settingKey={settingKey}
-          error={error}
-          className="min-w-0 flex-1"
-        />
-        <div
-          role="group"
-          aria-label={SCHEMA_MAP.get(settingKey)?.label ?? settingKey}
-          className="inline-flex shrink-0 self-start overflow-hidden rounded-lg border border-border bg-muted/40 p-0.5"
-        >
-          {options.map((opt) => {
-            const active = current === opt.id;
-            return (
-              <Button
-                key={opt.id}
-                type="button"
-                size="touch"
-                variant={active ? 'default' : 'ghost'}
-                disabled={disabled}
-                aria-pressed={active}
-                onClick={() => onChange(opt.next)}
-                className="px-3 text-xs"
-              >
-                {opt.label}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-};
+}: TriStateToggleProps) => (
+  <SettingRow
+    settingKey={settingKey}
+    error={error}
+    control={
+      <ChoiceSelect
+        label={SCHEMA_MAP.get(settingKey)?.label ?? settingKey}
+        value={value === null ? null : value ? 'on' : 'off'}
+        options={[
+          { value: 'on', label: 'On' },
+          { value: 'off', label: 'Off' },
+        ]}
+        disabled={disabled}
+        onChange={(next) => onChange(next === null ? null : next === 'on')}
+      />
+    }
+  />
+);
 
 interface KeyValueOption {
   key: string;
@@ -574,8 +541,7 @@ export const KeyValueMapEditor = ({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <FieldDocLink settingKey={settingKey} error={error} />
+    <SettingRow settingKey={settingKey} error={error}>
       {entries.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {entries.map(([k, v]) => (
@@ -667,6 +633,6 @@ export const KeyValueMapEditor = ({
           {problem}
         </p>
       )}
-    </div>
+    </SettingRow>
   );
 };

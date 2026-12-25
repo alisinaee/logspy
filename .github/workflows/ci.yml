@@ -51,6 +51,7 @@ jobs:
           yarn install --frozen-lockfile
           yarn typecheck
           yarn test
+          node --no-warnings --experimental-strip-types ../demo/relay/reports.selftest.mjs
       - name: Publish dry run
         run: dart run melos run publish-dry-run
 

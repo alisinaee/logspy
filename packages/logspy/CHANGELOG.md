@@ -3,6 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Added: reports. Once an admin switches them on in the panel, errors and failed requests (no answer, or status 500 and above) are sent to the server with the steps before them, secrets hidden and never with bodies or headers. Off by default; `LogSpyConfig(allowReports: false)` forbids them.
+
 ## 1.2.0 - 2026-12-25
 
 - Added: settings from the server. The Settings page of the panel, the CLI and agents can change what an app captures, hides and shows, without a new build: capture switches, privacy rules and limits, tracking, the floating button, tabs, colours, every text and the device's name. Connected devices take a change within about two seconds, others when they next connect or start. See [Admin Panel](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md).

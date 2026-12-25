@@ -6,6 +6,7 @@ import 'command.dart';
 import 'device.dart' as dev;
 import 'events.dart';
 import 'format.dart';
+import 'issues.dart';
 import 'lab.dart';
 import 'recording.dart';
 import 'report.dart';
@@ -453,6 +454,83 @@ class LogspyTools {
   Future<String> runAction(Map<String, Object?> a) =>
       _control(a, '/run ${oneLine(_str(a, 'name', need: true))}');
 
+  // ---- issues
+
+  static String? _choice(
+    Map<String, Object?> a,
+    String key,
+    List<String> allowed,
+  ) {
+    final v = _str(a, key).trim();
+    if (v.isEmpty) return null;
+    if (!allowed.contains(v)) {
+      throw LogspyException('"$key" must be one of ${allowed.join(', ')}.');
+    }
+    return v;
+  }
+
+  Future<String> listIssues(Map<String, Object?> a) async {
+    final status = _choice(a, 'status', [...issueStatuses, 'all']) ?? 'open';
+    final range = _choice(a, 'range', issueRanges) ?? '7d';
+    final project = _str(a, 'project').trim();
+    final search = _str(a, 'search').trim();
+    final limit = _limit(a);
+    final data = await api.listIssues({
+      'project': project.isEmpty ? null : project,
+      'status': status,
+      'kind': _choice(a, 'kind', issueKinds),
+      'range': range,
+      'q': search.isEmpty ? null : search,
+      'limit': limit > 200 ? 200 : limit,
+    });
+    final items = [
+      if (data['items'] case final List<Object?> list)
+        for (final i in list)
+          if (i is Map) i,
+    ];
+    if (items.isEmpty) {
+      return 'No matching issues in the last $range. Errors are stored only '
+          'while reports are on (read_settings: reports.errors and '
+          'reports.requests) and apps run a LOGSPY newer than 1.2.0.';
+    }
+    final rows = [
+      for (final i in items)
+        'id: ${i['id']}\n'
+            '  title: ${oneLine('${i['title']}')}\n'
+            '  kind: ${i['kind']}, status: ${issueStatusLabel(i)}\n'
+            '  project: ${oneLine('${i['project']}')}\n'
+            '  events: ${i['count']}, devices: ${i['devices']}, '
+            'last seen: ${formatTime(i['lastSeen'])}, '
+            'version: ${oneLine('${i['lastVersion'] ?? '-'}')}',
+    ];
+    return 'Showing ${items.length} of ${data['total']} issue(s), '
+        'status $status, last $range.\n'
+        '${wrapDeviceData(rows.join('\n'))}';
+  }
+
+  Future<String> getIssue(Map<String, Object?> a) async {
+    final id = _str(a, 'id', need: true).trim();
+    final range = _choice(a, 'range', issueRanges) ?? '7d';
+    final detail = await api.getIssue(id, range: range);
+    return wrapDeviceData(describeIssue(detail, range: range));
+  }
+
+  Future<String> setIssueStatus(Map<String, Object?> a) async {
+    final raw = a['ids'];
+    final ids = [
+      if (raw is List)
+        for (final id in raw)
+          if (id is String && id.trim().isNotEmpty) id.trim(),
+    ];
+    if (ids.isEmpty || ids.length > 200) {
+      throw LogspyException('"ids" must be a list of 1 to 200 issue ids.');
+    }
+    final status = _choice(a, 'status', issueStatuses);
+    if (status == null) throw LogspyException('"status" is required.');
+    final data = await api.setIssueStatus(ids, status);
+    return 'Changed ${data['changed']} of ${ids.length} issue(s) to $status.';
+  }
+
   // ---- settings and lab
 
   static Map<String, Object?> _objectArg(
@@ -717,6 +795,7 @@ class LogspyTools {
     if (changes.isEmpty) {
       return 'No settings changed (still at version $version).';
     }
+    dropUnsupportedReports(current, nextGlobal, rawProjects);
     final saved = await api.saveSettings(
       version: version,
       settings: nextGlobal,

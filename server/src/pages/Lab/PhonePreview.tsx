@@ -229,10 +229,10 @@ export const PhonePreview = ({
   const sheetItems = buildSheetItems(settings, override, term);
 
   return (
-    <Card className="gap-3 p-4">
+    <Card className="gap-3 p-4 border border-border/40 ring-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="m-0 text-base font-semibold">On-Device Preview</h2>
+          <h2 className="m-0 text-sm font-semibold">On-Device Preview</h2>
           <p className="m-0 text-xs text-muted-foreground">
             Live frame reflecting UI, theme, strings, and tracking settings.
           </p>

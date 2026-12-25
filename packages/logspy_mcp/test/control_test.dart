@@ -80,6 +80,7 @@ const control = [
   'update_settings',
   'try_settings',
   'push_settings',
+  'set_issue_status',
 ];
 
 void main() {

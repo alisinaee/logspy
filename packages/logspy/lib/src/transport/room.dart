@@ -75,6 +75,9 @@ class LogSpyEndpoints {
     return uri.replace(queryParameters: {'project': trimmed});
   }
 
+  /// `POST /api/v1/reports/events`.
+  Uri get reports => Uri.parse('$httpBase/api/v1/reports/events');
+
   /// `POST /api/v1/log/upload`.
   Uri uploadLog(Map<String, String> query) =>
       Uri.parse('$httpBase/api/v1/log/upload').replace(queryParameters: query);

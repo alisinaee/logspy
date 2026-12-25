@@ -151,6 +151,33 @@ class LogspyClient {
     note: note,
   );
 
+  /// Issues of the server: `{total, counts, items}`.
+  Future<Map<String, Object?>> issues({
+    String? project,
+    String status = 'open',
+    String? kind,
+    String range = '7d',
+    String? search,
+    int limit = 50,
+  }) => _api.listIssues({
+    'project': project,
+    'status': status,
+    'kind': kind,
+    'range': range,
+    'q': search,
+    'limit': limit,
+  });
+
+  /// One issue with its counts and latest event.
+  Future<Map<String, Object?>> issue(String id, {String range = '7d'}) =>
+      _api.getIssue(id, range: range);
+
+  /// Sets [status] on the issues [ids]: `{changed}`.
+  Future<Map<String, Object?>> setIssueStatus(
+    List<String> ids,
+    String status,
+  ) => _api.setIssueStatus(ids, status);
+
   /// Asks a connected device to reload settings from the server immediately.
   Future<CommandReply> pushSettings(String deviceQuery, {Duration? timeout}) =>
       sendCommand(deviceQuery, '/settings reload', timeout: timeout);

@@ -316,6 +316,7 @@ class SettingsSetCommand extends LogspyCommand {
       return 0;
     }
 
+    dropUnsupportedReports(current, nextGlobal, rawProjects);
     final saved = await cli.client.saveSettings(
       version: version,
       settings: nextGlobal,
@@ -451,6 +452,7 @@ class SettingsResetCommand extends LogspyCommand {
       return 0;
     }
 
+    dropUnsupportedReports(current, nextGlobal, rawProjects);
     final saved = await cli.client.saveSettings(
       version: version,
       settings: nextGlobal,

@@ -32,12 +32,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  PanelEmpty,
-  PanelToolbar,
-  SearchField,
-  useIsDesktop,
-} from '@/components/panel';
+import { PageHeader } from '@/components/PageHeader';
+import { PanelEmpty, SearchField, useIsDesktop } from '@/components/panel';
 import { message } from '@/utils/message';
 import {
   Recording,
@@ -503,45 +499,50 @@ const Recordings = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-background text-foreground">
-      <PanelToolbar
-        className="sticky top-0 z-10"
-        search={
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            label={String(
-              t('recordings.search-label', {
-                defaultValue: 'Search recordings',
-              }),
-            )}
-            placeholder={String(
-              t('recordings.search-placeholder', {
-                defaultValue: 'Search title, note, app or project',
-              }),
-            )}
-          />
+      <PageHeader
+        title={t('nav.recordings', { defaultValue: 'Recordings' })}
+        badge={
+          <span className="text-sm text-muted-foreground" aria-live="polite">
+            {t('recordings.count', {
+              defaultValue: '{{count}} recordings',
+              count: query.trim() ? filtered.length : total,
+            })}
+          </span>
         }
+        className="[&>div>div:last-child]:w-full sm:[&>div>div:last-child]:w-auto"
         actions={
-          <Button
-            variant="ghost"
-            size="icon-touch"
-            className="md:size-8 md:min-h-0 md:min-w-0"
-            aria-label={String(t('common.refresh'))}
-            onClick={() => load(1)}
-          >
-            <RefreshCw />
-          </Button>
+          <>
+            <SearchField
+              className="sm:w-72 sm:flex-none"
+              value={query}
+              onChange={setQuery}
+              label={String(
+                t('recordings.search-label', {
+                  defaultValue: 'Search recordings',
+                }),
+              )}
+              placeholder={String(
+                t('recordings.search-placeholder', {
+                  defaultValue: 'Search title, note, app or project',
+                }),
+              )}
+            />
+            <Button
+              variant="ghost"
+              size="icon-touch"
+              className="md:size-8 md:min-h-0 md:min-w-0"
+              aria-label={String(t('common.refresh'))}
+              onClick={() => load(1)}
+            >
+              <RefreshCw />
+            </Button>
+          </>
         }
-      >
-        <span className="px-1 text-sm text-muted-foreground" aria-live="polite">
-          {t('recordings.count', {
-            defaultValue: '{{count}} recordings',
-            count: query.trim() ? filtered.length : total,
-          })}
-        </span>
-      </PanelToolbar>
+      />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">{renderBody()}</div>
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
+        {renderBody()}
+      </div>
 
       <Dialog
         open={!!toDelete}
