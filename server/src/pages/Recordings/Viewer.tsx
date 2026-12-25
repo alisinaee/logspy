@@ -31,10 +31,21 @@ import {
   TypeFilter,
 } from '@/components/NetworkTable/TypeFilter';
 import { Recording, TimelineMark, parseRecording } from '@/store/recording';
+import { useLocalWorkspaceTabs } from '@/store/devtools-tabs';
 import { message } from '@/utils/message';
-import { routesFromConsole } from '@/utils/device-session';
+import { consoleLineText, routesFromConsole } from '@/utils/device-session';
+import {
+  buildFlowModel,
+  findStepForRef,
+  type FlowPlaybackStep,
+} from '@/utils/flow-map.js';
 import type { SpySystem } from '@huolala-tech/page-spy-types';
-import { RouteNode, RouteView } from '../Devtools/RoutePanel/RouteView';
+import {
+  RouteNode,
+  RouteView,
+  type ReplaySpeed,
+} from '../Devtools/RoutePanel/RouteView';
+import { FlowPlaybackBar } from '../Devtools/RoutePanel/FlowPlaybackBar';
 import { SystemView } from '../Devtools/SystemPanel/SystemView';
 import { downloadRecording, logFileUrl, readSystem } from './utils';
 
@@ -191,7 +202,13 @@ const Viewer = () => {
     null,
   );
   const [cursor, setCursor] = useState<number | null>(null);
+  const [replayStep, setReplayStep] = useState<number | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speed, setSpeed] = useState<ReplaySpeed>(1);
+  const [ghostFuture, setGhostFuture] = useState(true);
+  const [syncLists, setSyncLists] = useState(false);
   const consoleRef = useRef<VariableSizeList>(null);
+  const viewerTabs = useLocalWorkspaceTabs();
 
   const load = useCallback(async () => {
     if (!url) {
@@ -238,6 +255,121 @@ const Viewer = () => {
     [recording],
   );
 
+  const flowModel = useMemo(
+    () =>
+      buildFlowModel({
+        nodes: routes,
+        consoleMsg: recording?.console || [],
+        networkMsg: recording?.network || [],
+        consoleTextOf: consoleLineText,
+      }),
+    [routes, recording],
+  );
+
+  const handleStepChange = useCallback(
+    (nextStep: number | null) => {
+      setIsPlaying(false);
+      setReplayStep(nextStep);
+      if (nextStep == null) {
+        setCursor(null);
+        return;
+      }
+      const step = flowModel.playbackSteps[nextStep];
+      setCursor(step ? step.time : null);
+    },
+    [flowModel.playbackSteps],
+  );
+
+  const handleTogglePlay = useCallback(() => {
+    const total = flowModel.playbackSteps.length;
+    if (total === 0) return;
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    const startAt =
+      replayStep == null || replayStep >= total - 1 ? 0 : replayStep;
+    setReplayStep(startAt);
+    const step = flowModel.playbackSteps[startAt];
+    setCursor(step ? step.time : null);
+    setIsPlaying(true);
+  }, [flowModel.playbackSteps, isPlaying, replayStep]);
+
+  // Step-by-step autoplay timer advancing both Flow Map/Minimap and Timeline cursor.
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const total = flowModel.playbackSteps.length;
+    if (total === 0) {
+      setIsPlaying(false);
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setReplayStep((prev) => {
+        const cur = prev == null ? 0 : prev;
+        if (cur >= total - 1) {
+          setIsPlaying(false);
+          return total - 1;
+        }
+        const next = cur + 1;
+        const step = flowModel.playbackSteps[next];
+        setCursor(step ? step.time : null);
+        return next;
+      });
+    }, Math.round(1050 / speed));
+    return () => window.clearInterval(timer);
+  }, [isPlaying, speed, flowModel.playbackSteps]);
+
+  const activeReplayTime = useMemo(() => {
+    if (replayStep == null) return null;
+    return flowModel.playbackSteps[replayStep]?.time ?? null;
+  }, [replayStep, flowModel.playbackSteps]);
+
+  const visibleConsoleData = useMemo(() => {
+    if (!syncLists || activeReplayTime == null) return consoleData;
+    return consoleData.filter((item) => (Number(item.time) || 0) <= activeReplayTime);
+  }, [consoleData, syncLists, activeReplayTime]);
+
+  const visibleNetworkData = useMemo(() => {
+    const base = recording?.network || [];
+    if (!syncLists || activeReplayTime == null) return base;
+    return base.filter((row) => (Number(row.startTime) || 0) <= activeReplayTime);
+  }, [recording?.network, syncLists, activeReplayTime]);
+
+  const inspectStep = useCallback(
+    (step: FlowPlaybackStep) => {
+      const item = flowModel.items.find((i) => i.node.id === step.nodeId);
+      if (step.kind === 'network') {
+        const req = item?.shortRequests.find((r) => r.id === step.refId);
+        viewerTabs.openTab({
+          kind: 'network',
+          refId: step.refId,
+          title: req ? `${req.method} ${req.shortPath}` : step.label,
+          subtitle: step.title,
+          status: req?.failed ? 'error' : 'ok',
+        });
+      } else if (step.kind === 'error') {
+        viewerTabs.openTab({
+          kind: 'error',
+          refId: step.refId,
+          title: step.label.slice(0, 28),
+          subtitle: step.title,
+          status: 'error',
+        });
+      } else {
+        viewerTabs.openTab({
+          kind: 'route',
+          refId: step.nodeId,
+          title: step.title,
+          subtitle: item?.address || item?.node.kind,
+          status: item?.status,
+          nodeKey: item?.node.address || item?.node.name,
+        });
+      }
+      setTab('routes');
+    },
+    [flowModel.items, viewerTabs],
+  );
+
   // Scroll once the console list has mounted and measured itself.
   useEffect(() => {
     if (!target || tab !== 'console') return;
@@ -262,7 +394,14 @@ const Viewer = () => {
   }, [target, tab, consoleData]);
 
   const jump = (mark: TimelineMark) => {
+    setIsPlaying(false);
     setCursor(mark.time);
+    const stepIndex = findStepForRef(flowModel.playbackSteps, {
+      kind: mark.kind === 'error' ? 'error' : 'network',
+      refId: mark.refId,
+      time: mark.time,
+    });
+    if (stepIndex >= 0) setReplayStep(stepIndex);
     if (mark.kind === 'error') {
       setConsoleFilter('all');
       setTab('console');
@@ -417,6 +556,20 @@ const Viewer = () => {
     <div className="flex h-full min-h-0 flex-1 flex-col bg-background text-foreground">
       {topBar}
       <Timeline recording={recording} cursor={cursor} onJump={jump} />
+      {flowModel.playbackSteps.length > 0 && (
+        <FlowPlaybackBar
+          steps={flowModel.playbackSteps}
+          cursorStep={replayStep}
+          isPlaying={isPlaying}
+          speed={speed}
+          ghostFuture={ghostFuture}
+          onStepChange={handleStepChange}
+          onTogglePlay={handleTogglePlay}
+          onSpeedChange={setSpeed}
+          onToggleGhost={() => setGhostFuture((g) => !g)}
+          onInspectStep={inspectStep}
+        />
+      )}
       <Tabs
         value={tab}
         onValueChange={(value) => setTab(value as Tab)}
@@ -435,7 +588,14 @@ const Viewer = () => {
               {recording.network.length}
             </span>
           </TabsTrigger>
-          <TabsTrigger value="routes">{t('devtool.menu.Routing')}</TabsTrigger>
+          <TabsTrigger value="routes">
+            {t('devtool.menu.Routing')}
+            {flowModel.items.length > 0 && (
+              <span className="font-mono text-xs text-muted-foreground">
+                {flowModel.items.length}
+              </span>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="system">{t('devtool.menu.System')}</TabsTrigger>
         </TabsList>
 
@@ -451,9 +611,19 @@ const Viewer = () => {
                   {filterLabels[key]}
                 </FilterChip>
               ))}
+              {replayStep != null && (
+                <FilterChip
+                  active={syncLists}
+                  onClick={() => setSyncLists((prev) => !prev)}
+                >
+                  {t('devtool.flowMap.syncToStep', {
+                    defaultValue: 'Sync to step',
+                  })}
+                </FilterChip>
+              )}
             </PanelToolbar>
             <div className="min-h-0 flex-1">
-              {consoleData.length === 0 ? (
+              {visibleConsoleData.length === 0 ? (
                 <PanelEmpty
                   icon={<Terminal />}
                   title={t('recordings.no-console', {
@@ -463,10 +633,19 @@ const Viewer = () => {
               ) : (
                 <ConsoleList
                   ref={consoleRef}
-                  data={consoleData}
+                  data={visibleConsoleData}
                   onScroll={noop}
                   onActivate={(item) => {
                     if (item.time) setCursor(item.time);
+                    const stepIndex = findStepForRef(flowModel.playbackSteps, {
+                      kind: item.logType === 'error' ? 'error' : 'route',
+                      refId: String(item.id),
+                      time: item.time,
+                    });
+                    if (stepIndex >= 0) {
+                      setIsPlaying(false);
+                      setReplayStep(stepIndex);
+                    }
                   }}
                 />
               )}
@@ -487,19 +666,39 @@ const Viewer = () => {
               }
             >
               <TypeFilter
-                data={recording.network}
+                data={visibleNetworkData}
                 value={networkType}
                 onChange={setNetworkType}
               />
               <FailedFilter active={failedOnly} onChange={setFailedOnly} />
+              {replayStep != null && (
+                <FilterChip
+                  active={syncLists}
+                  onClick={() => setSyncLists((prev) => !prev)}
+                >
+                  {t('devtool.flowMap.syncToStep', {
+                    defaultValue: 'Sync to step',
+                  })}
+                </FilterChip>
+              )}
             </PanelToolbar>
             <NetworkTable
-              data={recording.network}
+              data={visibleNetworkData}
               filterType={networkType}
               failedOnly={failedOnly}
               filterKeyword={networkKeyword}
               onActivate={(row) => {
-                if (row.startTime) setCursor(Number(row.startTime));
+                const start = Number(row.startTime);
+                if (start) setCursor(start);
+                const stepIndex = findStepForRef(flowModel.playbackSteps, {
+                  kind: 'network',
+                  refId: row.id,
+                  time: start,
+                });
+                if (stepIndex >= 0) {
+                  setIsPlaying(false);
+                  setReplayStep(stepIndex);
+                }
               }}
             />
           </div>
@@ -511,6 +710,20 @@ const Viewer = () => {
               console={recording.console}
               network={recording.network}
               deviceId={device}
+              model={flowModel}
+              tabsController={viewerTabs}
+              replay={{
+                steps: flowModel.playbackSteps,
+                cursorStep: replayStep,
+                isPlaying,
+                speed,
+                ghostFuture,
+                onStepChange: handleStepChange,
+                onTogglePlay: handleTogglePlay,
+                onSpeedChange: setSpeed,
+                onToggleGhost: () => setGhostFuture((g) => !g),
+                onInspectStep: inspectStep,
+              }}
               empty={
                 <PanelEmpty
                   icon={<Route />}
