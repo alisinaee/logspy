@@ -613,6 +613,28 @@ Map<String, Object?> patchSettings(
   return out;
 }
 
+/// Takes the `reports` group out of what is about to be saved when the server
+/// that sent [document] does not have it: servers up to 1.2.0 refuse a group
+/// they do not know. Throws when a reports setting would get a value there.
+void dropUnsupportedReports(
+  Map<String, Object?> document,
+  Map<String, Object?> settings,
+  Map<String, Object?> projects,
+) {
+  final stored = document['settings'];
+  if (stored is! Map || stored.containsKey('reports')) return;
+  for (final scope in [settings, ...projects.values]) {
+    if (scope is! Map) continue;
+    final reports = scope.remove('reports');
+    if (reports is Map && reports.values.any((v) => v != null)) {
+      throw LogspyException(
+        'This LOGSPY server has no reports settings: it must be newer than '
+        '1.2.0. Nothing was saved.',
+      );
+    }
+  }
+}
+
 /// What `/settings try` sends for [overrides] (dotted keys or nested groups):
 /// only what they set. The device names keys it does not know.
 Map<String, Object?> draftSettings(Map<String, Object?> overrides) {

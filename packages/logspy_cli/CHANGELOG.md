@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: `logspy issues [list]`, `issues show` and `issues resolve|ignore|reopen` for the errors and failed requests a server newer than 1.2.0 stores; `settings` keeps the new `reports` group and still saves to older servers.
+
 ## 1.2.0 - 2026-12-25
 
 - Added: `logspy settings get|set|reset|schema|history|rollback|try|push` to read, change and try the server's settings.

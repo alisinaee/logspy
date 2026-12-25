@@ -7,6 +7,7 @@ import 'package:logspy_mcp/client.dart';
 import 'base.dart';
 import 'commands/agent.dart';
 import 'commands/control.dart';
+import 'commands/issues.dart';
 import 'commands/lab.dart';
 import 'commands/read.dart';
 import 'commands/recordings.dart';
@@ -62,6 +63,18 @@ class LogspyRunner extends CommandRunner<int> {
         SettingsPushCommand(cli),
         SettingsTryCommand(cli),
       ]),
+      LogspyBranch(cli, 'issues', 'Read and triage the stored errors.', [
+        IssuesListCommand(cli),
+        IssuesShowCommand(cli),
+        IssuesStatusCommand(
+          cli,
+          'resolve',
+          'resolved',
+          'Mark issues resolved.',
+        ),
+        IssuesStatusCommand(cli, 'ignore', 'ignored', 'Ignore issues.'),
+        IssuesStatusCommand(cli, 'reopen', 'open', 'Open issues again.'),
+      ]),
       LogspyBranch(cli, 'lab', 'Try redaction, limits and capture rules.', [
         LabRunCommand(cli),
         LabOpenCommand(cli),
@@ -101,6 +114,23 @@ class LogspyRunner extends CommandRunner<int> {
 
   @override
   void printUsage() => cli.io.out.writeln(usage);
+
+  @override
+  ArgResults parse(Iterable<String> args) =>
+      super.parse(_withDefaultList(args.toList()));
+
+  /// `logspy issues [options]` means `logspy issues list [options]`.
+  List<String> _withDefaultList(List<String> args) {
+    var i = 0;
+    while (i < args.length && args[i].startsWith('-')) {
+      i += args[i] == '--server' || args[i] == '-s' ? 2 : 1;
+    }
+    if (i >= args.length || args[i] != 'issues') return args;
+    final next = i + 1 < args.length ? args[i + 1] : null;
+    final options = next == null || next.startsWith('-');
+    if (!options || next == '-h' || next == '--help') return args;
+    return [...args]..insert(i + 1, 'list');
+  }
 
   @override
   Future<int?> runCommand(ArgResults topLevelResults) async {
