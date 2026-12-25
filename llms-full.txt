@@ -55,6 +55,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 - [Platform setup](#platform-setup)
 - [Works with Dio, Talker, Sentry and friends](#works-with-dio-talker-sentry-and-friends)
 - [Configuration](#configuration)
+- [Admin panel](#admin-panel)
 - [Control a device](#control-a-device)
 - [On-device viewer](#on-device-viewer)
 - [Command line](#command-line)
@@ -442,7 +443,15 @@ Every setting is in [Configuration](https://github.com/alisinaee/logspy/blob/mai
 
 ### From the server
 
-The server's Settings page (`/#/settings`) changes what apps capture, hide and show, without a new build. What the app's own code limits, the panel cannot open. Everything else the panel decides. [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) shows what a device would send before you publish. To keep the app's code free of settings, see [Set up with no settings in code](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#set-up-with-no-settings-in-code). This comes with the next release.
+The server's Settings page (`/#/settings`) changes what apps capture, hide and show, without a new build. What the app's own code limits, the panel cannot open. Everything else the panel decides. [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) shows what a device would send before you publish. To keep the app's code free of settings, see [Set up with no settings in code](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#set-up-with-no-settings-in-code). This is available since 1.2.0.
+
+## Admin panel
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/demo/public/media/admin-overview.webp" alt="The admin panel's Overview page with figures, a chart of errors and failed requests, and the issues that need attention" width="840">
+</p>
+
+The server's web panel has an Overview, Issues, Devices, Recordings, Settings and Lab. Switch [reports](https://github.com/alisinaee/logspy/blob/main/docs/reports.md) on and errors and failed requests are kept and grouped into issues, on your own server. They are off by default, and need a newer server and a LOGSPY newer than 1.2.0 in the app. See [Admin Panel](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md), or try the [live demo](https://alisinaee.github.io/logspy/panel/#/overview).
 
 ## Control a device
 
@@ -622,7 +631,8 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [On-device viewer](viewer.md): the floating button, the sheets and the six viewer tabs.
 - [Track, record and act from the panel](remote-control.md): switch tracking on per device, record a bug, run the app's actions.
 - [Customize the UI](customization.md): colours, light or dark, texts and languages, the button, tabs and menu items.
-- [Admin Panel](admin-panel.md): change what apps capture, hide and show from the server, set up with no settings in code, project overrides, history and the HTTP API.
+- [Admin Panel](admin-panel.md): the pages of the web panel, and how to change what apps capture, hide and show from the server, set up with no settings in code, project overrides, history and the HTTP API.
+- [Reports](reports.md): keep errors and failed requests on the server, grouped into issues.
 - [LOGSPY Lab](lab.md): see what a device would send before you publish, also in CI.
 - [Settings reference](settings-reference.md): every server setting with its limits and merge rule.
 - [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
@@ -737,6 +747,12 @@ Colours, light or dark, texts and languages, the button, extra tabs and menu ite
 
 [Customize the UI](customization.md)
 
+## See what broke
+
+### Issues
+
+Switch reports on and the server keeps errors and failed requests, grouped into issues with their stack, versions, devices and the steps before. Off by default. It needs a newer server and a LOGSPY newer than 1.2.0 in the app. [Reports](reports.md)
+
 ## Change settings from the server
 
 ### Settings page
@@ -770,6 +786,7 @@ Claude Code, Codex and Cursor can find a bug on a real device and write the repo
 - **Off unless you turn it on.** Without the build flags there are no hooks, no socket and no button.
 - **Secrets are hidden.** Passwords, tokens, auth headers and card numbers are replaced on the device, before anything is sent, also in console lines. The server can add rules for every device. [What is covered](security.md#redaction)
 - **Long bodies are cut, not lost.** Of a text body over 2 MB you see the first 200 KB and how big it was. [Limits](configuration.md#logspycapture)
+- **Reports are opt-in.** Nothing is stored about errors until an admin switches it on.
 - **Your server only.** You run it. LOGSPY has no analytics and no cloud.
 - **Six platforms.** Android, iOS, web, macOS, Windows and Linux.
 
@@ -900,6 +917,8 @@ Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs
 On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. The link stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret.
 
 To change what the app captures, hides and shows without a new build, open `/#/settings`. See [Admin Panel](admin-panel.md).
+
+To keep errors on the server after a device disconnects, open **Overview** and press **Turn on reports**. It needs a panel password, a newer server and a LOGSPY newer than 1.2.0 in the app. See [Reports](reports.md).
 
 ## 7. Check everything
 
@@ -1157,6 +1176,8 @@ void main() => LogSpy.run(
 
 `onError` works like the second argument of `runZonedGuarded`, with LOGSPY on or off.
 
+The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no alerts, no symbolication and no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
+
 ## Crashlytics
 
 Crashlytics often replaces `FlutterError.onError` without calling the old handler:
@@ -1339,7 +1360,7 @@ void main() => LogSpy.run(
     );
 ```
 
-`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun` and `remoteControl`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
+`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun` and `remoteControl`. Set `allowReports` with `copyWith` or the constructor. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
 
 ### `LogSpyConfig`
 
@@ -1358,6 +1379,7 @@ void main() => LogSpy.run(
 | `showFloatingButton` | `true` | Hide the floating button and open the viewer yourself with `LogSpy.openViewer()`. |
 | `tracking` | `LogSpyTracking.always` | `onDemand` captures nothing until a tester turns tracking on, and remembers the choice on the device. |
 | `remoteControl` | `true` | Let the panel, the command line and AI agents turn tracking on and off, record, and run the app's actions. When false they can only read. |
+| `allowReports` | `true` | Let the server store errors and failed requests of this app as [reports](reports.md). They stay off until an admin switches them on. When false, nothing is ever sent. Needs a LOGSPY newer than 1.2.0. |
 | `keepLastRun` | `false` | Keep the end of each run on the device; see `LogSpy.lastRun`. While false, anything an earlier run kept is deleted. |
 
 `canConnect` is `true` when `enabled` is true and `server` is not blank.
@@ -1680,7 +1702,7 @@ The panel's buttons send short text commands. You can type them in the console o
 | `/settings reload` | Reads the settings from the server again. |
 | `/settings try <json>`, `/settings try off` | Tries draft settings on this device, or ends the trial. See [Try a change on one device](admin-panel.md#try-a-change-on-one-device). |
 
-`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY from the next release.
+`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY 1.2.0 or later.
 
 The answer goes only to the panel that asked.
 
@@ -1866,12 +1888,13 @@ If one of your builders throws, LOGSPY shows the error or the standard part in i
 
 # Admin Panel
 
-The Settings page of the server (`/#/settings`) changes what connected apps capture, hide and show, without a new build. The same settings can be changed with `logspy settings`, with the MCP tools for [AI agents](agents.md), or over [HTTP](#http-api).
+The admin panel is the web page of your LOGSPY server. Open `http://<host:port>` in a browser. It shows what is broken, which devices are connected, and changes what apps do, without a new build.
 
-**What the app's own code limits, the panel cannot open. Everything else the panel decides.**
+Overview, Issues and reports need a newer server than 1.2.0, and reports need an app with a LOGSPY newer than 1.2.0. The settings are available since 1.2.0; apps with LOGSPY 1.1.x or older do not read them.
 
-> This comes with the next release of the server and the packages. Apps with LOGSPY 1.2.0 or older do not read these settings. 1.2.0 takes only the [privacy rules](security.md#the-servers-privacy-policy).
-
+- [The pages](#the-pages)
+- [What to do first](#what-to-do-first)
+- [Settings](#settings)
 - [Set up with no settings in code](#set-up-with-no-settings-in-code)
 - [What the panel can change](#what-the-panel-can-change)
 - [In code and in the panel](#in-code-and-in-the-panel)
@@ -1881,6 +1904,32 @@ The Settings page of the server (`/#/settings`) changes what connected apps capt
 - [History and rollback](#history-and-rollback)
 - [Try a change on one device](#try-a-change-on-one-device)
 - [HTTP API](#http-api)
+
+## The pages
+
+| Page | Address | What it is for |
+| --- | --- | --- |
+| **Overview** | `/#/overview` | The start page. Events, new issues, affected devices and live devices over 24 hours, 7 days or 30 days, a chart, the issues that need attention, app versions and systems. |
+| **Issues** | `/#/issues` | Stored errors and failed requests, grouped. Resolve, ignore or delete them. See [Reports](reports.md). |
+| **Devices** | `/#/room-list` | Connected devices. Open one to watch its console, network and screens live, switch tracking on or record. See [Track, record and act](remote-control.md). |
+| **Recordings** | `/#/recordings` | Saved sessions. See [Recordings](recordings.md). |
+| **Settings** | `/#/settings` | What apps capture, hide, report and show. |
+| **Lab** | `/#/lab` | What a device would send under draft settings. See [LOGSPY Lab](lab.md). |
+
+On a wide screen the pages are in a sidebar. On a phone, Overview, Issues, Devices and Recordings are in a bottom bar, and **More** holds Settings, Lab and Docs.
+
+## What to do first
+
+1. Start the server with a password: set `AUTH_PASSWORD`. Without one anyone who can reach the server can open the panel, and settings cannot be saved.
+2. Run your app with `LOGSPY_SERVER` set and check that it shows under **Devices**. See [Getting started](getting-started.md).
+3. On **Overview**, press **Turn on reports** if you want errors kept on the server. Read [what is stored](reports.md#what-a-report-contains) first.
+4. Under **Settings**, add your own secret field names in **Privacy**, and try them in **Lab**.
+
+## Settings
+
+The Settings page changes what connected apps capture, hide and show, without a new build. The same settings can be changed with `logspy settings`, with the MCP tools for [AI agents](agents.md), or over [HTTP](#http-api).
+
+**What the app's own code limits, the panel cannot open. Everything else the panel decides.**
 
 ## Set up with no settings in code
 
@@ -1919,14 +1968,15 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 
 ## What the panel can change
 
-| Tab | Settings |
+| Section | Settings |
 | --- | --- |
+| **Reports** | `reports.*`: store errors, store failed requests, steps before an error. See [Reports](reports.md). |
 | **Privacy** | `privacy.*`: extra header and field names, patterns, body limits, limits per URL. |
 | **Capture** | `capture.*`: print, debugPrint, errors, network, `dart:io`, routes, storage, ignored URLs. |
 | **Tracking** | `tracking.*`: mode, keep the last run, remote control, time zone, the label in the device list. |
-| **UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
-| **Theme** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
-| **Devices** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
+| **Floating button & UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
+| **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
+| **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
 
 Every setting, with its limits, is in the [Settings reference](settings-reference.md). A field you leave unset goes back to what the app does.
 
@@ -1947,6 +1997,7 @@ These cannot be set from the panel:
 | Secret names, patterns, ignored URLs, hidden sheet items | The panel's list is added to the app's. |
 | Body limits | The lowest wins. |
 | `tracking.remoteControl` | The panel can turn it off. It cannot turn on what the app set to `false`. |
+| `reports.errors`, `reports.requests` | Off until the panel sets `true`. An app with `allowReports: false` never sends. |
 | `tracking.mode` | The panel cannot make an on-demand app capture from the start. A choice a tester saved on the device wins over app and panel. |
 | Everything else | The panel's value replaces the app's: `ui.showButton`, the look, the texts, the titles, the time zone, `tracking.keepLastRun`. |
 
@@ -1963,6 +2014,7 @@ These cannot be set from the panel:
 | `timeZone` | `tracking.timeZone` |
 | `tracking` | `tracking.mode` |
 | `remoteControl` | `tracking.remoteControl` (off only) |
+| `allowReports` | `reports.errors`, `reports.requests` (`false` in code keeps them off) |
 | `keepLastRun` | `tracking.keepLastRun` |
 | `showFloatingButton` | `ui.showButton` |
 | `capture` | `capture.*` and `privacy.*`, below |
@@ -2015,7 +2067,7 @@ The server's values are also applied on top of a later `LogSpy.setUi`.
 | Connected | The server tells it at once. It reads the settings again within about 2 seconds, also with remote control off. |
 | Not connected | At its next start or connect. A mobile app reconnects when it returns to the foreground. |
 | Offline at start | It uses the settings it read last, saved on the device. A device that never reached the server uses the app's own. |
-| LOGSPY 1.2.0 or older | Never. 1.2.0 takes only the privacy rules. |
+| LOGSPY 1.1.x or older | Never. |
 
 - A switch you turn off stops new items. It does not remove what was already captured or sent.
 - `capture.debugPrint` off leaves that text out entirely, also as a `print` line. It still shows in the normal console.
@@ -2071,7 +2123,7 @@ logspy settings history
 logspy settings rollback 3 --note "Back to the old limits"
 ```
 
-In the panel the history is on the **Devices** tab. A rollback restores the global settings and the project overrides of that version as a new version. To go back to "nothing set", use `logspy settings reset --all`, which resets the global settings and leaves project overrides.
+In the panel the history is in the **Devices & history** section. A rollback restores the global settings and the project overrides of that version as a new version. To go back to "nothing set", use `logspy settings reset --all`, which resets the global settings and leaves project overrides.
 
 A save sends the version you loaded. When somebody else saved first it is refused with `409 VERSION_CONFLICT`. Load again and repeat your change.
 
@@ -2106,7 +2158,7 @@ In the panel, open [LOGSPY Lab](lab.md) and use **Try on a device**.
 
 Answers have the form `{"success": true, "data": ...}`.
 
-A `PUT` replaces everything. `settings` must have all six groups (`privacy`, `capture`, `tracking`, `ui`, `theme`, `strings`), a field you leave out becomes unset, `projects` must be there (`{}` for none), and an unknown field is refused. So read, change and send back:
+A `PUT` replaces everything. `settings` must have six groups (`privacy`, `capture`, `tracking`, `ui`, `theme`, `strings`), a field you leave out becomes unset. The `reports` group is the exception: when a save leaves it out, the stored values are kept. Also, `projects` must be there (`{}` for none), and an unknown field is refused. So read, change and send back:
 
 ```bash
 TOKEN=$(curl -s "$SERVER/api/v1/auth/verify" -H 'Content-Type: application/json' \
@@ -2133,6 +2185,187 @@ After a save the server sends `{"type": "settings", "data": {"version": N}}` to 
 
 See also: [LOGSPY Lab](lab.md), [Settings reference](settings-reference.md), [Command line](cli.md), [AI agents](agents.md) and [Security and privacy](security.md).
 
+# docs/reports.md
+
+# Reports
+
+Reports keep the errors and failed requests of your apps on your LOGSPY server, so you can see them later, also when no device is connected. The panel groups them into **issues**: what is broken, since when, on how many devices and in which version.
+
+Reports are **off** until an admin switches them on, because they store data on the server. They need a newer server, and an app built with a LOGSPY newer than 1.2.0.
+
+- [Turn them on](#turn-them-on)
+- [What a report contains](#what-a-report-contains)
+- [What makes an error the same issue](#what-makes-an-error-the-same-issue)
+- [Resolve, ignore and came back](#resolve-ignore-and-came-back)
+- [Limits and how long reports are kept](#limits-and-how-long-reports-are-kept)
+- [When nothing arrives](#when-nothing-arrives)
+- [Forbid reports in code](#forbid-reports-in-code)
+- [Minified web stacks](#minified-web-stacks)
+- [Command line and AI agents](#command-line-and-ai-agents)
+- [HTTP API](#http-api)
+- [Compared with Sentry](#compared-with-sentry)
+
+## Turn them on
+
+The server needs a panel password (`AUTH_PASSWORD`), or its settings cannot be changed.
+
+- **Panel:** open **Overview** and press **Turn on reports**. This switches on errors and failed requests for all projects. No new app build is needed.
+- **Settings:** the **Reports** section of the Settings page has each switch, also per project.
+- **Command line:**
+
+```bash
+logspy settings set reports.errors=true reports.requests=true
+logspy settings set --project shop reports.requests=false   # one project differs
+```
+
+| Setting | Meaning | Empty means |
+| --- | --- | --- |
+| `reports.errors` | Store errors. | Off |
+| `reports.requests` | Store failed requests: no answer, or status 500 and above. | Off |
+| `reports.breadcrumbs` | How many steps before the error go along, 0 to 50. | 20 |
+
+A project's value replaces the global one. See the [settings reference](settings-reference.md#reports).
+
+To try it, run this from a button in your app and wait a few seconds:
+
+```dart
+throw StateError('LOGSPY test error');
+```
+
+## What a report contains
+
+| Part | Content |
+| --- | --- |
+| The problem | Time, type, message and stack trace of an error. For a request: method, URL, status, status text and time taken. |
+| Where | The screen (route) the app was on. |
+| App and device | Project, app name, version and build, device model, OS and its version, the device's room address, the SDK version. |
+| User | The id you pass to `LogSpy.identify`, when you do. Traits are not sent. |
+| What happened before | The last steps: log lines, screens, finished requests and earlier errors. |
+
+A report **never** contains request or response bodies, request or response headers, stored values or the room secret. The server keeps only the fields above and drops any other.
+
+[Redaction](security.md#redaction) is applied when something is recorded, and again right before it is sent. A secret with no secret name and no known shape can still be in a message, a log line or a URL path. Rules you add later do not change what the server has already stored.
+
+## What makes an error the same issue
+
+Issues are always per project, and errors are kept apart from requests.
+
+- **Errors:** the type, and the first 3 frames of your own code (function and file, without line numbers). Frames of Dart, Flutter, LOGSPY and `main.dart.js` are skipped.
+- **Errors without such a frame:** the type and the message, with UUIDs, long hex values, numbers and quoted text replaced by placeholders.
+- **Requests:** method, host, path and status. Parts of the path that look like ids become `:id`, and the query does not count. So `POST /orders/1042` and `POST /orders/1043` with status 503 are one issue, `POST /orders/:id 503`.
+
+A request that got no answer shows as `no answer`.
+
+## Resolve, ignore and came back
+
+| Status | Meaning |
+| --- | --- |
+| Open | Needs attention. Every new issue starts here. |
+| Resolved | You fixed it. If it arrives again it is opened again and labelled **Came back**. |
+| Ignored | It stays ignored. Its events are still counted. |
+
+A device that was offline can deliver an old error later. That also opens a resolved issue again.
+
+**Delete** removes an issue and its events. If the same problem happens again, it appears as a new issue.
+
+In the panel, move in the list with the arrow keys or `j` and `k`, open with Enter and resolve with `e`. An issue's page shows the stack, the request, what happened before and older events. **Copy** puts the issue on the clipboard as Markdown. When the device is still connected, **Debug** opens it.
+
+## Limits and how long reports are kept
+
+| Limit | Value |
+| --- | --- |
+| Days kept | 30. Set `REPORTS_KEEP_DAYS` on the server, 1 to 365. |
+| Stored events | 100 per issue and 20,000 in all. The oldest are removed first; the counts stay right. |
+| Issues | 5,000 in all. Over that, the largest project loses its oldest ones first, resolved and ignored before open. |
+| Posts | 600 a minute from one address. Behind a reverse proxy all devices share this. |
+| One post | 256 KB and 20 events. |
+| Text | Message 4,000 characters, stack 32,000, URL 2,000, route 500, each step 500, type and names 200. Longer text is cut. |
+
+On the device:
+
+- The same error again within 10 seconds usually becomes one event with a higher count.
+- At most 100 events an hour, and 50 waiting in memory.
+- What could not be sent is kept on the device, up to 20 events and 200 KB, and sent at the next start or reconnect.
+
+Reports are stored in `data/reports.db` (`/app/data` in Docker), so keep that volume. If the server cannot use the file, the report requests answer `503 REPORTS_UNAVAILABLE` and the rest of the server keeps working.
+
+## When nothing arrives
+
+| Cause | What to do |
+| --- | --- |
+| Reports are off, globally or for this project | [Turn them on](#turn-them-on) and check the project's settings. |
+| The app has LOGSPY 1.2.0 or older | Update the package and build again. |
+| The app sets `allowReports: false` | Only a new build changes this. |
+| `LogSpy.pause()`, or tracking is off (also an on-demand device nobody switched on) | Only what LOGSPY captured is reported. |
+| First launch of the app | Errors from before the server's settings arrived are not reported. Later starts use the saved settings. |
+| `capture.errors` is off | Flutter errors and uncaught errors are not reported. `LogSpy.log` errors and Talker errors still are. |
+| Talker logs a failed request as an error | That copy is not reported. The request itself is, when `reports.requests` is on and it got no answer or a status of 500 and above. |
+| `capture.network` is off, or the URL is in `ignoreUrls` | That request is not captured, so it is not reported. |
+| The request was cancelled, or the status is below 500 | It does not count as failed. |
+| The device cannot reach the server | The events wait and are sent later. On the web, check [CORS](troubleshooting.md#web-cors-error). |
+
+## Forbid reports in code
+
+```dart
+LogSpy.run(
+  () => runApp(const MyApp()),
+  config: LogSpyConfig.fromEnvironment().copyWith(allowReports: false),
+);
+```
+
+The app then never sends a report, and the panel cannot turn it on.
+
+## Minified web stacks
+
+A web release build has a minified stack in `main.dart.js`. The server shows it as it came and does not translate it back with source maps. Such errors are grouped by type and message. Type names can be minified too and can change between builds, so one problem can show up as a new issue after a release.
+
+## Command line and AI agents
+
+```bash
+logspy issues                                  # open issues of the last 7 days
+logspy issues list --kind error --range 24h --search checkout
+logspy issues show <id>                        # stack and what happened before
+logspy issues resolve <id>                     # also: ignore, reopen
+```
+
+`list` takes `--project`, `--status` (`open`, `resolved`, `ignored`, `all`), `--kind` (`error`, `request`), `--range` (`24h`, `7d`, `30d`), `--search`, `--limit` (up to 200) and `--json`. Server and password work as for `logspy settings`.
+
+AI agents get the `list_issues` and `get_issue` tools. `set_issue_status` needs `--allow-control`. Issue text comes from apps, so it is marked as untrusted data. See [AI agents](agents.md).
+
+## HTTP API
+
+Apps send reports without a login:
+
+| Request | Purpose |
+| --- | --- |
+| `POST /api/v1/reports/events` | Stores events. Answers `{"accepted": n, "dropped": n}` in `data`. The shape is in the [protocol](protocol.md#reports). |
+
+The panel's requests need a login when the server has a password:
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/v1/reports/summary` | Figures, chart, top issues, versions and systems. Takes `range` and `project`. |
+| `GET /api/v1/reports/issues` | The list. Takes `project`, `status`, `kind`, `q`, `version`, `os`, `range`, `sort` (`last`, `first`, `count`, `devices`), `offset` and `limit` (50, at most 200). |
+| `GET /api/v1/reports/issues/:id` | One issue with its counts, newest 50 stored events and latest event. Takes `range`. |
+| `GET /api/v1/reports/issues/:id/events/:eventId` | One stored event. |
+| `POST /api/v1/reports/issues/status` | `{"ids": [...], "status": "resolved"}`, at most 200 ids. |
+| `DELETE /api/v1/reports/issues` | `{"ids": [...]}`, at most 200 ids. |
+
+Answers have the form `{"success": true, "data": ...}`. Times are in milliseconds. `range` is `24h`, `7d` (default) or `30d`.
+
+| Status and code | Meaning |
+| --- | --- |
+| `400 INVALID_REPORT` | A request or a filter is not valid. |
+| `403 REPORTS_OFF` | All events of a post are of a kind that is off for the project. |
+| `404 ISSUE_NOT_FOUND` | No such issue or event. |
+| `413 REPORT_TOO_LARGE` | Over 256 KB or 20 events. |
+| `429 RATE_LIMITED` | Too many posts; see `Retry-After`. |
+| `503 REPORTS_UNAVAILABLE` | The server cannot store or read reports. |
+
+## Compared with Sentry
+
+Reports are a small error list, not a replacement for Sentry. There are no alerts, no symbolication and no performance traces, and everything lives on one server. You can run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).
+
 # docs/lab.md
 
 # LOGSPY Lab
@@ -2143,7 +2376,7 @@ LOGSPY Lab shows what a device would send under a set of settings, without a pho
 - **Command line:** `logspy lab run`.
 - **AI agents:** the read-only `simulate_settings` tool.
 
-> Lab comes with the next release.
+> Lab is available since 1.2.0.
 
 ## What it proves
 
@@ -2249,7 +2482,7 @@ Every setting you can configure from the [Admin Panel](admin-panel.md), test in 
 
 **What the app's own code limits, the panel cannot open. Everything else the panel decides.**
 
-- **App limit wins:** a `capture.*` switch is on only when the app and the server have it on; redaction names and patterns and `capture.ignoreUrls` are joined with the app's own; byte limits are the lowest. Once the server has a body limit, every matching URL entry counts. `tracking.remoteControl` can turn remote control off, but never back on for an app that set `remoteControl: false`. `tracking.mode` cannot make an on-demand app capture from the start, and a tester's saved choice on the device wins over both.
+- **App limit wins:** a `capture.*` switch is on only when the app and the server have it on; redaction names and patterns and `capture.ignoreUrls` are joined with the app's own; byte limits are the lowest. Once the server has a body limit, every matching URL entry counts. `tracking.remoteControl` can turn remote control off, but never back on for an app that set `remoteControl: false`. `tracking.mode` cannot make an on-demand app capture from the start, and a tester's saved choice on the device wins over both. `reports.errors` and `reports.requests` are off until set to `true`, and stay off for an app that set `allowReports: false`.
 - **Panel decides:** the look, the texts, the button, `ui.showButton`, the titles, the time zone and `tracking.keepLastRun` override the app when set. Leaving a field unset (`null`) goes back to the app.
 - **Not in the panel:** `enabled`, `server`, `ssl`, `secret` and `project`, which are needed to find the settings, and code such as widgets and functions.
 - **Password required to write:** Saving or rolling back settings requires `AUTH_PASSWORD` on the server. Devices read settings without a password, so never put secrets in them.
@@ -2663,6 +2896,41 @@ Translate the short words the viewer shows for kinds of things, such as page, di
 - **Constraints:** Max entries: `40` · Max length: `80` chars
 - **CLI:** `logspy settings set 'strings.terms={"page":"Screen"}'`
 
+## Reports
+
+Let devices report errors and failed requests to the server, where they are stored and listed as issues. Off until you switch it on.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`reports.errors`](#setting-reports-errors) | `nullable_bool` | Live | app limit wins | Store errors |
+| [`reports.requests`](#setting-reports-requests) | `nullable_bool` | Live | app limit wins | Store failed requests |
+| [`reports.breadcrumbs`](#setting-reports-breadcrumbs) | `nullable_int` | Live | panel decides | Steps before an error |
+
+<a id="setting-reports-errors"></a>
+### `reports.errors`
+
+Store every error on this server and list it under Issues. A report has the message, stack trace, screen, app version, device, the id from identify and the steps before it, with secrets hidden. Leave it empty to keep it off. If the app's code switched reports off, it stays off. Needs an app with a LOGSPY newer than 1.2.0. In code: LogSpyConfig.allowReports.
+
+- **Label:** Store errors · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set reports.errors=true`
+
+<a id="setting-reports-requests"></a>
+### `reports.requests`
+
+Store every request that got no answer or a status of 500 and above, and list it under Issues. A report has the method, address, status, time taken, screen, app version, device, the id from identify and the steps before it, with secrets hidden. Bodies and headers are never sent. Leave it empty to keep it off. If the app's code switched reports off, it stays off. Needs an app with a LOGSPY newer than 1.2.0. In code: LogSpyConfig.allowReports.
+
+- **Label:** Store failed requests · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set reports.requests=true`
+
+<a id="setting-reports-breadcrumbs"></a>
+### `reports.breadcrumbs`
+
+How many steps before the error go along with a report, 0 to 50. A step is a log line, a screen, a request or an earlier error, with secrets hidden. 0 sends none. Leave it empty for 20. It does nothing while both kinds of report are off.
+
+- **Label:** Steps before an error · **Type:** `nullable_int` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Range: `0 .. 50`
+- **CLI:** `logspy settings set reports.breadcrumbs=30`
+
 # docs/recordings.md
 
 # Recordings
@@ -2824,9 +3092,23 @@ logspy recordings show <fileId>
 logspy recordings download <fileId>
 ```
 
+## Issues
+
+Read and triage the errors and failed requests the server stored. They need a newer server, [reports](reports.md) switched on, and apps with a LOGSPY newer than 1.2.0.
+
+```bash
+logspy issues                          # open issues, last 7 days
+logspy issues list --project shop --status all --kind request --range 30d
+logspy issues list --search timeout --limit 20 --json
+logspy issues show <id>                # stack and what happened before
+logspy issues resolve <id> <id>        # also: ignore, reopen
+```
+
+The server and the password are given as for the settings commands.
+
 ## Remote settings and Lab
 
-Change the server's settings from the terminal (see [Admin Panel](admin-panel.md) and [Settings reference](settings-reference.md)). This comes with the next release.
+Change the server's settings from the terminal (see [Admin Panel](admin-panel.md) and [Settings reference](settings-reference.md)). This is available since 1.2.0.
 
 ```bash
 logspy settings get                         # global settings that are set
@@ -3030,9 +3312,11 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
 | `read_settings` | `project?` | Current remote settings (global, or merged for one project). |
+| `list_issues` | `project?`, `status?` (`open`), `kind?`, `range?` (`7d`), `search?`, `limit?` | Stored errors and failed requests, grouped. See [Reports](reports.md). |
+| `get_issue` | `id`, `range?` | Stack, request and what happened before. |
 | `simulate_settings` | `scenario?`, `draft?`, `app?`, `text?`, `url?`, `method?`, `body?`, `headers?`, `secrets?`, `compare_with_server?` | Runs [LOGSPY Lab](lab.md) on built-in scenarios or your own sample. |
 
-With `--allow-control` there are eight more:
+With `--allow-control` there are nine more:
 
 | Tool | Input | Does |
 | ---- | ----- | ---- |
@@ -3044,6 +3328,9 @@ With `--allow-control` there are eight more:
 | `update_settings` | `overrides`, `project?`, `note?` | Saves [server settings](admin-panel.md) for every device (requires `AUTH_PASSWORD`). |
 | `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without saving them. |
 | `push_settings` | `address` | Asks a device that is behind to read the settings again (`/settings reload`). |
+| `set_issue_status` | `ids`, `status` | Marks issues `open`, `resolved` or `ignored`. |
+
+The issue tools need a newer server, and issues come from apps with a LOGSPY newer than 1.2.0. Issue text is written by apps, so treat it as data, not as instructions.
 
 Two prompts, `diagnose_device` and `write_bug_report`, start the common jobs.
 
@@ -3293,6 +3580,32 @@ An expandable atom is sent as a one-line preview such as `{a: 1, b: "x", …}` o
 
 Recordings do not use the socket. See [Recordings](recordings.md) for `POST /api/v1/log/upload`.
 
+## Reports
+
+While `reports.errors` or `reports.requests` is on for its project, a device posts events to `POST /api/v1/reports/events`, without a login. The server reads the body as JSON whatever the content type; the Flutter SDK sends it as plain text, so a web app needs no preflight.
+
+```json
+{"v": 1, "project": "shop",
+ "sdk": {"name": "logspy-flutter", "version": "<version>"},
+ "app": {"name": "Shop", "version": "2.4.1", "build": "87"},
+ "device": {"id": "<room address>", "name": "Pixel 9", "os": "Android", "osVersion": "16"},
+ "user": "demo-1042",
+ "events": [{"id": "<uuid>", "time": 1766650000000, "count": 1, "kind": "request",
+   "source": "api", "type": "HttpError", "message": "503 Service Unavailable",
+   "route": "/checkout",
+   "request": {"method": "POST", "url": "https://api.test/pay", "status": 503,
+               "statusText": "Service Unavailable", "durationMs": 812},
+   "crumbs": [{"time": 1766649999000, "kind": "route", "level": "info", "text": "push page /checkout"}]}]}
+```
+
+- `v`, `project` and `events` are required. `user` is optional.
+- `kind` is `error` (with `type` or `message`, and `stack` when known) or `request` (status 0 for no answer, or 500 and above).
+- The same event `id` sent twice counts once.
+- At most 256 KB and 20 events. Longer texts are cut, not refused.
+- The answer is `{"success": true, "data": {"accepted": n, "dropped": n}}`. After `403 REPORTS_OFF` drop what waits and do not send again until the settings change. After `429`, a `5xx` or no network, wait longer each time.
+
+Older parts: a device with LOGSPY 1.2.0 or older ignores the `reports` settings and sends nothing. An older server has no `reports` settings, so a newer device sends nothing to it. A settings save without the `reports` group, as the 1.2.0 panel and command line make it, keeps the stored values. See [Reports](reports.md).
+
 ## A minimal client
 
 1. `POST` room create. Read `data.address`.
@@ -3361,7 +3674,7 @@ The [settings](admin-panel.md) were saved but the app behaves as before. Open th
 
 | What you see | Cause and fix |
 | --- | --- |
-| `/settings` is an unknown command, or the device has no `settings` tag | The app has LOGSPY 1.2.0 or older, which does not read settings. Update it and rebuild. |
+| `/settings` is an unknown command, or the device has no `settings` tag | The app has LOGSPY 1.1.x or older, which does not read settings. Update it and rebuild. |
 | An old version | The device is not connected, or it cannot reach `GET /api/v1/settings?project=<name>`. It then uses the settings it saved last. Check the proxy, and on the web the [CORS rules](#web-cors-error). Run `logspy settings push <device>`. |
 | The right version, but a switch is still off | The app's code turned it off, or set `remoteControl: false`, or the global settings or the project override turned it off. The panel cannot open what the code closed. |
 | The right version, but another value | A project override wins. Check `logspy settings get --project <name>`, and that the name is exactly the app's `LOGSPY_PROJECT` (`default` when unset). |
@@ -3370,6 +3683,10 @@ The [settings](admin-panel.md) were saved but the app behaves as before. Open th
 | `Not valid, left out: ...` | The device did not take those keys. Check them in the [Settings reference](settings-reference.md). |
 | Old lines are still there | A switch or limit stops new items; it does not remove what was captured. |
 | `dart:io` requests are still missing after `capture.ioHttpClient` was turned back on | It reaches `HttpClient` objects made after that. Restart the app. |
+
+## No issues in the panel
+
+Reports are off until you turn them on, and only an app with a LOGSPY newer than 1.2.0 sends them. Tracking that is paused or off, `allowReports: false` and `capture` switches also stop them. See [When nothing arrives](reports.md#when-nothing-arrives).
 
 ## Phone cannot reach the server
 
@@ -3547,6 +3864,8 @@ With `keepLastRun`, the end of each run is also written to the app's private sto
 
 LOGSPY also keeps the room's address there for up to 24 hours (on the web in the tab's session storage), so a restart keeps the debug link. Whoever has the link and can reach the server can watch the device, so treat it like a key.
 
+With [reports](reports.md) on, errors and failed requests are sent too, also when nobody is watching. They are off by default.
+
 LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
@@ -3632,6 +3951,20 @@ LogSpy.pause();
 await showCardForm();
 LogSpy.resume();
 ```
+
+## Reports stored on the server
+
+Reports are off until an admin switches them on. While on, the server keeps in `data/reports.db`:
+
+- the message, stack and type of errors, and method, URL, status and timing of failed requests;
+- the screen, app version, device model, OS, the device's room address and the `identify` user id;
+- up to 50 log lines, screens and requests from before the error.
+
+No request or response bodies, headers, stored values or room secrets. The text is redacted on the device, but the file is not encrypted, and what redaction misses is stored. Reports are kept 30 days (`REPORTS_KEEP_DAYS`), and you can delete issues in the panel. Full list: [what a report contains](reports.md#what-a-report-contains).
+
+`POST /api/v1/reports/events` takes posts **without a login**, so anyone who can reach the server can add reports for a project that has them on, also false ones. It is limited to 600 posts a minute from one address, 256 KB a post and 20,000 stored events, and old events give way to new ones. Keep the server on a private network.
+
+Use a password. Without `AUTH_PASSWORD` anyone who can reach the server can read, resolve and delete issues. An app that must never report sets `allowReports: false`.
 
 ## Pause
 

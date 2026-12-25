@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { ChoiceSelect } from '../Settings/RowControls';
 import { effectiveAccent, toListItem, withAccent } from './tweaks-model';
 
 interface QuickTweaksProps {
@@ -23,6 +24,25 @@ interface QuickTweaksProps {
   global: I.RemoteSettingsData | null;
   onChange: (next: I.RemoteSettingsData) => void;
 }
+
+/** Every tweak is one cell: the label above, a 44px control below. */
+const Cell = ({
+  label,
+  note,
+  children,
+}: {
+  label: ReactNode;
+  note?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className="flex min-w-0 flex-col gap-1">
+    <span className="text-xs text-muted-foreground">{label}</span>
+    <div className="flex h-11 min-w-0 items-center gap-2 [&>button[role=combobox]]:w-full">
+      {children}
+    </div>
+    {note && <span className="text-xs text-muted-foreground">{note}</span>}
+  </div>
+);
 
 const SwitchRow = ({
   label,
@@ -37,25 +57,18 @@ const SwitchRow = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
-      <span>
-        {label}
-        {locked && (
-          <span className="block text-xs text-muted-foreground">
-            {t('lab.tweaks.global')}
-          </span>
-        )}
-      </span>
-      <Switch checked={checked} disabled={locked} onCheckedChange={onChange} />
-    </label>
+    <Cell label={label} note={locked && t('lab.tweaks.global')}>
+      <label className="flex h-11 min-w-11 items-center">
+        <Switch
+          aria-label={label}
+          checked={checked}
+          disabled={locked}
+          onCheckedChange={onChange}
+        />
+      </label>
+    </Cell>
   );
 };
-
-const STATES = [
-  { id: 'default', value: null },
-  { id: 'on', value: true },
-  { id: 'off', value: false },
-];
 
 const StorageRow = ({
   scope,
@@ -66,43 +79,32 @@ const StorageRow = ({
   const { t } = useTranslation();
   // Storage is joined with Global: once off there, a project cannot open it.
   const locked = global?.capture.storage === false;
+  const value = effective.capture.storage;
   return (
-    <div className="flex flex-col gap-1 sm:col-span-2">
-      <span className="text-sm">{t('lab.tweaks.storage')}</span>
-      <div
-        role="group"
-        aria-label={String(t('lab.tweaks.storage'))}
-        className="inline-flex self-start rounded-lg border border-border bg-muted/40 p-0.5"
-      >
-        {STATES.map((state) => {
-          const active = effective.capture.storage === state.value;
-          return (
-            <Button
-              key={state.id}
-              type="button"
-              size="touch"
-              variant={active ? 'default' : 'ghost'}
-              aria-pressed={active}
-              disabled={locked}
-              className="px-3 text-sm"
-              onClick={() =>
-                onChange({
-                  ...scope,
-                  capture: { ...scope.capture, storage: state.value },
-                })
-              }
-            >
-              {t(`lab.tweaks.${state.id}`)}
-            </Button>
-          );
-        })}
-      </div>
-      {locked && (
-        <span className="text-xs text-muted-foreground">
-          {t('lab.tweaks.global')}
-        </span>
-      )}
-    </div>
+    <Cell
+      label={t('lab.tweaks.storage')}
+      note={locked && t('lab.tweaks.global')}
+    >
+      <ChoiceSelect
+        label={String(t('lab.tweaks.storage'))}
+        unset={String(t('lab.tweaks.default'))}
+        value={value === null ? null : value ? 'on' : 'off'}
+        options={[
+          { value: 'on', label: String(t('lab.tweaks.on')) },
+          { value: 'off', label: String(t('lab.tweaks.off')) },
+        ]}
+        disabled={Boolean(locked)}
+        onChange={(next) =>
+          onChange({
+            ...scope,
+            capture: {
+              ...scope.capture,
+              storage: next === null ? null : next === 'on',
+            },
+          })
+        }
+      />
+    </Cell>
   );
 };
 
@@ -113,10 +115,7 @@ const LookRows = ({ scope, effective, global, onChange }: QuickTweaksProps) => {
   const maxBytes = effective.privacy.maxBodyBytes;
 
   const field = (label: string, control: ReactNode) => (
-    <div className="flex items-center gap-2">
-      <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
-      {control}
-    </div>
+    <Cell label={label}>{control}</Cell>
   );
 
   return (
@@ -147,7 +146,7 @@ const LookRows = ({ scope, effective, global, onChange }: QuickTweaksProps) => {
         >
           <SelectTrigger
             aria-label="Preset"
-            className="flex-1 data-[size=default]:h-11"
+            className="w-full data-[size=default]:h-11"
           >
             <SelectValue />
           </SelectTrigger>
@@ -234,7 +233,7 @@ export const QuickTweaks = (props: QuickTweaksProps) => {
   );
 
   return (
-    <Card className="gap-3 p-4">
+    <Card className="gap-3 p-4 border border-border/40 ring-0">
       <h2 className="m-0 text-sm font-semibold">
         <Button
           type="button"
@@ -252,7 +251,7 @@ export const QuickTweaks = (props: QuickTweaksProps) => {
         </Button>
       </h2>
       {open && (
-        <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-border/40 pt-3 sm:grid-cols-2 md:grid-cols-3">
           {pattern('phone', 'Phone pattern')}
           {pattern('iran_national_id', 'Iranian national ID')}
           <SwitchRow

@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Empty,
@@ -373,49 +374,55 @@ const RoomList = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-background text-foreground">
-      <div className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-border bg-background p-3">
-        <div className="relative flex-1">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            aria-label={
-              t('connections.search-label', {
-                defaultValue: 'Search devices',
-              }) as string
-            }
-            placeholder={
-              t('connections.search-placeholder', {
-                defaultValue: 'Search device ID, project or title',
-              }) as string
-            }
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-11 pl-9 text-base md:h-9 md:text-sm"
-          />
-        </div>
-        <Button
-          variant="outline"
-          size="touch"
-          className="md:h-9 md:min-h-0 md:text-sm"
-          onClick={() => openSheet(true)}
-        >
-          <ListFilter />
-          {t('common.filter')}
-          {activeFilterCount > 0 && (
-            <Badge>
-              {activeFilterCount}
-              <span className="sr-only">
-                {t('connections.active-filters', {
-                  defaultValue: 'active filters',
-                })}
-              </span>
-            </Badge>
-          )}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('nav.devices', { defaultValue: 'Devices' })}
+        className="[&>div>div:last-child]:w-full sm:[&>div>div:last-child]:w-auto"
+        actions={
+          <>
+            <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                aria-label={
+                  t('connections.search-label', {
+                    defaultValue: 'Search devices',
+                  }) as string
+                }
+                placeholder={
+                  t('connections.search-placeholder', {
+                    defaultValue: 'Search device ID, project or title',
+                  }) as string
+                }
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-11 pl-9 text-base md:h-9 md:text-sm"
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="touch"
+              className="md:h-9 md:min-h-0 md:text-sm"
+              onClick={() => openSheet(true)}
+            >
+              <ListFilter />
+              {t('common.filter')}
+              {activeFilterCount > 0 && (
+                <Badge>
+                  {activeFilterCount}
+                  <span className="sr-only">
+                    {t('connections.active-filters', {
+                      defaultValue: 'active filters',
+                    })}
+                  </span>
+                </Badge>
+              )}
+            </Button>
+          </>
+        }
+      />
 
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-3">
         <span className="text-xs text-muted-foreground" aria-live="polite">
@@ -439,7 +446,7 @@ const RoomList = () => {
         />
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         {showMaximumAlert && (
           <div className="px-3 pt-3">
             <Alert>

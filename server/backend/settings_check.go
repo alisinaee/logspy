@@ -105,7 +105,8 @@ func checkSaveShape(body []byte) error {
 	groups := reflect.TypeOf(RemoteSettingsData{})
 	for i := 0; i < groups.NumField(); i++ {
 		group := groups.Field(i).Tag.Get("json")
-		if raw, ok := in.Settings[group]; !ok || string(raw) == "null" {
+		// reports is newer than the other groups; save keeps the stored one.
+		if raw, ok := in.Settings[group]; group != "reports" && (!ok || string(raw) == "null") {
 			return fmt.Errorf("settings.%s is required", group)
 		}
 	}

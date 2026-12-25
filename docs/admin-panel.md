@@ -1,11 +1,12 @@
 # Admin Panel
 
-The Settings page of the server (`/#/settings`) changes what connected apps capture, hide and show, without a new build. The same settings can be changed with `logspy settings`, with the MCP tools for [AI agents](agents.md), or over [HTTP](#http-api).
+The admin panel is the web page of your LOGSPY server. Open `http://<host:port>` in a browser. It shows what is broken, which devices are connected, and changes what apps do, without a new build.
 
-**What the app's own code limits, the panel cannot open. Everything else the panel decides.**
+Overview, Issues and reports need a newer server than 1.2.0, and reports need an app with a LOGSPY newer than 1.2.0. The settings are available since 1.2.0; apps with LOGSPY 1.1.x or older do not read them.
 
-> This comes with the next release of the server and the packages. Apps with LOGSPY 1.2.0 or older do not read these settings. 1.2.0 takes only the [privacy rules](security.md#the-servers-privacy-policy).
-
+- [The pages](#the-pages)
+- [What to do first](#what-to-do-first)
+- [Settings](#settings)
 - [Set up with no settings in code](#set-up-with-no-settings-in-code)
 - [What the panel can change](#what-the-panel-can-change)
 - [In code and in the panel](#in-code-and-in-the-panel)
@@ -15,6 +16,32 @@ The Settings page of the server (`/#/settings`) changes what connected apps capt
 - [History and rollback](#history-and-rollback)
 - [Try a change on one device](#try-a-change-on-one-device)
 - [HTTP API](#http-api)
+
+## The pages
+
+| Page | Address | What it is for |
+| --- | --- | --- |
+| **Overview** | `/#/overview` | The start page. Events, new issues, affected devices and live devices over 24 hours, 7 days or 30 days, a chart, the issues that need attention, app versions and systems. |
+| **Issues** | `/#/issues` | Stored errors and failed requests, grouped. Resolve, ignore or delete them. See [Reports](reports.md). |
+| **Devices** | `/#/room-list` | Connected devices. Open one to watch its console, network and screens live, switch tracking on or record. See [Track, record and act](remote-control.md). |
+| **Recordings** | `/#/recordings` | Saved sessions. See [Recordings](recordings.md). |
+| **Settings** | `/#/settings` | What apps capture, hide, report and show. |
+| **Lab** | `/#/lab` | What a device would send under draft settings. See [LOGSPY Lab](lab.md). |
+
+On a wide screen the pages are in a sidebar. On a phone, Overview, Issues, Devices and Recordings are in a bottom bar, and **More** holds Settings, Lab and Docs.
+
+## What to do first
+
+1. Start the server with a password: set `AUTH_PASSWORD`. Without one anyone who can reach the server can open the panel, and settings cannot be saved.
+2. Run your app with `LOGSPY_SERVER` set and check that it shows under **Devices**. See [Getting started](getting-started.md).
+3. On **Overview**, press **Turn on reports** if you want errors kept on the server. Read [what is stored](reports.md#what-a-report-contains) first.
+4. Under **Settings**, add your own secret field names in **Privacy**, and try them in **Lab**.
+
+## Settings
+
+The Settings page changes what connected apps capture, hide and show, without a new build. The same settings can be changed with `logspy settings`, with the MCP tools for [AI agents](agents.md), or over [HTTP](#http-api).
+
+**What the app's own code limits, the panel cannot open. Everything else the panel decides.**
 
 ## Set up with no settings in code
 
@@ -53,14 +80,15 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 
 ## What the panel can change
 
-| Tab | Settings |
+| Section | Settings |
 | --- | --- |
+| **Reports** | `reports.*`: store errors, store failed requests, steps before an error. See [Reports](reports.md). |
 | **Privacy** | `privacy.*`: extra header and field names, patterns, body limits, limits per URL. |
 | **Capture** | `capture.*`: print, debugPrint, errors, network, `dart:io`, routes, storage, ignored URLs. |
 | **Tracking** | `tracking.*`: mode, keep the last run, remote control, time zone, the label in the device list. |
-| **UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
-| **Theme** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
-| **Devices** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
+| **Floating button & UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
+| **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
+| **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
 
 Every setting, with its limits, is in the [Settings reference](settings-reference.md). A field you leave unset goes back to what the app does.
 
@@ -81,6 +109,7 @@ These cannot be set from the panel:
 | Secret names, patterns, ignored URLs, hidden sheet items | The panel's list is added to the app's. |
 | Body limits | The lowest wins. |
 | `tracking.remoteControl` | The panel can turn it off. It cannot turn on what the app set to `false`. |
+| `reports.errors`, `reports.requests` | Off until the panel sets `true`. An app with `allowReports: false` never sends. |
 | `tracking.mode` | The panel cannot make an on-demand app capture from the start. A choice a tester saved on the device wins over app and panel. |
 | Everything else | The panel's value replaces the app's: `ui.showButton`, the look, the texts, the titles, the time zone, `tracking.keepLastRun`. |
 
@@ -97,6 +126,7 @@ These cannot be set from the panel:
 | `timeZone` | `tracking.timeZone` |
 | `tracking` | `tracking.mode` |
 | `remoteControl` | `tracking.remoteControl` (off only) |
+| `allowReports` | `reports.errors`, `reports.requests` (`false` in code keeps them off) |
 | `keepLastRun` | `tracking.keepLastRun` |
 | `showFloatingButton` | `ui.showButton` |
 | `capture` | `capture.*` and `privacy.*`, below |
@@ -149,7 +179,7 @@ The server's values are also applied on top of a later `LogSpy.setUi`.
 | Connected | The server tells it at once. It reads the settings again within about 2 seconds, also with remote control off. |
 | Not connected | At its next start or connect. A mobile app reconnects when it returns to the foreground. |
 | Offline at start | It uses the settings it read last, saved on the device. A device that never reached the server uses the app's own. |
-| LOGSPY 1.2.0 or older | Never. 1.2.0 takes only the privacy rules. |
+| LOGSPY 1.1.x or older | Never. |
 
 - A switch you turn off stops new items. It does not remove what was already captured or sent.
 - `capture.debugPrint` off leaves that text out entirely, also as a `print` line. It still shows in the normal console.
@@ -205,7 +235,7 @@ logspy settings history
 logspy settings rollback 3 --note "Back to the old limits"
 ```
 
-In the panel the history is on the **Devices** tab. A rollback restores the global settings and the project overrides of that version as a new version. To go back to "nothing set", use `logspy settings reset --all`, which resets the global settings and leaves project overrides.
+In the panel the history is in the **Devices & history** section. A rollback restores the global settings and the project overrides of that version as a new version. To go back to "nothing set", use `logspy settings reset --all`, which resets the global settings and leaves project overrides.
 
 A save sends the version you loaded. When somebody else saved first it is refused with `409 VERSION_CONFLICT`. Load again and repeat your change.
 
@@ -240,7 +270,7 @@ In the panel, open [LOGSPY Lab](lab.md) and use **Try on a device**.
 
 Answers have the form `{"success": true, "data": ...}`.
 
-A `PUT` replaces everything. `settings` must have all six groups (`privacy`, `capture`, `tracking`, `ui`, `theme`, `strings`), a field you leave out becomes unset, `projects` must be there (`{}` for none), and an unknown field is refused. So read, change and send back:
+A `PUT` replaces everything. `settings` must have six groups (`privacy`, `capture`, `tracking`, `ui`, `theme`, `strings`), a field you leave out becomes unset. The `reports` group is the exception: when a save leaves it out, the stored values are kept. Also, `projects` must be there (`{}` for none), and an unknown field is refused. So read, change and send back:
 
 ```bash
 TOKEN=$(curl -s "$SERVER/api/v1/auth/verify" -H 'Content-Type: application/json' \

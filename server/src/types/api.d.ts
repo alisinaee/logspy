@@ -59,6 +59,11 @@ declare namespace I {
     | 'actions';
 
   export interface RemoteSettingsData {
+    reports: {
+      errors: boolean | null;
+      requests: boolean | null;
+      breadcrumbs: number | null;
+    };
     privacy: {
       headers: string[];
       keys: string[];

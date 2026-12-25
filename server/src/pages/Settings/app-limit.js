@@ -1,5 +1,7 @@
 /** What "app limit wins" means for one setting of the schema. */
 const NOTES = {
+  'reports.errors': 'An app with allowReports: false never sends reports.',
+  'reports.requests': 'An app with allowReports: false never sends reports.',
   'tracking.mode': 'An app set to on-demand stays on-demand.',
   'capture.ioHttpClient':
     'On means allowed if the app allows it. Turned back on, it reaches new connections only.',

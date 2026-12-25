@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import copy from 'copy-to-clipboard';
 import { ArrowLeft, Copy, ExternalLink, Save } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,81 +60,86 @@ export const LabHeader = ({
   const count = changes.length;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="m-0 text-lg font-semibold">LOGSPY Lab</h1>
-          <Badge variant={count ? 'default' : 'secondary'}>
-            {count
-              ? t('lab.draft', { count })
-              : t('lab.published', { version })}
-          </Badge>
-          {project && <Badge variant="outline">Project: {project}</Badge>}
-          {isDemo && <Badge variant="secondary">Demo relay</Badge>}
-        </div>
-        <p className="m-0 text-sm text-muted-foreground">
-          See what a device would send before you publish.
-        </p>
-        <Button
-          type="button"
-          variant="link"
-          size="touch"
-          className="px-0 text-sm"
-          onClick={showOwnData}
-        >
-          {t('lab.test-own')}
-        </Button>
-      </div>
-
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" size="touch" onClick={onBack}>
-          <ArrowLeft />
-          Settings
-        </Button>
-        <Button
-          type="button"
-          size="touch"
-          className="flex-1 sm:flex-none"
-          disabled={!editable || publishing || count === 0}
-          onClick={() => onCheck() && setConfirm(true)}
-        >
-          {publishing ? <Spinner className="size-4" /> : <Save />}
-          {count
-            ? t('lab.publish.button', { count })
-            : t('lab.publish.nothing')}
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1">
-        <Button
-          type="button"
-          variant="outline"
-          size="touch"
-          className="px-2 text-sm"
-          aria-label="Copy CLI command"
-          onClick={() => {
-            copy(cliCommand());
-            message.success('CLI command copied');
-          }}
-        >
-          <Copy />
-          CLI
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="touch"
-          className="px-2 text-sm"
-          nativeButton={false}
-          render={<a href={getLabDocsUrl()} target="_blank" rel="noreferrer" />}
-        >
-          Docs
-          <ExternalLink />
-        </Button>
+    <>
+      <PageHeader
+        title="LOGSPY Lab"
+        description="See what a device would send before you publish."
+        badge={
+          <>
+            <Badge variant={count ? 'default' : 'secondary'}>
+              {count
+                ? t('lab.draft', { count })
+                : t('lab.published', { version })}
+            </Badge>
+            {project && <Badge variant="outline">Project: {project}</Badge>}
+            {isDemo && <Badge variant="secondary">Demo relay</Badge>}
+          </>
+        }
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="touch"
+              className="px-2 text-sm text-muted-foreground"
+              onClick={showOwnData}
+            >
+              {t('lab.test-own')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="touch"
+              className="px-2 text-sm text-muted-foreground"
+              aria-label="Copy CLI command"
+              onClick={() => {
+                copy(cliCommand());
+                message.success('CLI command copied');
+              }}
+            >
+              <Copy />
+              CLI
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="touch"
+              className="px-2 text-sm text-muted-foreground"
+              nativeButton={false}
+              render={
+                <a href={getLabDocsUrl()} target="_blank" rel="noreferrer" />
+              }
+            >
+              Docs
+              <ExternalLink />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
+              onClick={onBack}
+            >
+              <ArrowLeft />
+              Settings
+            </Button>
+            <Button
+              type="button"
+              size="touch"
+              disabled={!editable || publishing || count === 0}
+              onClick={() => onCheck() && setConfirm(true)}
+            >
+              {publishing ? <Spinner className="size-4" /> : <Save />}
+              {count
+                ? t('lab.publish.button', { count })
+                : t('lab.publish.nothing')}
+            </Button>
+          </>
+        }
+      >
         <Tabs
           value={viewMode}
           onValueChange={(value) => onViewMode(value as ViewMode)}
-          className="ml-auto"
+          className="items-end"
         >
           <TabsList
             activateOnFocus
@@ -148,7 +154,7 @@ export const LabHeader = ({
             </TabsTrigger>
           </TabsList>
         </Tabs>
-      </div>
+      </PageHeader>
 
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
@@ -179,6 +185,6 @@ export const LabHeader = ({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 };

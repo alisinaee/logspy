@@ -332,7 +332,13 @@
     "devices": "Devices",
     "recordings": "Recordings",
     "settings": "Settings",
-    "lab": "Lab"
+    "lab": "Lab",
+    "issues": "Issues",
+    "overview": "Overview",
+    "docs": "Docs",
+    "monitor": "Monitor",
+    "configure": "Configure",
+    "more": "More"
   },
   "recordings": {
     "no-routes": "This recording has no navigation steps.",
@@ -469,8 +475,10 @@
     "kpi-truncated": "Truncated",
     "kpi-bytes-saved": "Bytes Saved",
     "kpi-diff": "Diff vs Published",
-    "test-own": "Test your own data",
+    "test-own": "Your own data",
     "secrets": {
+      "all": "Show all {{total}}",
+      "fewer": "Show fewer",
       "none": "No secrets visible",
       "none-hint": "Every planted secret is hidden or not sent.",
       "visible_one": "{{count}} secret visible",
@@ -519,6 +527,59 @@
     }
   },
   "settings": {
+    "scope": { "add": "Add project…" },
+    "title": "Settings",
+    "search": {
+      "label": "Search settings",
+      "none": "No setting matches.",
+      "clear": "Clear search",
+      "count_one": "{{count}} setting found",
+      "count_other": "{{count}} settings found"
+    },
+    "section": {
+      "nav": "Settings sections",
+      "reports": "Reports",
+      "privacy": "Privacy",
+      "capture": "Capture",
+      "tracking": "Tracking",
+      "ui": "Floating button & UI",
+      "theme": "Theme & texts",
+      "devices": "Devices & history"
+    },
+    "group": {
+      "secrets": "Hidden secrets",
+      "bodies": "Body size",
+      "sends": "What devices send",
+      "skipped": "Skipped requests",
+      "recording": "Recording",
+      "device": "Name and clock",
+      "button": "Floating button",
+      "viewer": "Viewer and sheet",
+      "look": "Look",
+      "texts": "Texts and language"
+    },
+    "reports": {
+      "title": "What devices report",
+      "errors": "Store errors",
+      "requests": "Store failed requests",
+      "inherit": "Same as Global"
+    },
+    "row": {
+      "details": "Details",
+      "details-of": "Details of {{label}}",
+      "default": "Default",
+      "key": "Key",
+      "copy": "Copy key {{key}}",
+      "copied": "Key copied",
+      "code": "In code",
+      "applies": "Applies",
+      "wins": "Who wins",
+      "docs": "Docs",
+      "changed": "Changed",
+      "unsaved": "Not published",
+      "reset": "Reset",
+      "reset-of": "Reset {{label}}"
+    },
     "limit": {
       "badge": "App limit wins",
       "explain": "A limit in the app's own code beats this switch. {{note}}"
@@ -542,5 +603,159 @@
       "both": "Changed by both, yours kept: {{fields}}",
       "discard": "Discard my draft"
     }
+  },
+  "reports": {
+    "list": {
+      "select-all": "Select all on this page",
+      "issue": "Issue",
+      "trend": "Trend",
+      "select": "Select {{title}}",
+      "summary": "{{events}} events · {{devices}} devices",
+      "failed": "Could not load issues",
+      "no-match": "No matching issues",
+      "clear": "Clear filters",
+      "none-open": "No open issues",
+      "none": "Nothing here",
+      "off": "Reports are off. Turn them on in Overview.",
+      "none-hint": "Nothing with this status in the chosen range.",
+      "status": "Status",
+      "waiting": "Show new issues ({{n}})"
+    },
+    "figure": {
+      "events": "Events",
+      "new": "New issues",
+      "devices": "Affected devices",
+      "live": "Live devices now"
+    },
+    "devices": "Devices",
+    "last-seen": "Last seen",
+    "version": "Version",
+    "bulk": {
+      "deleted": "Deleted: {{n}}",
+      "resolved": "Resolved: {{n}}",
+      "ignored": "Ignored: {{n}}",
+      "reopened": "Reopened: {{n}}",
+      "failed": "That did not work",
+      "label": "Selected issues",
+      "selected": "{{n}} selected"
+    },
+    "status": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "ignored": "Ignored"
+    },
+    "filter": {
+      "search": "Search issues",
+      "project": "Project",
+      "all-projects": "All projects",
+      "kind": "Kind",
+      "all-kinds": "All kinds",
+      "all-versions": "All versions",
+      "system": "System",
+      "all-systems": "All systems",
+      "sort": "Sort",
+      "most-events": "Most events",
+      "most-devices": "Most devices"
+    },
+    "chart": {
+      "errors": "Errors",
+      "requests": "Failed requests",
+      "title": "Events over time",
+      "as-chart": "Show as chart",
+      "as-table": "Show as table",
+      "time": "Time"
+    },
+    "first-seen": "First seen",
+    "action": {
+      "resolve": "Resolve",
+      "ignore": "Ignore",
+      "reopen": "Reopen"
+    },
+    "delete": {
+      "title": "Delete {{n}} issues?",
+      "description": "Their events are removed from the server. This cannot be undone."
+    },
+    "range": {
+      "24h": "24 hours",
+      "7d": "7 days",
+      "30d": "30 days",
+      "label": "Time range"
+    },
+    "label": {
+      "new": "New",
+      "regressed": "Came back",
+      "sample": "Sample data"
+    },
+    "stale": "Could not refresh. Showing the last data.",
+    "event": {
+      "stack": "Stack",
+      "copy-stack": "Copy stack",
+      "frame": "1 framework frame",
+      "frames": "{{n}} framework frames",
+      "method": "Method",
+      "status": "Status",
+      "request": "Request",
+      "before": "What happened before",
+      "no-steps": "No steps came with this event.",
+      "message": "Message",
+      "screen": "Screen"
+    },
+    "first-version": "First version",
+    "last-version": "Last version",
+    "detail": {
+      "live": "Device is live",
+      "device-names": "Device names",
+      "this-event": "This event",
+      "time": "Time",
+      "device": "Device",
+      "app": "App",
+      "user": "User",
+      "source": "Source",
+      "repeats": "Repeats",
+      "missing": "Issue not found",
+      "missing-hint": "It was deleted, or it is older than what the server keeps.",
+      "failed": "Could not load the issue",
+      "deleted": "Issue deleted",
+      "event-failed": "Could not load this event",
+      "no-event": "No stored event",
+      "pruned": "The counts are kept, but the events were removed.",
+      "reopened": "Issue reopened",
+      "resolved": "Issue resolved",
+      "ignored": "Issue ignored",
+      "older": "Older",
+      "newer": "Newer",
+      "position": "Event {{n}} of {{total}} stored",
+      "delete-title": "Delete this issue?"
+    },
+    "versions": "App versions",
+    "systems": "Systems",
+    "overview": {
+      "attention": "Needs attention",
+      "all-issues": "All issues",
+      "nothing-open": "No open issues in this range.",
+      "failed": "Could not load the overview",
+      "live-list": "Live devices",
+      "live-failed": "Could not load devices",
+      "no-live": "No device is connected right now.",
+      "all-devices": "All devices"
+    },
+    "events": "events",
+    "empty": {
+      "title": "No problems reported yet",
+      "how": "To send a test error, run this from a button in your app and wait a few seconds:",
+      "version": "Apps need a LOGSPY version newer than 1.2.0 to send reports."
+    },
+    "off": {
+      "done": "Reports are on",
+      "failed": "Could not turn reports on",
+      "title": "Reports are off",
+      "stored": "With reports on, apps send errors and failed requests to this server: the message, stack, screen, app version, device name, user id if the app sets one, and the last steps before the error. Request and response bodies, headers and stored values are never sent. Reports are off by default.",
+      "no-password": "This server has no panel password, so settings cannot be changed here. Start the server with AUTH_PASSWORD set, then sign in.",
+      "turn-on": "Turn on reports",
+      "project-off": "Saved. If this stays here, the settings of this project switch reports off."
+    },
+    "no-data": "No data in this range",
+    "unknown": "Unknown",
+    "cancel": "Cancel"
   }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: tools `list_issues` and `get_issue`, and with `--allow-control` `set_issue_status`, for the issues a server newer than 1.2.0 stores; `update_settings` still saves to older servers.
+
 ## 1.2.0 - 2026-12-25
 
 - Added: tools `read_settings` and `simulate_settings`, and with `--allow-control` also `update_settings`, `try_settings` and `push_settings`.

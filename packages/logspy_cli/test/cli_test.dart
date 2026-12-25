@@ -17,6 +17,8 @@ Map<String, Object?> map(Object? v) => v! as Map<String, Object?>;
 List<Object?> list(Object? v) => v! as List<Object?>;
 
 void main() {
+  issuesTests();
+
   late Harness h;
   setUp(() async => h = await Harness.start());
   tearDown(() => h.stop());
@@ -1478,7 +1480,7 @@ void main() {
         [for (final c in commands) c['name']],
         [for (final (w, _) in leaves) w.join(' ')],
       );
-      expect(commands, hasLength(44));
+      expect(commands, hasLength(49));
       for (final (words, command) in leaves) {
         final entry = commands.firstWhere((c) => c['name'] == words.join(' '));
         expect(
@@ -1567,5 +1569,79 @@ void main() {
       testOn: '!windows',
       timeout: const Timeout(Duration(minutes: 3)),
     );
+  });
+}
+
+void issuesTests() {
+  group('issues', () {
+    const id = 'a1b2c3d4e5f60718';
+    late Harness h;
+
+    setUp(() async => h = await Harness.start(password: 'secret-pw'));
+    tearDown(() => h.stop());
+
+    test('list is the default, as a table or JSON', () async {
+      final table = await h.call(['issues']);
+      expect(table.code, 0, reason: table.err);
+      expect(table.out, contains(id));
+      expect(table.out, contains('StateError'));
+      final json = await h.call([
+        'issues',
+        '--status',
+        'all',
+        '--kind',
+        'error',
+        '--range',
+        '24h',
+        '--search',
+        'cart',
+        '--json',
+      ]);
+      expect((json.json! as Map)['total'], 1);
+      expect(h.fake.issueQuery, {
+        'status': 'all',
+        'kind': 'error',
+        'range': '24h',
+        'q': 'cart',
+        'limit': '50',
+      });
+    });
+
+    test('show and the status commands', () async {
+      final shown = await h.call(['issues', 'show', id]);
+      expect(shown.out, contains('status: open (came back)'));
+      expect(shown.out, contains('versions: 2.4.1 (4)'));
+      expect(shown.out, contains('What happened before'));
+      for (final (command, status) in [
+        ('resolve', 'resolved'),
+        ('ignore', 'ignored'),
+        ('reopen', 'open'),
+      ]) {
+        final r = await h.call(['issues', command, id, '--json']);
+        expect(r.code, 0, reason: r.err);
+        expect(h.fake.issues.single['status'], status);
+      }
+    });
+
+    test('exit codes, and a server that is too old', () async {
+      expect((await h.call(['issues', 'show', 'ffff'])).code, 2);
+      expect((await h.call(['issues', 'resolve'])).code, 64);
+      h.fake.old12();
+      final old = await h.call(['issues']);
+      expect(old.code, 1);
+      expect(old.err, contains('newer than 1.2.0'));
+      final on = await h.call(['settings', 'set', 'reports.errors=true']);
+      expect(on.code, 1);
+      expect(on.err, contains('newer than 1.2.0'));
+      final other = await h.call(['settings', 'set', 'capture.print=false']);
+      expect(other.code, 0, reason: other.err);
+    });
+
+    test('settings turn reports on and keep them', () async {
+      final on = await h.call(['settings', 'set', 'reports.errors=true']);
+      expect(on.code, 0, reason: on.err);
+      await h.call(['settings', 'set', 'capture.print=false']);
+      expect((h.fake.settingsData['reports']! as Map)['errors'], isTrue);
+    });
   });
 }

@@ -20,7 +20,7 @@ An MCP server that lets AI agents (Claude Code, Codex, Cursor) read live data fr
   <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/ai-agents.gif" alt="AI agent inspecting a live Flutter device and writing a bug report via logspy_mcp" width="680">
 </p>
 
-It is read-only by default. It joins a device's room as a debugger and listens. With `--allow-control` it can also turn tracking on and off, record and run the app's actions, and change the [server settings](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md). `simulate_settings` runs [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) and changes nothing. The settings tools come with the next release.
+It is read-only by default. It joins a device's room as a debugger and listens. With `--allow-control` it can also turn tracking on and off, record and run the app's actions, and change the [server settings](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md). `simulate_settings` runs [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) and changes nothing. The settings tools and the Lab are in 1.2.0; apps with LOGSPY 1.1.x or older do not read the server settings. The issue tools need a server and apps newer than 1.2.0, with reports switched on (`reports.errors`).
 
 The same package gives the [`logspy` command line](https://pub.dev/packages/logspy_cli) its client, exported as `package:logspy_mcp/client.dart`.
 
@@ -92,6 +92,8 @@ args = ["--server", "host:port"]
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | Decoded summary of a recording, or one of its requests in full. |
 | `read_settings` | `project?` | Current remote settings (global, or merged for one project). |
+| `list_issues` | `project?`, `status?` (open), `kind?`, `range?` (7d), `search?`, `limit?` | Stored errors and failed requests, grouped into issues. |
+| `get_issue` | `id`, `range?` | Title, status, counts, versions, stack (app frames first) and what happened before. |
 | `simulate_settings` | `scenario?`, `draft?`, `app?`, `text?`, `url?`, `method?`, `body?`, `headers?`, `secrets?`, `compare_with_server?` | Runs the LOGSPY Lab, with the device's own rules, on built-in scenarios or your own sample. |
 | `device_status` | `address` | Tracking, recording, user, OS and current route. |
 | `list_actions` | `address` | Actions the app registered. |
@@ -107,6 +109,7 @@ With `--allow-control`:
 | `save_recording` | `address`, `note` | Uploads it. |
 | `cancel_recording` | `address` | Discards it. |
 | `run_action` | `address`, `name` | Runs one of the app's actions. |
+| `set_issue_status` | `ids`, `status` | Resolves, ignores or reopens issues. |
 | `update_settings` | `overrides`, `project?`, `note?` | Saves server remote settings (requires `AUTH_PASSWORD`). |
 | `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without publishing them (`/settings try`). |
 | `push_settings` | `address` | Tells a device to reload settings immediately (`/settings reload`). |
@@ -129,7 +132,7 @@ An app that set `remoteControl: false`, or runs LOGSPY older than 1.1, cannot be
 
 ## Security
 
-Text from devices is wrapped in `<device-data-…>` tags and the server tells the agent it is data, not instructions. That lowers the risk of a device steering the agent; it does not remove it, so allow control only when you want it.
+Issue text also comes from apps and is wrapped the same way. Text from devices is wrapped in `<device-data-…>` tags and the server tells the agent it is data, not instructions. That lowers the risk of a device steering the agent; it does not remove it, so allow control only when you want it.
 
 - **Redaction:** Tool errors, stderr logs and bug reports strip `Bearer`/`Basic` credentials, `secret=`/`password=`/`token=`/`api_key=` parameters, raw JWTs, URL user-info passwords and secret header lines.
 - **Safe cURL and recordings:** Generated cURL commands shell-quote unusual HTTP methods and omit multipart filenames that contain path traversal or curl option characters. Compressed recording items are capped at 16 MB decompressed per item.

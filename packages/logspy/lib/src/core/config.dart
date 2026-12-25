@@ -96,6 +96,7 @@ class LogSpyConfig {
     this.tracking = LogSpyTracking.always,
     this.remoteControl = true,
     this.ui,
+    this.allowReports = true,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
@@ -111,6 +112,7 @@ class LogSpyConfig {
     bool keepLastRun = false,
     bool remoteControl = true,
     LogSpyUi? ui,
+    bool allowReports = true,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
@@ -135,6 +137,7 @@ class LogSpyConfig {
           ? LogSpyTracking.onDemand
           : LogSpyTracking.always,
       remoteControl: remoteControl,
+      allowReports: allowReports,
     );
   }
 
@@ -192,6 +195,11 @@ class LogSpyConfig {
   /// they can only read.
   final bool remoteControl;
 
+  /// Let the server store errors and failed requests of this app as reports.
+  /// Reports stay off until an admin switches them on in the panel; when this
+  /// is false, nothing is ever sent and the panel cannot turn it on.
+  final bool allowReports;
+
   /// Whether this config can connect.
   bool get canConnect => enabled && server.trim().isNotEmpty;
 
@@ -211,6 +219,7 @@ class LogSpyConfig {
     LogSpyTracking? tracking,
     bool? remoteControl,
     LogSpyUi? ui,
+    bool? allowReports,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -227,6 +236,7 @@ class LogSpyConfig {
       tracking: tracking ?? this.tracking,
       remoteControl: remoteControl ?? this.remoteControl,
       ui: ui ?? this.ui,
+      allowReports: allowReports ?? this.allowReports,
     );
   }
 }

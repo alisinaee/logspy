@@ -56,6 +56,8 @@ The server writes to `config.json` when you set a password through the environme
 
 ## Admin Panel, Lab and Privacy
 
+The panel has **Overview**, **Issues**, **Devices**, **Recordings**, **Settings** and **Lab**. See [Admin Panel](../docs/admin-panel.md).
+
 The **Settings** page (`/#/settings`) changes what connected apps capture, hide and show: extra redaction rules and body limits, capture switches, ignored URLs, tracking, the floating button, tabs, theme and texts, with project overrides, history and rollback. What an app's own code limits, the page cannot open. The **Lab** page (`/#/lab`) shows what a device would send under a draft, on 13 built-in scenarios or your own sample, and can try the draft on one connected device. Both are described in [Admin Panel](../docs/admin-panel.md) and [LOGSPY Lab](../docs/lab.md).
 
 The old Privacy page is now the Privacy tab of Settings, and `/api/v1/privacy-policy` stays for the privacy values.
@@ -66,7 +68,7 @@ Changing or rolling back settings needs a panel password (`AUTH_PASSWORD`). With
 | --- | --- | --- |
 | `GET /api/v1/settings?project=<name>` | no | `version` and the settings that project gets (global with its override merged in). Nothing else. `version` 0 means never saved. |
 | `GET /api/v1/settings` | yes, when a password is set | Global settings, every project override, the note and the history count. |
-| `PUT /api/v1/settings` | yes (`Authorization: Bearer <token>`) | Saves global settings and project overrides. Send `version`, `note`, `settings` (all six groups) and `projects` (`{}` for none; a project may leave groups out). |
+| `PUT /api/v1/settings` | yes (`Authorization: Bearer <token>`) | Saves global settings and project overrides. Send `version`, `note`, `settings` (six groups; `reports` may be left out and then keeps its values) and `projects` (`{}` for none; a project may leave groups out). |
 | `GET /api/v1/settings/history` | yes (`Authorization: Bearer <token>`) | Saved revisions (up to 25, newest first). |
 | `POST /api/v1/settings/rollback` | yes (`Authorization: Bearer <token>`) | Restores `targetVersion`. Send `version`, `targetVersion`, `note`. |
 | `GET /api/v1/privacy-policy` | no | Privacy subset of the current settings. |
@@ -81,6 +83,14 @@ After a save or rollback the server sends `{"type":"settings","data":{"version":
 Because the project view needs no password, anyone who can reach the server can read settings values. Do not put secrets there. Without a password on the server, the other `GET` requests are open as well.
 
 Settings and history are kept in `/app/data/settings.json` and `/app/data/settings-history.json` (plus `/app/data/privacy-policy.json` for legacy sync), so mount `/app/data` to keep them. A folder mounted from the host must be writable by user id 10001. A save answers `200` once `settings.json` is replaced; a history or policy copy that cannot be written after that is only logged. If a file is damaged, `GET` answers `500` instead of returning defaults; fix or delete the file.
+
+## Reports
+
+**Overview** and **Issues** show errors and failed requests that apps sent. Reports are off until an admin switches them on, and need apps with a LOGSPY newer than 1.2.0. See [Reports](../docs/reports.md).
+
+- Stored in `data/reports.db` (`/app/data` in Docker), so mount that volume.
+- `REPORTS_KEEP_DAYS`: how long they are kept, 1 to 365, default 30. At most 100 events an issue, 20,000 events and 5,000 issues in all.
+- `POST /api/v1/reports/events` takes posts without a login, 600 a minute from one address. Keep the server private and set `AUTH_PASSWORD`; without it anyone can read and delete issues.
 
 ## Production security
 

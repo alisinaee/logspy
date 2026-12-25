@@ -67,9 +67,23 @@ logspy recordings show <fileId>
 logspy recordings download <fileId>
 ```
 
+## Issues
+
+Read and triage the errors and failed requests the server stored. They need a newer server, [reports](reports.md) switched on, and apps with a LOGSPY newer than 1.2.0.
+
+```bash
+logspy issues                          # open issues, last 7 days
+logspy issues list --project shop --status all --kind request --range 30d
+logspy issues list --search timeout --limit 20 --json
+logspy issues show <id>                # stack and what happened before
+logspy issues resolve <id> <id>        # also: ignore, reopen
+```
+
+The server and the password are given as for the settings commands.
+
 ## Remote settings and Lab
 
-Change the server's settings from the terminal (see [Admin Panel](admin-panel.md) and [Settings reference](settings-reference.md)). This comes with the next release.
+Change the server's settings from the terminal (see [Admin Panel](admin-panel.md) and [Settings reference](settings-reference.md)). This is available since 1.2.0.
 
 ```bash
 logspy settings get                         # global settings that are set

@@ -106,6 +106,8 @@ void main() => LogSpy.run(
 
 `onError` works like the second argument of `runZonedGuarded`, with LOGSPY on or off.
 
+The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no alerts, no symbolication and no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
+
 ## Crashlytics
 
 Crashlytics often replaces `FlutterError.onError` without calling the old handler:
