@@ -159,7 +159,7 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 [ROUTE] <operation> <kind> <name> <address> <empty> <time in ms>
 ```
 
-`operation` is `push`, `pop`, `replace` or `remove`. `kind` is `page`, `dialog` or `sheet`. The panel's Routing tab reads these markers.
+`operation` is `push`, `pop`, `replace` or `remove`. `kind` is `page`, `dialog` or `sheet`. A tab that was opened before and comes on display again is a `replace`, with the page that comes on display. The panel's Routing tab reads these markers.
 
 ### Network
 

@@ -399,7 +399,12 @@ void main() {
 
       // Since version 17, go_router passes the steps of the inner navigators on
       // to the observers of the router.
-      Future<void> startTabs(WidgetTester tester, {required bool ownObservers}) async {
+      Future<void> startTabs(
+        WidgetTester tester, {
+        required bool ownObservers,
+        bool rootObserver = true,
+        TransitionBuilder? builder,
+      }) async {
         runtime = _runtime();
         final root = LogSpyNavigatorObserver();
         final own = [
@@ -408,13 +413,14 @@ void main() {
         final key = GlobalKey<NavigatorState>();
         await tester.pumpWidget(MaterialApp(
           navigatorKey: key,
-          navigatorObservers: [root],
+          navigatorObservers: [if (rootObserver) root],
+          builder: builder,
           home: _Tabs(
             builder: (index) => Navigator(
               key: branches[index],
               observers: [
                 ...own[index],
-                _Merged([root])
+                if (rootObserver) _Merged([root])
               ],
               onGenerateInitialRoutes: (_, __) => [_page('/tab$index')],
               onGenerateRoute: (settings) => _page(settings.name),
@@ -486,33 +492,139 @@ void main() {
           await _finish(tester);
         });
 
-        testWidgets('switching back to an open tab records a route step, with $how',
-            (tester) async {
-          await startTabs(tester, ownObservers: ownObservers);
-          tester.state<_TabsState>(find.byType(_Tabs)).open(1);
+        Future<void> open(WidgetTester tester, int index) async {
+          tester.state<_TabsState>(find.byType(_Tabs)).open(index);
           await tester.pumpAndSettle();
-          tester.state<_TabsState>(find.byType(_Tabs)).open(0);
-          await tester.pumpAndSettle();
-          unawaited_(branches[0].currentState!.pushNamed('/product'));
-          await tester.pumpAndSettle();
-          branches[0].currentState!.pop();
-          await tester.pumpAndSettle();
-          tester.state<_TabsState>(find.byType(_Tabs)).open(1);
-          await tester.pumpAndSettle();
+        }
 
+        testWidgets('a tab that is opened again is a replace, with $how', (tester) async {
+          await startTabs(tester, ownObservers: ownObservers);
+          await open(tester, 1);
+          await open(tester, 0);
+          await open(tester, 1);
           expect(steps(), [
             'push page /',
             'push page /tab0',
             'push page /tab1',
-            'open page /tab0',
-            'push page /product',
-            'pop page /product',
-            'open page /tab1',
+            'replace page /tab0',
+            'replace page /tab1',
           ]);
+          final last = runtime.store.routes.last;
+          expect((last.address, last.isNamed), ('/tab1', true));
+          expect(runtime.socket.historyLength, 5);
+          await _finish(tester);
+        });
+
+        testWidgets('a page above the tabs is no switch, with $how', (tester) async {
+          await startTabs(tester, ownObservers: ownObservers);
+          await open(tester, 1);
+          for (final tab in [1, 0]) {
+            await open(tester, tab);
+            final before = steps().length;
+            unawaited_(navigator.push<void>(_page('/settings')));
+            await tester.pumpAndSettle();
+            expect(runtime.currentRoute, '/settings');
+            navigator.pop();
+            await tester.pumpAndSettle();
+            expect(runtime.currentRoute, '/tab$tab');
+            expect(steps().sublist(before), ['push page /settings', 'pop page /settings']);
+          }
+          await _finish(tester);
+        });
+
+        testWidgets('a pop and a switch in one tick are two steps, with $how', (tester) async {
+          await startTabs(tester, ownObservers: ownObservers);
+          await open(tester, 1);
+          await open(tester, 0);
+          unawaited_(branches[0].currentState!.pushNamed('/item'));
+          await tester.pumpAndSettle();
+          final before = steps().length;
+          branches[0].currentState!.pop();
+          await open(tester, 1);
+          expect(steps().sublist(before), ['pop page /item', 'replace page /tab1']);
           expect(runtime.currentRoute, '/tab1');
           await _finish(tester);
         });
+
+        testWidgets('a switch while paused is followed only, with $how', (tester) async {
+          await startTabs(tester, ownObservers: ownObservers);
+          await open(tester, 1);
+          runtime.paused = true;
+          final before = steps().length;
+          await open(tester, 0);
+          expect(runtime.currentRoute, '/tab0');
+          runtime.paused = false;
+          await tester.pump();
+          expect(steps().length, before);
+          await _finish(tester);
+        });
+
+        testWidgets('a switch reaches an open list of the steps, with $how', (tester) async {
+          await startTabs(
+            tester,
+            ownObservers: ownObservers,
+            builder: (context, child) => Column(children: [
+              Expanded(child: child!),
+              AnimatedBuilder(
+                animation: runtime.store,
+                builder: (_, __) => Text('steps ${runtime.store.routes.length}'),
+              ),
+            ]),
+          );
+          await open(tester, 1);
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.text('steps 3'), findsOneWidget);
+          await open(tester, 0);
+          // The store tells its listeners a moment later.
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(find.text('steps 4'), findsOneWidget);
+          await _finish(tester);
+        });
       }
+
+      testWidgets('is a replace with observers on the tabs only', (tester) async {
+        await startTabs(tester, ownObservers: true, rootObserver: false);
+        tester.state<_TabsState>(find.byType(_Tabs)).open(1);
+        await tester.pumpAndSettle();
+        tester.state<_TabsState>(find.byType(_Tabs)).open(0);
+        await tester.pumpAndSettle();
+        expect(steps(), ['push page /tab0', 'push page /tab1', 'replace page /tab0']);
+        expect(runtime.currentRoute, '/tab0');
+        await _finish(tester);
+      });
+
+      testWidgets('keeps the open tab under a page that no observer sees', (tester) async {
+        runtime = _runtime();
+        var index = 0;
+        late StateSetter rebuild;
+        final key = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(MaterialApp(
+          navigatorKey: key,
+          home: StatefulBuilder(builder: (_, setState) {
+            rebuild = setState;
+            // Every tab is built at once, so the hidden one is pushed last.
+            return IndexedStack(index: index, children: [
+              for (final tab in [0, 1])
+                Navigator(
+                  observers: [LogSpyNavigatorObserver()],
+                  onGenerateInitialRoutes: (_, __) => [_page('/tab$tab')],
+                ),
+            ]);
+          }),
+        ));
+        await tester.pumpAndSettle();
+        unawaited_(key.currentState!.push<void>(_page('/above')));
+        await tester.pumpAndSettle();
+        key.currentState!.pop();
+        await tester.pumpAndSettle();
+        expect(steps(), ['push page /tab0', 'push page /tab1']);
+        expect(runtime.currentRoute, '/tab0');
+        rebuild(() => index = 1);
+        await tester.pumpAndSettle();
+        expect(steps().last, 'replace page /tab1');
+        expect(steps().length, 3);
+        await _finish(tester);
+      });
     });
 
     testWidgets('has the name of its widget when it is given as a Page', (tester) async {
