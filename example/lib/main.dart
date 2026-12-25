@@ -19,6 +19,8 @@ import 'apps/prefs_tab.dart';
 import 'apps/shop_tab.dart';
 import 'client.dart';
 import 'demo_actions.dart';
+import 'demo_bridge.dart';
+import 'demo_targets.dart';
 import 'looks/app_theme_look.dart';
 import 'looks/embedded_look.dart';
 import 'looks/looks.dart';
@@ -36,6 +38,7 @@ void main() => LogSpy.run(
       appRunner: () {
         // In the app's zone, so what the actions print and throw is captured.
         registerDemoActions();
+        if (demoDevice() != null) initDemoBridge();
         final look = lookFromAddress();
         if (look != null) applyLook(look);
         runApp(const ExampleApp());
@@ -172,18 +175,42 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  int _tab = demoInitialTab();
+  int _tab = demoHomeTab.value;
 
   @override
   void initState() {
     super.initState();
+    demoHomeTab.addListener(_syncTab);
     if (lookFromAddress()?.id != 'embedded') return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.of(context).pushNamed(EmbeddedViewerPage.route);
     });
   }
 
+  void _syncTab() {
+    if (mounted && _tab != demoHomeTab.value) {
+      setState(() => _tab = demoHomeTab.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    demoHomeTab.removeListener(_syncTab);
+    super.dispose();
+  }
+
   static const List<Widget> _pages = <Widget>[ShopTab(), FeedTab(), PrefsTab(), LabTab()];
+
+  Widget _navIcon(int index, String targetName, IconData iconData, bool selected) {
+    final icon = Icon(iconData);
+    if (_tab == index && selected) {
+      return SizedBox(key: DemoTargets.key(targetName), width: 48, height: 32, child: Center(child: icon));
+    }
+    if (_tab != index && !selected) {
+      return SizedBox(key: DemoTargets.key(targetName), width: 48, height: 32, child: Center(child: icon));
+    }
+    return icon;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -194,26 +221,29 @@ class _HomePageState extends State<HomePage> {
         child: NavigationBar(
           height: 64,
           selectedIndex: _tab,
-          onDestinationSelected: (index) => setState(() => _tab = index),
-          destinations: const <NavigationDestination>[
+          onDestinationSelected: (index) {
+            demoHomeTab.value = index;
+            setState(() => _tab = index);
+          },
+          destinations: <NavigationDestination>[
             NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(Icons.storefront_rounded),
+              icon: _navIcon(0, 'nav.shop', Icons.storefront_outlined, false),
+              selectedIcon: _navIcon(0, 'nav.shop', Icons.storefront_rounded, true),
               label: 'Shop',
             ),
             NavigationDestination(
-              icon: Icon(Icons.dynamic_feed_outlined),
-              selectedIcon: Icon(Icons.dynamic_feed_rounded),
+              icon: _navIcon(1, 'nav.feed', Icons.dynamic_feed_outlined, false),
+              selectedIcon: _navIcon(1, 'nav.feed', Icons.dynamic_feed_rounded, true),
               label: 'Feed',
             ),
             NavigationDestination(
-              icon: Icon(Icons.tune_rounded),
-              selectedIcon: Icon(Icons.tune_rounded),
+              icon: _navIcon(2, 'nav.prefs', Icons.tune_rounded, false),
+              selectedIcon: _navIcon(2, 'nav.prefs', Icons.tune_rounded, true),
               label: 'Prefs',
             ),
             NavigationDestination(
-              icon: Icon(Icons.science_outlined),
-              selectedIcon: Icon(Icons.science_rounded),
+              icon: _navIcon(3, 'nav.lab', Icons.science_outlined, false),
+              selectedIcon: _navIcon(3, 'nav.lab', Icons.science_rounded, true),
               label: 'Lab',
             ),
           ],

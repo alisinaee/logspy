@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:logspy/logspy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../demo_targets.dart';
 import '../theme.dart';
 
 /// Bumped when something outside this tab writes a preference.
@@ -28,6 +29,16 @@ class _PrefsTabState extends State<PrefsTab> {
   void initState() {
     super.initState();
     demoPrefsChanged.addListener(_reload);
+    DemoTargets.registerTextField(
+      'prefs.user_input',
+      (value) {
+        _userController.value = TextEditingValue(
+          text: value,
+          selection: TextSelection.collapsed(offset: value.length),
+        );
+      },
+      () => _userController.text,
+    );
     unawaited(_load());
   }
 
@@ -35,6 +46,7 @@ class _PrefsTabState extends State<PrefsTab> {
 
   @override
   void dispose() {
+    DemoTargets.unregisterTextField('prefs.user_input');
     demoPrefsChanged.removeListener(_reload);
     _userController.dispose();
     super.dispose();
@@ -146,6 +158,7 @@ class _PrefsTabState extends State<PrefsTab> {
                 children: [
                   Expanded(
                     child: TextField(
+                      key: DemoTargets.key('prefs.user_input'),
                       controller: _userController,
                       style: const TextStyle(color: AppPalette.fg, fontSize: 14),
                       decoration: InputDecoration(
@@ -163,6 +176,7 @@ class _PrefsTabState extends State<PrefsTab> {
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
+                    key: DemoTargets.key('prefs.user_save'),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppPalette.violet,
                       foregroundColor: Colors.white,
@@ -176,6 +190,7 @@ class _PrefsTabState extends State<PrefsTab> {
               ),
               const SizedBox(height: 10),
               SwitchListTile(
+                key: DemoTargets.key('prefs.beta_switch'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
                   'feature_beta_ui',
@@ -194,6 +209,7 @@ class _PrefsTabState extends State<PrefsTab> {
                 onChanged: (v) => unawaited(_setBool('feature_beta_ui', v)),
               ),
               SwitchListTile(
+                key: DemoTargets.key('prefs.analytics_switch'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
                   'analytics_enabled',
