@@ -2,7 +2,7 @@ name: logspy_mcp
 description: >-
   MCP server for LOGSPY. Lets AI agents such as Claude Code, Codex and Cursor
   read live console, errors, network calls and recordings from your devices.
-version: 1.1.1
+version: 1.1.2
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_mcp
 issue_tracker: https://github.com/alisinaee/logspy/issues
 documentation: https://github.com/alisinaee/logspy/tree/main/docs
