@@ -967,7 +967,7 @@ export class TourChoreographer {
       this.deps.onEnsureTab('panel');
       await overlay.wait(1200, signal);
     }
-    this.deps.onStepComplete('recording', 'Recorded real checkout flow & opened replay.');
+    if (fileId) this.deps.onStepComplete('recording', 'Recorded real checkout flow & opened replay.');
   }
 
   private async runAdminLab(step: Step, room: string, signal: AbortSignal): Promise<void> {

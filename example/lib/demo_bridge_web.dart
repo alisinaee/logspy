@@ -146,6 +146,7 @@ Future<void> _dispatchTap(double x, double y) async {
 }
 
 Future<void> _resetHome(int? tab) async {
+  await DemoTargets.closeLogSpy();
   final nav = rootNavigator.currentState;
   if (nav != null) {
     nav.popUntil((route) => route.isFirst);
