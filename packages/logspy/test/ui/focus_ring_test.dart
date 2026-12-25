@@ -156,7 +156,8 @@ void main() {
       await _tab(tester);
       _checkButtons(tester, viewer, t, expectRing: true);
       for (final tip in tooltips) {
-        final el = find.byTooltip(tip).evaluate().single;
+        final el =
+            find.byWidgetPredicate((w) => w is IconButton && w.tooltip == tip).evaluate().single;
         if (_containsFocus(el)) visitedTooltips.add(tip);
       }
       final startTracking = find.widgetWithText(TextButton, 'Start').evaluate().single;
