@@ -480,7 +480,12 @@ class _ProductCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      _MiniIconButton(key: addKey, icon: Icons.add_rounded, onTap: onAdd, filled: true),
+                      _MiniIconButton(
+                        key: addKey,
+                        icon: Icons.add_rounded,
+                        onTap: onAdd,
+                        filled: true,
+                      ),
                     ],
                   )
                 else

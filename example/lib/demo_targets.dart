@@ -12,10 +12,8 @@ final ValueNotifier<int> demoHomeTab = ValueNotifier<int>(demoInitialTab());
 /// Named widget bounds and interactive text-field hooks for the demo tour.
 abstract final class DemoTargets {
   static final Map<String, GlobalKey> _keys = <String, GlobalKey>{};
-  static final Map<String, ValueChanged<String>> _textSetters =
-      <String, ValueChanged<String>>{};
-  static final Map<String, String Function()> _textGetters =
-      <String, String Function()>{};
+  static final Map<String, ValueChanged<String>> _textSetters = <String, ValueChanged<String>>{};
+  static final Map<String, String Function()> _textGetters = <String, String Function()>{};
 
   static GlobalKey key(String name) =>
       _keys.putIfAbsent(name, () => GlobalKey(debugLabel: 'demo:$name'));

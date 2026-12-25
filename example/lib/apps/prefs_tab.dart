@@ -29,16 +29,12 @@ class _PrefsTabState extends State<PrefsTab> {
   void initState() {
     super.initState();
     demoPrefsChanged.addListener(_reload);
-    DemoTargets.registerTextField(
-      'prefs.user_input',
-      (value) {
-        _userController.value = TextEditingValue(
-          text: value,
-          selection: TextSelection.collapsed(offset: value.length),
-        );
-      },
-      () => _userController.text,
-    );
+    DemoTargets.registerTextField('prefs.user_input', (value) {
+      _userController.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    }, () => _userController.text);
     unawaited(_load());
   }
 
