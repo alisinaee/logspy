@@ -8,6 +8,8 @@ import {
   randomId,
 } from './protocol.ts';
 import type {
+  Atom,
+  BodyCut,
   ClientInfo,
   ConnectionRef,
   Envelope,
@@ -17,17 +19,20 @@ import type {
   RoomTags,
   WireMessage,
 } from './protocol.ts';
-import { DEFAULT_REDACTED_HEADERS, DEFAULT_REDACTED_KEYS, redactHeaders, redactUrl } from './redact.ts';
+import { REDACTED, Scrubber } from './redact.ts';
 import { LOGSPY_JS_VERSION } from './version.ts';
 
 const HEARTBEAT_MS = 5000;
 const HEARTBEAT_TIMEOUT_MS = 10000;
 const INITIAL_RETRY_MS = 2000;
 const MAX_RETRY_MS = 30000;
+const DEFAULT_MAX_BODY_BYTES = 2 * 1024 * 1024;
+const BODY_PREVIEW_BYTES = 200 * 1024;
 
 export class LogSpyClient {
   readonly #config: LogSpyConfig;
-  readonly #atoms = new AtomRegistry();
+  readonly #scrubber: Scrubber;
+  readonly #atoms: AtomRegistry;
   readonly #history = new HistoryBuffer(5000);
   readonly #clientId = randomId();
   readonly #deviceName: string;
@@ -55,12 +60,10 @@ export class LogSpyClient {
       sdk: 'logspy-js',
       tracking: 'always',
       remoteControl: true,
-      redactHeaders: [...DEFAULT_REDACTED_HEADERS],
-      redactBodyKeys: [...DEFAULT_REDACTED_KEYS],
-      redactQueryParams: [...DEFAULT_REDACTED_KEYS],
-      maxBodyBytes: 2 * 1024 * 1024,
       ...config,
     };
+    this.#scrubber = new Scrubber(this.#config);
+    this.#atoms = new AtomRegistry(this.#scrubber);
     this.#deviceName = formatDeviceName(
       this.#config.os,
       this.#config.osVersion,
@@ -123,15 +126,23 @@ export class LogSpyClient {
   log(level: LogSpyLevel, args: unknown[], url = ''): void {
     if (!this.isEnabled || this.#paused) return;
     try {
+      this.#console(level, this.#scrubber.parts(args).map((arg) => this.#atoms.toAtom(arg)), url);
+    } catch {
+      // Never throw into host app.
+    }
+  }
+
+  #console(level: LogSpyLevel, logs: Atom[], url: string): void {
+    try {
       const msg: WireMessage = {
         role: 'client',
         type: 'console',
         data: {
           id: randomId(),
           logType: level,
-          logs: args.map((arg) => this.#atoms.toAtom(arg)),
+          logs,
           time: Date.now(),
-          url,
+          url: this.#scrubber.text(url),
         },
       };
       this.#broadcast(msg);
@@ -147,21 +158,38 @@ export class LogSpyClient {
     address: string,
   ): void {
     if (!this.isEnabled || this.#paused) return;
-    this.log('debug', [formatRouteMarker({ operation, kind, name, address })], address);
+    // Each part on its own: read as one text, a secret at the end of the
+    // address would take the separators after it along.
+    const value = formatRouteMarker({
+      operation,
+      kind,
+      name: this.#scrubber.text(name),
+      address: this.#scrubber.text(address),
+    });
+    this.#console('debug', [{ id: randomId(), type: 'string', value }], address);
   }
 
   network(item: RequestItem): void {
     if (!this.isEnabled || this.#paused) return;
     try {
+      const scrubber = this.#scrubber;
+      const typeOf = (headers: Array<[string, string]> | null) =>
+        headers?.find(([name]) => name.toLowerCase() === 'content-type')?.[1] ?? '';
+      const requestType = typeOf(item.requestHeader);
+      const request = this.#body(item.requestPayload, requestType);
+      const response = this.#body(item.response, item.responseType || typeOf(item.responseHeader));
       const safeItem: RequestItem = {
         ...item,
-        url: redactUrl(item.url, this.#config.redactQueryParams),
-        requestHeader: item.requestHeader
-          ? redactHeaders(item.requestHeader, this.#config.redactHeaders)
-          : null,
-        responseHeader: item.responseHeader
-          ? redactHeaders(item.responseHeader, this.#config.redactHeaders)
-          : null,
+        url: scrubber.url(item.url),
+        requestHeader: item.requestHeader && scrubber.headers(item.requestHeader),
+        responseHeader: item.responseHeader && scrubber.headers(item.responseHeader),
+        requestPayload: request.value,
+        postData: item.postData === null ? null : String(this.#body(item.postData, requestType).value),
+        response: response.value,
+        statusText: scrubber.text(item.statusText),
+        responseReason: item.responseReason === null ? null : scrubber.text(item.responseReason),
+        ...(request.cut && { requestTruncated: request.cut }),
+        ...(response.cut && { responseTruncated: response.cut }),
       };
       this.#broadcast({
         role: 'client',
@@ -171,6 +199,27 @@ export class LogSpyClient {
     } catch {
       // Never throw into host app.
     }
+  }
+
+  // Of a text over `maxBodyBytes` only the start is kept.
+  #body(value: unknown, contentType: string): { value: unknown; cut?: BodyCut } {
+    if (typeof value !== 'string') return { value: this.#scrubber.value(value) };
+    const max = Math.max(0, this.#config.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+    // A character is one to three bytes.
+    const total = value.length * 3 > max ? new TextEncoder().encode(value).length : 0;
+    if (total <= max) return { value: this.#scrubber.body(value, contentType) };
+    const start = new TextEncoder().encode(value).slice(0, Math.min(max, BODY_PREVIEW_BYTES));
+    // `stream` leaves out a character that was cut in the middle.
+    const kept = new TextDecoder().decode(start, { stream: true });
+    return { value: this.#scrubber.body(kept, contentType), cut: { kept: start.length, total } };
+  }
+
+  #storage(): Array<{ name: string; value: string }> {
+    const items = this.#storageProvider?.() ?? [];
+    return items.map(({ name, value }) => ({
+      name: this.#scrubber.text(name),
+      value: value !== '' && this.#scrubber.isSecret(name) ? REDACTED : this.#scrubber.text(value),
+    }));
   }
 
   #buildTags(): RoomTags {
@@ -183,10 +232,10 @@ export class LogSpyClient {
       tags.tracking = this.#paused ? 'off' : 'on';
     }
     if (this.#user) {
-      tags.user = this.#user;
+      tags.user = this.#scrubber.text(this.#user);
     }
     if (this.#traits && Object.keys(this.#traits).length > 0) {
-      tags.traits = JSON.stringify(this.#traits);
+      tags.traits = JSON.stringify(this.#scrubber.value(this.#traits));
     }
     return tags;
   }
@@ -304,7 +353,11 @@ export class LogSpyClient {
         const from = content.from as ConnectionRef | undefined;
         const data = content.data as WireMessage | undefined;
         if (from && data?.type) {
-          this.#handleRequest(from, data);
+          try {
+            this.#handleRequest(from, data);
+          } catch {
+            // A getter of the app's own object may throw.
+          }
         }
         break;
       }
@@ -344,7 +397,7 @@ export class LogSpyClient {
               id: randomId(),
               type: 'localStorage',
               action: 'get',
-              data: this.#storageProvider(),
+              data: this.#storage(),
             },
           });
         }

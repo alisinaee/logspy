@@ -32,7 +32,7 @@ jobs:
             expected="js-v${core_ver}"
             test "$expected" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match $expected"; exit 1; }
           fi
-          node --test sdks/js/packages/core/test/core.test.ts
+          node --test sdks/js/packages/*/test/*.test.ts
 
       - name: Check npm token
         id: check

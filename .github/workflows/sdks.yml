@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - 'sdks/**'
+      - 'packages/logspy/test/format/vectors*.json'
       - '.github/workflows/sdks.yml'
   pull_request:
     paths:
       - 'sdks/**'
+      - 'packages/logspy/test/format/vectors*.json'
       - '.github/workflows/sdks.yml'
 
 permissions:
@@ -29,7 +31,7 @@ jobs:
           node-version: '22'
       - name: Run unit tests
         working-directory: sdks/js
-        run: node --test packages/core/test/core.test.ts
+        run: node --test packages/*/test/*.test.ts
       - name: Typecheck JS/TS packages
         run: |
           cd server && yarn install --frozen-lockfile && cd ..

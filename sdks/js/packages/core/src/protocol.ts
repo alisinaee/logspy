@@ -1,3 +1,5 @@
+import type { LogSpyPattern } from './patterns.ts';
+
 export type LogSpyLevel = 'debug' | 'log' | 'info' | 'warn' | 'error';
 
 export type LogSpyOs =
@@ -26,6 +28,9 @@ export interface LogSpyConfig {
   redactHeaders?: string[];
   redactBodyKeys?: string[];
   redactQueryParams?: string[];
+  /** Kinds of secrets found by their shape in any text. */
+  redactPatterns?: LogSpyPattern[];
+  /** Of a longer text body only the start is sent. */
   maxBodyBytes?: number;
 }
 
@@ -73,6 +78,11 @@ export interface Atom {
   __atomId?: string;
 }
 
+export interface BodyCut {
+  kept: number;
+  total: number;
+}
+
 export interface RequestItem {
   id: string;
   method: string;
@@ -93,6 +103,8 @@ export interface RequestItem {
   endTime: number;
   costTime: number;
   lastEventId?: number;
+  requestTruncated?: BodyCut;
+  responseTruncated?: BodyCut;
 }
 
 export interface ConnectionRef {
