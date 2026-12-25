@@ -1,14 +1,15 @@
 name: Mirror Swift SDK
 
 # Mirrors `sdks/swift/` into the lightweight SwiftPM repository
-# `alisinaee/logspy-swift` on every release tag (or manual dispatch).
+# `alisinaee/logspy-swift` on every `swift-v*` release tag (or manual dispatch),
+# independently of Flutter/Dart releases (`v*`).
 # Set the `SWIFT_MIRROR_TOKEN` repository secret (PAT with repo push access
 # to `logspy-swift`) to enable automatic pushing.
 
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - 'swift-v[0-9]+.[0-9]+.[0-9]+*'
   workflow_dispatch:
 
 permissions:
@@ -51,5 +52,10 @@ jobs:
           REMOTE_URL="https://x-access-token:${SWIFT_MIRROR_TOKEN}@github.com/${TARGET_REPO}.git"
           git push "$REMOTE_URL" swift-mirror:main --force
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            git push "$REMOTE_URL" "refs/heads/swift-mirror:refs/tags/${GITHUB_REF_NAME}" --force
+            MIRROR_TAG="${GITHUB_REF_NAME#swift-v}"
+            grep -q "\"${MIRROR_TAG}\"" sdks/swift/Sources/LogSpy/Version.swift || {
+              echo "Tag ${GITHUB_REF_NAME} does not match sdks/swift/Sources/LogSpy/Version.swift"
+              exit 1
+            }
+            git push "$REMOTE_URL" "refs/heads/swift-mirror:refs/tags/${MIRROR_TAG}" --force
           fi

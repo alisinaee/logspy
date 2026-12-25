@@ -1,1 +1,1 @@
-public let logspySwiftVersion = "1.2.0"
+public let logspySwiftVersion = "0.1.0"

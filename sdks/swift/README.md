@@ -10,7 +10,7 @@ Add the lightweight mirror repository in Xcode or `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/alisinaee/logspy-swift.git", from: "1.2.0"),
+    .package(url: "https://github.com/alisinaee/logspy-swift.git", from: "0.1.0"),
 ]
 ```
 

@@ -1,0 +1,56 @@
+name: Release JS SDK
+
+# Push a tag like `js-v0.1.0` to verify and publish `@logspy/*` packages
+# independently of Flutter/Dart releases (`v*`).
+# Set the `NPM_TOKEN` repository secret to enable publishing to npm.
+
+on:
+  push:
+    tags:
+      - 'js-v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Verify JS SDK version and tests
+        run: |
+          dart run tool/version.dart check
+          core_ver=$(node -p "require('./sdks/js/packages/core/package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            expected="js-v${core_ver}"
+            test "$expected" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match $expected"; exit 1; }
+          fi
+          node --test sdks/js/packages/core/test/core.test.ts
+
+      - name: Check npm token
+        id: check
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::notice::NPM_TOKEN is not configured. Add NPM_TOKEN to enable publishing @logspy/* packages to npm."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Publish @logspy/* packages
+        if: steps.check.outputs.skip == 'false'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for pkg in core web; do
+            (cd "sdks/js/packages/$pkg" && npm publish --access public)
+          done
