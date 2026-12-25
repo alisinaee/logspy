@@ -1,0 +1,20 @@
+{
+  "name": "@logspy/web",
+  "version": "1.2.0",
+  "description": "Browser adapter for LOGSPY JavaScript/TypeScript remote debugging.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alisinaee/logspy.git",
+    "directory": "sdks/js/packages/web"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@logspy/core",
+  "version": "1.2.0",
+  "description": "Framework-agnostic LOGSPY remote debugging client implementing Wire Protocol v1.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alisinaee/logspy.git",
+    "directory": "sdks/js/packages/core"
+  }
+}

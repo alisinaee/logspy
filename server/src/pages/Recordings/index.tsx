@@ -13,6 +13,7 @@ import {
 import copy from 'copy-to-clipboard';
 import { deleteSpyLog, getSpyLogs } from '@/apis';
 import { parseUserAgent } from '@/utils/brand';
+import { isLogspy } from '@/store/platform-config';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -243,7 +244,7 @@ const Platform = ({ userAgent }: { userAgent: string }) => {
     <span className="flex min-w-0 items-center gap-1">
       <img src={os.logo} alt="" className="size-4 shrink-0 object-contain" />
       <span className="truncate">
-        {[os.name, browser.type === 'logspy' ? browser.name : '']
+        {[os.name, isLogspy(browser.type) ? browser.name : '']
           .filter(Boolean)
           .join(' · ')}
       </span>

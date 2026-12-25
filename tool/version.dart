@@ -31,6 +31,30 @@ const versionFiles = {
   'packages/logspy_cli/lib/src/version.dart': ('logspy_cli', 'logspyCliVersion'),
 };
 
+/// Optional multi-stack SDK manifests synced when present in the monorepo.
+const sdkJsonVersions = [
+  'sdks/js/packages/core/package.json',
+  'sdks/js/packages/web/package.json',
+];
+
+const sdkPatternVersions = <(String, String, String)>[
+  (
+    'sdks/js/packages/core/src/version.ts',
+    r"(export const LOGSPY_JS_VERSION = ')[^']+(';\s*)",
+    "export const LOGSPY_JS_VERSION = '{version}';",
+  ),
+  (
+    'sdks/swift/Sources/LogSpy/Version.swift',
+    r'(public let logspySwiftVersion = ")[^"]+(")',
+    'public let logspySwiftVersion = "{version}"',
+  ),
+  (
+    'sdks/android/gradle.properties',
+    r'(^VERSION_NAME=)[^\r\n]+',
+    'VERSION_NAME={version}',
+  ),
+];
+
 final _semver = RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?(\+[0-9A-Za-z.]+)?$');
 
 void main(List<String> args) {
@@ -92,6 +116,25 @@ bool _check() {
       problems.add('$path does not say $expected');
     }
   }
+  for (final path in sdkJsonVersions) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final match = RegExp(r'"version"\s*:\s*"([^"]+)"')
+        .firstMatch(file.readAsStringSync());
+    if (match?.group(1) != expected) {
+      problems.add('$path is ${match?.group(1)}, logspy is $expected');
+    }
+  }
+  for (final (path, pattern, _) in sdkPatternVersions) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final text = file.readAsStringSync();
+    if (!RegExp(pattern, multiLine: true).hasMatch(text)) {
+      problems.add('$path is missing a version declaration');
+    } else if (!text.contains(expected)) {
+      problems.add('$path does not say $expected');
+    }
+  }
   if (problems.isEmpty) {
     stdout.writeln('All packages are on $expected.');
     return true;
@@ -142,5 +185,27 @@ void _set(String version) {
       "const String $constant = '$version';\n",
     );
   });
+  for (final path in sdkJsonVersions) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final text = file.readAsStringSync();
+    file.writeAsStringSync(
+      text.replaceFirst(
+        RegExp(r'"version"\s*:\s*"[^"]+"'),
+        '"version": "$version"',
+      ),
+    );
+  }
+  for (final (path, pattern, template) in sdkPatternVersions) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final text = file.readAsStringSync();
+    file.writeAsStringSync(
+      text.replaceFirst(
+        RegExp(pattern, multiLine: true),
+        template.replaceAll('{version}', version),
+      ),
+    );
+  }
   stdout.writeln('Set every package to $version. Review the changelogs.');
 }

@@ -1,19 +1,31 @@
 import StorageSvg from '@/assets/image/storage.svg?react';
 import CookieSvg from '@/assets/image/cookie.svg?react';
 import DatabaseSvg from '@/assets/image/database.svg?react';
-import { SpyStorage } from '@huolala-tech/page-spy-types';
+import { SpyClient, SpyStorage } from '@huolala-tech/page-spy-types';
 import { FunctionComponent } from 'react';
 import { useSocketMessageStore } from './socket-message';
 import { AllBrowserTypes, ClientBrowserType } from '@/utils/brand';
 import { useShallow } from 'zustand/react/shallow';
+import {
+  isLogspyClient,
+  isLogspyNativeClient,
+  isLogspyWebClient,
+} from '@/utils/sdk-id';
 export type StorageType = SpyStorage.DataType | 'AppStorage';
 
 export const isBrowser = (browser: ClientBrowserType) => {
-  return browser !== 'logspy' && AllBrowserTypes.includes(browser);
+  return (
+    (!isLogspyClient(browser) &&
+      AllBrowserTypes.includes(browser as SpyClient.Browser)) ||
+    isLogspyWebClient(browser)
+  );
 };
 
 export const isLogspy = (browser: ClientBrowserType | undefined) =>
-  browser === 'logspy';
+  isLogspyClient(browser);
+
+export const isLogspyNative = (browser: ClientBrowserType | undefined) =>
+  isLogspyNativeClient(browser);
 
 export const STORAGE_TYPES: {
   name: StorageType | 'indexedDB';
@@ -49,7 +61,7 @@ export const STORAGE_TYPES: {
     name: 'AppStorage',
     label: 'App Storage',
     icon: StorageSvg,
-    visible: isLogspy,
+    visible: isLogspyNative,
   },
 ];
 
