@@ -227,7 +227,7 @@ class _LogSpyLayer extends StatelessWidget {
       builder: (context, _) => Stack(
         fit: StackFit.expand,
         children: [
-          if (runtime.config.showFloatingButton && context.look.showButton && !ui.viewerOpen)
+          if (runtime.showFloatingButton && !ui.viewerOpen)
             const LogSpyFloatingButton(key: ValueKey('logspy-floating')),
           if (ui.viewerOpen || ui.sheet != LogSpySheet.none)
             _Front(

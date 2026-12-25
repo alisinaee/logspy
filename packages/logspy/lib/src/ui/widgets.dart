@@ -474,102 +474,121 @@ class LsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
-    final mq = MediaQuery.of(context);
-    // How far a cutout at the side reaches into the sheet.
-    final beside = math.max(0.0, (mq.size.width - _maxWidth) / 2);
-    final cutout = EdgeInsets.only(
-      left: math.max(0, mq.padding.left - beside),
-      right: math.max(0, mq.padding.right - beside),
-    );
-    final keyboard = mq.viewInsets.bottom;
-    final maxHeight = math.max(200.0, mq.size.height - mq.padding.top - keyboard - 16);
-    final bottomInset = keyboard > 0 ? 0.0 : mq.padding.bottom;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onTap: onClose,
-          child: ColoredBox(color: scrimColor(t)),
-        ),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: keyboard),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: _maxWidth, maxHeight: maxHeight),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: () {},
-                child: Material(
-                  color: t.card,
-                  clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(corner(t, 20))),
-                    side: hairline(t),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: cutout.add(
-                          EdgeInsetsDirectional.only(start: onBack == null ? 16 : 4, end: 4),
-                        ),
-                        child: Row(
-                          children: [
-                            if (onBack != null)
-                              IconButton(
-                                icon: const Icon(Icons.arrow_back),
-                                tooltip: context.ls.back,
-                                onPressed: onBack,
-                              ),
-                            if (leading != null) leading!,
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: Text(
-                                  title,
-                                  style: TextStyle(
-                                    color: t.foreground,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w600,
+    final padding = MediaQuery.paddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
+        // How far a cutout at the side reaches into the sheet.
+        final beside = math.max(0.0, (width - _maxWidth) / 2);
+        final cutout = EdgeInsets.only(
+          left: math.max(0, padding.left - beside),
+          right: math.max(0, padding.right - beside),
+        );
+        final topGap = keyboard > 0 ? 0.0 : 16.0;
+        final top = math.min(padding.top, math.max(0.0, height - keyboard - 49));
+        final maxHeight = math.max(0.0, height - top - keyboard - topGap);
+        final bottomInset = keyboard > 0 ? 0.0 : padding.bottom;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: onClose,
+              child: ColoredBox(color: scrimColor(t)),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(top: top, bottom: keyboard),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: _maxWidth, maxHeight: maxHeight),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: () {},
+                    child: Material(
+                      color: t.card,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(corner(t, 20))),
+                        side: hairline(t),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: cutout.add(
+                              EdgeInsetsDirectional.only(start: onBack == null ? 16 : 4, end: 4),
+                            ),
+                            child: Row(
+                              children: [
+                                if (onBack != null)
+                                  IconButton(
+                                    icon: const Icon(Icons.arrow_back),
+                                    tooltip: context.ls.back,
+                                    onPressed: onBack,
                                   ),
+                                if (leading != null) leading!,
+                                Expanded(
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      title,
+                                      style: TextStyle(
+                                        color: t.foreground,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.close),
+                                  tooltip: context.ls.close,
+                                  onPressed: onClose,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Divider(height: 1, color: t.border.withValues(alpha: 0.35)),
+                          Flexible(
+                            child: MediaQuery.removeViewInsets(
+                              context: context,
+                              removeBottom: true,
+                              child: SingleChildScrollView(
+                                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                                padding: cutout +
+                                    EdgeInsets.fromLTRB(
+                                      16,
+                                      keyboard > 0 ? 8 : 12,
+                                      16,
+                                      (keyboard > 0 ? 12 : 16) + bottomInset,
+                                    ),
+                                // A ListTile would keep clear of the cutout wherever
+                                // it is.
+                                child: MediaQuery.removePadding(
+                                  context: context,
+                                  removeLeft: true,
+                                  removeRight: true,
+                                  child: child,
                                 ),
                               ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.close),
-                              tooltip: context.ls.close,
-                              onPressed: onClose,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Divider(height: 1, color: t.border.withValues(alpha: 0.35)),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          padding: cutout + EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-                          // A ListTile would keep clear of the cutout wherever
-                          // it is.
-                          child: MediaQuery.removePadding(
-                            context: context,
-                            removeLeft: true,
-                            removeRight: true,
-                            child: child,
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -959,7 +978,9 @@ class LsToast extends StatelessWidget {
     final card = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 480),
       child: Semantics(
-        liveRegion: true,
+        container: true,
+        // With a button, only the message is the live region.
+        liveRegion: !hasAction,
         child: Material(
           color: t.popover,
           elevation: 6,
@@ -976,7 +997,11 @@ class LsToast extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
+                        child: Semantics(
+                          container: true,
+                          liveRegion: true,
+                          child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       TextButton(

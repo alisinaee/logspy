@@ -133,15 +133,15 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
 
   Future<void> _loadStorage() async {
     final runtime = LogSpyScope.read(context).runtime;
-    if (!runtime.config.capture.storage) return;
+    if (!runtime.capture.storage) return;
     setState(() {
       _storageLoading = true;
       _storageError = null;
     });
     try {
       final data = await readStorage(
-        redactKeys: runtime.config.capture.redactBodyKeys,
-        redactor: runtime.config.capture.redactor,
+        redactKeys: runtime.capture.redactBodyKeys,
+        redactor: runtime.capture.redactor,
       );
       final raw = data['data'];
       final items = <MapEntry<String, String>>[
@@ -391,7 +391,12 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       _tabKey = _keyOf(requested);
     }
     final current = _current;
-    if (_builtIn(current) == ViewerTab.errors && store.unseenErrorCount > 0) {
+    // An app can keep a viewer of its own built while it is hidden. Both are
+    // asked first, so that a change of either builds this again.
+    // ignore: deprecated_member_use
+    final ticking = TickerMode.of(context);
+    final visible = Visibility.of(context);
+    if (ticking && visible && _builtIn(current) == ViewerTab.errors && store.unseenErrorCount > 0) {
       scheduleMicrotask(store.markErrorsSeen);
     }
     final searching = _query.isNotEmpty;
@@ -425,7 +430,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           place: _place(ViewerTab.network),
           emptyText: searching || _net != NetFilter.all
               ? s.networkNoMatch
-              : !kIsWeb && runtime.config.capture.ioHttpClient
+              : !kIsWeb && runtime.capture.ioHttpClient
                   ? s.networkEmpty
                   : s.networkEmptyWrapped,
           onOpen: (e) => ui.showDetail(e.id),
@@ -448,7 +453,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           items: _storage == null ? null : storageItems,
           loading: _storageLoading,
           error: _storageError,
-          enabled: runtime.config.capture.storage,
+          enabled: runtime.capture.storage,
           emptyText: searching ? s.storageNoMatch : s.storageEmpty,
           onRefresh: () => unawaited(_loadStorage()),
         );
@@ -520,34 +525,39 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
               const Spacer()
             else
               Expanded(
-                child: TextField(
-                  controller: _search,
-                  onChanged: (_) => setState(_places.clear),
-                  style: TextStyle(color: t.foreground, fontSize: 14),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: s.search,
-                    hintStyle: TextStyle(color: t.mutedForeground),
-                    isDense: true,
-                    filled: true,
-                    fillColor: t.muted,
-                    constraints: const BoxConstraints(minHeight: 48),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    prefixIcon: Icon(Icons.search, size: 20, color: t.mutedForeground),
-                    prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                    suffixIcon: _search.text.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            tooltip: s.clearSearch,
-                            onPressed: () => setState(() {
-                              _search.clear();
-                              _places.clear();
-                            }),
-                          ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(corner(t, 24)),
-                      borderSide: BorderSide.none,
+                // Desktop's compact density would shrink the field's box to 40 high and top-align it.
+                // 13.5 top and bottom: 21 px of text plus 27 px fills the 48 px minimum.
+                child: Theme(
+                  data: Theme.of(context).copyWith(visualDensity: VisualDensity.standard),
+                  child: TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(_places.clear),
+                    style: TextStyle(color: t.foreground, fontSize: 14),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: s.search,
+                      hintStyle: TextStyle(color: t.mutedForeground),
+                      isDense: true,
+                      filled: true,
+                      fillColor: t.muted,
+                      constraints: const BoxConstraints(minHeight: 48),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13.5),
+                      prefixIcon: Icon(Icons.search, size: 20, color: t.mutedForeground),
+                      prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              tooltip: s.clearSearch,
+                              onPressed: () => setState(() {
+                                _search.clear();
+                                _places.clear();
+                              }),
+                            ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(corner(t, 24)),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),

@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
@@ -9,15 +7,12 @@ import '../../core/ids.dart';
 import '../../core/runtime.dart';
 import '../../format/redact_body.dart';
 import '../../format/text.dart';
+import '../../rules/body_read.dart';
 import '../../model/entries.dart';
 import '../../model/form_field.dart';
 import '../../protocol/atoms.dart';
 import 'body_limit.dart';
 import 'form_body.dart';
-
-/// A body as it is recorded: its [text], how it was [cut], and whether the
-/// text is a note because the body was [over] the limit.
-typedef _Body = ({String? text, LogSpyCut? cut, bool over});
 
 /// Turns raw request and response data into panel updates. Shared by the
 /// `dart:io` capture, the `package:http` wrapper and add-ons such as
@@ -45,7 +40,7 @@ class NetworkRecorder {
 
   /// Whether requests to [url] should be recorded at all.
   bool wants(Uri url) {
-    final capture = runtime.config.capture;
+    final capture = runtime.capture;
     if (!capture.network || !runtime.accepting) return false;
     if (runtime.endpoints.owns(url)) return false;
     final text = url.toString();
@@ -151,8 +146,9 @@ class NetworkRecorder {
       lines = form.join('\n');
       total = fields.total;
     }
-    final read = _readBody(
+    final read = readBody(
       lines ?? body,
+      rules: runtime.scrubber,
       url: entry.url,
       contentType: contentType,
       limit: limit,
@@ -212,113 +208,6 @@ class NetworkRecorder {
     );
   }
 
-  String? _safeBody(String? text, Uri url, String? contentType) {
-    final safe = runtime.scrubber.body(
-      text,
-      url: url,
-      contentType: contentType,
-    );
-    return safe == null ? null : wellFormed(safe);
-  }
-
-  // Cuts [body] to the [limit] and hides its secrets, in this order: at most
-  // the limit is taken, secrets are hidden, then it is cut to the preview.
-  // [total] is the size of the whole, when [body] is only its start, and
-  // [incomplete] says that the rest never arrived.
-  _Body _readBody(Object? body,
-      {required Uri url,
-      required LogSpyBodyLimit limit,
-      String? contentType,
-      int? total,
-      bool incomplete = false}) {
-    if (body == null) return (text: null, cut: null, over: false);
-    final type = (contentType ?? '').toLowerCase();
-    final max = limit.max;
-    var kind = 'text';
-    var over = false;
-    int? size = total;
-    String text;
-
-    _Body note(String value) => (text: value, cut: null, over: true);
-
-    if (body is List<int> || body is LogSpyPartialBody) {
-      final List<int> bytes;
-      if (body is LogSpyPartialBody) {
-        bytes = body.head;
-        size = body.total;
-        over = true;
-      } else {
-        bytes = body as List<int>;
-        size = bytes.length;
-        over = bytes.length > max;
-      }
-      final sizeNote = _size(size ?? bytes.length);
-      if (type.startsWith('image/')) {
-        if (over || bytes.length > math.min(max, 512 * 1024)) return note('(image, $sizeNote)');
-        return (
-          text: describeBytes(bytes, contentType: contentType, max: max),
-          cut: null,
-          over: false
-        );
-      }
-      final textual = type.isEmpty ||
-          type.contains('json') ||
-          type.contains('text') ||
-          type.contains('xml') ||
-          type.contains('javascript') ||
-          type.contains('urlencoded');
-      if (!textual) {
-        return (text: '(binary, $sizeNote)', cut: null, over: over);
-      }
-      if (over || incomplete) {
-        final head = wholeUtf8(bytes.length > max ? bytes.sublist(0, max) : bytes);
-        try {
-          text = utf8.decode(head);
-        } catch (_) {
-          if (type.isEmpty) return (text: '(binary, $sizeNote)', cut: null, over: over);
-          text = utf8.decode(head, allowMalformed: true);
-        }
-      } else {
-        text = describeBytes(bytes, contentType: contentType, max: max);
-      }
-    } else if (body is Map || body is List) {
-      try {
-        // Closed by encodeJson.
-        // ignore: close_sinks
-        final json = encodeJson(body, max);
-        over = json.isCut;
-        size = json.total;
-        kind = 'json';
-        text = utf8.decode(over ? wholeUtf8(json.bytes) : json.bytes, allowMalformed: true);
-      } catch (_) {
-        text = utf8Prefix(safeToString(body), max);
-      }
-    } else {
-      final whole = body is String
-          ? body
-          : body is Stream
-              ? '(stream)'
-              : safeToString(body);
-      final length = utf8Length(whole);
-      over = length > max || (size != null && size > length);
-      size ??= length;
-      if (over && whole.startsWith('data:')) return note('(binary, ${_size(size)})');
-      text = over ? utf8Prefix(whole, max) : whole;
-    }
-
-    _Body nothingKept() => note(size == null
-        ? '(body over the ${max ~/ 1024} KB limit)'
-        : '($kind, ${_size(size)}, over the limit)');
-    if (over && limit.preview == 0) return nothingKept();
-    if (over || incomplete) text = dropLastRun(text);
-    final safe = _safeBody(text, url, contentType) ?? '';
-    if (!over) return (text: safe, cut: null, over: false);
-    final kept = utf8Prefix(safe, limit.preview);
-    // Not one whole word of it fits, for example a long run of base64.
-    if (kept.isEmpty) return nothingKept();
-    return (text: kept, cut: LogSpyCut(utf8Length(kept), size), over: true);
-  }
-
   static String? _header(Iterable<MapEntry<String, String>> headers, String name) {
     for (final h in headers) {
       if (h.key.toLowerCase() == name) return h.value;
@@ -327,57 +216,13 @@ class NetworkRecorder {
   }
 
   /// Text for a request or response body.
-  static String? describeBody(Object? body, {String? contentType, required int max}) {
-    if (body == null) return null;
-    if (body is String) {
-      return body.length > max ? '(text, ${body.length} chars, over the limit)' : body;
-    }
-    if (body is List<int>) return describeBytes(body, contentType: contentType, max: max);
-    if (body is Map || body is List) {
-      try {
-        // Kept as JSON so its secret fields can still be found.
-        final json = jsonEncode(body, toEncodable: (v) => '$v');
-        return json.length > max ? '(json, ${json.length} chars, over the limit)' : json;
-      } catch (_) {
-        return safeToString(body);
-      }
-    }
-    if (body is Stream) return '(stream)';
-    return safeToString(body);
-  }
+  static String? describeBody(Object? body, {String? contentType, required int max}) =>
+      describeBodyValue(body, contentType: contentType, max: max);
 
   /// Text for a byte body: decoded text, a data URL for small images, or a
   /// size note.
-  static String describeBytes(List<int> bytes, {String? contentType, required int max}) {
-    final type = (contentType ?? '').toLowerCase();
-    final size = _size(bytes.length);
-    if (type.startsWith('image/')) {
-      if (bytes.length > math.min(max, 512 * 1024)) return '(image, $size)';
-      final mime = type.split(';').first.trim();
-      return 'data:$mime;base64,${base64Encode(bytes)}';
-    }
-    final textual = type.isEmpty ||
-        type.contains('json') ||
-        type.contains('text') ||
-        type.contains('xml') ||
-        type.contains('javascript') ||
-        type.contains('urlencoded');
-    if (textual) {
-      if (bytes.length > max) return '(text, $size, over the limit)';
-      try {
-        return utf8.decode(bytes);
-      } catch (_) {
-        if (type.isNotEmpty) return utf8.decode(bytes, allowMalformed: true);
-      }
-    }
-    return '(binary, $size)';
-  }
-
-  static String _size(int bytes) => bytes < 1024
-      ? '$bytes B'
-      : bytes < 1024 * 1024
-          ? '${(bytes / 1024).toStringAsFixed(1)} KB'
-          : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  static String describeBytes(List<int> bytes, {String? contentType, required int max}) =>
+      describeByteBody(bytes, contentType: contentType, max: max);
 }
 
 /// One request being recorded. Every method is safe to call in any order and
@@ -472,8 +317,9 @@ class LogSpyNetworkCall {
         ..responseBody = ''
         ..responseReason = why;
     } else {
-      final read = _recorder._readBody(
+      final read = readBody(
         body,
+        rules: _recorder.runtime.scrubber,
         url: entry.url,
         contentType: entry.contentType,
         limit: _limit,

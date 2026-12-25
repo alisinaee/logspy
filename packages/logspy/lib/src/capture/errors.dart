@@ -59,7 +59,7 @@ class ErrorHooks {
     final way = Object();
     _ourFlutter = (FlutterErrorDetails details) {
       try {
-        if (_isNew(details, way)) {
+        if (runtime.capture.errors && _isNew(details, way)) {
           final params = runtime.capture.redactQueryParams;
           runtime.emitLog(
             level: LogSpyLevel.error,
@@ -118,7 +118,7 @@ class ErrorHooks {
 
   void _recordUncaught(Object error, StackTrace stack, Object way) {
     try {
-      if (!_isNew(error, way)) return;
+      if (!runtime.capture.errors || !_isNew(error, way)) return;
       final params = runtime.capture.redactQueryParams;
       runtime.emitLog(
         level: LogSpyLevel.error,
@@ -134,27 +134,33 @@ class ErrorHooks {
   /// both keep working, and says so in the diagnostics.
   void check() {
     try {
-      if (!identical(FlutterError.onError, _ourFlutter)) {
+      final errors = runtime.capture.errors;
+      if (errors && !identical(FlutterError.onError, _ourFlutter)) {
         runtime.diagnostics.warn(
           'FlutterError.onError was replaced after LOGSPY started (for example by '
           'Sentry or Crashlytics). LOGSPY wrapped the new handler so both still run.',
         );
         _hookFlutter();
       }
-      if (!identical(PlatformDispatcher.instance.onError, _ourPlatform)) {
+      if (errors && !identical(PlatformDispatcher.instance.onError, _ourPlatform)) {
         runtime.diagnostics.warn(
           'PlatformDispatcher.onError was replaced after LOGSPY started. '
           'LOGSPY wrapped the new handler so both still run.',
         );
         _hookPlatform();
       }
-      if (runtime.config.capture.debugPrint && !runtime.console.debugPrintHooked) {
+      if (!runtime.console.debugPrintHooked) {
         runtime.diagnostics
             .warn('debugPrint was replaced after LOGSPY started; LOGSPY wrapped it again.');
         runtime.console.rehookDebugPrint();
       }
     } catch (_) {}
   }
+
+  /// Whether nobody has replaced or wrapped either handler.
+  bool get isTop =>
+      identical(FlutterError.onError, _ourFlutter) &&
+      identical(PlatformDispatcher.instance.onError, _ourPlatform);
 
   /// Puts the earlier handlers back where nobody replaced ours.
   void uninstall() {
