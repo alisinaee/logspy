@@ -13,6 +13,11 @@ final _secretHeader = RegExp(
   r'(^|[\r\n])((?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|x-csrf-token|x-xsrf-token)\s*:\s*)(?!<redacted>|(?:Bearer|Basic)\s)([^\r\n]+)',
   caseSensitive: false,
 );
+// The same headers inside a cURL command, up to the closing quote.
+final _curlSecretHeader = RegExp(
+  r"(-H ')((?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-access-token|x-csrf-token|x-xsrf-token)\s*:(?!\s*(?:<redacted>|(?:Bearer|Basic) \*\*\*)')\s*)(?:[^']|'\\'')*'",
+  caseSensitive: false,
+);
 final _userInfo = RegExp(r'(://)[^/?#\s]+@');
 
 /// Hides room secrets, passwords and tokens in text that leaves the process.
@@ -20,6 +25,7 @@ String redact(String text) => text
     .replaceAllMapped(_credential, (m) => '${m[1]}***')
     .replaceAll(_jwt, '***')
     .replaceAllMapped(_secretHeader, (m) => '${m[1]}${m[2]}***')
+    .replaceAllMapped(_curlSecretHeader, (m) => "${m[1]}${m[2]}***'")
     .replaceAllMapped(_userInfo, (m) => '${m[1]}***@');
 
 /// A failure with a message that is safe to show to an agent.

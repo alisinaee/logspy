@@ -90,6 +90,17 @@ void main() {
     expect(_r('a=1&password=SECRET', type: 'application/json'), 'a=1&password=<redacted>');
   });
 
+  test('every field of a form with line breaks', () {
+    const form = 'application/x-www-form-urlencoded';
+    expect(_r('user=bob&password=SECRET\n', type: form), 'user=bob&password=<redacted>');
+    expect(_r('user=bob&password=SECRET\r\n'), 'user=bob&password=<redacted>');
+    expect(_r('a=1&password=SECRET&b=2\nc=3&token=SECRET\nSECRET\nd=4', type: form),
+        'a=1&password=<redacted>&b=2\nc=3&token=<redacted>\nd=4');
+    expect(_r('a=1&b=2\n', type: form), 'a=1&b=2\n');
+    // A line of a multipart field is one value.
+    expect(_r('note=a&token=b\nx=1', type: 'multipart/form-data'), 'note=a&token=b\nx=1');
+  });
+
   test('multipart text fields, also with line breaks; file lines stay', () {
     expect(
       _r('user=a\npassword=SECRET\nSECRET more\nnote=hi\ntoken=@t.txt (3 bytes)',

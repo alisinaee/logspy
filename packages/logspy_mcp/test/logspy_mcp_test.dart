@@ -353,6 +353,28 @@ void main() {
     );
   });
 
+  test('secret headers inside a cURL command are hidden too', () {
+    final curl = curlFor({
+      'method': 'GET',
+      'url': 'https://a.test/x',
+      'requestHeader': [
+        ['X-Api-Key', 'SECRET1'],
+        ['cookie', "sid=SECRET2; b='SECRET3'"],
+        ['authorization', 'Token SECRET4'],
+        ['Authorization', 'Bearer SECRET5'],
+        ['accept', 'text/html'],
+      ],
+    });
+    expect(
+      redact(curl),
+      "curl -X GET 'https://a.test/x' -H 'X-Api-Key: ***' -H 'cookie: ***' "
+      "-H 'authorization: ***' -H 'Authorization: Bearer ***' "
+      "-H 'accept: text/html'",
+    );
+    const hidden = "-H 'cookie: <redacted>' -H 'x: 1'";
+    expect(redact(hidden), hidden);
+  });
+
   test('the library exports only the entry point', () {
     final lib = File('lib/logspy_mcp.dart').readAsStringSync();
     expect(lib, isNot(contains(RegExp(r'^export ', multiLine: true))));

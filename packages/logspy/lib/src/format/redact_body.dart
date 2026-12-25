@@ -72,7 +72,7 @@ String _redactKeys(String body, SecretNames keys, String? contentType) {
   // map as JSON, and labels a form given as a string as JSON.
   if (_jsonStart.hasMatch(body)) return _redactJson(body, keys);
   if (_formStart.hasMatch(body)) {
-    return body.contains('\n') ? _redactLines(body, keys) : _redactPairs(body, keys);
+    return body.contains('\n') ? _redactLines(body, keys, pairs: true) : _redactPairs(body, keys);
   }
   if (type.contains('json')) return _redactJson(body, keys);
   if (type.contains('urlencoded')) return _redactPairs(body, keys);
@@ -104,8 +104,9 @@ String _redactPairs(String text, SecretNames names) {
 final RegExp _fieldLine = RegExp(r'^([^=\r\n]{1,128})=');
 
 /// The `name=value` lines LOGSPY writes for multipart fields. A secret value
-/// with line breaks is dropped up to the next field.
-String _redactLines(String text, SecretNames names) {
+/// with line breaks is dropped up to the next field. With [pairs] a line can
+/// also hold more fields, as in `a=1&password=2`.
+String _redactLines(String text, SecretNames names, {bool pairs = false}) {
   final out = <String>[];
   var hiding = false;
   var changed = false;
@@ -114,11 +115,21 @@ String _redactLines(String text, SecretNames names) {
     if (match != null) {
       // A file line names the file, not its content.
       hiding = names.contains(match[1]!) && !line.startsWith('@', match.end);
-      changed = changed || hiding;
-      out.add(hiding ? '${match[0]}$redacted' : line);
-    } else if (!hiding) {
-      out.add(line);
+      if (hiding) {
+        changed = true;
+        out.add('${match[0]}$redacted');
+        continue;
+      }
+    } else if (hiding) {
+      continue;
     }
+    final kept = pairs ? _redactPairs(line, names) : line;
+    if (kept != line) {
+      changed = true;
+      // The value may go on in the next line.
+      hiding = kept.endsWith(redacted);
+    }
+    out.add(kept);
   }
   return changed ? out.join('\n') : text;
 }
