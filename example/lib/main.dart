@@ -204,10 +204,20 @@ class _HomePageState extends State<HomePage> {
   Widget _navIcon(int index, String targetName, IconData iconData, bool selected) {
     final icon = Icon(iconData);
     if (_tab == index && selected) {
-      return SizedBox(key: DemoTargets.key(targetName), width: 48, height: 32, child: Center(child: icon));
+      return SizedBox(
+        key: DemoTargets.key(targetName),
+        width: 48,
+        height: 32,
+        child: Center(child: icon),
+      );
     }
     if (_tab != index && !selected) {
-      return SizedBox(key: DemoTargets.key(targetName), width: 48, height: 32, child: Center(child: icon));
+      return SizedBox(
+        key: DemoTargets.key(targetName),
+        width: 48,
+        height: 32,
+        child: Center(child: icon),
+      );
     }
     return icon;
   }

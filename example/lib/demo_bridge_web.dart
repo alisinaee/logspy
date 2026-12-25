@@ -38,28 +38,17 @@ void initDemoBridge() {
 void _reply(String id, Map<String, Object?> extra) {
   final parent = web.window.parent;
   if (parent == null || parent == web.window) return;
-  final payload = <String, Object?>{
-    'type': 'logspy-demo-reply',
-    'id': id,
-    ...extra,
-  };
+  final payload = <String, Object?>{'type': 'logspy-demo-reply', 'id': id, ...extra};
   parent.postMessage(payload.jsify(), web.window.location.origin.toJS);
 }
 
-Future<void> _handleCommand(
-  String id,
-  String action,
-  Map<Object?, Object?> cmd,
-) async {
+Future<void> _handleCommand(String id, String action, Map<Object?, Object?> cmd) async {
   try {
     switch (action) {
       case 'prepare_target':
         await _prepareTarget(id, cmd['target'] as String? ?? '');
       case 'hover':
-        _dispatchHover(
-          (cmd['x'] as num?)?.toDouble() ?? 0,
-          (cmd['y'] as num?)?.toDouble() ?? 0,
-        );
+        _dispatchHover((cmd['x'] as num?)?.toDouble() ?? 0, (cmd['y'] as num?)?.toDouble() ?? 0);
         _reply(id, const {'ok': true});
       case 'tap':
         await _dispatchTap(
@@ -118,16 +107,8 @@ Future<void> _prepareTarget(String id, String target) async {
   final (rect, viewport) = found;
   _reply(id, {
     'ok': true,
-    'rect': {
-      'left': rect.left,
-      'top': rect.top,
-      'width': rect.width,
-      'height': rect.height,
-    },
-    'viewport': {
-      'width': viewport.width,
-      'height': viewport.height,
-    },
+    'rect': {'left': rect.left, 'top': rect.top, 'width': rect.width, 'height': rect.height},
+    'viewport': {'width': viewport.width, 'height': viewport.height},
     'value': DemoTargets.readText(target),
   });
 }
@@ -137,19 +118,11 @@ void _dispatchHover(double x, double y) {
   if (!_hoverAdded) {
     _hoverAdded = true;
     GestureBinding.instance.handlePointerEvent(
-      PointerAddedEvent(
-        pointer: _hoverPointerId,
-        kind: PointerDeviceKind.mouse,
-        position: pos,
-      ),
+      PointerAddedEvent(pointer: _hoverPointerId, kind: PointerDeviceKind.mouse, position: pos),
     );
   }
   GestureBinding.instance.handlePointerEvent(
-    PointerHoverEvent(
-      pointer: _hoverPointerId,
-      kind: PointerDeviceKind.mouse,
-      position: pos,
-    ),
+    PointerHoverEvent(pointer: _hoverPointerId, kind: PointerDeviceKind.mouse, position: pos),
   );
 }
 
@@ -157,33 +130,17 @@ Future<void> _dispatchTap(double x, double y) async {
   final pointer = _nextPointerId++;
   final pos = Offset(x, y);
   GestureBinding.instance.handlePointerEvent(
-    PointerAddedEvent(
-      pointer: pointer,
-      kind: PointerDeviceKind.touch,
-      position: pos,
-    ),
+    PointerAddedEvent(pointer: pointer, kind: PointerDeviceKind.touch, position: pos),
   );
   GestureBinding.instance.handlePointerEvent(
-    PointerDownEvent(
-      pointer: pointer,
-      kind: PointerDeviceKind.touch,
-      position: pos,
-    ),
+    PointerDownEvent(pointer: pointer, kind: PointerDeviceKind.touch, position: pos),
   );
   await Future<void>.delayed(const Duration(milliseconds: 110));
   GestureBinding.instance.handlePointerEvent(
-    PointerUpEvent(
-      pointer: pointer,
-      kind: PointerDeviceKind.touch,
-      position: pos,
-    ),
+    PointerUpEvent(pointer: pointer, kind: PointerDeviceKind.touch, position: pos),
   );
   GestureBinding.instance.handlePointerEvent(
-    PointerRemovedEvent(
-      pointer: pointer,
-      kind: PointerDeviceKind.touch,
-      position: pos,
-    ),
+    PointerRemovedEvent(pointer: pointer, kind: PointerDeviceKind.touch, position: pos),
   );
   await WidgetsBinding.instance.endOfFrame;
 }
