@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:logspy/logspy.dart';
 
 import 'client.dart';
+import 'demo_targets.dart';
 
 abstract final class AppPalette {
   static const Color bg = Color(0xFF0B0D12);
@@ -272,6 +273,7 @@ Future<void> showStyledDialog(
           content: Text(message, style: const TextStyle(color: AppPalette.muted, fontSize: 14)),
           actions: [
             TextButton(
+              key: DemoTargets.key('dialog.close'),
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Close', style: TextStyle(color: AppPalette.violetSoft)),
             ),

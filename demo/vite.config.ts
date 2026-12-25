@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import tailwindcss from '@tailwindcss/vite';
 import { Marked } from 'marked';
 import { defineConfig, type Plugin } from 'vite';
@@ -376,9 +377,145 @@ function logspyAppPlugin(): Plugin {
   };
 }
 
+const LOCAL_MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.json': 'application/json; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.map': 'application/json; charset=utf-8',
+};
+
+function serveStaticFile(res: ServerResponse, rootDir: string, relPath: string): boolean {
+  const safeRel = decodeURIComponent(relPath).replace(/^\/+/, '');
+  const resolvedRoot = resolve(rootDir);
+  const candidate = resolve(resolvedRoot, safeRel);
+  if (candidate !== resolvedRoot && !candidate.startsWith(resolvedRoot + sep)) {
+    res.statusCode = 403;
+    res.end('Forbidden');
+    return true;
+  }
+  if (!existsSync(candidate) || statSync(candidate).isDirectory()) return false;
+  const ext = extname(candidate).toLowerCase();
+  res.setHeader('Content-Type', LOCAL_MIME_TYPES[ext] ?? 'application/octet-stream');
+  res.end(readFileSync(candidate));
+  return true;
+}
+
+function installLocalPreviewMiddleware(middlewares: {
+  use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void;
+}): void {
+  const relayFile = resolve(__dirname, 'dist/relay.js');
+  const appDir = resolve(__dirname, '../example/build/web');
+  const panelDir = resolve(__dirname, '../server/dist-demo');
+
+  middlewares.use((req, res, next) => {
+    const rawUrl = req.url ?? '/';
+    const pathname = rawUrl.split('?')[0];
+    const query = rawUrl.includes('?') ? rawUrl.slice(rawUrl.indexOf('?')) : '';
+
+    if (pathname === '/relay.js') {
+      if (!existsSync(relayFile)) {
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.end('dist/relay.js not found. Run `yarn build:relay` first.');
+        return;
+      }
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.end(readFileSync(relayFile));
+      return;
+    }
+
+    if (pathname === '/app') {
+      res.statusCode = 302;
+      res.setHeader('Location', `/app/${query}`);
+      res.end();
+      return;
+    }
+    if (pathname.startsWith('/app/')) {
+      const sub = pathname.slice('/app/'.length);
+      if (sub === '' || sub === 'index.html') {
+        const indexPath = resolve(appDir, 'index.html');
+        if (!existsSync(indexPath)) {
+          res.statusCode = 404;
+          res.end('example/build/web/index.html not found');
+          return;
+        }
+        let html = readFileSync(indexPath, 'utf8');
+        html = html.replace(/<base href="[^"]*">/, '<base href="/app/">');
+        if (!html.includes('../relay.js')) {
+          html = html.replace(
+            /(<script src="flutter_bootstrap\.js")/,
+            '<script src="../relay.js"></script>\n  $1',
+          );
+        }
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(html);
+        return;
+      }
+      if (serveStaticFile(res, appDir, sub)) return;
+      res.statusCode = 404;
+      res.end('Not found');
+      return;
+    }
+
+    if (pathname === '/panel') {
+      res.statusCode = 302;
+      res.setHeader('Location', `/panel/${query}`);
+      res.end();
+      return;
+    }
+    if (pathname.startsWith('/panel/')) {
+      const sub = pathname.slice('/panel/'.length);
+      if (sub === '' || sub === 'index.html') {
+        if (serveStaticFile(res, panelDir, 'index.html')) return;
+        res.statusCode = 404;
+        res.end('server/dist-demo/index.html not found');
+        return;
+      }
+      if (serveStaticFile(res, panelDir, sub)) return;
+      res.statusCode = 404;
+      res.end('Not found');
+      return;
+    }
+
+    next();
+  });
+}
+
+function logspyLocalPreviewPlugin(): Plugin {
+  return {
+    name: 'logspy-local-preview',
+    configureServer(server) {
+      installLocalPreviewMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      installLocalPreviewMiddleware(server.middlewares);
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [tailwindcss(), logspyDocsPlugin(), logspyMediaPlugin(), logspyAppPlugin()],
+  plugins: [
+    tailwindcss(),
+    logspyDocsPlugin(),
+    logspyMediaPlugin(),
+    logspyAppPlugin(),
+    logspyLocalPreviewPlugin(),
+  ],
   build: {
     rollupOptions: {
       input: {

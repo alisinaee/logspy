@@ -4,52 +4,160 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0b0d12" />
-    <title>LOGSPY playground: use a phone, watch the panel</title>
+    <meta name="theme-color" content="#07090f" />
+    <title>LOGSPY Studio — Interactive Guided Tour</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <script type="module" src="./src/play.ts"></script>
   </head>
-  <body class="play" data-tab="device">
-    <header class="flex items-center justify-between gap-3 px-3 py-2 sm:px-4">
-      <a class="nav-link -ml-1 gap-2 pr-3 text-fg" href="./">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-        <span class="whitespace-nowrap">Back<span class="hidden lg:inline"> to the demo</span></span>
-      </a>
+  <body class="play" data-tab="device" data-tour="true">
+    <header class="play-header">
+      <div class="flex items-center gap-2 min-w-0">
+        <a class="nav-link -ml-1 gap-1.5 pr-2.5 text-fg" href="./">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span class="whitespace-nowrap">Demo</span>
+        </a>
+        <div class="hidden sm:flex items-center gap-2 border-l border-line pl-3">
+          <a class="wordmark !min-h-8 text-sm" href="./" aria-label="LOGSPY home">
+            <img src="./mark.svg" alt="" width="22" height="22" class="h-5.5 w-5.5" />
+            <span>LOG<span>SPY</span></span>
+          </a>
+          <span class="studio-pill">Live Studio</span>
+        </div>
+      </div>
 
       <div class="seg tabs" role="tablist" aria-label="Show device or panel">
         <button type="button" role="tab" id="tab-device" aria-controls="pane-device" aria-selected="true" data-tab="device">Device</button>
         <button type="button" role="tab" id="tab-panel" aria-controls="pane-panel" aria-selected="false" data-tab="panel" tabindex="-1">Panel</button>
       </div>
 
-      <div class="flex items-center gap-2">
-        <a class="nav-link !hidden sm:!inline-flex" href="./docs/">Docs</a>
-        <button type="button" class="tour-toggle-btn" id="tour-toggle" aria-expanded="false">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8z"/></svg>
+      <div class="flex items-center gap-1.5">
+        <a class="nav-link !hidden md:!inline-flex !min-h-9 !px-2.5 text-sm" href="./docs/">Docs</a>
+        <a class="nav-link !hidden lg:!inline-flex !min-h-9 !px-2.5 text-sm" href="fleet.html">Many devices</a>
+        <a class="nav-link !hidden xl:!inline-flex !min-h-9 !px-2.5 text-sm" href="panel/#/overview" target="_blank" rel="noopener">Admin panel</a>
+        <button type="button" class="tour-toggle-btn" id="tour-toggle" aria-expanded="true" data-active="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           <span>Tour</span>
+          <span class="tour-toggle-badge" id="tour-toggle-badge">0/12</span>
         </button>
-        <a class="nav-link !hidden lg:!inline-flex" href="fleet.html">Many devices</a>
-        <a class="nav-link !hidden xl:!inline-flex" href="panel/#/overview" target="_blank" rel="noopener">Admin panel</a>
-        <div class="hidden sm:block"><a class="wordmark" href="./" aria-label="LOGSPY home">
-          <img src="./mark.svg" alt="" width="28" height="28" class="h-7 w-7" />
-          <span>LOG<span>SPY</span></span>
-        </a></div>
       </div>
     </header>
 
-    <main class="workspace">
+    <main class="workspace studio-workspace">
+      <!-- Left: Modern Tour Outline Sidebar + Sticky Active Step Dock -->
+      <aside class="tour-sidebar" id="coach" aria-labelledby="coach-title" data-collapsed="false" data-waiting="false">
+        <div class="tour-sidebar-head">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="tour-ai-chip" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-6 2-3 7-5-18z"/></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-white whitespace-nowrap">Tour</span>
+                <span class="coach-count-pill" id="coach-count">1/12</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" class="tour-head-btn" id="coach-autoplay" aria-pressed="false" title="Auto-play all steps in sequence">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Watch all</span>
+            </button>
+            <button type="button" class="tour-head-quiet" id="coach-skip" title="Close guided tour">Skip</button>
+            <button type="button" class="icon-btn !w-8 !h-8" id="coach-collapse" aria-expanded="true" aria-label="Collapse tour sidebar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="tour-progress-bar" aria-hidden="true">
+          <span class="tour-progress-fill" id="coach-progress-fill"></span>
+        </div>
+
+        <div class="tour-mode-switch" role="tablist" aria-label="Tour mode" id="coach-mode-switch">
+          <button type="button" role="tab" data-mode="general" aria-selected="true">General (5)</button>
+          <button type="button" role="tab" data-mode="all" aria-selected="false">All features (12)</button>
+        </div>
+
+        <div class="coach-wait" id="coach-wait" hidden>
+          <span class="coach-wait-dot" aria-hidden="true"></span>
+          <p>Booting test phone… you can browse sections while it connects.</p>
+        </div>
+
+        <!-- Auto-tour countdown strip -->
+        <div class="coach-countdown" id="coach-countdown" hidden>
+          <span id="coach-countdown-text">Next step in 2s…</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="tour-head-quiet" id="coach-countdown-cancel">Pause</button>
+            <button type="button" class="tour-head-btn is-accent" id="coach-countdown-now">Next now</button>
+          </div>
+        </div>
+
+        <!-- Sections, Steps & Sub-steps outline -->
+        <div class="tour-outline" id="coach-outline" role="navigation" aria-label="Tour sections and steps"></div>
+
+        <!-- Sticky Active Step Dock -->
+        <div class="coach-dock" id="coach-dock">
+          <div class="coach-dock-top">
+            <span class="coach-where-pill" id="coach-where">Phone + Panel</span>
+            <span class="coach-kb-pill" id="coach-kb-pill" hidden>⌨ Keyboard</span>
+          </div>
+          <h2 class="coach-title" id="coach-title" tabindex="-1">Console &amp; Structured Data</h2>
+          <p class="coach-task" id="coach-task"></p>
+          <p class="coach-note" id="coach-note"></p>
+          <p class="coach-hint" id="coach-hint"></p>
+          <p class="coach-result" id="coach-result" hidden>
+            <span class="coach-result-check" aria-hidden="true">✓</span>
+            <span id="coach-result-text"></span>
+          </p>
+
+          <div class="code-line">
+            <code id="coach-code" tabindex="0" aria-label="Code that enables this feature"></code>
+            <button type="button" class="copy-btn !min-h-7 !px-2.5 !text-xs" id="coach-copy">Copy</button>
+          </div>
+
+          <div class="coach-nudge" id="coach-nudge">
+            <span class="coach-nudge-dot" aria-hidden="true"></span>
+            <span>Hands-free? Press <strong>Show me live</strong> to watch the cursor do it</span>
+          </div>
+
+          <button type="button" class="btn-show-me" id="coach-show">
+            <span class="show-me-beacon" aria-hidden="true"></span>
+            <svg class="show-me-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 9-6 2-3 7-5-18z"/></svg>
+            <span id="coach-show-label">Show me live</span>
+          </button>
+
+          <div class="coach-nav-row">
+            <button type="button" class="coach-nav-btn" id="coach-back">← Back</button>
+            <button type="button" class="coach-nav-btn" id="coach-done" hidden>Mark done</button>
+            <button type="button" class="coach-nav-btn" id="coach-skip-step">Skip</button>
+            <button type="button" class="coach-nav-btn is-next" id="coach-next">Next →</button>
+            <button type="button" class="coach-nav-btn" id="coach-switch-all" hidden>All 12 features</button>
+            <a class="coach-nav-btn is-next" id="coach-open-fleet" href="fleet.html?tour=1" hidden>Open Fleet →</a>
+          </div>
+        </div>
+
+        <p class="sr-only" role="status" aria-live="polite" id="coach-live"></p>
+      </aside>
+
+      <!-- Middle: Phone Preview Stage -->
       <section class="pane-device" id="pane-device" aria-label="Test device">
         <div class="device-bar">
-          <div class="seg" role="radiogroup" aria-label="Device" id="device-seg">
+          <div class="seg seg-compact" role="radiogroup" aria-label="Device" id="device-seg">
             <button type="button" role="radio" aria-checked="true" data-device="iphone">iPhone</button>
             <button type="button" role="radio" aria-checked="false" data-device="android" tabindex="-1">Android</button>
           </div>
-          <a class="btn !min-h-11 !px-3.5 !text-sm" id="open-device" href="app/?device=iphone" target="_blank" rel="noopener">
-            Open in new tab
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+          <span class="conn-pill" id="device-conn-pill" data-state="booting">
+            <i aria-hidden="true"></i>
+            <span id="device-conn-text">Starting…</span>
+          </span>
+          <a class="device-ext-link" id="open-device" href="app/?device=iphone" target="_blank" rel="noopener" title="Open app in new tab">
+            <span>Open</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
           </a>
         </div>
 
         <div class="stage" id="stage">
+          <div class="stage-grid-bg" aria-hidden="true"></div>
           <div class="phone-box" data-device="iphone">
             <div class="phone" id="phone" data-device="iphone">
               <span class="btn-side" aria-hidden="true" style="left:-3px;top:150px;width:3px;height:32px"></span>
@@ -59,7 +167,7 @@
                 <span class="island" aria-hidden="true"></span>
                 <span class="punch" aria-hidden="true"></span>
                 <div class="phone-loading" id="phone-loading">
-                  <img src="./mark.svg" alt="" width="56" height="56" />
+                  <img src="./mark.svg" alt="" width="52" height="52" />
                   <p class="phone-heading" id="phone-heading">Starting the app</p>
                   <progress id="phone-progress" aria-labelledby="phone-heading"></progress>
                   <p class="phone-status" id="phone-status"></p>
@@ -72,52 +180,21 @@
         </div>
       </section>
 
-      <section class="coach" id="coach" hidden aria-labelledby="coach-title" data-collapsed="false">
-        <div class="coach-head">
-          <button type="button" class="coach-count" id="coach-count" aria-expanded="false" aria-controls="coach-steps" aria-label="Step 1 of 10, show all steps">1 / 10</button>
-          <h2 class="coach-title" id="coach-title" tabindex="-1">Console with data</h2>
-          <button type="button" class="coach-quiet" id="coach-skip">Skip tour</button>
-          <button type="button" class="icon-btn" id="coach-collapse" aria-expanded="true" aria-label="Collapse the tour">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-        </div>
-        <div class="coach-wait">
-          <p>The test phone is starting. The tour begins when it is ready.</p>
-          <a class="btn" href="fleet.html">Try many devices meanwhile</a>
-        </div>
-        <div class="coach-body">
-          <ol class="coach-steps" id="coach-steps" aria-label="Tour steps"></ol>
-          <p class="coach-task" id="coach-task"></p>
-          <p class="coach-note" id="coach-note"></p>
-          <p class="coach-result" id="coach-result" hidden><span aria-hidden="true">✓</span><span id="coach-result-text"></span></p>
-          <p class="coach-note" id="coach-hint"></p>
-          <div class="code-line">
-            <code id="coach-code" tabindex="0" aria-label="Code that enables this"></code>
-            <button type="button" class="copy-btn" id="coach-copy">Copy</button>
-          </div>
-          <div class="coach-actions">
-            <button type="button" class="btn" id="coach-show">Show me</button>
-            <button type="button" class="btn" id="coach-done" hidden>Done</button>
-            <span class="flex-1"></span>
-            <button type="button" class="coach-quiet" id="coach-back">Back</button>
-            <button type="button" class="btn btn-primary" id="coach-next" disabled>Next</button>
-            <a class="coach-quiet" id="coach-all" href="./docs/#features" hidden>All features</a>
-            <a class="btn btn-primary" id="coach-open-fleet" href="fleet.html?tour=1" hidden>Open Many devices</a>
-          </div>
-        </div>
-        <p class="sr-only" role="status" aria-live="polite" id="coach-live"></p>
-      </section>
-
+      <!-- Right: Full-Height LOGSPY Panel -->
       <section class="pane-panel" id="pane-panel" aria-label="LOGSPY panel">
-        <div class="panel-head flex items-center justify-between gap-3 border-b border-line py-1 pl-4 pr-2">
-          <h1 class="m-0 text-sm font-semibold text-white">LOGSPY panel</h1>
-          <a class="nav-link gap-2 !text-fg" href="panel/#/room-list" target="_blank" rel="noopener">
-            Open panel in new tab
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        <div class="panel-head">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="panel-head-dot" aria-hidden="true"></span>
+            <h1 class="m-0 text-xs font-bold uppercase tracking-wider text-white">LOGSPY Panel</h1>
+            <span class="panel-tab-chip" id="panel-tab-chip">Console</span>
+          </div>
+          <a class="device-ext-link" href="panel/#/room-list" target="_blank" rel="noopener">
+            <span>New tab</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
           </a>
         </div>
         <iframe id="panel-frame" title="LOGSPY panel" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
-        <p class="panel-wait">The panel opens as soon as the phone has its files.</p>
+        <p class="panel-wait">Connecting panel as soon as the phone finishes downloading…</p>
       </section>
     </main>
   </body>

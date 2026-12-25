@@ -24,6 +24,12 @@ export interface PhoneEvents {
 }
 
 let run = 0;
+let activeReady: (() => void) | null = null;
+
+/** Dismiss the loading screen as soon as the app connects to the demo relay. */
+export function markPhoneReady(): void {
+  activeReady?.();
+}
 
 async function download(onProgress: (fraction: number) => void): Promise<void> {
   const total = files.reduce((sum, f) => sum + f.size, 0);
@@ -83,8 +89,21 @@ export async function loadPhone(frame: HTMLIFrameElement, url: string, events: P
   events.loading(true);
 
   let poll = 0;
+  let finished = false;
+  const finishReady = () => {
+    if (mine !== run || finished) return;
+    finished = true;
+    activeReady = null;
+    clearInterval(poll);
+    clearTimeout(timeout);
+    box.hidden = true;
+    events.loading(false);
+  };
+  activeReady = finishReady;
   const fail = (why: string) => {
-    if (mine !== run) return;
+    if (mine !== run || finished) return;
+    finished = true;
+    activeReady = null;
     clearInterval(poll);
     box.dataset.failed = 'true';
     $('phone-heading').textContent = 'The app did not start';
@@ -114,9 +133,6 @@ export async function loadPhone(frame: HTMLIFrameElement, url: string, events: P
   poll = window.setInterval(() => {
     if (mine !== run) return clearInterval(poll);
     if (!painted(frame)) return;
-    clearInterval(poll);
-    clearTimeout(timeout);
-    box.hidden = true;
-    events.loading(false);
+    finishReady();
   }, 150);
 }
