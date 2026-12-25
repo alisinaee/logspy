@@ -9,6 +9,9 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - What the app's own code limits, the server cannot open: a `capture` switch the app turned off stays off, byte limits only go down, redaction names and patterns are only added, and an `onDemand` app is never started from the server.
 - Added: `/settings` shows the settings in use, `/settings reload` reads them again, and `/settings try <json>` tries a draft on one device, in memory only, until `/settings try off`, a restart or 60 minutes. The room tag `settings` has the version.
 - Fixed: with `capture.debugPrint` off, the text of `debugPrint` was still recorded as a `print` line. It is now not recorded at all, and still shows in the normal console.
+- Fixed: in an app that logs a lot, whoever connected later saw no page steps and no errors from before. The device now keeps them, up to 500 messages and about 4 MB, after other messages have pushed them out of its history ([#72](https://github.com/alisinaee/logspy/issues/72)).
+- Fixed: Undo after clearing twice now restores both batches, works in an embedded `LogSpyViewer`, and can be reached with Tab. The focus ring shows only during keyboard use.
+- Fixed: `dart run logspy:setup` and `doctor` now treat a missing `LogSpy.overlay` or `LogSpy.navigatorObserver` as a hint instead of a failure, and ignore commented-out lines.
 
 ## 1.2.0 - 2026-12-25
 

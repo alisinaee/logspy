@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -8,7 +7,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/internal_log.dart';
 import '../protocol/messages.dart';
-import '../rules/history.dart';
+import '../rules/history.dart' show logspyHistoryLimit;
+import 'message_history.dart';
 import 'room.dart';
 import 'room_memory.dart';
 
@@ -123,6 +123,7 @@ class LogSpySocket {
 
   /// Most broadcast messages kept for the panel's `debugger-online` flush.
   /// Large messages also count against a size budget, so fewer may be kept.
+  /// Important ones are kept a while longer, see [LogSpyMessageHistory].
   final int historyLimit;
 
   final http.Client _http;
@@ -155,8 +156,7 @@ class LogSpySocket {
   bool _stopped = true;
   int _generation = 0;
 
-  final ListQueue<(Map<String, Object?>, int)> _history = ListQueue();
-  int _historySize = 0;
+  late final LogSpyMessageHistory _history = LogSpyMessageHistory(limit: historyLimit);
 
   /// Connects with [deviceName] as the room name. Safe to call again.
   void start(String deviceName) {
@@ -202,33 +202,16 @@ class LogSpySocket {
   /// Sends [message] to every peer and keeps it for later flushes.
   ///
   /// With [keep] false the message is not kept for flushes; use it for
-  /// messages the panel asks for again anyway, such as `client-info`.
-  void broadcast(Map<String, Object?> message, {bool keep = true}) {
+  /// messages the panel asks for again anyway, such as `client-info`. An
+  /// [important] one, a page step or an error, is not pushed out by the others.
+  void broadcast(Map<String, Object?> message, {bool keep = true, bool important = false}) {
     final frame = broadcastFrame(message);
-    if (keep) {
-      final size = historySizeOf(frame);
-      _history.add((frame, size));
-      _historySize += size;
-      while (historyOver(_history.length, _historySize, historyLimit)) {
-        _historySize -= _history.removeFirst().$2;
-      }
-    }
+    if (keep) _history.add(frame, important: important);
     if (state.value == LogSpyConnection.online) _send(frame);
   }
 
   /// Replaces every kept message with what [change] makes of it.
-  void rewrite(Object? Function(Object? message) change) {
-    final kept = [
-      for (final (frame, _) in _history) change(frame)! as Map<String, Object?>,
-    ];
-    _history.clear();
-    _historySize = 0;
-    for (final frame in kept) {
-      final size = historySizeOf(frame);
-      _history.add((frame, size));
-      _historySize += size;
-    }
-  }
+  void rewrite(Object? Function(Object? message) change) => _history.rewrite(change);
 
   /// Sends [message] to one panel connection.
   void reply(Map<String, Object?> message, Object? to) {
@@ -402,7 +385,7 @@ class LogSpySocket {
       // From the first frame with that id: a request's later updates share
       // its id, and the panel de-duplicates what it already has.
       var index = 0;
-      for (final (frame, _) in _history) {
+      for (final frame in _history.messages) {
         final message = (frame['content'] as Map?)?['data'];
         final payload = message is Map ? message['data'] : null;
         if (payload is Map && payload['id'] == latestId) {
@@ -412,7 +395,7 @@ class LogSpySocket {
         index++;
       }
     }
-    for (final (frame, _) in _history.skip(start)) {
+    for (final frame in _history.messages.skip(start)) {
       final message = (frame['content'] as Map?)?['data'];
       if (message is Map<String, Object?>) {
         _send(unicastFrame(message, _self, to));
@@ -503,7 +486,7 @@ class LogSpySocket {
 
   /// The messages the panel could still ask for.
   @visibleForTesting
-  List<Map<String, Object?>> get history => [for (final (frame, _) in _history) frame];
+  List<Map<String, Object?>> get history => _history.messages.toList();
 
   /// Number of messages the panel could still ask for.
   @visibleForTesting
