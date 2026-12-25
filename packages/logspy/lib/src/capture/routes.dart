@@ -39,6 +39,8 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
       final stack = owner == null ? _loose : _Stack.of(owner);
       follow(stack, route);
       stack.step = ++_Stack._steps;
+      final shown = owner == null ? null : _Stack.routeOnDisplay();
+      if (owner != null) _Stack._shownRoute = shown;
       runtime.emitRoute(
         LogSpyRouteEntry(
           time: DateTime.now(),
@@ -48,7 +50,7 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
           isNamed: isNamed(route),
           address: addressOf(route),
         ),
-        page: owner == null ? _loose.page : _Stack.pageOnDisplay(),
+        page: owner == null ? _loose.page : (shown == null ? null : _Stack._pageOf(shown)),
       );
     });
   }
@@ -190,6 +192,7 @@ class _Stack {
   static final Map<NavigatorState, _Stack> _all = Map.identity();
   static int _steps = 0;
   static bool _watching = false;
+  static Route<dynamic>? _shownRoute;
 
   final NavigatorState? navigator;
   final List<Route<dynamic>> routes = [];
@@ -225,12 +228,15 @@ class _Stack {
 
   int get _topIndex => routes.lastIndexWhere((r) => LogSpyNavigatorObserver.kindOf(r) == 'page');
 
+  static String _pageOf(Route<dynamic> route) {
+    final address = LogSpyNavigatorObserver.addressOf(route);
+    return address.isNotEmpty ? address : LogSpyNavigatorObserver.nameOf(route);
+  }
+
   /// The page on top, below any dialogs and sheets.
   String? get page {
     final index = _topIndex;
-    if (index < 0) return null;
-    final address = LogSpyNavigatorObserver.addressOf(routes[index]);
-    return address.isNotEmpty ? address : LogSpyNavigatorObserver.nameOf(routes[index]);
+    return index < 0 ? null : _pageOf(routes[index]);
   }
 
   // Whether [route] is the page on top, or a dialog or sheet above it.
@@ -253,9 +259,13 @@ class _Stack {
     return open;
   }
 
-  /// The page the user sees: that of the innermost navigator.
-  static String? pageOnDisplay() {
+  /// The route the user sees: that of the innermost navigator.
+  static Route<dynamic>? routeOnDisplay() {
     _all.removeWhere((navigator, _) => !navigator.mounted);
+    if (_all.isEmpty) {
+      _shownRoute = null;
+      return null;
+    }
     _Stack? at;
     while (true) {
       _Stack? next;
@@ -270,7 +280,10 @@ class _Stack {
           nextIsOpen = isOpen;
         }
       }
-      if (next == null) return at?.page;
+      if (next == null) {
+        final index = at?._topIndex ?? -1;
+        return index < 0 ? null : at!.routes[index];
+      }
       at = next;
     }
   }
@@ -284,8 +297,29 @@ class _Stack {
       final runtime = LogSpyRuntime.instance;
       if (runtime == null || _all.length < 2) return;
       runtime.safely(() {
-        final page = pageOnDisplay();
-        if (page != null) runtime.currentRoute = page;
+        final route = routeOnDisplay();
+        if (route == null) return;
+        final page = _pageOf(route);
+        if (identical(route, _shownRoute)) {
+          runtime.currentRoute = page;
+          return;
+        }
+        _shownRoute = route;
+        if (runtime.config.capture.routes) {
+          runtime.emitRoute(
+            LogSpyRouteEntry(
+              time: DateTime.now(),
+              operation: 'open',
+              kind: LogSpyNavigatorObserver.kindOf(route),
+              name: LogSpyNavigatorObserver.nameOf(route),
+              isNamed: LogSpyNavigatorObserver.isNamed(route),
+              address: LogSpyNavigatorObserver.addressOf(route),
+            ),
+            page: page,
+          );
+        } else {
+          runtime.currentRoute = page;
+        }
       });
     });
   }

@@ -485,6 +485,33 @@ void main() {
           expect(runtime.currentRoute, '/tab0');
           await _finish(tester);
         });
+
+        testWidgets('switching back to an open tab records a route step, with $how',
+            (tester) async {
+          await startTabs(tester, ownObservers: ownObservers);
+          tester.state<_TabsState>(find.byType(_Tabs)).open(1);
+          await tester.pumpAndSettle();
+          tester.state<_TabsState>(find.byType(_Tabs)).open(0);
+          await tester.pumpAndSettle();
+          unawaited_(branches[0].currentState!.pushNamed('/product'));
+          await tester.pumpAndSettle();
+          branches[0].currentState!.pop();
+          await tester.pumpAndSettle();
+          tester.state<_TabsState>(find.byType(_Tabs)).open(1);
+          await tester.pumpAndSettle();
+
+          expect(steps(), [
+            'push page /',
+            'push page /tab0',
+            'push page /tab1',
+            'open page /tab0',
+            'push page /product',
+            'pop page /product',
+            'open page /tab1',
+          ]);
+          expect(runtime.currentRoute, '/tab1');
+          await _finish(tester);
+        });
       }
     });
 
