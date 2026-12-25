@@ -169,3 +169,13 @@ Future<CommandReply> sendRoomCommand(
     unawaited(channel.sink.close(1000).catchError((Object _) {}));
   }
 }
+
+/// The `/settings try` command for [draft], or the one that ends a trial when
+/// it is null. A device takes at most 32 KB.
+String trySettingsCommand(Map<String, Object?>? draft) {
+  final command = '/settings try ${draft == null ? 'off' : jsonEncode(draft)}';
+  if (utf8.encode(command).length > 32 * 1024) {
+    throw LogspyException('The draft is over 32 KB.');
+  }
+  return command;
+}

@@ -154,7 +154,8 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
                   final since = runtime.recorder.startedAt;
                   final button = LogSpyButtonState(
                     connection: state,
-                    errorCount: runtime.store.unseenErrorCount,
+                    errorCount: runtime.store.errors.length,
+                    newErrorCount: runtime.store.unseenErrorCount,
                     isTracking: runtime.tracking.value,
                     isRecording: since != null,
                     recordingSince: since,
@@ -174,12 +175,13 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
                     );
                   }
                   return Semantics(
+                    container: true,
                     button: true,
                     label: [
                       ui.fill(s.buttonLabel, {
                         'title': look.title ?? 'LOGSPY',
                         'status': word,
-                        'count': button.errorCount,
+                        'count': button.newErrorCount,
                       }),
                       if (button.isRecording) s.buttonRecording,
                       if (!button.isTracking) s.buttonTrackingOff,
@@ -236,7 +238,7 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
 
   Widget _standard(BuildContext context, LogSpyTheme t, LogSpyButtonState state) {
     final style = context.look.button;
-    final errors = state.errorCount;
+    final errors = state.newErrorCount;
     final tracking = state.isTracking;
     final recording = state.isRecording;
     final statusColor = switch (state.connection) {

@@ -49,6 +49,22 @@ The device is connected, but it captures nothing until tracking is on. Turn on t
 
 The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the package, or see [Who is in charge](remote-control.md#who-is-in-charge).
 
+## My change does not reach the app
+
+The [settings](admin-panel.md) were saved but the app behaves as before. Open the device in the panel and type `/settings` in its console: it shows the version in use, the overrides and what was left out.
+
+| What you see | Cause and fix |
+| --- | --- |
+| `/settings` is an unknown command, or the device has no `settings` tag | The app has LOGSPY 1.2.0 or older, which does not read settings. Update it and rebuild. |
+| An old version | The device is not connected, or it cannot reach `GET /api/v1/settings?project=<name>`. It then uses the settings it saved last. Check the proxy, and on the web the [CORS rules](#web-cors-error). Run `logspy settings push <device>`. |
+| The right version, but a switch is still off | The app's code turned it off, or set `remoteControl: false`, or the global settings or the project override turned it off. The panel cannot open what the code closed. |
+| The right version, but another value | A project override wins. Check `logspy settings get --project <name>`, and that the name is exactly the app's `LOGSPY_PROJECT` (`default` when unset). |
+| The tracking mode did not change | An `on-demand` app stays on-demand, and a choice a tester saved on the device wins. |
+| `Trying a draft on top of them.` | A trial is active. Run `logspy settings try <device> --stop`. |
+| `Not valid, left out: ...` | The device did not take those keys. Check them in the [Settings reference](settings-reference.md). |
+| Old lines are still there | A switch or limit stops new items; it does not remove what was captured. |
+| `dart:io` requests are still missing after `capture.ioHttpClient` was turned back on | It reaches `HttpClient` objects made after that. Restart the app. |
+
 ## Phone cannot reach the server
 
 `doctor` prints:

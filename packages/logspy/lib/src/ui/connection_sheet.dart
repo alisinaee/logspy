@@ -115,6 +115,14 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (runtime.trying)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    s.tryingDraft,
+                    style: TextStyle(color: t.warning, fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                ),
               if (shows(LogSpyBuiltInItem.tracking))
                 MergeSemantics(
                   child: SwitchListTile(

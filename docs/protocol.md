@@ -72,6 +72,7 @@ Every frame is one JSON text message:
 | `traits` | A JSON object of strings | When set |
 | `actions` | A JSON array of action names, at most 20 | When the app added some |
 | `privacy` | The version of the server's privacy policy that the device applies, `0` for none | SDKs with that feature |
+| `settings` | The version of the server settings that the device applies, with `+try` while it tries a draft | SDKs with that feature |
 
 With `remoteControl: false` the tags `tracking`, `recording` and `actions` are left out.
 
@@ -106,7 +107,7 @@ Frames that are not JSON text, or have no `type`, are ignored.
 
 ## 5. History flush
 
-The device keeps the last 5,000 broadcast messages. When the panel opens a device it sends the request `debugger-online`, with `data.latestId` set to the id of the last message it has. The device then sends every kept message after that id as `message` frames addressed to the panel. If the id is unknown, it sends the whole buffer.
+The device keeps the last 5,000 broadcast messages, and about 24 MB of their text. Page steps and errors that no longer fit are kept a while longer, up to 500 messages and about 4 MB, the oldest of them going first. When the panel opens a device it sends the request `debugger-online`, with `data.latestId` set to the id of the last message it has. The device then sends every kept message after that id as `message` frames addressed to the panel. If the id is unknown, it sends the whole buffer.
 
 This is why you see what happened before you opened the device. Messages that are only valid for one moment, such as `client-info`, are broadcast with "do not keep" so they do not fill the buffer.
 
@@ -181,7 +182,7 @@ Rules:
 - A request that failed has `status` 0, and `responseReason` holds the error. This is also so when the server had begun to answer. The reason then ends with that answer, such as `(after 200 OK)`.
 - Of a text body over `maxBodyBytes` (2,097,152 by default) only the start is sent, up to `bodyPreviewBytes` (204,800). `requestTruncated` or `responseTruncated` then holds `{ "kept": <bytes>, "total": <bytes or null> }`; the fields are absent otherwise. A cut response also has a `responseReason` such as `First 200 KB of 8.4 MB`.
 - A binary or media response over the limit, or any response when nothing of it can be kept, is sent with `responseReason: "Exceed maximum limit"` and no body.
-- On every connect the device asks `GET /api/v1/privacy-policy`, without a password, for `data: { version, headers, keys, patterns, maxBodyBytes }`. It only adds to the app's own rules. A server without it changes nothing.
+- On every connect the device asks `GET /api/v1/settings?project=<name>`, without a password, for `data: { version, settings }`. A server without it is asked for `GET /api/v1/privacy-policy` (`data: { version, headers, keys, patterns, maxBodyBytes }`) instead; a server with neither changes nothing.
 - When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.
 - The same `id` is sent again for each state change. The panel updates the row.
 
@@ -192,6 +193,10 @@ A wrapped WebSocket is one network row with `requestType: "websocket"`. Each mes
 - `status`: 200 while messages pass, 400 after an error, and the close code at the end
 - `response`: `{ type: "send" | "receive", data, timestamp }`, or `null` when nothing new was sent or received
 - `lastEventId`: the message's number, counted from 1
+
+### Settings changed
+
+After the settings are saved, the server sends a `broadcast` frame into the rooms whose devices get different settings. Its `content.data` is `{ "type": "settings", "data": { "version": N } }`. The device waits a random time under 2 s, asks `GET /api/v1/settings` again, and does so at most once per 2 s. Clients that do not know the type ignore it.
 
 ## 9. Atoms
 

@@ -40,7 +40,9 @@ typedef _Item = ({String type, int timestamp, String json});
 /// that cannot be read is dropped.
 class LastRunKeeper extends ChangeNotifier {
   /// Creates a keeper. With [keep] false it only removes what was kept.
-  LastRunKeeper(this.runtime, this.store, {this.keep = true}) : _startedAt = DateTime.now();
+  LastRunKeeper(this.runtime, this.store, {bool keep = true})
+      : _keep = keep,
+        _startedAt = DateTime.now();
 
   /// Most items kept.
   static const int maxItems = 500;
@@ -60,8 +62,30 @@ class LastRunKeeper extends ChangeNotifier {
   /// Where the text goes.
   final LastRunStore store;
 
-  /// Whether this run is kept.
-  final bool keep;
+  /// Whether this run is kept. Turning it off deletes what was kept.
+  bool get keep => _keep;
+  bool _keep;
+
+  set keep(bool value) {
+    if (value == _keep) return;
+    _keep = value;
+    // [start] has not run: it acts on the new value.
+    if (_started == null || _disposed) return;
+    if (value) return _watch();
+    _ready = false;
+    _timer?.cancel();
+    _timer = null;
+    _tail.clear();
+    _bytes = _system?.$2 ?? 0;
+    _dirty = false;
+    _lastRun = null;
+    _lastItems = const [];
+    _writes = _writes.then((_) async {
+      await store.delete(_current);
+      await store.delete(_last);
+    }).catchError((Object _) {});
+    notifyListeners();
+  }
 
   final DateTime _startedAt;
   final ListQueue<(String, int)> _tail = ListQueue();
@@ -111,11 +135,14 @@ class LastRunKeeper extends ChangeNotifier {
     } catch (error) {
       runtime.diagnostics.warn('Could not read the last run: $error');
     }
-    if (_disposed || !keep) return;
+    if (!_disposed && keep) _watch();
+  }
+
+  void _watch() {
     _ready = true;
     if (_dirty) _schedule(urgent: false);
     runtime.safely(() {
-      _lifecycle = AppLifecycleListener(
+      _lifecycle ??= AppLifecycleListener(
         onStateChange: (state) {
           if (state != AppLifecycleState.resumed) unawaited(flush());
         },

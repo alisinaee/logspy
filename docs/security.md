@@ -39,7 +39,7 @@ It works in two steps, on everything: console lines and the values you pass as `
 
 **Logged values.** In the maps and objects you log, and in the values you open in the panel, the value under one of the names for bodies is replaced. So is the part after a part that names a secret, as in `LogSpy.log('token:', data: token)` or `LogSpy.log('password', data: pin)`. Nothing, `true`, `false` and an empty string stay.
 
-**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced, and the text patterns and any custom `redactor` run on stored values as well.
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced. The text patterns and any custom `redactor` run on stored values as well.
 
 Add your own:
 
@@ -86,9 +86,13 @@ If one of them throws, LOGSPY records `<redacted>` in place of the text.
 
 ### The server's privacy policy
 
-The server can hold rules for every device: more header names, more field names, more patterns and a lower body limit. A device asks for them each time it connects, before it sends anything, and shows the version it applies in the `privacy` tag of its room.
+The server's [Admin Panel](admin-panel.md) (`/#/settings`) holds settings for every device, among them extra header names, field names, patterns, body limits, ignored URLs and capture switches. A device asks for them each time it connects, before it sends anything, and again when the server says they changed. The room tags `privacy` and `settings` show the version it applies.
 
-The strictest rule wins. The server can only add to what the app hides and only lower its limits. When the server has no policy, or cannot be asked, the app's own rules and the last known policy count.
+What the app's own code limits, the panel cannot open: for redaction, limits and capture the server can only add names and patterns, lower limits and turn channels off. It can also turn remote control off. It can show the floating button, change the look and keep the last run on the device; see [how they join](admin-panel.md#how-the-app-and-the-panel-join).
+
+A device keeps the settings it read last, also over a restart, and uses them when the server cannot be asked. A device that never got them uses the app's own rules. Test a change in [LOGSPY Lab](lab.md) before you publish it.
+
+Saving needs `AUTH_PASSWORD` on the server. Reading a project's settings needs no password, so [never put secrets in them](admin-panel.md#password-and-what-others-can-read).
 
 What was logged before the first answer arrived is checked again before it is sent. The list in the on-device viewer keeps what it had.
 

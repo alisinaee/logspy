@@ -36,6 +36,7 @@ dependencies:
   args: '>=2.5.0 <3.0.0'
   dart_mcp: '>=0.3.1 <0.6.0'
   http: '>=1.2.0 <2.0.0'
+  meta: '>=1.15.0 <2.0.0'
   web_socket_channel: '>=3.0.0 <4.0.0'
 
 dev_dependencies:

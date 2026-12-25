@@ -69,7 +69,20 @@ with a `search` term or `level: warn` fills the gaps around the error time.
 `read_system` gives the app version, OS and device when the bug looks
 device-specific.
 
-## 5. Report
+## 5. Server settings
+
+`read_settings` (optional `project`) shows what the server sets. What the app's
+own code limits, the panel cannot open. `simulate_settings` (read-only) shows
+what a device would send under a `draft`, on built-in scenarios or your own
+sample with `secrets`; pass `compare_with_server: true` to compare with the
+published settings.
+
+With control on and the user's agreement: `try_settings` tries a draft on one
+device (`stop: true` ends it), `update_settings` saves for every device or one
+project (needs `AUTH_PASSWORD` on the server), and `push_settings` asks a device
+that is behind to read the settings again. Connected devices read a saved change by themselves.
+
+## 6. Report
 
 `bug_report` gives a Markdown draft with the device, user, errors, failed
 requests and routes. Write a short diagnosis:

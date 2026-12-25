@@ -60,12 +60,35 @@ export const requestGetLogFileContent = async (url: string) => {
   return request.get<any>(url);
 };
 
-/** Readable without a password. */
-export const getPrivacyPolicy = () => {
-  return request.get<I.Response<I.PrivacyPolicy>>('/privacy-policy');
+/** Readable without a password. Optional `project` merges project overrides. */
+export const getRemoteSettings = (project?: string) => {
+  return request.get<I.Response<I.RemoteSettingsResponse>>('/settings', {
+    params: project?.trim() ? { project: project.trim() } : {},
+  });
 };
 
 /** `version` must be the stored one, else the server answers 409. */
-export const savePrivacyPolicy = (data: Omit<I.PrivacyPolicy, 'editable'>) => {
-  return request.put<I.Response<I.PrivacyPolicy>>('/privacy-policy', { data });
+export const saveRemoteSettings = (payload: I.SaveRemoteSettingsPayload) => {
+  return request.put<I.Response<I.RemoteSettingsResponse>>('/settings', {
+    data: payload,
+  });
+};
+
+/** Revision history of saved remote settings. */
+export const getRemoteSettingsHistory = () => {
+  return request.get<I.Response<I.RemoteSettingsHistoryEntry[]>>(
+    '/settings/history',
+  );
+};
+
+/** Restores a previous revision by `targetVersion`. */
+export const rollbackRemoteSettings = (
+  payload: I.RollbackRemoteSettingsPayload,
+) => {
+  return request.post<I.Response<I.RemoteSettingsResponse>>(
+    '/settings/rollback',
+    {
+      data: payload,
+    },
+  );
 };

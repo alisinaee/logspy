@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../protocol/messages.dart';
+import '../rules/body_limit.dart' show utf8Length;
 import '../ui/widgets.dart' show plainError;
+import 'remote_settings.dart';
 import 'runtime.dart';
 
 /// The slash commands a panel sends as `debug` requests. Only the commands
@@ -15,6 +18,13 @@ class LogSpyCommands {
 
   // Longer input is not a command.
   static const int _maxLength = 4000;
+
+  // A draft of settings can be longer, in bytes of UTF-8.
+  static const int _maxDraft = 32 * 1024;
+
+  static final RegExp _try = RegExp(r'^/settings\s+try\s');
+
+  static final RegExp _tryRest = RegExp(r'^try(\s|$)');
 
   static const String _noCode =
       'LOGSPY cannot run code sent from the panel: Dart does not evaluate code at runtime.'
@@ -34,11 +44,18 @@ class LogSpyCommands {
       // The panel's "clear logs". An answer would leave a line behind.
       if (text == 'console.clear()') return;
       if (!text.startsWith('/')) return _reply(from, _noCode, type: 'warn');
-      if (text.length > _maxLength) return _fail(from, _unknown);
+      if (_try.hasMatch(text)) {
+        if (text.length > _maxDraft || utf8Length(text) > _maxDraft) {
+          return _fail(from, 'The draft is over 32 KB.');
+        }
+      } else if (text.length > _maxLength) {
+        return _fail(from, _unknown);
+      }
       final match = RegExp(r'^(\S+)\s*([\s\S]*)$').firstMatch(text)!;
       final rest = match[2]!;
       const changes = {'/tracking', '/record', '/run'};
-      if (!runtime.config.remoteControl && changes.contains(match[1])) {
+      final isSettingsReload = match[1] == '/settings' && rest == 'reload';
+      if (!runtime.remoteControl && (changes.contains(match[1]) || isSettingsReload)) {
         return _fail(from, _readOnly);
       }
       switch (match[1]) {
@@ -46,6 +63,12 @@ class LogSpyCommands {
           _reply(from, _help());
         case '/status' when rest.isEmpty:
           _reply(from, _status());
+        case '/settings' when rest.isEmpty:
+          _reply(from, runtime.settingsSummary);
+        case '/settings' when rest == 'reload':
+          unawaited(_reloadSettings(from));
+        case '/settings' when _tryRest.hasMatch(rest):
+          _tryDraft(rest.substring(3).trim(), from);
         case '/tracking' when rest == 'on':
           runtime.setTracking(true);
           _reply(from, runtime.paused ? _pausedReply : 'Tracking is on.');
@@ -66,6 +89,28 @@ class LogSpyCommands {
           _fail(from, _unknown);
       }
     });
+  }
+
+  void _tryDraft(String draft, Object? from) {
+    if (!runtime.mayTry) return _fail(from, _readOnly);
+    if (draft == 'off') {
+      runtime.stopTrying();
+      return _reply(from, 'Back to the published settings.');
+    }
+    Object? json;
+    try {
+      json = jsonDecode(draft);
+    } catch (_) {}
+    if (json is! Map) return _fail(from, 'The draft must be a JSON object: /settings try {…}');
+    final settings = LogSpyRemoteSettings.parseDraft(json);
+    runtime.tryDraft(settings);
+    final left = settings.ignored;
+    _reply(
+      from,
+      'Trying the draft on this device until /settings try off, a restart or '
+      '${LogSpyRuntime.tryFor.inMinutes} minutes.'
+      '${left.isEmpty ? '' : ' Not valid, left out: ${left.join(', ')}.'}',
+    );
   }
 
   void _record(String rest, Object? from) {
@@ -99,12 +144,29 @@ class LogSpyCommands {
     }
   }
 
+  Future<void> _reloadSettings(Object? from) async {
+    try {
+      await runtime.refreshSettings();
+      runtime.safely(() => _reply(
+            from,
+            'Settings reloaded: v${runtime.remoteSettings.version} '
+            '(privacy v${runtime.effectivePolicyVersion}).',
+          ));
+    } catch (error) {
+      runtime.safely(() => _fail(from, 'Could not reload settings: ${plainError(error)}'));
+    }
+  }
+
   String _help() {
     final names = runtime.actions.names;
     return [
       'Commands:',
       '/help - this list',
       '/status - tracking, recording, user and route',
+      '/settings - active remote settings and overrides',
+      '/settings reload - fetch settings from the server',
+      '/settings try <json> - try draft settings on this device only',
+      '/settings try off - go back to the published settings',
       '/tracking on - start capturing on this device',
       '/tracking off - stop capturing',
       '/record start - start a recording',

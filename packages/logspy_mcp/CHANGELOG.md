@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added: tools `read_settings` and `simulate_settings`, and with `--allow-control` also `update_settings`, `try_settings` and `push_settings`.
+- Added: `settings`, `saveSettings`, `settingsHistory`, `rollbackSettings`, `trySettings`, `pushSettings`, `settingsUrl` and `labUrl` on `LogspyClient`, the settings catalog, and `runLab`: LOGSPY Lab, which runs the device's own rules on built-in samples or your own.
+- Fixed: in an app that logs a lot, whoever connected later saw no page steps and no errors from before. `read_routes`, `read_errors` and `bug_report` now keep them, up to 500 of each, after newer lines have pushed them out of the console ([#72](https://github.com/alisinaee/logspy/issues/72)).
+
 ## 1.2.0 - 2026-12-25
 
 - Fixed: bug reports showed secret headers such as `x-api-key` and `cookie` in their cURL commands.

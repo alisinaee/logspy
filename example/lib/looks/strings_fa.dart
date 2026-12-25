@@ -188,6 +188,7 @@ const LogSpyStrings stringsFa = LogSpyStrings(
   messageReceived: 'دریافت‌شده',
   noWebSocketMessages: 'هنوز پیامی نیست.',
   messageCopied: 'پیام کپی شد',
+  tryingDraft: 'در حال آزمایش تنظیمات پیش‌نویس',
   terms: {
     'push': 'ورود',
     'pop': 'بازگشت',

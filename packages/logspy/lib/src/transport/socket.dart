@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +7,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/internal_log.dart';
 import '../protocol/messages.dart';
+import '../rules/history.dart' show logspyHistoryLimit;
+import 'message_history.dart';
 import 'room.dart';
 import 'room_memory.dart';
 
@@ -60,11 +61,12 @@ class LogSpySocket {
     this.secret,
     http.Client? httpClient,
     LogSpyChannelFactory? channelFactory,
-    this.historyLimit = 5000,
+    this.historyLimit = logspyHistoryLimit,
     this.extraTags,
     this.memory,
     this.onRoomConfirmed,
     this.beforeJoin,
+    this.onSettingsChanged,
   })  : _title = title,
         _http = httpClient ?? http.Client(),
         _channelFactory = channelFactory ?? WebSocketChannel.connect;
@@ -109,6 +111,10 @@ class LogSpySocket {
   /// Where LOGSPY's own problems go.
   final LogSpyDiagnostics diagnostics;
 
+  /// Called when the server says that its settings were saved. Anyone in the
+  /// room could send that, so it is only a reason to read them again.
+  final VoidCallback? onSettingsChanged;
+
   /// Called for each panel request addressed to this device.
   final void Function(LogSpyPanelRequest request) onRequest;
 
@@ -117,10 +123,8 @@ class LogSpySocket {
 
   /// Most broadcast messages kept for the panel's `debugger-online` flush.
   /// Large messages also count against a size budget, so fewer may be kept.
+  /// Important ones are kept a while longer, see [LogSpyMessageHistory].
   final int historyLimit;
-
-  // Approximate, in characters of the strings the kept messages hold.
-  static const int _historyBudget = 24 * 1024 * 1024;
 
   final http.Client _http;
   final LogSpyChannelFactory _channelFactory;
@@ -152,8 +156,7 @@ class LogSpySocket {
   bool _stopped = true;
   int _generation = 0;
 
-  final ListQueue<(Map<String, Object?>, int)> _history = ListQueue();
-  int _historySize = 0;
+  late final LogSpyMessageHistory _history = LogSpyMessageHistory(limit: historyLimit);
 
   /// Connects with [deviceName] as the room name. Safe to call again.
   void start(String deviceName) {
@@ -199,50 +202,16 @@ class LogSpySocket {
   /// Sends [message] to every peer and keeps it for later flushes.
   ///
   /// With [keep] false the message is not kept for flushes; use it for
-  /// messages the panel asks for again anyway, such as `client-info`.
-  void broadcast(Map<String, Object?> message, {bool keep = true}) {
+  /// messages the panel asks for again anyway, such as `client-info`. An
+  /// [important] one, a page step or an error, is not pushed out by the others.
+  void broadcast(Map<String, Object?> message, {bool keep = true, bool important = false}) {
     final frame = broadcastFrame(message);
-    if (keep) {
-      final size = _sizeOf(frame);
-      _history.add((frame, size));
-      _historySize += size;
-      while (_history.length > historyLimit ||
-          (_historySize > _historyBudget && _history.length > 1)) {
-        _historySize -= _history.removeFirst().$2;
-      }
-    }
+    if (keep) _history.add(frame, important: important);
     if (state.value == LogSpyConnection.online) _send(frame);
   }
 
   /// Replaces every kept message with what [change] makes of it.
-  void rewrite(Object? Function(Object? message) change) {
-    final kept = [
-      for (final (frame, _) in _history) change(frame)! as Map<String, Object?>,
-    ];
-    _history.clear();
-    _historySize = 0;
-    for (final frame in kept) {
-      final size = _sizeOf(frame);
-      _history.add((frame, size));
-      _historySize += size;
-    }
-  }
-
-  // Rough size of a message: string lengths, a few units for anything else.
-  static int _sizeOf(Object? value) {
-    if (value is String) return value.length;
-    var size = 8;
-    if (value is Map) {
-      for (final item in value.values) {
-        size += _sizeOf(item);
-      }
-    } else if (value is Iterable) {
-      for (final item in value) {
-        size += _sizeOf(item);
-      }
-    }
-    return size;
-  }
+  void rewrite(Object? Function(Object? message) change) => _history.rewrite(change);
 
   /// Sends [message] to one panel connection.
   void reply(Map<String, Object?> message, Object? to) {
@@ -256,11 +225,10 @@ class LogSpySocket {
     _closeChannel();
     state.value = LogSpyConnection.connecting;
     try {
-      // Beside finding the room, so it costs no time of its own.
+      // Beside finding or creating the room, so it costs no time of its own.
       final ready = beforeJoin?.call().catchError((Object _) {});
       if (_room == null) {
         await _findRoom(generation);
-        if (generation != _generation) return;
       }
       if (ready != null) await ready;
       if (generation != _generation) return;
@@ -385,6 +353,9 @@ class LogSpySocket {
           if (connection is Map && connection['userId'] == 'Debugger') {
             _debugger = null;
           }
+        case 'broadcast':
+          final message = content is Map ? content['data'] : null;
+          if (message is Map && message['type'] == 'settings') onSettingsChanged?.call();
         case 'message':
           if (content is! Map) return;
           final message = content['data'];
@@ -414,7 +385,7 @@ class LogSpySocket {
       // From the first frame with that id: a request's later updates share
       // its id, and the panel de-duplicates what it already has.
       var index = 0;
-      for (final (frame, _) in _history) {
+      for (final frame in _history.messages) {
         final message = (frame['content'] as Map?)?['data'];
         final payload = message is Map ? message['data'] : null;
         if (payload is Map && payload['id'] == latestId) {
@@ -424,7 +395,7 @@ class LogSpySocket {
         index++;
       }
     }
-    for (final (frame, _) in _history.skip(start)) {
+    for (final frame in _history.messages.skip(start)) {
       final message = (frame['content'] as Map?)?['data'];
       if (message is Map<String, Object?>) {
         _send(unicastFrame(message, _self, to));
@@ -512,6 +483,10 @@ class LogSpySocket {
       } catch (_) {}
     }
   }
+
+  /// The messages the panel could still ask for.
+  @visibleForTesting
+  List<Map<String, Object?>> get history => _history.messages.toList();
 
   /// Number of messages the panel could still ask for.
   @visibleForTesting

@@ -67,6 +67,51 @@ logspy recordings show <fileId>
 logspy recordings download <fileId>
 ```
 
+## Remote settings and Lab
+
+Change the server's settings from the terminal (see [Admin Panel](admin-panel.md) and [Settings reference](settings-reference.md)). This comes with the next release.
+
+```bash
+logspy settings get                         # global settings that are set
+logspy settings get --project shop --all    # what a project gets, with unset values
+logspy settings schema --group privacy      # every setting, works offline
+logspy settings set privacy.keys=iban capture.print=false --note "Hide IBAN"
+logspy settings set --file overrides.json --project shop
+logspy settings reset privacy.keys          # or a group id, or --all --yes
+logspy settings history
+logspy settings rollback 2 --yes --note "Revert"
+logspy settings push u_82                   # ask a device that is behind to read again (or --all)
+logspy settings try u_82 theme.accent=#2563EB   # this device only, not saved
+logspy settings try u_82 --stop
+```
+
+Saving and rolling back need `AUTH_PASSWORD` on the server, and the command reads it from `LOGSPY_PASSWORD`. A list or map you `set` replaces the saved one. `push` is rarely needed: connected devices read a saved change by themselves.
+
+See what a device would send under draft settings (see [LOGSPY Lab](lab.md)):
+
+```bash
+logspy lab run --offline
+logspy lab run payment-pii --offline
+logspy lab run --settings draft.json --compare
+logspy lab run --scenario payment-pii --set privacy.patterns=card,phone,iran_national_id --compare
+logspy lab run --offline --url "https://api.test/pay?tenant=abc123" --secret abc123 --set privacy.keys=tenant
+logspy lab open                             # open /#/lab (--print for the address only)
+```
+
+`lab run` exits with 1 only when a planted secret is visible and with 2 on an error, which makes it usable [in CI](lab.md#in-ci).
+
+### Settings files
+
+`settings set --file`, `lab run --settings` and `settings try` read:
+
+- an object of settings, nested or with dotted keys;
+- the panel's **Export JSON** file;
+- the output of `settings get --json`, with or without `--project`.
+
+From a whole document one part is used, and the command says which on stderr: its `settings`, or with `--project` the override of that project when it has one. Other project overrides in the file are never saved. A whole document holds every setting, so saving it also clears what it leaves unset.
+
+A time zone can be typed as `UTC+3`, `+3` or `utc+03:30`; it is saved as `UTC+03:00` or `UTC+03:30`. `local` and `utc` also work, up to 14 hours either way.
+
 ## In scripts and CI
 
 - `--json` gives stable JSON. With `--follow` and `--watch` it is one object per line.
@@ -80,6 +125,8 @@ logspy recordings download <fileId>
 | 2 | Not found, or the name matches several devices |
 | 3 | Timed out |
 | 64 | Wrong usage |
+
+`lab run` differs: 1 means a planted secret is visible, and every error is 2.
 
 ## Settings
 

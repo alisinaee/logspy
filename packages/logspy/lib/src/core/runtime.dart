@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
@@ -34,6 +35,7 @@ import 'config.dart';
 import 'ids.dart';
 import 'internal_log.dart';
 import 'policy.dart';
+import 'remote_settings.dart';
 import 'version.dart';
 
 /// The running LOGSPY instance. One per app. Everything public goes through
@@ -46,10 +48,12 @@ class LogSpyRuntime {
     LogSpyRoomMemory? roomMemory,
     bool rememberRoom = false,
   })  : _http = httpClient ?? http.Client(),
-        endpoints = LogSpyEndpoints(config.server,
-            ssl: config.ssl ??
-                (LogSpyEndpoints.hasTlsScheme(config.server) ||
-                    (platform.isWeb && platform.pageIsHttps))),
+        endpoints = LogSpyEndpoints(
+          config.server,
+          ssl: config.ssl ??
+              (LogSpyEndpoints.hasTlsScheme(config.server) ||
+                  (platform.isWeb && platform.pageIsHttps)),
+        ),
         tracking = ValueNotifier(config.tracking == LogSpyTracking.always),
         _holding = config.tracking == LogSpyTracking.onDemand {
     diagnostics.scrub = (message) => scrubber.text(message);
@@ -61,13 +65,14 @@ class LogSpyRuntime {
     socket = LogSpySocket(
       endpoints: endpoints,
       project: config.project,
-      title: config.title ?? 'Flutter app',
+      title: config.title ?? _unnamed,
       secret: config.secret,
       diagnostics: diagnostics,
       onRequest: _onPanelRequest,
       onDebuggerJoined: _sendClientInfo,
       extraTags: roomTags,
-      beforeJoin: refreshPolicy,
+      beforeJoin: refreshSettings,
+      onSettingsChanged: _onSettingsChanged,
       httpClient: _http,
       channelFactory: channelFactory,
       memory: roomMemory ??
@@ -81,6 +86,14 @@ class LogSpyRuntime {
       onRoomConfirmed: changed,
     );
   }
+
+  static const String _unnamed = 'Flutter app';
+
+  // The app's name, once the device facts are known.
+  String? _appName;
+
+  // The label in the panel's device list.
+  String get _title => _remoteSettings.tracking.title ?? config.title ?? _appName ?? _unnamed;
 
   // Whether the room asks for a secret.
   bool get _locked => config.secret?.isNotEmpty ?? false;
@@ -103,7 +116,8 @@ class LogSpyRuntime {
   /// A runtime with no hooks, socket or timers, for widget and unit tests.
   /// With [activate] it also becomes [instance], so `LogSpy` and add-ons
   /// see it. [httpClient] and [channelFactory] let a test drive the socket.
-  /// No room is remembered unless a test passes [roomMemory].
+  /// No room is remembered unless a test passes [roomMemory]. With [install]
+  /// it also installs the hooks and starts, as [ensure] does.
   @visibleForTesting
   static LogSpyRuntime forTest(
     LogSpyConfig config, {
@@ -111,6 +125,7 @@ class LogSpyRuntime {
     http.Client? httpClient,
     LogSpyChannelFactory? channelFactory,
     LogSpyRoomMemory? roomMemory,
+    bool install = false,
   }) {
     final runtime = LogSpyRuntime._(
       config,
@@ -119,6 +134,7 @@ class LogSpyRuntime {
       roomMemory: roomMemory,
     );
     if (activate) _instance = runtime;
+    if (install) runtime._install();
     return runtime;
   }
 
@@ -149,15 +165,281 @@ class LogSpyRuntime {
 
   // The server's rules, and since when they have been added.
   LogSpyPolicy _policy = LogSpyPolicy.none;
+  LogSpyRemoteSettings _remoteSettings = LogSpyRemoteSettings.none;
+  // As published, without the draft that may be on top of it.
+  LogSpyRemoteSettings _published = LogSpyRemoteSettings.none;
+  LogSpyRemoteSettings? _draft;
+  Timer? _draftTimer;
+
+  // Fetches are numbered, so that a slow one cannot undo a later one.
+  int _asked = 0;
+  int _answered = 0;
+  Timer? _reloadTimer;
+  Timer? _reloadPause;
+  bool _reloadAgain = false;
+  final math.Random _random = math.Random();
+
+  /// How long a draft of `/settings try` stays.
+  static const Duration tryFor = Duration(minutes: 60);
+
+  /// Most time before the settings are read again after the server announced
+  /// a change, and the least time between two such reads.
+  static const Duration reloadSpread = Duration(seconds: 2);
   DateTime? _policySince;
 
-  /// The capture settings that count now: the app's own with the server's
-  /// privacy policy added.
+  /// The active remote settings fetched from the server or cache.
+  LogSpyRemoteSettings get remoteSettings => _remoteSettings;
+
+  /// The active privacy policy version from settings or legacy privacy-policy.
+  int get effectivePolicyVersion => math.max(_policy.version, _remoteSettings.version);
+
+  /// Whether remote control commands are allowed.
+  bool get remoteControl => _remoteSettings.effectiveRemoteControl(config.remoteControl);
+
+  /// The effective tracking mode (`always` or `on-demand`). The server cannot
+  /// turn an on-demand app into one that captures from the start.
+  LogSpyTracking get effectiveTracking => config.tracking == LogSpyTracking.onDemand
+      ? LogSpyTracking.onDemand
+      : _remoteSettings.tracking.mode ?? config.tracking;
+
+  /// Whether the end of the recording is kept on the device now.
+  bool get keepLastRun => _remoteSettings.tracking.keepLastRun ?? config.keepLastRun;
+
+  /// The effective display time zone for on-device UI and exports.
+  LogSpyTimeZone get timeZone => _remoteSettings.effectiveTimeZone(config.timeZone);
+
+  /// Whether the floating button should be shown.
+  bool get showFloatingButton =>
+      _remoteSettings.effectiveShowButton(config.showFloatingButton, look.showButton);
+
+  /// Human-readable summary of the active remote settings and overrides.
+  String get settingsSummary {
+    final s = _remoteSettings;
+    final lines = <String>[
+      'Settings: v${s.version}',
+      if (trying) 'Trying a draft on top of them.',
+      'Privacy: v$effectivePolicyVersion',
+    ];
+    final overrides = <String>[
+      if (s.privacy.headers.isNotEmpty) 'privacy.headers (${s.privacy.headers.length})',
+      if (s.privacy.keys.isNotEmpty) 'privacy.keys (${s.privacy.keys.length})',
+      if (s.privacy.patterns.isNotEmpty) 'privacy.patterns (${s.privacy.patterns.length})',
+      if (s.privacy.maxBodyBytes != null) 'privacy.maxBodyBytes=${s.privacy.maxBodyBytes}',
+      if (s.privacy.bodyPreviewBytes != null)
+        'privacy.bodyPreviewBytes=${s.privacy.bodyPreviewBytes}',
+      if (s.privacy.urlLimits.isNotEmpty) 'privacy.urlLimits (${s.privacy.urlLimits.length})',
+      if (s.capture.print != null) 'capture.print=${s.capture.print}',
+      if (s.capture.debugPrint != null) 'capture.debugPrint=${s.capture.debugPrint}',
+      if (s.capture.errors != null) 'capture.errors=${s.capture.errors}',
+      if (s.capture.network != null) 'capture.network=${s.capture.network}',
+      if (s.capture.ioHttpClient != null) 'capture.ioHttpClient=${s.capture.ioHttpClient}',
+      if (s.capture.routes != null) 'capture.routes=${s.capture.routes}',
+      if (s.capture.storage != null) 'capture.storage=${s.capture.storage}',
+      if (s.capture.ignoreUrls.isNotEmpty) 'capture.ignoreUrls (${s.capture.ignoreUrls.length})',
+      if (s.tracking.mode != null)
+        'tracking.mode=${s.tracking.mode == LogSpyTracking.onDemand ? 'on-demand' : 'always'}',
+      if (s.tracking.keepLastRun != null) 'tracking.keepLastRun=${s.tracking.keepLastRun}',
+      if (s.tracking.remoteControl != null) 'tracking.remoteControl=${s.tracking.remoteControl}',
+      if (s.tracking.timeZone != null)
+        'tracking.timeZone=${s.tracking.timeZone!.isLocal ? 'local' : s.tracking.timeZone!.label}',
+      if (s.tracking.title != null) 'tracking.title=${s.tracking.title}',
+      if (s.ui.showButton != null) 'ui.showButton=${s.ui.showButton}',
+      if (s.ui.title != null) 'ui.title=${s.ui.title}',
+      if (s.ui.followAppTheme != null) 'ui.followAppTheme=${s.ui.followAppTheme}',
+      if (s.ui.openWithTwoFingerHold != null)
+        'ui.openWithTwoFingerHold=${s.ui.openWithTwoFingerHold}',
+      if (s.ui.buttonLabel != null) 'ui.button.label=${s.ui.buttonLabel}',
+      if (s.ui.buttonSize != null) 'ui.button.size=${s.ui.buttonSize}',
+      if (s.ui.buttonIdleOpacity != null) 'ui.button.idleOpacity=${s.ui.buttonIdleOpacity}',
+      if (s.ui.buttonAlignment != null) 'ui.button.alignment',
+      if (s.ui.tabs != null) 'ui.tabs (${s.ui.tabs!.length})',
+      if (s.ui.hiddenMenuItems.isNotEmpty) 'ui.hiddenMenuItems (${s.ui.hiddenMenuItems.length})',
+      if (s.theme.preset != null) 'theme.preset=${s.theme.preset}',
+      if (s.theme.accent != null) 'theme.accent',
+      if (s.theme.radius != null) 'theme.radius=${s.theme.radius}',
+      if (s.theme.fontFamily != null) 'theme.fontFamily=${s.theme.fontFamily}',
+      if (s.theme.monoFontFamily != null) 'theme.monoFontFamily=${s.theme.monoFontFamily}',
+      if (s.theme.colors.isNotEmpty) 'theme.colors (${s.theme.colors.length})',
+      if (s.strings.textDirection != null) 'strings.textDirection=${s.strings.textDirection!.name}',
+      if (s.strings.overrides.isNotEmpty) 'strings.overrides (${s.strings.overrides.length})',
+      if (s.strings.terms.isNotEmpty) 'strings.terms (${s.strings.terms.length})',
+    ];
+    lines.add(overrides.isEmpty ? 'Overrides: none' : 'Overrides: ${overrides.join(', ')}');
+    if (s.ignored.isNotEmpty) lines.add('Not valid, left out: ${s.ignored.join(', ')}');
+    return lines.join('\n');
+  }
+
+  /// The capture settings that count now: the app's own merged with the
+  /// server's privacy policy and remote settings.
   LogSpyCapture get capture => scrubber.capture;
 
   /// The rules of [capture].
-  LogSpyScrubber get scrubber => _scrubber ??= LogSpyScrubber(_policy.applyTo(config.capture));
+  LogSpyScrubber get scrubber =>
+      _scrubber ??= LogSpyScrubber(_remoteSettings.applyToCapture(_policy.applyTo(config.capture)));
   LogSpyScrubber? _scrubber;
+
+  /// Reads cached remote settings from SharedPreferences. Never throws.
+  @visibleForTesting
+  Future<void> loadCachedSettings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(const Duration(seconds: 3));
+      final raw = prefs.getString(LogSpyRemoteSettings.prefsKey);
+      if (raw == null || raw.isEmpty) return;
+      final parsed = LogSpyRemoteSettings.fromJson(jsonDecode(raw));
+      if (parsed != null) safely(() => _applySettings(parsed, allowHold: true));
+    } catch (_) {}
+  }
+
+  Future<void> _saveSettingsCache(LogSpyRemoteSettings settings) async {
+    try {
+      final prefs = await SharedPreferences.getInstance().timeout(const Duration(seconds: 3));
+      await prefs.setString(LogSpyRemoteSettings.prefsKey, jsonEncode(settings.toJson()));
+    } catch (_) {}
+  }
+
+  /// Fetches `/api/v1/settings?project=<project>`, caches it on success, and
+  /// falls back to `/api/v1/privacy-policy` when the server does not return
+  /// valid settings (for example 404 on older servers). Never throws.
+  Future<void> refreshSettings() async {
+    final asked = ++_asked;
+    final settings = await LogSpyRemoteSettings.fetch(
+      _http,
+      endpoints.settings(project: config.project),
+    );
+    if (_disposed) return;
+    if (settings != null) {
+      if (asked < _answered) return;
+      _answered = asked;
+      safely(() => applySettings(settings));
+      await _saveSettingsCache(settings);
+      return;
+    }
+    await refreshPolicy();
+  }
+
+  /// Applies [settings] in place of the previous remote settings.
+  @visibleForTesting
+  void applySettings(LogSpyRemoteSettings settings) => _applySettings(settings, allowHold: false);
+
+  void _onSettingsChanged() => safely(() {
+        if (_disposed || _reloadTimer != null) return;
+        if (_reloadPause != null) {
+          _reloadAgain = true;
+          return;
+        }
+        final wait = _random.nextInt(reloadSpread.inMilliseconds);
+        _reloadTimer = Timer(Duration(milliseconds: wait), () {
+          _reloadTimer = null;
+          _reloadPause = Timer(reloadSpread, () {
+            _reloadPause = null;
+            if (!_reloadAgain) return;
+            _reloadAgain = false;
+            _onSettingsChanged();
+          });
+          unawaited(refreshSettings().catchError((Object _) {}));
+        });
+      });
+
+  void _applySettings(LogSpyRemoteSettings settings, {required bool allowHold}) {
+    if (settings.sameAs(_published)) return;
+    _published = settings;
+    if (settings.ignored.isNotEmpty) {
+      diagnostics.warn('Settings from the server, left out: ${settings.ignored.join(', ')}');
+    }
+    // A valid /api/v1/settings response supersedes legacy /api/v1/privacy-policy.
+    _policy = LogSpyPolicy.none;
+    _scrubber = null;
+    if (!mayTry) {
+      _draftTimer?.cancel();
+      _draft = null;
+    }
+    _use(allowHold: allowHold);
+  }
+
+  /// Whether a draft of `/settings try` is on top of the published settings.
+  bool get trying => _draft != null;
+
+  /// Whether a panel may try a draft. The published settings decide, so that a
+  /// draft cannot take away the way to end it.
+  bool get mayTry => _published.effectiveRemoteControl(config.remoteControl);
+
+  /// Puts [draft] on top of the published settings, in memory only, for
+  /// [tryFor]. It restricts and decides as published settings do.
+  void tryDraft(LogSpyRemoteSettings draft) {
+    _draft = draft;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(tryFor, () => safely(stopTrying));
+    _use(allowHold: false);
+  }
+
+  /// Goes back to the published settings.
+  void stopTrying() {
+    _draftTimer?.cancel();
+    _draftTimer = null;
+    if (_draft == null) return;
+    _draft = null;
+    _use(allowHold: false);
+  }
+
+  void _use({required bool allowHold}) {
+    final draft = _draft;
+    final settings = draft == null ? _published : _published.overlaid(draft);
+    // The tag may say something new also when the settings do not.
+    changed();
+    if (settings.sameAs(_remoteSettings)) return;
+    final previous = _remoteSettings;
+    final mode = effectiveTracking;
+    final before = capture;
+    _remoteSettings = settings;
+    _scrubber = null;
+    _effectiveLook = null;
+    _applyTrackingMode(mode, allowHold: allowHold);
+    final now = capture;
+    _syncHooks();
+    socket.retitle(_title);
+    if (!now.routes) currentRoute = '';
+    // The panel shows a tab for each plugin.
+    if ((now.network != before.network || now.storage != before.storage) && socket.hasDebugger) {
+      _sendClientInfo();
+    }
+    if (settings.privacy.hides) {
+      _policySince = DateTime.now();
+      final rules = scrubber;
+      socket.rewrite(rules.wire);
+      recorder.rewrite(rules.wire);
+      lastRun?.rewrite(rules.wire);
+    }
+    if (!settings.lookSameAs(previous)) {
+      scheduleMicrotask(() => safely((lookChanges as _Changes).notify));
+    }
+  }
+
+  // The tester's choice, made now or saved on the device, wins over app and
+  // server. While events are held, [loadTracking] decides.
+  void _applyTrackingMode(LogSpyTracking previous, {required bool allowHold}) {
+    final next = effectiveTracking;
+    if (next == previous || _manualTracking || _savedChoice != null || _holding) return;
+    // At the start-up, the choice that is saved is not read yet.
+    if (next == LogSpyTracking.onDemand && allowHold) {
+      _holding = true;
+      tracking.value = false;
+    } else {
+      safely(() => _turn(next == LogSpyTracking.always));
+    }
+    // The server has a mode only now: a choice saved earlier still wins.
+    if (_trackingLoaded && !_savedRead) unawaited(loadTracking());
+  }
+
+  void _turn(bool on) {
+    if (on == tracking.value) return;
+    if (!on) {
+      // What was printed before this moment still counts.
+      safely(console.flush);
+      recorder.stop();
+    }
+    tracking.value = on;
+    changed();
+  }
 
   /// Asks the server for its privacy policy. On any failure the rules that are
   /// known stay.
@@ -219,6 +501,20 @@ class LogSpyRuntime {
   // True in on-demand mode until the choice is known. Events are held.
   bool _holding;
   bool _choseTracking = false;
+  bool _manualTracking = false;
+  bool? _savedChoice;
+  // Whether [loadTracking] has run, and whether it had a reason to read the
+  // saved choice.
+  bool _trackingLoaded = false;
+  bool _savedRead = false;
+
+  /// Most messages held back while the cached server settings are read.
+  static const int maxEarly = 1000;
+
+  // What would leave the device, until the cached server settings are known:
+  // they can turn a channel off.
+  ListQueue<(bool Function(), void Function())>? _early;
+  bool _installed = false;
   final ListQueue<void Function()> _held = ListQueue();
   final Set<LogSpyNetworkEntry> _heldRequests = Set.identity();
 
@@ -227,7 +523,7 @@ class LogSpyRuntime {
   bool get accepting => !paused && (tracking.value || _holding);
 
   // Whether the panel may read the app's storage now.
-  bool get _sharesStorage => config.capture.storage && tracking.value && !paused;
+  bool get _sharesStorage => capture.storage && tracking.value && !paused;
 
   /// The app's actions.
   late final LogSpyActions actions;
@@ -249,8 +545,12 @@ class LogSpyRuntime {
   Map<String, String> _traits = const {};
 
   /// The look of the on-device UI.
-  LogSpyUi get look => _look ?? config.ui ?? const LogSpyUi();
+  LogSpyUi get look => _effectiveLook ??= _remoteSettings.applyToUi(
+        _look ?? config.ui ?? const LogSpyUi(),
+        configTheme: config.theme,
+      );
   LogSpyUi? _look;
+  LogSpyUi? _effectiveLook;
 
   /// Notifies the on-device UI after [look] changes, later in the same tick.
   final ChangeNotifier lookChanges = _Changes();
@@ -261,6 +561,7 @@ class LogSpyRuntime {
   /// Replaces [look].
   void setUi(LogSpyUi ui) {
     _look = ui;
+    _effectiveLook = null;
     reportedUiErrors.clear();
     scheduleMicrotask(() => safely((lookChanges as _Changes).notify));
   }
@@ -271,32 +572,84 @@ class LogSpyRuntime {
   ErrorHooks? _errorHooks;
   AppLifecycleListener? _lifecycle;
   bool _started = false;
+  bool _disposed = false;
   Timer? _readyTimer;
 
   String get _deviceName => buildDeviceName(system);
 
   void _install() {
+    _installed = true;
+    _early = ListQueue();
     safely(() {
-      final keeper = LastRunKeeper(
+      lastRun = LastRunKeeper(
         this,
         createLastRunStore(config.project),
-        keep: config.keepLastRun,
+        keep: keepLastRun,
       );
-      lastRun = keeper;
-      if (config.keepLastRun) recorder.onItem = keeper.add;
-      if (config.capture.errors) _errorHooks = ErrorHooks.install(this);
-      if (config.capture.debugPrint) console.installDebugPrint();
-      if (config.capture.network && config.capture.ioHttpClient) {
-        installIoHttpCapture(this);
-      }
     });
+    _syncHooks();
     _waitForBinding();
   }
 
+  // Installs and removes hooks as the merged rules say. A hook that another
+  // package has wrapped stays, and records nothing while it is off.
+  void _syncHooks() {
+    if (!_installed || _disposed) return;
+    final rules = capture;
+    safely(() {
+      if (rules.errors) {
+        _errorHooks ??= ErrorHooks.install(this);
+      } else if (_errorHooks?.isTop ?? false) {
+        _errorHooks?.uninstall();
+        _errorHooks = null;
+      }
+    });
+    safely(() {
+      // Also while capture.debugPrint is off: see [ConsoleCapture].
+      if (!console.debugPrintInstalled) console.installDebugPrint();
+    });
+    safely(() => syncIoHttpCapture(this, on: rules.network && rules.ioHttpClient));
+    safely(() {
+      final keeper = lastRun;
+      if (keeper == null) return;
+      recorder.onItem = keepLastRun ? keeper.add : null;
+      keeper.keep = keepLastRun;
+    });
+  }
+
+  void _outbound(bool Function() wanted, void Function() send) {
+    final early = _early;
+    if (early == null) return send();
+    early.add((wanted, send));
+    if (early.length > maxEarly) early.removeFirst();
+  }
+
+  void _sendEarly() {
+    final early = _early;
+    _early = null;
+    for (final (wanted, send) in early ?? const <(bool Function(), void Function())>[]) {
+      safely(() {
+        if (wanted()) send();
+      });
+    }
+  }
+
+  bool _wants(LogSpySource source) => switch (source) {
+        LogSpySource.print => capture.print,
+        LogSpySource.debugPrint => capture.debugPrint,
+        LogSpySource.flutterError || LogSpySource.uncaughtError => capture.errors,
+        _ => true,
+      };
+
   void _uninstall() {
+    _disposed = true;
     _readyTimer?.cancel();
+    _draftTimer?.cancel();
+    _reloadTimer?.cancel();
+    _reloadPause?.cancel();
     _held.clear();
     _heldRequests.clear();
+    _early = null;
     safely(() {
       _errorHooks?.uninstall();
       console.uninstallDebugPrint();
@@ -349,7 +702,12 @@ class LogSpyRuntime {
     _readyTimer?.cancel();
     try {
       await store.loadSettings();
+      if (_disposed) return;
+      await loadCachedSettings();
+      if (_disposed) return;
+      _sendEarly();
       await loadTracking();
+      if (_disposed) return;
       system = await SystemSnapshot.collect().timeout(
         const Duration(seconds: 3),
         onTimeout: SystemSnapshot.fallback,
@@ -357,10 +715,10 @@ class LogSpyRuntime {
     } catch (_) {
       system = SystemSnapshot.fallback();
     }
-    if (config.title == null) {
-      final appName = system?.sections['App']?['Name'];
-      if (appName != null && appName.trim().isNotEmpty) socket.retitle(appName.trim());
-    }
+    _sendEarly();
+    final appName = system?.sections['App']?['Name']?.trim();
+    if (appName != null && appName.isNotEmpty) _appName = appName;
+    socket.retitle(_title);
     // Not awaited: connecting does not wait for the disk.
     unawaited(lastRun?.start());
     recordSystem();
@@ -371,8 +729,8 @@ class LogSpyRuntime {
         recordSystem();
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _errorHooks?.check();
-        Timer(const Duration(seconds: 5), () => _errorHooks?.check());
+        _checkHooks();
+        Timer(const Duration(seconds: 5), _checkHooks);
       });
     });
   }
@@ -383,6 +741,13 @@ class LogSpyRuntime {
         final now = system?.refreshed();
         if (now != null) recorder.add('system', now.toWire(_deviceName));
       });
+
+  // Another package may have replaced a hook since it was installed.
+  void _checkHooks() {
+    if (_disposed) return;
+    _errorHooks?.check();
+    if (_errorHooks == null) safely(console.rehookDebugPrint);
+  }
 
   /// Records an error that reached LOGSPY's zone uncaught. On the web this is
   /// the only way to see them: Flutter web never calls
@@ -418,18 +783,16 @@ class LogSpyRuntime {
   /// Turns tracking on or off. Leaves [paused] alone.
   void setTracking(bool on) {
     safely(() {
-      final remember = config.tracking == LogSpyTracking.onDemand;
-      if (remember) _choseTracking = true;
+      _manualTracking = true;
+      final remember = effectiveTracking == LogSpyTracking.onDemand || _savedChoice != null;
+      if (remember) {
+        _choseTracking = true;
+        _savedChoice = on;
+      }
       if (_holding) {
         _settle(on);
-      } else if (on != tracking.value) {
-        if (!on) {
-          // What was printed before this moment still counts.
-          safely(console.flush);
-          recorder.stop();
-        }
-        tracking.value = on;
-        changed();
+      } else {
+        _turn(on);
       }
       // Before the binding exists, loadTracking saves it.
       if (remember && bindingReady) unawaited(_saveTracking());
@@ -443,18 +806,32 @@ class LogSpyRuntime {
     } catch (_) {}
   }
 
-  /// Reads the saved choice in [LogSpyTracking.onDemand], then replays or
-  /// drops the held events. A choice made meanwhile wins and is saved.
+  /// In on-demand mode, or once the server sets a mode, reads the saved
+  /// choice, then replays or drops the held events. A choice
+  /// made meanwhile wins and is saved.
   @visibleForTesting
   Future<void> loadTracking() async {
-    if (config.tracking != LogSpyTracking.onDemand) return;
+    _trackingLoaded = true;
     if (_choseTracking) return _saveTracking();
-    var saved = false;
+    if (_manualTracking) return;
+    // An app that captures from the start, with no mode from the server, has
+    // no choice to make.
+    if (effectiveTracking == LogSpyTracking.always && _remoteSettings.tracking.mode == null) {
+      return;
+    }
+    _savedRead = true;
+    bool? saved;
     try {
       final prefs = await SharedPreferences.getInstance().timeout(const Duration(seconds: 3));
-      saved = prefs.getBool(trackingKey) ?? false;
+      saved = prefs.getBool(trackingKey);
     } catch (_) {}
-    if (_holding) safely(() => _settle(saved));
+    if (_choseTracking || _manualTracking) return;
+    _savedChoice = saved;
+    if (_holding) {
+      safely(() => _settle(saved ?? effectiveTracking == LogSpyTracking.always));
+    } else if (saved != null) {
+      safely(() => _turn(saved!));
+    }
   }
 
   void _settle(bool on) {
@@ -516,14 +893,15 @@ class LogSpyRuntime {
     final started = recorder.startedAt;
     final names = actions.names;
     // Without these tags the panel shows no controls.
-    final control = config.remoteControl;
+    final control = remoteControl;
     return {
       if (control) 'tracking': tracking.value ? 'on' : 'off',
       if (control && started != null) 'recording': '${started.millisecondsSinceEpoch}',
       if (_userId != null) 'user': scrubber.patterns(_userId!),
       if (_traits.isNotEmpty)
         'traits': jsonEncode({for (final e in _traits.entries) e.key: scrubber.patterns(e.value)}),
-      'privacy': '${_policy.version}',
+      'privacy': '$effectivePolicyVersion',
+      'settings': '${_remoteSettings.version}${trying ? '+try' : ''}',
       if (control && names.isNotEmpty)
         'actions': jsonEncode(names.take(LogSpyActions.maxListed).toList()),
     };
@@ -577,22 +955,29 @@ class LogSpyRuntime {
       );
       _inOrder(() {
         store.addLog(entry);
-        final logs = [
-          if (safeTag != null) atoms.encode('[$safeTag]', raw: true),
-          for (final p in values) p is String ? atoms.encode(cleanPrinted(p)) : atoms.encode(p),
-          if (stack != null && stack.isNotEmpty) atoms.encode(stack, raw: true),
-        ];
-        final message = makeMessage('console', {
-          'id': id,
-          'logType': level.wireName,
-          'logs': logs,
-          'time': writtenAt.millisecondsSinceEpoch,
-          'url': route,
+        final early = _early != null;
+        _outbound(() => _wants(source), () {
+          final logs = [
+            if (safeTag != null) atoms.encode('[$safeTag]', raw: true),
+            for (final p in values) p is String ? atoms.encode(cleanPrinted(p)) : atoms.encode(p),
+            if (stack != null && stack.isNotEmpty) atoms.encode(stack, raw: true),
+          ];
+          final message = makeMessage('console', {
+            'id': id,
+            'logType': level.wireName,
+            'logs': logs,
+            'time': writtenAt.millisecondsSinceEpoch,
+            'url': route,
+          });
+          // Held back while rules arrived: it was written under the old ones.
+          final out = early && _policySince != null
+              ? scrubber.wire(message)! as Map<String, Object?>
+              : message;
+          socket.broadcast(out, important: level == LogSpyLevel.error);
+          if (_records || store.keeps(entry)) {
+            recorder.add('console', out['data'], time: writtenAt);
+          }
         });
-        socket.broadcast(message);
-        if (_records || store.keeps(entry)) {
-          recorder.add('console', message['data'], time: writtenAt);
-        }
       });
     });
   }
@@ -623,20 +1008,30 @@ class LogSpyRuntime {
   void _publishNetwork(LogSpyNetworkEntry entry, {Map<String, Object?>? data, bool? done}) {
     entry.revision++;
     store.upsertRequest(entry);
-    data ??= entry.toWire();
-    // Started before the server's rules were known.
-    if (_policySince case final since? when entry.startTime.isBefore(since)) {
-      data = scrubber.wire(data)! as Map<String, Object?>;
-    }
-    socket.broadcast(makeMessage('network', data));
-    if ((done ?? entry.isDone) && (_records || store.settings.keepLogs)) {
-      recorder.add('network', data, time: entry.endTime);
-    }
+    final taken = data ?? entry.toWire();
+    final finished = done ?? entry.isDone;
+    final early = _early != null;
+    _outbound(
+      () => capture.network && (entry.source != 'io' || capture.ioHttpClient),
+      () {
+        // Started before the server's rules were known.
+        final stale = _policySince != null && (early || entry.startTime.isBefore(_policySince!));
+        final out = stale ? scrubber.wire(taken)! as Map<String, Object?> : taken;
+        socket.broadcast(makeMessage('network', out));
+        if (finished && (_records || store.settings.keepLogs)) {
+          recorder.add('network', out, time: entry.endTime);
+        }
+      },
+    );
   }
 
   /// Records a navigation step, with the [page] that is on top after it when
   /// that is known. The panel reads the step from a console marker.
   void emitRoute(LogSpyRouteEntry entry, {String? page}) {
+    if (!capture.routes) {
+      currentRoute = '';
+      return;
+    }
     // Followed even while nothing is recorded, so later lines name the right
     // page.
     if (page != null) currentRoute = scrubber.text(page);
@@ -654,18 +1049,24 @@ class LogSpyRuntime {
       );
       _inOrder(() {
         store.addRoute(safe);
-        final marker = makeMessage('console', {
-          'logType': 'debug',
-          // Its fields were scrubbed one by one, so no pattern eats into the
-          // next.
-          'logs': [atoms.encode(safe.toMarker(), raw: true)],
-          'time': safe.time.millisecondsSinceEpoch,
-          'url': route,
+        final early = _early != null;
+        _outbound(() => capture.routes, () {
+          final marker = makeMessage('console', {
+            'logType': 'debug',
+            // Its fields were scrubbed one by one, so no pattern eats into the
+            // next.
+            'logs': [atoms.encode(safe.toMarker(), raw: true)],
+            'time': safe.time.millisecondsSinceEpoch,
+            'url': route,
+          });
+          final out = early && _policySince != null
+              ? scrubber.wire(marker)! as Map<String, Object?>
+              : marker;
+          socket.broadcast(out, important: true);
+          if (_records || store.settings.keepLogs) {
+            recorder.add('console', out['data'], time: entry.time);
+          }
         });
-        socket.broadcast(marker);
-        if (_records || store.settings.keepLogs) {
-          recorder.add('console', marker['data'], time: entry.time);
-        }
       });
     });
   }
@@ -682,9 +1083,9 @@ class LogSpyRuntime {
         'ua': _deviceName,
         'plugins': [
           'ConsolePlugin',
-          if (config.capture.network) 'NetworkPlugin',
+          if (capture.network) 'NetworkPlugin',
           'SystemPlugin',
-          if (config.capture.storage) 'StoragePlugin',
+          if (capture.storage) 'StoragePlugin',
         ],
       }),
     );

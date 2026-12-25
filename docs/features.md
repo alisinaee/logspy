@@ -88,6 +88,16 @@ Colours, light or dark, texts and languages, the button, extra tabs and menu ite
 
 [Customize the UI](customization.md)
 
+## Change settings from the server
+
+### Settings page
+
+Change what connected apps capture, hide and show without a new build, for all of them or for one project, with history and rollback. What the app's own code limits, the panel cannot open. [Admin Panel](admin-panel.md)
+
+### LOGSPY Lab
+
+See what a device would send under draft settings, without a phone, and try a draft on one device. [LOGSPY Lab](lab.md)
+
 ## From the terminal and from AI agents
 
 ### Command line

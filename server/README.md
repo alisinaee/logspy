@@ -54,22 +54,33 @@ docker run -d -p 6752:6752 -v "$PWD/config.json:/app/config.json" ghcr.io/alisin
 
 The server writes to `config.json` when you set a password through the environment, so user `10001` must be able to read and write a mounted file: `sudo chown 10001 config.json`. The container does not change the owner of that file itself.
 
-## Privacy & limits
+## Admin Panel, Lab and Privacy
 
-The **Privacy** page of the panel adds rules on top of what each app already hides: more header names and field names, built-in patterns, and a smaller largest body to record. The rules can only make a device stricter. Devices whose SDK supports them fetch the rules each time they connect; the page shows which online devices have them.
+The **Settings** page (`/#/settings`) changes what connected apps capture, hide and show: extra redaction rules and body limits, capture switches, ignored URLs, tracking, the floating button, tabs, theme and texts, with project overrides, history and rollback. What an app's own code limits, the page cannot open. The **Lab** page (`/#/lab`) shows what a device would send under a draft, on 13 built-in scenarios or your own sample, and can try the draft on one connected device. Both are described in [Admin Panel](../docs/admin-panel.md) and [LOGSPY Lab](../docs/lab.md).
 
-Changing the rules needs a panel password. Without one the page is read only.
+The old Privacy page is now the Privacy tab of Settings, and `/api/v1/privacy-policy` stays for the privacy values.
+
+Changing or rolling back settings needs a panel password (`AUTH_PASSWORD`). Without one, write endpoints answer `403 PASSWORD_REQUIRED` and the pages stay read-only.
 
 | Request | Password | Meaning |
 | --- | --- | --- |
-| `GET /api/v1/privacy-policy` | no | The saved rules. `version` 0 means never saved. |
-| `PUT /api/v1/privacy-policy` | yes (`Authorization: Bearer <token>`) | Replaces them. Send `version`, `headers`, `keys`, `patterns`, `maxBodyBytes`. |
+| `GET /api/v1/settings?project=<name>` | no | `version` and the settings that project gets (global with its override merged in). Nothing else. `version` 0 means never saved. |
+| `GET /api/v1/settings` | yes, when a password is set | Global settings, every project override, the note and the history count. |
+| `PUT /api/v1/settings` | yes (`Authorization: Bearer <token>`) | Saves global settings and project overrides. Send `version`, `note`, `settings` (all six groups) and `projects` (`{}` for none; a project may leave groups out). |
+| `GET /api/v1/settings/history` | yes (`Authorization: Bearer <token>`) | Saved revisions (up to 25, newest first). |
+| `POST /api/v1/settings/rollback` | yes (`Authorization: Bearer <token>`) | Restores `targetVersion`. Send `version`, `targetVersion`, `note`. |
+| `GET /api/v1/privacy-policy` | no | Privacy subset of the current settings. |
+| `PUT /api/v1/privacy-policy` | yes (`Authorization: Bearer <token>`) | Updates the privacy subset. Send `version`, `headers`, `keys`, `patterns`, `maxBodyBytes`. |
 
-The token is the one `POST /api/v1/auth/verify` returns. `PUT` answers `409 VERSION_CONFLICT` when `version` is not the saved one, `400 INVALID_POLICY` for invalid input, and `403 PASSWORD_REQUIRED` when the server has no password.
+The token is the one `POST /api/v1/auth/verify` returns. Writes answer `409 VERSION_CONFLICT` when `version` is stale, `400 INVALID_SETTINGS` (or `INVALID_POLICY`) for invalid input, `404 VERSION_NOT_FOUND` on rollback to a missing revision, and `403 PASSWORD_REQUIRED` when no password is set.
 
-Because `GET` needs no password, anyone who can reach the server can read the names in the rules. Do not put secret values there.
+A save is refused, naming the key, when it has an unknown field or text name, or when global and project lists together are longer than a device keeps.
 
-The rules are kept in `/app/data/privacy-policy.json`, so mount `/app/data` to keep them. A folder mounted from the host must be writable by user id 10001. If the file is damaged, `GET` answers `500` instead of an empty policy; fix or delete the file.
+After a save or rollback the server sends `{"type":"settings","data":{"version":N}}` as a broadcast into the connected rooms: all of them when the global settings changed, otherwise those of the changed projects. Devices then read the settings again.
+
+Because the project view needs no password, anyone who can reach the server can read settings values. Do not put secrets there. Without a password on the server, the other `GET` requests are open as well.
+
+Settings and history are kept in `/app/data/settings.json` and `/app/data/settings-history.json` (plus `/app/data/privacy-policy.json` for legacy sync), so mount `/app/data` to keep them. A folder mounted from the host must be writable by user id 10001. A save answers `200` once `settings.json` is replaced; a history or policy copy that cannot be written after that is only logged. If a file is damaged, `GET` answers `500` instead of returning defaults; fix or delete the file.
 
 ## Production security
 
