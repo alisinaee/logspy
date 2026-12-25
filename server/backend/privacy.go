@@ -11,10 +11,8 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
-	"sync"
 
 	"github.com/HuolalaTech/page-spy-api/config"
 	"github.com/HuolalaTech/page-spy-api/serve/common"
@@ -119,10 +117,10 @@ func cleanNames(field string, names []string) ([]string, error) {
 	return out, nil
 }
 
+// policyStore reads privacy-policy.json, which is used only while settings.json
+// does not exist yet.
 type policyStore struct {
 	path string
-	// Held from reading the version until the new file is in place.
-	mu sync.Mutex
 }
 
 // load returns version 0 when nothing was ever saved. A file that cannot be
@@ -150,43 +148,13 @@ func (s *policyStore) load() (privacyPolicy, error) {
 	return p, nil
 }
 
-// write replaces the file in one step, so a reader sees the old or the new one.
-func (s *policyStore) write(p privacyPolicy) error {
-	data, err := json.Marshal(p)
-	if err != nil {
-		return err
-	}
-	dir := filepath.Dir(s.path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, "privacy-policy-*.tmp")
-	if err != nil {
-		return err
-	}
-	// Fails harmlessly once the file has been renamed.
-	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(data)
-	if err == nil {
-		err = tmp.Sync()
-	}
-	if closeErr := tmp.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), s.path)
-}
-
 func policyError(c echo.Context, status int, code, message string) error {
 	return c.JSON(status, common.NewErrorResponseWithCode(message, code))
 }
 
-func registerPrivacyPolicy(e *echo.Echo, cfg *config.Config, path string) {
-	store := &policyStore{path: path}
-
-	// The upstream Auth lets everyone through when no password is set.
+// registerPrivacyPolicyWithStore mounts /api/v1/privacy-policy backed by the
+// unified settings store so both endpoints stay synchronized.
+func registerPrivacyPolicyWithStore(e *echo.Echo, cfg *config.Config, store *settingsStore) {
 	requirePassword := func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			if !selfMiddleware.IsPasswordSet(cfg) {
@@ -198,7 +166,7 @@ func registerPrivacyPolicy(e *echo.Echo, cfg *config.Config, path string) {
 	}
 
 	e.GET(privacyPolicyRoute, func(c echo.Context) error {
-		p, err := store.load()
+		doc, err := store.load()
 		if err != nil {
 			c.Logger().Errorf("privacy policy: %v", err)
 			return policyError(c, http.StatusInternalServerError, "POLICY_UNREADABLE",
@@ -206,7 +174,7 @@ func registerPrivacyPolicy(e *echo.Echo, cfg *config.Config, path string) {
 		}
 		c.Response().Header().Set("Cache-Control", "no-store")
 		return c.JSON(http.StatusOK, common.NewSuccessResponse(privacyPolicyView{
-			privacyPolicy: p,
+			privacyPolicy: doc.privacyPolicy(),
 			Editable:      selfMiddleware.IsPasswordSet(cfg),
 		}))
 	})
@@ -228,26 +196,27 @@ func registerPrivacyPolicy(e *echo.Echo, cfg *config.Config, path string) {
 			return policyError(c, http.StatusBadRequest, "INVALID_POLICY", err.Error())
 		}
 
-		store.mu.Lock()
-		defer store.mu.Unlock()
-		current, err := store.load()
+		saved, err := store.updatePrivacy(next)
 		if err != nil {
-			c.Logger().Errorf("privacy policy: %v", err)
-			return policyError(c, http.StatusInternalServerError, "POLICY_UNREADABLE",
-				"The saved privacy rules cannot be read")
-		}
-		if next.Version != current.Version {
-			return policyError(c, http.StatusConflict, "VERSION_CONFLICT",
-				"The rules changed since you loaded them")
-		}
-		next.Version++
-		if err := store.write(next); err != nil {
-			c.Logger().Errorf("privacy policy: %v", err)
-			return policyError(c, http.StatusInternalServerError, "POLICY_NOT_SAVED",
-				"The rules could not be saved")
+			var limit limitError
+			switch {
+			case errors.As(err, &limit):
+				return policyError(c, http.StatusBadRequest, "INVALID_POLICY", limit.Error())
+			case errors.Is(err, errVersionConflict):
+				return policyError(c, http.StatusConflict, "VERSION_CONFLICT",
+					"The rules changed since you loaded them")
+			case errors.Is(err, errSettingsUnreadable):
+				c.Logger().Errorf("privacy policy: %v", err)
+				return policyError(c, http.StatusInternalServerError, "POLICY_UNREADABLE",
+					"The saved privacy rules cannot be read")
+			default:
+				c.Logger().Errorf("privacy policy: %v", err)
+				return policyError(c, http.StatusInternalServerError, "POLICY_NOT_SAVED",
+					"The rules could not be saved")
+			}
 		}
 		return c.JSON(http.StatusOK, common.NewSuccessResponse(privacyPolicyView{
-			privacyPolicy: next,
+			privacyPolicy: saved,
 			Editable:      true,
 		}))
 	}, requirePassword, selfMiddleware.Auth(cfg))

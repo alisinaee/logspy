@@ -27,6 +27,9 @@ jobs:
         run: dart run tool/version.dart check
       - name: llms.txt is up to date
         run: dart run tool/gen_llms.dart --check
+      # The settings files, the rules the Lab copies and its compiled engine.
+      - name: Generated files are up to date
+        run: dart run tool/gen_settings.dart --check
       - name: Format
         run: dart run melos run format
       - name: Analyze
@@ -37,6 +40,17 @@ jobs:
         run: dart run melos run test:dart
       - name: Core tests in Chrome
         run: dart run melos run test:web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+          cache-dependency-path: server/yarn.lock
+      - name: Panel typecheck and tests
+        working-directory: server
+        run: |
+          yarn install --frozen-lockfile
+          yarn typecheck
+          yarn test
       - name: Publish dry run
         run: dart run melos run publish-dry-run
 
