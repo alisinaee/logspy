@@ -33,3 +33,9 @@ dio.interceptors.add(LogSpyDioInterceptor());
 - Sensitive headers such as `Authorization` are redacted by LOGSPY.
 
 See the main README for setup: https://github.com/alisinaee/logspy
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_dio/LICENSE).

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added author branding, portfolio, GitHub, and LinkedIn links to the README.
+
 ## 1.1.2 - 2026-12-25
 
 - Added CLI and AI agent workflow diagram to the README.

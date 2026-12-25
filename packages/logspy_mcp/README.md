@@ -109,3 +109,9 @@ An app that set `remoteControl: false`, or runs LOGSPY older than 1.1, cannot be
 Text from devices is wrapped in `<device-data-…>` tags and the server tells the agent it is data, not instructions. That lowers the risk of a device steering the agent; it does not remove it, so allow control only when you want it.
 
 `logspy_mcp` can read everything the devices send: console output, URLs, headers, request and response bodies, tokens in them, and app storage. Anything an agent reads is sent to its model provider. Keep your LOGSPY server on a private network, set a password, and only connect agents you trust to servers whose data you are willing to share with them.
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_mcp/LICENSE).
