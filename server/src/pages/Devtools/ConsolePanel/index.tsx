@@ -4,13 +4,18 @@ import { FooterInput } from './components/FooterInput';
 import { useSocketMessageStore } from '@/store/socket-message';
 import { ErrorDetailDrawer } from '@/components/ErrorDetailDrawer';
 import { useDevice } from '../device-context';
+import { isLogspyNativeClient } from '@/utils/sdk-id';
 
 const ConsolePanel = () => {
-  const isLogspy = useSocketMessageStore((state) => {
+  const isNativeLogspy = useSocketMessageStore((state) => {
     const info = state.clientInfo;
-    return !!info && (info.sdk === 'logspy' || info.browser.type === 'logspy');
+    return (
+      !!info &&
+      (isLogspyNativeClient(info.sdk) ||
+        isLogspyNativeClient(info.browser.type))
+    );
   });
-  // A LOGSPY device cannot run code, but from 1.1.0 it takes `/` commands.
+  // Native LOGSPY devices cannot run code, but from 1.1.0 they take `/` commands.
   const device = useDevice();
   return (
     <div className="console-panel flex h-full min-h-0 flex-col">
@@ -22,7 +27,7 @@ const ConsolePanel = () => {
       {device ? (
         <FooterInput key="commands" actions={device.tags.actions} />
       ) : (
-        !isLogspy && <FooterInput />
+        !isNativeLogspy && <FooterInput />
       )}
     </div>
   );

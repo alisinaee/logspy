@@ -3474,17 +3474,25 @@ This is why you see what happened before you opened the device. Messages that ar
 
 ## 6. Device name
 
-The panel reads the OS and the client type from the room name:
+The panel and CLI read the OS and the client SDK from the room name:
 
 ```text
-{os}/{osVersion} logspy/{version}
+{os}/{osVersion} {sdk}/{version}
 ```
 
-- `os` is `android`, `ios`, `macos`, `windows` or `linux`. On the web it comes from the browser's user agent.
-- `osVersion` is the OS version. LOGSPY writes `0` when it does not know it.
-- `version` is the LOGSPY version with any pre-release part, for example `1.0.0` or `1.1.0-beta.1`.
+- `os` is `android`, `ios`, `ipados`, `macos`, `windows`, `linux` or `web`. On the web it comes from the browser's user agent when available.
+- `osVersion` is the OS version. Clients write `0` when unknown.
+- `sdk` identifies the LOGSPY client implementation:
+  - `logspy` — Flutter / Dart (`packages/logspy`)
+  - `logspy-js` — JavaScript / TypeScript Web & Node (`sdks/js`)
+  - `logspy-rn` — React Native (`sdks/js`)
+  - `logspy-swift` — Swift for iOS, iPadOS & macOS (`sdks/swift`)
+  - `logspy-android` — Kotlin for Android (`sdks/android`)
+- `version` is the shared semantic version with any pre-release part, for example `1.2.0` or `1.3.0-beta.1`.
 
-Example: `android/14 logspy/1.0.0`.
+Examples: `android/14 logspy/1.2.0`, `ipados/18.0 logspy-swift/1.2.0`, `web/0 logspy-js/1.2.0`.
+
+Clients that use a suffixed SDK identifier (`logspy-*`) are treated as remote-control capable from their first release. Native SDKs (`logspy`, `logspy-swift`, `logspy-android`, `logspy-rn`) expose `AppStorage` and `/` commands in the panel; `logspy-js` exposes browser storage (`localStorage`, `sessionStorage`, `cookie`, `indexedDB`) and the Page tab.
 
 ## 7. Requests the device answers
 
@@ -3508,7 +3516,7 @@ Types that start with `atom-detail-` or `atom-getter-` are also accepted as requ
 
 | `type` | Payload | Notes |
 | ------ | ------- | ----- |
-| `client-info` | `{ sdk: "logspy", isDevTools: false, ua: deviceName, plugins: string[] }` | Sent when the debugger joins, not kept in the history. `plugins` has `ConsolePlugin`, `NetworkPlugin`, `SystemPlugin` and `StoragePlugin`. Network and storage appear only when captured. |
+| `client-info` | `{ sdk: "logspy" \| "logspy-js" \| "logspy-rn" \| "logspy-swift" \| "logspy-android", isDevTools: false, ua: deviceName, plugins: string[] }` | Sent when the debugger joins, not kept in the history. `plugins` has `ConsolePlugin`, `NetworkPlugin`, `SystemPlugin` and `StoragePlugin`. Network and storage appear only when captured. |
 | `system` | `{ system: { ua, platform, details }, features: {} }` | `details` groups device, OS, app and screen facts. |
 | `console` | `{ logType, logs: Atom[], time, url }` | `logType` is `log`, `info`, `warn`, `error` or `debug`. `time` is milliseconds since the epoch. `url` is the current route. Console messages also carry an `id`. |
 | `network` | One `RequestItem` for each state change | See below. |
