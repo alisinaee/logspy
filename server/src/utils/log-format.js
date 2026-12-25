@@ -40,6 +40,19 @@ const safeFormFileName = (raw) => {
   return cleaned;
 };
 
+/**
+ * The --form value that sends a file, or null when it cannot be sent safely.
+ * curl ends the name at the first "=", and reads a comma outside of quotes as
+ * the start of another file.
+ */
+const formFile = (name, rawFileName) => {
+  const file = safeFormFileName(rawFileName);
+  if (!file || String(name).includes('=')) return null;
+  return /[,"]/.test(file)
+    ? `${name}=@"${file.replace(/"/g, '\\"')}"`
+    : `${name}=@${file}`;
+};
+
 const SECRET_HEADER_NAMES = new Set([
   'authorization',
   'proxy-authorization',
@@ -155,12 +168,15 @@ export const buildCurlCommand = (row, cookie) => {
           lines.push(`  --form-string ${shellQuote(`${key}=${value}`)}`);
           return;
         }
-        const safeName = safeFormFileName(fileName);
-        if (!safeName) {
-          notes.push(`file not captured: ${key}`);
+        const file = formFile(key, fileName);
+        if (!file) {
+          // A line break would end the comment, and the rest would run.
+          notes.push(
+            `file not captured: ${String(key).replace(/[\r\n]+/g, ' ')}`,
+          );
           return;
         }
-        lines.push(`  --form ${shellQuote(`${key}=@${safeName}`)}`);
+        lines.push(`  --form ${shellQuote(file)}`);
       });
     } else if (contentType.includes('application/x-www-form-urlencoded')) {
       requestPayload.forEach(([key, value]) => {

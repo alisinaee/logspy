@@ -99,6 +99,24 @@ assert(unsafeCurl.includes("--form 'good=@ok.png'"), unsafeCurl);
 assert(!unsafeCurl.includes('passwd') && !unsafeCurl.includes('shadow'), unsafeCurl);
 assert(unsafeCurl.includes('# file not captured: traversal; file not captured: abs; file not captured: semi'), unsafeCurl);
 
+// One file field never names a second file.
+const twoFiles = buildCurlCommand({
+  url: 'https://example.test/upload',
+  method: 'POST',
+  requestHeader: [['content-type', 'multipart/form-data']],
+  requestPayload: [
+    ['a', '(file name="a.png,.env" size=3)'],
+    ['x=@/etc/passwd;b', '(file name="b.png" size=3)'],
+    ['c\nrm x', '(file size=3)'],
+  ],
+});
+assert(twoFiles.includes(`--form 'a=@"a.png,.env"'`), twoFiles);
+assert(!twoFiles.includes("--form 'x="), twoFiles);
+assert(
+  twoFiles.endsWith('\n# file not captured: x=@/etc/passwd;b; file not captured: c rm x'),
+  twoFiles,
+);
+
 assert(shellQuote("a'b") === "'a'\\''b'", shellQuote("a'b"));
 
 const redacted = redactSecrets({

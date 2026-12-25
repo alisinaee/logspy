@@ -31,6 +31,19 @@ String _safeFormFileName(String raw) {
   return cleaned;
 }
 
+/// The `--form` value that sends a file, or null when it cannot be sent safely.
+/// curl ends the name at the first `=`, and reads a comma outside of quotes as
+/// the start of another file.
+String? _formFile(String name, String rawFileName) {
+  final file = _safeFormFileName(rawFileName);
+  if (file.isEmpty || name.contains('=')) return null;
+  final quoted = file.contains(',') || file.contains('"');
+  return quoted ? '$name=@"${file.replaceAll('"', r'\"')}"' : '$name=@$file';
+}
+
+// A line break would end the comment, and the rest would run as a command.
+String _oneLine(String text) => text.replaceAll(RegExp(r'[\r\n]+'), ' ');
+
 /// A cURL command that repeats [request]. Redacted headers stay redacted. A
 /// comment says what LOGSPY does not have.
 String buildCurl(LogSpyNetworkEntry request) {
@@ -57,11 +70,11 @@ String buildCurl(LogSpyNetworkEntry request) {
       if (field.size == null) {
         lines.add('  --form-string ${shellQuote('${field.name}=${field.value}')}');
       } else {
-        final safeName = _safeFormFileName(field.value);
-        if (safeName.isEmpty) {
-          notes.add('file not captured: ${field.name}');
+        final file = _formFile(field.name, field.value);
+        if (file == null) {
+          notes.add('file not captured: ${_oneLine(field.name)}');
         } else {
-          lines.add('  --form ${shellQuote('${field.name}=@$safeName')}');
+          lines.add('  --form ${shellQuote(file)}');
         }
       }
     }

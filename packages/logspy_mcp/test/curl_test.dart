@@ -70,4 +70,18 @@ void main() {
     expect(curl, isNot(contains('passwd')));
     expect(curl, isNot(contains('shadow')));
   });
+
+  test('one file field never names a second file', () {
+    final curl = _curl([
+      ['a', '(file name="a.png,.env" size=3)'],
+      ['x=@/etc/passwd;b', '(file name="b.png" size=3)'],
+      ['c\nrm x', '(file size=3)'],
+    ], type: 'multipart/form-data');
+    expect(curl, contains("--form 'a=@\"a.png,.env\"'"));
+    expect(curl, isNot(contains("--form 'x=")));
+    expect(
+      curl.split('\n').first,
+      '# File not captured: x=@/etc/passwd;b, c rm x.',
+    );
+  });
 }

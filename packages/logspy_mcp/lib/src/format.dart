@@ -215,6 +215,16 @@ String _safeFormFileName(String raw) {
   return cleaned;
 }
 
+/// The `--form` value that sends a file, or null when it cannot be sent safely.
+/// curl ends the name at the first `=`, and reads a comma outside of quotes as
+/// the start of another file.
+String? _formFileValue(String name, String rawFileName) {
+  final file = _safeFormFileName(rawFileName);
+  if (file.isEmpty || name.contains('=')) return null;
+  final quoted = file.contains(',') || file.contains('"');
+  return quoted ? '$name=@"${file.replaceAll('"', r'\"')}"' : '$name=@$file';
+}
+
 // What a device writes in place of a request body it did not keep.
 final _bodyNote = RegExp(
   r'^\((?:stream|(?:binary|image), [\d.]+ [KM]?B|(?:text|json), [\d.]+ \w+, over the limit'
@@ -269,11 +279,11 @@ String curlFor(Map<String, Object?> r) {
       if (file == null) {
         buf.write(' --form-string ${shellQuote('$name=$value')}');
       } else {
-        final safeName = _safeFormFileName(file[1] ?? '');
-        if (safeName.isEmpty) {
-          lost.add('$name');
+        final value = _formFileValue('$name', file[1] ?? '');
+        if (value == null) {
+          lost.add('$name'.replaceAll(RegExp(r'[\r\n]+'), ' '));
         } else {
-          buf.write(' --form ${shellQuote('$name=@$safeName')}');
+          buf.write(' --form ${shellQuote(value)}');
         }
       }
     }

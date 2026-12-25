@@ -138,6 +138,23 @@ void main() {
             '# file not captured: traversal; file not captured: absolute; file not captured: semi'));
   });
 
+  test('one file field never names a second file', () {
+    final curl = buildCurl(_entry(
+      method: 'POST',
+      headers: const [MapEntry('Content-Type', 'multipart/form-data')],
+    )..requestForm = const [
+        LogSpyFormField.file('a', 'a.png,.env', 12),
+        LogSpyFormField.file('b', 'Invoice, "March".pdf', 12),
+        LogSpyFormField.file('x=@/etc/passwd;b', 'b.png', 12),
+        LogSpyFormField.file('c\nrm x', '', 12),
+      ]);
+    expect(curl, contains("--form 'a=@\"a.png,.env\"'"));
+    expect(curl, contains(r'''--form 'b=@"Invoice, \"March\".pdf"' '''.trim()));
+    expect(curl, isNot(contains("--form 'x=")));
+    expect(
+        curl.split('\n').last, '# file not captured: x=@/etc/passwd;b; file not captured: c rm x');
+  });
+
   group('describeRequest', () {
     test('a finished request lists everything', () {
       final e = _entry(
