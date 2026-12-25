@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +32,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('LsToast sits at the top on Android', (tester) async {
+  testWidgets('LsToast sits at the top on Android, and at the bottom on the web', (tester) async {
     screen(tester, const Size(400, 800));
     final runtime = uiRuntime();
     await tester.pumpWidget(overlayApp(runtime));
@@ -43,7 +44,7 @@ void main() {
     final align = tester.widget<Align>(
       find.ancestor(of: find.text('Copied console'), matching: find.byType(Align)).first,
     );
-    expect(align.alignment, Alignment.topCenter);
+    expect(align.alignment, kIsWeb ? Alignment.bottomCenter : Alignment.topCenter);
 
     await finish(tester);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
