@@ -73,11 +73,11 @@ export const HistoryPanel = ({
   };
 
   return (
-    <Card className="gap-3 p-4">
+    <Card className="gap-3 border border-border/40 p-4 ring-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <History className="size-4 text-muted-foreground" />
-          <h2 className="m-0 text-base font-semibold">Revision History</h2>
+          <h2 className="m-0 text-sm font-semibold">Revision History</h2>
         </div>
         <Button type="button" variant="outline" size="touch" onClick={load}>
           Refresh

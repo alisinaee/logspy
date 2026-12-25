@@ -3,7 +3,8 @@ import { Download, RotateCcw, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { downloadText } from './download';
-import { FieldDocLink, STRING_DEFAULTS } from './FieldDocLink';
+import { STRING_DEFAULTS } from './FieldDocLink';
+import { SettingRow } from './SettingRow';
 import {
   MAX_STRING_OVERRIDES,
   MAX_STRING_OVERRIDE_LENGTH,
@@ -141,8 +142,7 @@ export const TextsEditor = ({
   const count = Object.keys(overrides).length;
 
   return (
-    <div className="flex flex-col gap-3">
-      <FieldDocLink settingKey="strings.overrides" error={error} />
+    <SettingRow settingKey="strings.overrides" error={error}>
       <p className="m-0 text-xs text-muted-foreground">
         {count} of {MAX_STRING_OVERRIDES} texts changed, at most{' '}
         {MAX_STRING_OVERRIDE_LENGTH} characters each.
@@ -244,7 +244,7 @@ export const TextsEditor = ({
           Show more ({names.length - shown} left)
         </Button>
       )}
-    </div>
+    </SettingRow>
   );
 };
 
