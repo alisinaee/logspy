@@ -21,6 +21,7 @@ dependencies:
   shared_preferences: '>=2.3.0 <3.0.0'
   talker: '>=4.0.0 <6.0.0'
   talker_dio_logger: '>=4.0.0 <6.0.0'
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_lints: '>=5.0.0 <7.0.0'
