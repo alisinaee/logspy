@@ -183,7 +183,9 @@ class ReportCommand extends DeviceCommand {
             'device': device.toJson(),
             'errors': [
               for (final c in tail(
-                session.console.where((c) => c['logType'] == 'error').toList(),
+                session.stepsAndErrors
+                    .where((c) => c['logType'] == 'error')
+                    .toList(),
                 5,
               ))
                 consoleJson(c),
@@ -195,7 +197,7 @@ class ReportCommand extends DeviceCommand {
               ))
                 requestDetailJson(r),
             ],
-            'routes': tail(routeSteps(session.console), 10),
+            'routes': tail(routeSteps(session.stepsAndErrors), 10),
             'markdown': markdown,
           }),
         ),

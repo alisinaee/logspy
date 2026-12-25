@@ -973,7 +973,7 @@ class LogSpyRuntime {
           final out = early && _policySince != null
               ? scrubber.wire(message)! as Map<String, Object?>
               : message;
-          socket.broadcast(out);
+          socket.broadcast(out, important: level == LogSpyLevel.error);
           if (_records || store.keeps(entry)) {
             recorder.add('console', out['data'], time: writtenAt);
           }
@@ -1062,7 +1062,7 @@ class LogSpyRuntime {
           final out = early && _policySince != null
               ? scrubber.wire(marker)! as Map<String, Object?>
               : marker;
-          socket.broadcast(out);
+          socket.broadcast(out, important: true);
           if (_records || store.settings.keepLogs) {
             recorder.add('console', out['data'], time: entry.time);
           }

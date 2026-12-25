@@ -122,7 +122,7 @@ An app that set `remoteControl: false`, or runs LOGSPY older than 1.1, cannot be
 </p>
 
 - One WebSocket per watched device, opened on first use and closed after 10 minutes without use.
-- On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2000 console lines and 1000 requests per device. The first read waits up to 2 seconds for the device to flush its buffer.
+- On join it sends `debugger-online` and asks for `system` and `AppStorage`, then caches what arrives: up to 2000 console lines and 1000 requests per device. Page steps and errors pushed out of those lines are kept too, up to 500 of each. The first read waits up to 2 seconds for the device to flush its buffer.
 - Each command uses its own short connection and waits 5 seconds for the reply, 35 for an action and 65 for saving a recording.
 - Data lives in memory only. Lines from before the device connected to the server appear only if the device still buffers them.
 - Logs go to stderr. Stdout is the MCP channel.

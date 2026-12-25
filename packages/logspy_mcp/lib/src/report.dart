@@ -61,7 +61,7 @@ String buildBugReport(
   }
 
   final failures = [
-    for (final c in session.console)
+    for (final c in session.stepsAndErrors)
       if (c['logType'] == 'error') c,
   ];
   out
@@ -98,7 +98,7 @@ String buildBugReport(
     out.writeln(_fence(sanitize(curlFor(r)), 'sh'));
   }
 
-  final steps = routeSteps(session.console);
+  final steps = routeSteps(session.stepsAndErrors);
   out
     ..writeln()
     ..writeln('## Last routes');

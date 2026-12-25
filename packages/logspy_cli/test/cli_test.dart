@@ -571,6 +571,21 @@ void main() {
     });
   });
 
+  test('routes and errors reach back past the console lines', () async {
+    h.fake.history = [
+      FakeServer.consoleMsg('step', 'debug', [
+        FakeServer.atom(
+          '[ROUTE]\u001fpush\u001fpage\u001fCart\u001f/cart\u001f\u001f1',
+        ),
+      ]),
+      FakeServer.consoleMsg('bad', 'error', [FakeServer.atom('early boom')]),
+      for (var i = 0; i < 2100; i++)
+        FakeServer.consoleMsg('p$i', 'log', [FakeServer.atom('plain $i')]),
+    ];
+    expect((await h.call(['routes', addr])).out, contains('"Cart" /cart'));
+    expect((await h.call(['errors', addr])).out, contains('early boom'));
+  });
+
   group('server and settings', () {
     test('use saves the server, never a password', () async {
       expect((await h.call(['devices'], server: false)).code, 64);

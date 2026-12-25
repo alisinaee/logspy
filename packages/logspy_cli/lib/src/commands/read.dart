@@ -300,7 +300,7 @@ class ErrorsCommand extends DeviceCommand {
     final limit = number('limit');
     final (_, session) = await open();
     final errors = _tail(
-      session.console.where((c) => c['logType'] == 'error').toList(),
+      session.stepsAndErrors.where((c) => c['logType'] == 'error').toList(),
       limit,
     );
     if (asJson) {
@@ -454,7 +454,7 @@ class RoutesCommand extends DeviceCommand {
   Future<int> execute() async {
     final limit = number('limit');
     final (_, session) = await open();
-    final steps = _tail(routeSteps(session.console), limit);
+    final steps = _tail(routeSteps(session.stepsAndErrors), limit);
     if (asJson) {
       cli.json(steps);
     } else if (steps.isEmpty) {

@@ -126,10 +126,10 @@ LOGSPY keeps what it captures in memory, within fixed limits. The oldest items g
 
 | Kept for | Limit |
 | -------- | ----- |
-| Viewer console | 2000 lines; errors stay longer, up to 200 after newer lines push them out |
+| Viewer console | 2000 lines; errors are also kept apart, up to 500 |
 | Viewer network | 1000 requests, and about 24 MB of request and response bodies |
 | Viewer routes | 500 steps |
-| Panel that connects later | 5000 messages, and about 24 MB of their text |
+| Panel that connects later | 5000 messages, and about 24 MB of their text; page steps and errors are then kept apart, up to 500 and about 4 MB |
 
 One boxed block of `print` lines (`┌` to `└`) is sent early when it reaches 2000 lines or 200 KB, or one second after its first line.
 

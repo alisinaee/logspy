@@ -9,9 +9,14 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'api.dart';
 import 'device.dart';
 import 'events.dart';
+import 'format.dart';
 
 const maxConsole = 2000;
 const maxNetwork = 1000;
+
+/// Page steps, and errors, kept after newer lines pushed them out of the
+/// console: this many of each.
+const maxKept = 500;
 
 /// Set by the MCP server, which logs to stderr. Other users stay silent.
 bool logToStderr = false;
@@ -27,16 +32,42 @@ class RoomCache {
   Map<String, Object?>? system;
   Map<String, Object?>? clientInfo;
   final Map<String, List<Object?>> storage = {};
+  // Page steps and errors that left [console]; all older than its lines.
+  final List<Map<String, Object?>> _earlier = [];
+
+  /// Every page step and error still kept, oldest first.
+  List<Map<String, Object?>> get stepsAndErrors => [
+    ..._earlier,
+    ...console.where((c) => _isStep(c) || _isError(c)),
+  ];
+
+  static bool _isStep(Map<String, Object?> item) =>
+      RouteStep.parse(consoleText(item)) != null;
+
+  static bool _isError(Map<String, Object?> item) => item['logType'] == 'error';
 
   /// Returns false when the line is already cached.
   bool addConsole(Map<String, Object?> item) {
     final id = item['id'];
     if (id != null && console.any((c) => c['id'] == id)) return false;
+    // A device that joins again sends its history again: a line comes back to
+    // the console in its turn, and is not listed twice.
+    if (id != null) _earlier.removeWhere((c) => c['id'] == id);
     console.add(item);
-    if (console.length > maxConsole) {
-      console.removeRange(0, console.length - maxConsole);
+    while (console.length > maxConsole) {
+      _keep(console.removeAt(0));
     }
     return true;
+  }
+
+  void _keep(Map<String, Object?> item) {
+    final step = _isStep(item);
+    if (!step && !_isError(item)) return;
+    _earlier.add(item);
+    bool same(Map<String, Object?> c) => step ? _isStep(c) : _isError(c);
+    if (_earlier.where(same).length > maxKept) {
+      _earlier.removeAt(_earlier.indexWhere(same));
+    }
   }
 
   void addNetwork(Map<String, Object?> item) {
@@ -97,6 +128,10 @@ abstract interface class DeviceSession {
   /// Console lines received so far, oldest first.
   List<Map<String, Object?>> get console;
 
+  /// Every page step and error received and still kept, oldest first. It goes
+  /// further back than [console], which plain lines fill.
+  List<Map<String, Object?>> get stepsAndErrors;
+
   /// Latest state of each request, oldest start first.
   List<Map<String, Object?>> get requests;
 
@@ -155,6 +190,9 @@ class RoomSession implements DeviceSession {
   Stream<LogspyEvent> get events => _events.stream;
   @override
   List<Map<String, Object?>> get console => List.unmodifiable(cache.console);
+  @override
+  List<Map<String, Object?>> get stepsAndErrors =>
+      List.unmodifiable(cache.stepsAndErrors);
   @override
   List<Map<String, Object?>> get requests => cache.networkSorted();
   @override

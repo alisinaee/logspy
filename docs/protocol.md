@@ -107,7 +107,7 @@ Frames that are not JSON text, or have no `type`, are ignored.
 
 ## 5. History flush
 
-The device keeps the last 5,000 broadcast messages. When the panel opens a device it sends the request `debugger-online`, with `data.latestId` set to the id of the last message it has. The device then sends every kept message after that id as `message` frames addressed to the panel. If the id is unknown, it sends the whole buffer.
+The device keeps the last 5,000 broadcast messages, and about 24 MB of their text. Page steps and errors that no longer fit are kept a while longer, up to 500 messages and about 4 MB, the oldest of them going first. When the panel opens a device it sends the request `debugger-online`, with `data.latestId` set to the id of the last message it has. The device then sends every kept message after that id as `message` frames addressed to the panel. If the id is unknown, it sends the whole buffer.
 
 This is why you see what happened before you opened the device. Messages that are only valid for one moment, such as `client-info`, are broadcast with "do not keep" so they do not fill the buffer.
 

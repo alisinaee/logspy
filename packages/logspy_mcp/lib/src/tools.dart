@@ -149,7 +149,7 @@ class LogspyTools {
     final limit = _limit(a, fallback: 20);
     final s = await sessions.session(_str(a, 'address', need: true));
     final rows = <String>[];
-    for (final item in s.cache.console) {
+    for (final item in s.cache.stepsAndErrors) {
       if (item['logType'] != 'error') continue;
       final route = item['url'] == null ? '' : '\nroute: ${item['url']}';
       rows.add(
@@ -249,7 +249,7 @@ class LogspyTools {
     final limit = _limit(a);
     final s = await sessions.session(_str(a, 'address', need: true));
     final rows = <String>[];
-    for (final item in s.cache.console) {
+    for (final item in s.cache.stepsAndErrors) {
       final step = RouteStep.parse(consoleText(item));
       if (step == null) continue;
       final json = step.jsonUrl.isEmpty ? '' : ' json: ${step.jsonUrl}';
