@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="476" viewBox="0 0 880 476" role="img" aria-label="LOGSPY capture pipeline: 6 app sources pass through chained hooks, frame-1 and 5-second hook re-checks, deduplication rules, and on-device redaction into bounded buffers">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#110F1A"/>
+      <stop offset="100%" stop-color="#0B0A10"/>
+    </linearGradient>
+    <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#34D399"/>
+    </marker>
+    <style>
+      .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .mono{font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+      .title{fill:#F4F4F5;font-size:17px;font-weight:700}
+      .sub{fill:#A1A1AA;font-size:11.5px}
+      .colh{fill:#C4B5FD;font-size:10px;font-weight:700;letter-spacing:.7px}
+      .lbl{fill:#F4F4F5;font-size:11.5px;font-weight:700}
+      .muted{fill:#A1A1AA;font-size:10px}
+      .card{fill:#16141F;stroke:#2E2A40;stroke-width:1.2}
+      .subcard{fill:#1D192B;stroke:#352F4D;stroke-width:1}
+    </style>
+  </defs>
+
+  <rect width="880" height="476" rx="18" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="474.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="136" height="22" rx="11" fill="#231B3D" stroke="#7C3AED" stroke-width="1"/>
+  <text class="sans" x="92" y="34.5" text-anchor="middle" fill="#C4B5FD" font-size="9.5" font-weight="700" letter-spacing="0.7">CAPTURE PIPELINE</text>
+  <text class="sans title" x="172" y="36">Hooks, Chaining, Deduplication &amp; Bounded Buffers</text>
+  <text class="sans sub" x="24" y="59">Every hook forwards to existing handlers, suppresses duplicate lines/requests, scrubs secrets, and caps memory.</text>
+
+  <!-- Column Headers -->
+  <text class="sans colh" x="24" y="88">1. CAPTURE SOURCES</text>
+  <text class="sans colh" x="248" y="88">2. CHAIN &amp; SAFETY GATE</text>
+  <text class="sans colh" x="472" y="88">3. DEDUPLICATION</text>
+  <text class="sans colh" x="688" y="88">4. BOUNDED SINKS</text>
+
+  <!-- Column 1: 6 Sources (x=24..216, w=192) -->
+  <rect class="card" x="24" y="98" width="192" height="44" rx="9"/>
+  <text class="mono" x="36" y="116" fill="#C4B5FD" font-size="11" font-weight="700">print()</text>
+  <text class="sans muted" x="36" y="132">ZoneSpecification print hook</text>
+
+  <rect class="card" x="24" y="150" width="192" height="44" rx="9"/>
+  <text class="mono" x="36" y="168" fill="#C4B5FD" font-size="11" font-weight="700">debugPrint()</text>
+  <text class="sans muted" x="36" y="184">Wrapped global callback</text>
+
+  <rect class="card" x="24" y="202" width="192" height="44" rx="9"/>
+  <text class="sans lbl" x="36" y="220">Flutter &amp; Async Errors</text>
+  <text class="sans muted" x="36" y="236">FlutterError + PlatformDispatcher</text>
+
+  <rect class="card" x="24" y="254" width="192" height="44" rx="9"/>
+  <text class="sans lbl" x="36" y="272">HTTP &amp; WebSockets</text>
+  <text class="sans muted" x="36" y="288">Dio · http · HttpOverrides · WS</text>
+
+  <rect class="card" x="24" y="306" width="192" height="44" rx="9"/>
+  <text class="sans lbl" x="36" y="324">Navigation</text>
+  <text class="sans muted" x="36" y="340">NavigatorObserver (pages/sheets)</text>
+
+  <rect class="card" x="24" y="358" width="192" height="44" rx="9"/>
+  <text class="sans lbl" x="36" y="376">Storage &amp; System</text>
+  <text class="sans muted" x="36" y="392">SharedPreferences + OS facts</text>
+
+  <!-- Column 2: Chain & Safety Gate (x=248..440, w=192) -->
+  <rect x="248" y="98" width="192" height="106" rx="11" fill="#0F241E" stroke="#10B981" stroke-width="1.3"/>
+  <text class="sans" x="262" y="120" fill="#6EE7B7" font-size="12" font-weight="700">Always Chains First</text>
+  <text class="sans muted" x="262" y="139">Calls previous handler after</text>
+  <text class="sans muted" x="262" y="154">recording so Sentry, Crashlytics,</text>
+  <text class="sans muted" x="262" y="169">Talker &amp; app code keep working.</text>
+  <text class="sans" x="262" y="191" fill="#34D399" font-size="10" font-weight="600">Never throws into host app</text>
+
+  <rect x="248" y="216" width="192" height="84" rx="11" fill="#261D0F" stroke="#F59E0B" stroke-width="1.2"/>
+  <text class="sans" x="262" y="238" fill="#FCD34D" font-size="12" font-weight="700">Hook Self-Healing</text>
+  <text class="sans muted" x="262" y="256">Checks hooks at frame 1 &amp; +5s.</text>
+  <text class="sans muted" x="262" y="271">Re-wraps replaced handlers</text>
+  <text class="sans muted" x="262" y="286">(e.g. Crashlytics) automatically.</text>
+
+  <rect x="248" y="312" width="192" height="90" rx="11" fill="#1E1733" stroke="#7C3AED" stroke-width="1.2"/>
+  <text class="sans" x="262" y="334" fill="#C4B5FD" font-size="12" font-weight="700">Capture Gate</text>
+  <text class="sans muted" x="262" y="352">• Drop if LogSpy.pause() active</text>
+  <text class="sans muted" x="262" y="367">• Drop if tracking is off</text>
+  <text class="sans muted" x="262" y="382">• Hold up to 300 msgs on boot</text>
+
+  <!-- Column 3: Deduplication (x=472..656, w=184) -->
+  <rect class="card" x="472" y="98" width="184" height="304" rx="11"/>
+  <rect class="subcard" x="484" y="110" width="160" height="48" rx="7"/>
+  <text class="mono" x="494" y="128" fill="#E4E4E7" font-size="10.2" font-weight="700">debugPrint → print</text>
+  <text class="sans muted" x="494" y="145">Drops duplicate print copy</text>
+
+  <rect class="subcard" x="484" y="166" width="160" height="48" rx="7"/>
+  <text class="mono" x="494" y="184" fill="#E4E4E7" font-size="10.2" font-weight="700">Talker → print</text>
+  <text class="sans muted" x="494" y="201">Matches stream within 2s</text>
+
+  <rect class="subcard" x="484" y="222" width="160" height="48" rx="7"/>
+  <text class="mono" x="494" y="240" fill="#E4E4E7" font-size="10.2" font-weight="700">Error → debugPrint</text>
+  <text class="sans muted" x="494" y="257">Skips Flutter's console echo</text>
+
+  <rect class="subcard" x="484" y="278" width="160" height="52" rx="7"/>
+  <text class="mono" x="494" y="296" fill="#7DD3FC" font-size="10.2" font-weight="700">Dio/http → dart:io</text>
+  <text class="sans muted" x="494" y="311">Claims "METHOD url" so</text>
+  <text class="sans muted" x="494" y="323">HttpOverrides logs 0 dupes</text>
+
+  <rect class="subcard" x="484" y="338" width="160" height="52" rx="7"/>
+  <text class="sans lbl" x="494" y="356" font-size="11">Box Grouping</text>
+  <text class="sans muted" x="494" y="371">Merges ┌ … └ logger boxes</text>
+  <text class="sans muted" x="494" y="383">into one expandable line</text>
+
+  <!-- Column 4: Bounded Sinks (x=688..856, w=168) -->
+  <rect x="688" y="98" width="168" height="68" rx="10" fill="#1E1733" stroke="#8B5CF6" stroke-width="1.3"/>
+  <text class="sans" x="702" y="119" fill="#C4B5FD" font-size="11.5" font-weight="700">WebSocket History</text>
+  <text class="mono" x="702" y="137" fill="#F4F4F5" font-size="10.5">5,000 msgs · 24 MB</text>
+  <text class="sans muted" x="702" y="153">Flushed to late panels</text>
+
+  <rect x="688" y="176" width="168" height="68" rx="10" fill="#0F241E" stroke="#10B981" stroke-width="1.3"/>
+  <text class="sans" x="702" y="197" fill="#6EE7B7" font-size="11.5" font-weight="700">On-Device Viewer</text>
+  <text class="mono" x="702" y="215" fill="#F4F4F5" font-size="10.5">2k logs · 1k reqs</text>
+  <text class="sans muted" x="702" y="231">500 routes · 150ms batch</text>
+
+  <rect x="688" y="254" width="168" height="68" rx="10" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.3"/>
+  <text class="sans" x="702" y="275" fill="#7DD3FC" font-size="11.5" font-weight="700">Recording Buffer</text>
+  <text class="mono" x="702" y="293" fill="#F4F4F5" font-size="10.5">5,000 items · 40 MB</text>
+  <text class="sans muted" x="702" y="309">Uploaded with a note</text>
+
+  <rect x="688" y="332" width="168" height="70" rx="10" fill="#29131B" stroke="#F43F5E" stroke-width="1.3"/>
+  <text class="sans" x="702" y="353" fill="#FDA4AF" font-size="11.5" font-weight="700">keepLastRun (Disk)</text>
+  <text class="mono" x="702" y="371" fill="#F4F4F5" font-size="10.5">500 items persisted</text>
+  <text class="sans muted" x="702" y="387">Upload after crash restart</text>
+
+  <!-- Connector Arrows -->
+  <path d="M216 120 H242" stroke="#34D399" stroke-width="1.6" fill="none" marker-end="url(#arrE)"/>
+  <path d="M216 172 H242" stroke="#34D399" stroke-width="1.6" fill="none" marker-end="url(#arrE)"/>
+  <path d="M216 224 H242" stroke="#34D399" stroke-width="1.6" fill="none" marker-end="url(#arrE)"/>
+  <path d="M216 276 H242" stroke="#34D399" stroke-width="1.6" fill="none" marker-end="url(#arrE)"/>
+  <path d="M216 328 H242" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
+  <path d="M216 380 H242" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
+
+  <path d="M440 152 H466" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <path d="M440 258 H466" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <path d="M440 356 H466" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+
+  <path d="M656 132 H682" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <path d="M656 210 H682" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <path d="M656 288 H682" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <path d="M656 367 H682" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+
+  <!-- Bottom Banner -->
+  <rect x="24" y="420" width="832" height="36" rx="9" fill="#1B162B" stroke="#4C3685" stroke-width="1"/>
+  <text class="sans" x="440" y="442" text-anchor="middle" fill="#D4D4D8" font-size="11">
+    <tspan fill="#FCD34D" font-weight="700">On-device redaction</tspan> runs before any buffer stores data · <tspan fill="#C4B5FD" font-weight="700">5,000 expandable atoms</tspan> cached for lazy inspection · Oldest items drop first
+  </text>
+</svg>

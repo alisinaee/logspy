@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added CLI and AI agent workflow diagram to the README.
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.

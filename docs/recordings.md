@@ -2,6 +2,8 @@
 
 A recording is a copy of what the device logged and requested, uploaded to the server with a note. Anyone on the team can open it in the panel later, even when the device is off.
 
+![Manual recordings and keepLastRun crash uploads flowing to POST /api/v1/log/upload for team replay](assets/remote-control-flow.svg)
+
 There are two ways to make one:
 
 - **Record a bug.** Start a recording, reproduce the bug, save it. The recording holds only that part. Do it from the panel, from the LOGSPY sheet on the device, or in code. See [Track, record and act](remote-control.md#record-a-bug).

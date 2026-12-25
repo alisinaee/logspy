@@ -18,7 +18,11 @@ final talker = Talker();
 LogSpyTalker.attach(talker);
 ```
 
-## Rules
+## How it works & rules
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/integrations-chaining.svg" alt="Talker stream listener coexistence preserving TalkerObserver while dropping duplicate print echoes" width="760">
+</p>
 
 - It listens to `talker.stream`. Your own `TalkerObserver` is never replaced,
   so it keeps working.

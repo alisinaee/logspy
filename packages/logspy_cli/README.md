@@ -10,6 +10,12 @@ logspy devices
 logspy errors u_82
 ```
 
+## How it works
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/cli-agent-workflow.svg" alt="Terminal CLI and AI agent debugging workflow with read-only commands and opt-in device control" width="760">
+</p>
+
 ## Commands
 
 `<device>` is an address, a unique address prefix, a user id or a title.

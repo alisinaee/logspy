@@ -1,63 +1,151 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" role="img" aria-label="LOGSPY architecture: the app connects to the server; the panel and logspy_mcp read from it">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="440" viewBox="0 0 880 440" role="img" aria-label="LOGSPY end-to-end architecture: Flutter app hooks, add-ons, redaction, and ring buffer connect over WebSocket and HTTP upload to the self-hosted LOGSPY server, which feeds the browser panel, logspy_cli, and logspy_mcp AI agents">
   <defs>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10 z" fill="#A78BFA"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#110F1A"/>
+      <stop offset="100%" stop-color="#0B0A10"/>
+    </linearGradient>
+    <linearGradient id="violetGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22193A"/>
+      <stop offset="100%" stop-color="#171226"/>
+    </linearGradient>
+    <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#F59E0B"/>
+    </marker>
+    <marker id="arrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 1 L9 5 L0 9 z" fill="#38BDF8"/>
     </marker>
     <style>
-      .t{font-family:Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#F4F4F5}
-      .s{font-family:Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#A1A1AA;font-size:12px}
-      .h{font-size:15px;font-weight:700}
-      .box{fill:#17151F;stroke:#2E2A40;stroke-width:1.5}
-      .acc{fill:#1E1830;stroke:#7C3AED;stroke-width:1.5}
-      .chip{fill:#26213A}
-      .line{stroke:#A78BFA;stroke-width:2;fill:none}
-      .dash{stroke:#71717A;stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+      .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .mono{font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+      .title{fill:#F4F4F5;font-size:17px;font-weight:700}
+      .sub{fill:#A1A1AA;font-size:11.5px}
+      .h{fill:#F4F4F5;font-size:13.5px;font-weight:700}
+      .lbl{fill:#D4D4D8;font-size:11px;font-weight:600}
+      .muted{fill:#A1A1AA;font-size:10.5px}
+      .tag{font-size:9.5px;font-weight:700;letter-spacing:.7px}
+      .card{fill:#16141F;stroke:#2E2A40;stroke-width:1.25}
+      .inner{fill:#1E1A2D;stroke:#373052;stroke-width:1}
+      .chip{fill:#26213B;stroke:#3B3459;stroke-width:1}
     </style>
   </defs>
-  <rect width="760" height="330" rx="20" fill="#0D0C12"/>
 
-  <!-- App -->
-  <rect class="box" x="24" y="36" width="250" height="258" rx="14"/>
-  <text class="t h" x="44" y="64">Your Flutter app</text>
-  <text class="s" x="44" y="82">Android · iOS · web · desktop</text>
-  <rect class="acc" x="40" y="98" width="218" height="180" rx="10"/>
-  <text class="t" x="56" y="122" font-size="14" font-weight="700">LOGSPY</text>
-  <g class="s">
-    <rect class="chip" x="56" y="134" width="88" height="24" rx="6"/><text x="66" y="150">console</text>
-    <rect class="chip" x="152" y="134" width="92" height="24" rx="6"/><text x="162" y="150">errors</text>
-    <rect class="chip" x="56" y="164" width="88" height="24" rx="6"/><text x="66" y="180">network</text>
-    <rect class="chip" x="152" y="164" width="92" height="24" rx="6"/><text x="162" y="180">routes</text>
-    <rect class="chip" x="56" y="194" width="88" height="24" rx="6"/><text x="66" y="210">storage</text>
-    <rect class="chip" x="152" y="194" width="92" height="24" rx="6"/><text x="162" y="210">system</text>
+  <!-- Canvas -->
+  <rect width="880" height="440" rx="18" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="438.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="136" height="22" rx="11" fill="#231B3D" stroke="#7C3AED" stroke-width="1"/>
+  <text class="sans tag" x="92" y="34.5" text-anchor="middle" fill="#C4B5FD">ARCHITECTURE</text>
+  <text class="sans title" x="172" y="36">How LOGSPY Connects Your App, Server &amp; Debuggers</text>
+  <text class="sans sub" x="24" y="59">One self-hosted server relays live WebSocket streams, remote commands, and saved bug recordings to every client.</text>
+
+  <!-- Column 1: Flutter App -->
+  <rect class="card" x="24" y="76" width="296" height="340" rx="14"/>
+  <text class="sans h" x="42" y="101">Your Flutter App</text>
+  <text class="sans muted" x="42" y="117">Android · iOS · Web · macOS · Windows · Linux</text>
+
+  <!-- LOGSPY SDK Container -->
+  <rect x="38" y="128" width="268" height="274" rx="11" fill="url(#violetGlow)" stroke="#7C3AED" stroke-width="1.4"/>
+  <text class="sans" x="52" y="149" fill="#C4B5FD" font-size="12" font-weight="700">LOGSPY SDK  (LogSpy.run)</text>
+
+  <!-- Capture Hooks Grid -->
+  <text class="sans tag" x="52" y="168" fill="#A1A1AA">CAPTURE HOOKS</text>
+  <g class="sans">
+    <rect class="chip" x="52" y="175" width="76" height="23" rx="6"/><text class="lbl" x="90" y="190" text-anchor="middle">Console</text>
+    <rect class="chip" x="134" y="175" width="76" height="23" rx="6"/><text class="lbl" x="172" y="190" text-anchor="middle">Errors</text>
+    <rect class="chip" x="216" y="175" width="76" height="23" rx="6"/><text class="lbl" x="254" y="190" text-anchor="middle">Network</text>
+    <rect class="chip" x="52" y="204" width="76" height="23" rx="6"/><text class="lbl" x="90" y="219" text-anchor="middle">Routes</text>
+    <rect class="chip" x="134" y="204" width="76" height="23" rx="6"/><text class="lbl" x="172" y="219" text-anchor="middle">Storage</text>
+    <rect class="chip" x="216" y="204" width="76" height="23" rx="6"/><text class="lbl" x="254" y="219" text-anchor="middle">System</text>
   </g>
-  <text class="s" x="56" y="244">Dio · http · Talker add-ons</text>
-  <text class="s" x="56" y="262">on-device viewer</text>
 
-  <!-- Server -->
-  <rect class="box" x="346" y="104" width="148" height="122" rx="14"/>
-  <text class="t h" x="364" y="134">Server</text>
-  <text class="s" x="364" y="154">rooms and buffer</text>
-  <text class="s" x="364" y="172">recordings</text>
-  <text class="s" x="364" y="200">Docker, port 6752</text>
+  <!-- Companion Packages -->
+  <text class="sans tag" x="52" y="246" fill="#A1A1AA">COMPANION INTEGRATIONS</text>
+  <rect class="inner" x="52" y="253" width="240" height="26" rx="6"/>
+  <text class="mono" x="172" y="269.5" text-anchor="middle" fill="#D4D4D8" font-size="10.2">logspy_dio · logspy_talker · http / WS</text>
 
-  <!-- Panel and agents -->
-  <rect class="box" x="548" y="40" width="188" height="110" rx="14"/>
-  <text class="t h" x="568" y="70">Panel</text>
-  <text class="s" x="568" y="90">in your browser</text>
-  <text class="s" x="568" y="110">live console, network,</text>
-  <text class="s" x="568" y="128">recordings replay</text>
+  <!-- Local Redaction & Ring Buffer -->
+  <text class="sans tag" x="52" y="298" fill="#A1A1AA">ON-DEVICE PROCESSING</text>
+  <rect x="52" y="305" width="117" height="36" rx="7" fill="#261D0F" stroke="#D97706" stroke-width="1"/>
+  <text class="sans" x="110.5" y="320.5" text-anchor="middle" fill="#FCD34D" font-size="10.5" font-weight="700">Redaction</text>
+  <text class="sans" x="110.5" y="334" text-anchor="middle" fill="#D4A356" font-size="9.5">Scrubs secrets first</text>
 
-  <rect class="box" x="548" y="182" width="188" height="110" rx="14"/>
-  <text class="t h" x="568" y="212">logspy_mcp</text>
-  <text class="s" x="568" y="232">read-only MCP tools</text>
-  <text class="s" x="568" y="250">Claude Code, Codex,</text>
-  <text class="s" x="568" y="268">Cursor</text>
+  <rect x="175" y="305" width="117" height="36" rx="7" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1"/>
+  <text class="sans" x="233.5" y="320.5" text-anchor="middle" fill="#7DD3FC" font-size="10.5" font-weight="700">Ring Buffer</text>
+  <text class="sans" x="233.5" y="334" text-anchor="middle" fill="#67A9CC" font-size="9.5">5,000 msgs kept</text>
 
-  <!-- Lines -->
-  <path class="line" d="M258 150 H342" marker-end="url(#a)"/>
-  <text class="s" x="268" y="140">WebSocket</text>
-  <path class="dash" d="M258 236 C305 236 305 214 342 214" marker-end="url(#a)"/>
-  <text class="s" x="280" y="258">upload</text>
-  <path class="line" d="M494 150 C520 150 520 95 544 95" marker-end="url(#a)"/>
-  <path class="line" d="M494 182 C520 182 520 237 544 237" marker-end="url(#a)"/>
+  <!-- On-Device Viewer & Last Run -->
+  <rect x="52" y="349" width="117" height="40" rx="7" fill="#0F241E" stroke="#10B981" stroke-width="1"/>
+  <text class="sans" x="110.5" y="366" text-anchor="middle" fill="#6EE7B7" font-size="10.5" font-weight="700">Device Viewer</text>
+  <text class="sans" x="110.5" y="380" text-anchor="middle" fill="#52A88B" font-size="9.5">LS button + 6 tabs</text>
+
+  <rect x="175" y="349" width="117" height="40" rx="7" fill="#29131B" stroke="#F43F5E" stroke-width="1"/>
+  <text class="sans" x="233.5" y="366" text-anchor="middle" fill="#FDA4AF" font-size="10.5" font-weight="700">keepLastRun</text>
+  <text class="sans" x="233.5" y="380" text-anchor="middle" fill="#C46E7C" font-size="9.5">500 crash logs</text>
+
+  <!-- Column 2: Server -->
+  <rect class="card" x="394" y="108" width="174" height="276" rx="14"/>
+  <circle cx="412" cy="130" r="4.5" fill="#10B981"/>
+  <text class="sans h" x="424" y="135">LOGSPY Server</text>
+  <text class="mono" x="410" y="153" fill="#A1A1AA" font-size="10">Docker · :6752</text>
+
+  <rect class="inner" x="408" y="168" width="146" height="58" rx="8"/>
+  <text class="sans lbl" x="420" y="187">Rooms &amp; Auth</text>
+  <text class="sans muted" x="420" y="202">Panel password &amp;</text>
+  <text class="sans muted" x="420" y="216">per-device secret</text>
+
+  <rect class="inner" x="408" y="236" width="146" height="62" rx="8"/>
+  <text class="sans lbl" x="420" y="255">WebSocket Relay</text>
+  <text class="sans muted" x="420" y="270">Live logs, tracking,</text>
+  <text class="sans muted" x="420" y="284">tags &amp; /commands</text>
+
+  <rect class="inner" x="408" y="308" width="146" height="60" rx="8"/>
+  <text class="sans lbl" x="420" y="327">Recordings Store</text>
+  <text class="sans muted" x="420" y="342">Uploaded bug logs</text>
+  <text class="sans muted" x="420" y="356">for team replay</text>
+
+  <!-- Column 3: Debugger Clients -->
+  <!-- Panel -->
+  <rect class="card" x="634" y="76" width="222" height="104" rx="13"/>
+  <circle cx="652" cy="99" r="4.5" fill="#10B981"/>
+  <text class="sans h" x="664" y="104">Web Panel</text>
+  <text class="sans muted" x="650" y="122">Browser · no USB cable needed</text>
+  <text class="sans muted" x="650" y="139">Live console, network, routes &amp; storage</text>
+  <text class="sans muted" x="650" y="156">Device fleet, tracking, actions &amp; replay</text>
+
+  <!-- CLI -->
+  <rect class="card" x="634" y="194" width="222" height="104" rx="13"/>
+  <circle cx="652" cy="217" r="4.5" fill="#38BDF8"/>
+  <text class="sans h" x="664" y="222">logspy_cli</text>
+  <text class="sans muted" x="650" y="240">Terminal, shell scripts &amp; CI</text>
+  <text class="mono" x="650" y="258" fill="#7DD3FC" font-size="10">logs --follow · wait · report</text>
+  <text class="sans muted" x="650" y="275">Stable --json output &amp; device control</text>
+
+  <!-- MCP -->
+  <rect class="card" x="634" y="312" width="222" height="104" rx="13"/>
+  <circle cx="652" cy="335" r="4.5" fill="#A78BFA"/>
+  <text class="sans h" x="664" y="340">logspy_mcp</text>
+  <text class="sans muted" x="650" y="358">Claude Code · Codex · Cursor</text>
+  <text class="sans muted" x="650" y="375">Read-only MCP tools by default</text>
+  <text class="sans muted" x="650" y="392">Opt-in --allow-control + 3 skills</text>
+
+  <!-- Arrows: App <-> Server -->
+  <path d="M322 216 H388" stroke="#A78BFA" stroke-width="2" fill="none" marker-start="url(#arrV)" marker-end="url(#arrV)"/>
+  <text class="mono" x="357" y="205" text-anchor="middle" fill="#C4B5FD" font-size="9.5" font-weight="600">WS / WSS</text>
+  <text class="sans" x="357" y="232" text-anchor="middle" fill="#A1A1AA" font-size="9">stream +</text>
+  <text class="sans" x="357" y="243" text-anchor="middle" fill="#A1A1AA" font-size="9">commands</text>
+
+  <path d="M320 338 H388" stroke="#F59E0B" stroke-width="1.75" stroke-dasharray="5 3.5" fill="none" marker-end="url(#arrA)"/>
+  <text class="mono" x="357" y="328" text-anchor="middle" fill="#FCD34D" font-size="9.5" font-weight="600">HTTP POST</text>
+  <text class="sans" x="357" y="353" text-anchor="middle" fill="#A1A1AA" font-size="9">recordings</text>
+
+  <!-- Arrows: Server <-> Clients -->
+  <path d="M568 200 C600 200 600 128 628 128" stroke="#A78BFA" stroke-width="1.85" fill="none" marker-end="url(#arrV)"/>
+  <path d="M568 246 H628" stroke="#38BDF8" stroke-width="1.85" fill="none" marker-end="url(#arrS)"/>
+  <path d="M568 292 C600 292 600 364 628 364" stroke="#A78BFA" stroke-width="1.85" fill="none" marker-end="url(#arrV)"/>
+  <text class="mono" x="601" y="237" text-anchor="middle" fill="#7DD3FC" font-size="9">WS +</text>
+  <text class="mono" x="601" y="261" text-anchor="middle" fill="#A1A1AA" font-size="9">REST</text>
 </svg>
