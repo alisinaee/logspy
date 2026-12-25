@@ -1,4 +1,5 @@
 // The lists have the newest entry on top. While someone reads, nothing moves.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/core/config.dart';

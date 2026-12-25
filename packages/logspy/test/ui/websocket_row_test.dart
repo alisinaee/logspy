@@ -1,4 +1,5 @@
 // A WebSocket in the Network tab: not a request with an answer.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/core/runtime.dart';

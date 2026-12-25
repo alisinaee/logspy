@@ -1,5 +1,6 @@
 // An emoji is two UTF-16 units. Flutter throws when it has to draw one of them
 // alone, and the text around it is then missing.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/capture/routes.dart';

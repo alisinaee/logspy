@@ -1,6 +1,7 @@
 // In a narrow window the tabs and the filters need more room than there is.
 import 'dart:ui' show PointerDeviceKind;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/logspy.dart';

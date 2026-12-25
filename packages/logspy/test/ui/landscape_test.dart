@@ -1,5 +1,6 @@
 // A phone on its side: wide like a tablet, but with little height, and with a
 // camera cutout at one end.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/ui/console_tab.dart';
