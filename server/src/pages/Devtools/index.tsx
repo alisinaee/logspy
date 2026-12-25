@@ -6,6 +6,8 @@ import SystemPanel from './SystemPanel';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import PagePanel from './PagePanel';
 import RoutePanel from './RoutePanel';
+import { OpenedTabView } from './RoutePanel/OpenedTabView';
+import { WorkspaceTabBar } from './RoutePanel/WorkspaceTabBar';
 import clsx from 'clsx';
 import { StoragePanel } from './StoragePanel';
 import useSearch from '@/utils/useSearch';
@@ -13,6 +15,7 @@ import { useEventListener } from '@/utils/useEventListener';
 import { useTranslation } from 'react-i18next';
 import { ConnectStatus, ConnectDetail } from './ConnectStatus';
 import { useSocketMessageStore } from '@/store/socket-message';
+import { useDevtoolsTabsStore } from '@/store/devtools-tabs';
 import '@huolala-tech/react-json-view/dist/style.css';
 import { CUSTOM_EVENT } from '@/store/socket-message/socket';
 import { SpyClient } from '@huolala-tech/page-spy-types';
@@ -21,6 +24,7 @@ import type { ClientBrowserType } from '@/utils/brand';
 import { useShallow } from 'zustand/react/shallow';
 import {
   downloadDeviceSession,
+  routesFromConsole,
   serializeDeviceSession,
   suggestDeviceLogName,
 } from '@/utils/device-session';
@@ -437,6 +441,7 @@ const TopBar = memo(() => {
 
   const clearPanelLogs = () => {
     clearDeviceSession();
+    useDevtoolsTabsStore.getState().reset();
     socket?.unicastMessage({
       type: 'debug',
       data: 'console.clear()',
@@ -748,21 +753,56 @@ const TopBar = memo(() => {
 });
 
 export default function Devtools() {
+  const { t } = useTranslation('translation', { keyPrefix: 'devtool' });
   const { hash = '#Console' } = useLocation();
   const { address = '', secret = '' } = useSearch();
   const navigate = useNavigate();
   const { search } = useLocation();
 
-  const [initSocket, resetSocket] = useSocketMessageStore(
-    useShallow((state) => [state.initSocket, state.resetSocket]),
+  const [initSocket, resetSocket, consoleMsg, networkMsg] =
+    useSocketMessageStore(
+      useShallow((state) => [
+        state.initSocket,
+        state.resetSocket,
+        state.consoleMsg,
+        state.networkMsg,
+      ]),
+    );
+
+  const {
+    tabs,
+    activeTabId,
+    openTab,
+    focusTab,
+    closeTab,
+    closeAllTabs,
+    setTabSubTab,
+    requestReveal,
+    reset: resetTabs,
+  } = useDevtoolsTabsStore(
+    useShallow((state) => ({
+      tabs: state.tabs,
+      activeTabId: state.activeTabId,
+      openTab: state.openTab,
+      focusTab: state.focusTab,
+      closeTab: state.closeTab,
+      closeAllTabs: state.closeAllTabs,
+      setTabSubTab: state.setTabSubTab,
+      requestReveal: state.requestReveal,
+      reset: state.reset,
+    })),
   );
 
   // Connected only while this page shows this device. A framed panel can open
   // another one in place.
   useEffect(() => {
     initSocket({ address, secret });
-    return () => resetSocket();
-  }, [address, initSocket, resetSocket, secret]);
+    resetTabs();
+    return () => {
+      resetSocket();
+      resetTabs();
+    };
+  }, [address, initSocket, resetSocket, resetTabs, secret]);
 
   const hashKey = useMemo<MenuType>(() => {
     const value = hash.slice(1);
@@ -771,6 +811,17 @@ export default function Devtools() {
     }
     return value as MenuType;
   }, [hash]);
+
+  const activeDynamicTab = useMemo(
+    () =>
+      activeTabId ? tabs.find((tab) => tab.id === activeTabId) || null : null,
+    [tabs, activeTabId],
+  );
+
+  const routeNodes = useMemo(
+    () => (activeDynamicTab ? routesFromConsole(consoleMsg) : []),
+    [activeDynamicTab, consoleMsg],
+  );
 
   const badge = useDevtoolsBadge(hashKey);
   const visibleMenus = useVisibleMenus();
@@ -784,7 +835,16 @@ export default function Devtools() {
     return null;
   }
 
-  const onSelect = (key: MenuType) => navigate({ search, hash: key });
+  const onSelect = (key: MenuType) => {
+    focusTab(null);
+    navigate({ search, hash: key });
+  };
+
+  const revealOnMap = (nodeId: string) => {
+    focusTab(null);
+    navigate({ search, hash: 'Routing' });
+    requestReveal(nodeId);
+  };
 
   return (
     <DeviceProvider address={address.split('#')[0]} secret={secret}>
@@ -797,9 +857,61 @@ export default function Devtools() {
             menus={visibleMenus}
             onSelect={onSelect}
           />
-          <main className="min-h-0 min-w-0 flex-1 overflow-hidden [&>div]:h-full">
-            <ActiveContent />
-          </main>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+            {tabs.length > 0 && (
+              <WorkspaceTabBar
+                tabs={tabs}
+                activeTabId={activeTabId}
+                baseTab={{
+                  label: t(`menu.${hashKey}`),
+                  active: activeDynamicTab == null,
+                  onSelect: () => focusTab(null),
+                }}
+                secondaryBaseTab={
+                  hashKey !== 'Routing'
+                    ? {
+                        label: t('menu.Routing'),
+                        active: false,
+                        onSelect: () => onSelect('Routing'),
+                      }
+                    : undefined
+                }
+                onFocusTab={focusTab}
+                onCloseTab={closeTab}
+                onCloseAll={closeAllTabs}
+              />
+            )}
+            <main className="min-h-0 min-w-0 flex-1 overflow-hidden [&>div]:h-full">
+              {activeDynamicTab ? (
+                <OpenedTabView
+                  tab={activeDynamicTab}
+                  nodes={routeNodes}
+                  console={consoleMsg}
+                  network={networkMsg}
+                  deviceId={address}
+                  onSubTabChange={(subTab) =>
+                    setTabSubTab(activeDynamicTab.id, subTab)
+                  }
+                  onRevealOnMap={revealOnMap}
+                  onBackToMap={() => {
+                    focusTab(null);
+                    navigate({ search, hash: 'Routing' });
+                  }}
+                  onOpenRouteTab={(node) =>
+                    openTab({
+                      kind: 'route',
+                      refId: node.id,
+                      title: node.name || node.address || 'Page',
+                      subtitle: node.address || node.kind,
+                      nodeKey: node.address || node.name,
+                    })
+                  }
+                />
+              ) : (
+                <ActiveContent />
+              )}
+            </main>
+          </div>
         </div>
         <TabBar
           active={hashKey}

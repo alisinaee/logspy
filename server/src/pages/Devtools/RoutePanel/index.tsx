@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Route } from 'lucide-react';
 import { useSocketMessageStore } from '@/store/socket-message';
+import { useDevtoolsTabsStore } from '@/store/devtools-tabs';
 import { PanelEmpty } from '@/components/panel';
 import useSearch from '@/utils/useSearch';
 import { routesFromConsole } from '@/utils/device-session';
@@ -11,6 +12,21 @@ import { RouteNode, RouteView } from './RouteView';
 const RoutePanel = () => {
   const [consoleMsg, networkMsg] = useSocketMessageStore(
     useShallow((state) => [state.consoleMsg, state.networkMsg]),
+  );
+  const tabsController = useDevtoolsTabsStore(
+    useShallow((state) => ({
+      tabs: state.tabs,
+      activeTabId: state.activeTabId,
+      openTab: state.openTab,
+      focusTab: state.focusTab,
+      closeTab: state.closeTab,
+      closeOtherTabs: state.closeOtherTabs,
+      closeAllTabs: state.closeAllTabs,
+      setTabSubTab: state.setTabSubTab,
+    })),
+  );
+  const [revealRequest, clearReveal] = useDevtoolsTabsStore(
+    useShallow((state) => [state.revealRequest, state.clearReveal]),
   );
   const { address = '' } = useSearch();
   const trackingOff = useTrackingOffEmpty();
@@ -25,6 +41,10 @@ const RoutePanel = () => {
       console={consoleMsg}
       network={networkMsg}
       deviceId={address}
+      tabsController={tabsController}
+      hideLocalTabBar
+      revealRequest={revealRequest}
+      onClearReveal={clearReveal}
       empty={
         trackingOff || (
           <PanelEmpty
