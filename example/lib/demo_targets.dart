@@ -72,27 +72,41 @@ abstract final class DemoTargets {
     return view.physicalSize / view.devicePixelRatio;
   }
 
-  /// Minification-safe lookup for the floating LS button via the status dot's
-  /// stable `ValueKey('logspy-status-dot')`, walking up to the circular shell.
-  static Element? _findFloatingButtonElement() {
-    final root = WidgetsBinding.instance.rootElement;
-    if (root == null) return null;
-    Element? dot;
-    const dotKey = ValueKey<String>('logspy-status-dot');
+  /// Closes the LOGSPY viewer and its sheets, which cover the app and would
+  /// take its taps. Does what the Back button does, one step at a time.
+  static Future<void> closeLogSpy() async {
+    for (var step = 0; step < 5; step++) {
+      final front = _findByKey('logspy-front');
+      if (front == null) return;
+      Actions.maybeInvoke(front, const DismissIntent());
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  static Element? _findByKey(String name) {
+    final key = ValueKey<String>(name);
+    Element? found;
     void visit(Element element) {
-      if (dot != null) return;
-      if (element.widget.key == dotKey) {
-        dot = element;
+      if (found != null) return;
+      if (element.widget.key == key) {
+        found = element;
         return;
       }
       element.visitChildren(visit);
     }
 
-    visit(root);
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    return found;
+  }
+
+  /// Minification-safe lookup for the floating LS button via the status dot's
+  /// stable key, walking up to the circular shell.
+  static Element? _findFloatingButtonElement() {
+    final dot = _findByKey('logspy-status-dot');
     if (dot == null) return null;
 
     Element? button;
-    dot!.visitAncestorElements((ancestor) {
+    dot.visitAncestorElements((ancestor) {
       final ro = ancestor.renderObject;
       if (ro is RenderBox && ro.attached && ro.hasSize) {
         final s = ro.size;
