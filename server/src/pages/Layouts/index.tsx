@@ -21,7 +21,7 @@ export const Layouts = () => {
           <Logo />
           <nav
             aria-label={t('nav.label', { defaultValue: 'Main' })!}
-            className="ml-1 flex items-center md:ml-3 md:gap-1"
+            className="ml-1 flex min-w-0 items-center overflow-x-auto md:ml-3 md:gap-1"
           >
             {[
               {
@@ -33,8 +33,12 @@ export const Layouts = () => {
                 label: t('nav.recordings', { defaultValue: 'Recordings' }),
               },
               {
-                to: '/privacy',
-                label: t('nav.privacy', { defaultValue: 'Privacy' }),
+                to: '/settings',
+                label: t('nav.settings', { defaultValue: 'Settings' }),
+              },
+              {
+                to: '/lab',
+                label: t('nav.lab', { defaultValue: 'Lab' }),
               },
             ].map((item) => {
               const active = pathname.startsWith(item.to);
@@ -47,7 +51,7 @@ export const Layouts = () => {
                   render={<Link to={item.to} />}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'px-2 text-sm md:h-8 md:min-h-0 md:px-3',
+                    'min-w-0 shrink-0 px-2 text-sm md:h-8 md:min-h-0 md:px-3',
                     active
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground',

@@ -28,7 +28,9 @@ func withPassword() *config.Config {
 
 func newServer(cfg *config.Config, path string) *echo.Echo {
 	e := echo.New()
-	registerPrivacyPolicy(e, cfg, path)
+	dir := filepath.Dir(path)
+	registerPrivacyPolicyWithStore(e, cfg, newSettingsStore(
+		filepath.Join(dir, "settings.json"), filepath.Join(dir, "settings-history.json"), path))
 	return e
 }
 
