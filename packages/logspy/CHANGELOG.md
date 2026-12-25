@@ -3,7 +3,7 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.1.2 - 2026-12-25
 
 - Added detailed SVG architecture, capture pipeline, wire lifecycle, integrations, remote control, redaction/security, and CLI/AI agent workflow diagrams plus additional panel and on-device viewer screenshots to the README and docs.
 

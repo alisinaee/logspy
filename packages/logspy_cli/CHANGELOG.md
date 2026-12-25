@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.2 - 2026-12-25
 
 - Added CLI and AI agent workflow diagram to the README.
 

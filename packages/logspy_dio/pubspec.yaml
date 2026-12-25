@@ -2,7 +2,7 @@ name: logspy_dio
 description: >-
   Dio interceptor for LOGSPY. Shows every Dio request in the LOGSPY panel and
   on-device viewer. Read-only, works next to other interceptors.
-version: 1.1.1
+version: 1.1.2
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_dio
 issue_tracker: https://github.com/alisinaee/logspy/issues
 documentation: https://github.com/alisinaee/logspy/tree/main/docs
@@ -31,7 +31,7 @@ dependencies:
   dio: '>=5.4.0 <6.0.0'
   flutter:
     sdk: flutter
-  logspy: ^1.1.1
+  logspy: ^1.1.2
 
 dev_dependencies:
   flutter_lints: '>=5.0.0 <7.0.0'
