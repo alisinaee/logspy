@@ -64,10 +64,12 @@ void main(List<String> args) {
     'packages/logspy/lib/src/core/remote_settings_schema.g.dart': _formatDart(
       _dartSchema(enrichedDoc, lineWidth: 100),
       lineWidth: 100,
+      languageVersion: '3.6',
     ),
     'packages/logspy_mcp/lib/src/settings_schema.g.dart': _formatDart(
       _dartSchema(enrichedDoc, lineWidth: 80),
       lineWidth: 80,
+      languageVersion: '3.7',
     ),
     'docs/settings-reference.md': _markdown(enrichedDoc),
     ..._deviceCopies(root),

@@ -12,7 +12,11 @@ const String logspySettingsDocsBaseUrl =
 /// Metadata for one group of remote settings.
 class LogSpySettingGroupMeta {
   /// Creates group metadata.
-  const LogSpySettingGroupMeta({required this.id, required this.title, required this.summary});
+  const LogSpySettingGroupMeta({
+    required this.id,
+    required this.title,
+    required this.summary,
+  });
 
   /// Stable group identifier.
   final String id;
@@ -363,7 +367,7 @@ const List<LogSpySettingMeta> logspySettingsCatalog = [
       'url_userinfo',
       'card',
       'phone',
-      'iran_national_id',
+      'iran_national_id'
     ],
   ),
   LogSpySettingMeta(
@@ -677,7 +681,7 @@ const List<LogSpySettingMeta> logspySettingsCatalog = [
       'right-bottom',
       'left-top',
       'left-center',
-      'left-bottom',
+      'left-bottom'
     ],
   ),
   LogSpySettingMeta(
@@ -714,7 +718,7 @@ const List<LogSpySettingMeta> logspySettingsCatalog = [
       'viewLogs',
       'settings',
       'upload',
-      'actions',
+      'actions'
     ],
   ),
   LogSpySettingMeta(
@@ -767,7 +771,7 @@ const List<LogSpySettingMeta> logspySettingsCatalog = [
       'success',
       'warning',
       'destructive',
-      'info',
+      'info'
     ],
     maxItems: 14,
     maxLength: 7,
