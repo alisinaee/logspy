@@ -68,10 +68,15 @@ class LogSpyEndpoints {
   Uri uploadLog(Map<String, String> query) =>
       Uri.parse('$httpBase/api/v1/log/upload').replace(queryParameters: query);
 
-  /// The panel page for one device.
-  String debugLink({required String address, required String project}) =>
-      '$httpBase/devtools?address=${Uri.encodeQueryComponent(address)}'
-      '&group=${Uri.encodeQueryComponent(project)}';
+  /// The panel page for one device. The panel routes by hash.
+  ///
+  /// A device with a secret ([locked]) is opened from the device list, which
+  /// asks for the secret. The secret is never part of the link.
+  String debugLink({required String address, required String project, bool locked = false}) {
+    if (locked) return '$httpBase/#/room-list';
+    return '$httpBase/#/devtools?address=${Uri.encodeQueryComponent(address)}'
+        '&group=${Uri.encodeQueryComponent(project)}';
+  }
 
   /// Whether [url] points at this server, so LOGSPY never records its own
   /// traffic.

@@ -21,46 +21,9 @@ class FileLastRunStore extends LastRunStore {
   @override
   int get maxBytes => 1024 * 1024;
 
-  Directory get _folder {
-    final given = _directory;
-    if (given != null) return given;
-    var base = Directory.systemTemp.path;
-    final environment = Platform.environment;
-    var scope = '';
-    if (Platform.isLinux) {
-      final home = environment['HOME'];
-      final xdgCache = environment['XDG_CACHE_HOME'];
-      final xdgRuntime = environment['XDG_RUNTIME_DIR'];
-      if (xdgCache != null && xdgCache.isNotEmpty) {
-        base = xdgCache;
-      } else if (home != null && home.isNotEmpty) {
-        base = '$home/.cache';
-      } else if (xdgRuntime != null && xdgRuntime.isNotEmpty) {
-        base = xdgRuntime;
-      } else {
-        // Shared /tmp fallback: isolate per user/process.
-        final user = (environment['USER'] ?? environment['LOGNAME'] ?? '$pid')
-            .replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
-        scope = '-$user';
-      }
-    }
-    // Desktop folders are shared between apps, so the executable names one.
-    final app =
-        Platform.isAndroid || Platform.isIOS ? '' : '-${_hash(Platform.resolvedExecutable)}';
-    return Directory('$base${Platform.pathSeparator}logspy$scope$app');
-  }
-
-  static String _hash(String text) {
-    var hash = 0x811c9dc5;
-    for (final unit in text.codeUnits) {
-      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
-    }
-    return hash.toRadixString(16);
-  }
-
   File _file(String slot) {
-    final name = project.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
-    return File('${_folder.path}${Platform.pathSeparator}$name-$slot.jsonl');
+    final folder = _directory ?? logSpyFolder();
+    return File('${folder.path}${Platform.pathSeparator}${logSpyFileName(project)}-$slot.jsonl');
   }
 
   @override
@@ -95,4 +58,42 @@ class FileLastRunStore extends LastRunStore {
       if (await f.exists()) await f.delete();
     }
   }
+}
+
+/// Where LOGSPY keeps its files on this platform.
+Directory logSpyFolder() {
+  var base = Directory.systemTemp.path;
+  final environment = Platform.environment;
+  var scope = '';
+  if (Platform.isLinux) {
+    final home = environment['HOME'];
+    final xdgCache = environment['XDG_CACHE_HOME'];
+    final xdgRuntime = environment['XDG_RUNTIME_DIR'];
+    if (xdgCache != null && xdgCache.isNotEmpty) {
+      base = xdgCache;
+    } else if (home != null && home.isNotEmpty) {
+      base = '$home/.cache';
+    } else if (xdgRuntime != null && xdgRuntime.isNotEmpty) {
+      base = xdgRuntime;
+    } else {
+      // Shared /tmp fallback: isolate per user/process.
+      final user = (environment['USER'] ?? environment['LOGNAME'] ?? '$pid')
+          .replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
+      scope = '-$user';
+    }
+  }
+  // Desktop folders are shared between apps, so the executable names one.
+  final app = Platform.isAndroid || Platform.isIOS ? '' : '-${_hash(Platform.resolvedExecutable)}';
+  return Directory('$base${Platform.pathSeparator}logspy$scope$app');
+}
+
+/// [project] as part of a file name.
+String logSpyFileName(String project) => project.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
+
+String _hash(String text) {
+  var hash = 0x811c9dc5;
+  for (final unit in text.codeUnits) {
+    hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+  }
+  return hash.toRadixString(16);
 }

@@ -96,7 +96,8 @@ export function ask(room: string, type: string, data: unknown): Promise<Reply | 
       const { type: kind, content } = JSON.parse(String(e.data));
       if (kind === 'connect') {
         self = content.selfConnection;
-        const device = content.roomConnections.find((c: { userId: string }) => c.userId === 'Client');
+        // The newest connection is last.
+        const device = content.roomConnections.filter((c: { userId: string }) => c.userId === 'Client').pop();
         if (!device) return finish(null);
         ws.send(JSON.stringify({ type: 'message', content: { data: { type, data }, from: self, to: device } }));
       } else if (kind === 'message') {

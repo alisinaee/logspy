@@ -333,9 +333,11 @@ export class SocketStore extends EventTarget {
     };
   }
   filterClient(data: SpySocket.ConnectEvent['content']) {
-    const client = data.roomConnections.find(
-      (item) => item.userId === CLIENT_ID,
-    );
+    // A connection that was cut off stays listed for up to 30 s. The newest one
+    // is last.
+    const client = data.roomConnections
+      .filter((item) => item.userId === CLIENT_ID)
+      .pop();
     if (client) {
       this.clientConnection = client;
       this.getCacheQueueMessage();

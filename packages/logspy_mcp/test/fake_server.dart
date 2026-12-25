@@ -16,6 +16,9 @@ class FakeServer {
   final List<WebSocket> sockets = [];
   bool deviceOnline = true;
 
+  /// Older connections of the device that the server still lists, before it.
+  List<String> staleDevices = [];
+
   /// The room secret.
   String secret = 'sec';
 
@@ -214,6 +217,20 @@ class FakeServer {
     }),
   ];
 
+  /// Tells every debugger that a device connection joined or left.
+  void presence(String type, String address) {
+    for (final s in sockets) {
+      s.add(
+        jsonEncode({
+          'type': type,
+          'content': {
+            'connection': {'address': address, 'userId': 'Client'},
+          },
+        }),
+      );
+    }
+  }
+
   /// Pushes a broadcast frame to every debugger socket.
   void broadcast(Map<String, Object?> msg) {
     for (final s in sockets) {
@@ -382,6 +399,8 @@ class FakeServer {
         'content': {
           'selfConnection': {'address': self, 'userId': 'Debugger'},
           'roomConnections': [
+            for (final old in staleDevices)
+              {'address': old, 'userId': 'Client'},
             if (deviceOnline) {'address': 'dev1', 'userId': 'Client'},
           ],
         },
@@ -392,16 +411,24 @@ class FakeServer {
       received.add(f);
       if (f['type'] != 'message') return;
       final data = ((f['content'] as Map)['data'] as Map);
-      void reply(Map<String, Object?> m) => ws.add(
-        jsonEncode({
-          'type': 'message',
-          'content': {
-            'data': m,
-            'from': {'address': 'dev1'},
-            'to': {'address': self},
-          },
-        }),
-      );
+      void reply(Map<String, Object?> m) {
+        try {
+          ws.add(
+            jsonEncode({
+              'type': 'message',
+              'content': {
+                'data': m,
+                'from': {'address': 'dev1'},
+                'to': {'address': self},
+              },
+            }),
+          );
+        } on StateError {
+          // A test may end while a history is still on its way, and a closing
+          // socket still says it is open.
+        }
+      }
+
       if (data['type'] == 'debugger-online') {
         await Future<void>.delayed(replyDelay);
         for (final m in history ?? [...device(), ...extra]) {

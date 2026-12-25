@@ -7,6 +7,17 @@
     <title>%VITE_BRAND_NAME%</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
+      // LOGSPY 1.0 and 1.1 copy `…/devtools?address=…`, but the panel routes by
+      // hash. Move such a link there before the path is read below. A tab that
+      // an older panel left open there has `#/room-list` at its end.
+      if (
+        /\/devtools\/?$/.test(location.pathname) &&
+        new URLSearchParams(location.search).has('address')
+      ) {
+        const prefix = location.pathname.replace(/\/devtools\/?$/, '');
+        history.replaceState(null, '', prefix + '/#/devtools' + location.search);
+      }
+
       // Resolve the correct address from different deployment base paths.
       const base = location.pathname.endsWith('/')
         ? location.pathname.slice(0, -1)

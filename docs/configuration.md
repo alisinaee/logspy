@@ -110,9 +110,9 @@ void main() => LogSpy.run(
 | `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any spelling. An empty set turns it off. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
-`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token` and `x-session-id`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
 
-`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `token`, `api_key` and `apikey`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -179,7 +179,7 @@ LogSpy.version;       // the LOGSPY version
 | `LogSpy.log(message, {level, data, tag, stackTrace})` | Sends a line. `data` can be any value. Maps and lists expand in the panel. |
 | `LogSpy.isEnabled` | Whether LOGSPY is running. |
 | `LogSpy.connection` | `LogSpyConnection.off`, `connecting`, `online` or `offline`. |
-| `LogSpy.debugLink` | The panel link, once the room exists. |
+| `LogSpy.debugLink` | The panel link, once the room exists. It stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret. |
 | `LogSpy.openViewer()` | Needs `LogSpy.overlay` in the widget tree. |
 | `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart capture. The panel cannot undo a pause. |
 | `LogSpy.tracking` | `ValueListenable<bool>`: is this device tracked? |

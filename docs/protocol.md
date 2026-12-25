@@ -38,6 +38,8 @@ GET {ws}{api}/api/v1/ws/room/join
 
 `randomId` is a short random base-36 string (LOGSPY uses 11 characters). `forceCreate=true` makes the server create the room again with the same id when it forgot it, for example after a restart.
 
+LOGSPY joins the room of its last run again for 24 hours from when the room was made, without creating one, so the debug link keeps working. If the server answers with `error`, or the socket closes before `connect`, it forgets that room and creates a new one. A connection that was cut off stays listed for up to 30 s, so a room can hold two connections of one device. A panel or a tool follows the newest `Client`, which is last.
+
 The server's address is `{api}`. A path prefix is allowed, such as `host/logspy`, because LOGSPY builds every URL as `{scheme}://{api}/api/v1/...`.
 
 ## 3. Envelope
@@ -99,6 +101,7 @@ Frames that are not JSON text, or have no `type`, are ignored.
 - Retry after 2 s. Multiply the wait by 1.5 on each failure, up to 30 s. Reset the wait after a good connection.
 - A mobile app retries at once when it returns to the foreground.
 - If creating the room failed, create a new room on the next try. If only the socket failed, keep the room id.
+- The room of the last run is the exception until the server sends `connect`. If the socket opened and then ended before that, forget the room and create one. If the socket could not open, try the same room again.
 
 ## 5. History flush
 

@@ -5,8 +5,9 @@ import '../format/text.dart';
 
 /// SharedPreferences as the panel's `AppStorage` storage. Read-only.
 ///
-/// Values with one of [redactKeys] as their name are hidden, and so are the
-/// fields with such a name in a value that holds JSON.
+/// Values with one of [redactKeys] as their name, or at the end of their name,
+/// are hidden, and so are the fields with such a name in a value that holds
+/// JSON. [redactor] sees every value that is left.
 Future<Map<String, Object?>> readStorage({
   required Set<String> redactKeys,
   LogSpyRedactor? redactor,
@@ -29,7 +30,32 @@ Future<Map<String, Object?>> readStorage({
   };
 }
 
-final RegExp _nameParts = RegExp('[./:]');
+// The humps of `fcmToken` and of `APIKey`. Found without lookbehind, which
+// Safari before 16.4 cannot read.
+final RegExp _hump = RegExp(r'(\p{Ll}|\p{N})(\p{Lu})', unicode: true);
+final RegExp _acronym = RegExp(r'(\p{Lu})(\p{Lu}\p{Ll})', unicode: true);
+final RegExp _wordBreak = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+List<String> _words(String name) {
+  String apart(Match m) => '${m[1]} ${m[2]}';
+  return name
+      .replaceAllMapped(_hump, apart)
+      .replaceAllMapped(_acronym, apart)
+      .split(_wordBreak)
+      .where((word) => word.isNotEmpty)
+      .toList();
+}
+
+// The whole name, or its last words: `user_token` and `maps_api_key`, not
+// `token_expiry`.
+bool _secretName(String name, SecretNames secret) {
+  if (secret.contains(name)) return true;
+  final words = _words(name);
+  for (var i = 0; i < words.length; i++) {
+    if (secret.contains(words.sublist(i).join())) return true;
+  }
+  return false;
+}
 
 String _safeValue(
   String key,
@@ -40,7 +66,6 @@ String _safeValue(
 ) {
   // That nothing is stored is worth knowing, and no secret.
   if (value.isEmpty) return value;
-  // Also `auth.token` and `user:token`.
-  if (secret.contains(key) || secret.contains(key.split(_nameParts).last)) return redacted;
+  if (_secretName(key, secret)) return redacted;
   return redactBody(value, url: Uri(), keys: keys, redactor: redactor) ?? value;
 }

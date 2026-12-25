@@ -22,9 +22,16 @@ void main() {
   testWidgets('the panel side sees what the app does', (tester) async {
     expect(LogSpy.isEnabled, isFalse, reason: 'not started yet');
     unawaited(Future(app.main));
-    await _pumpUntil(tester, () => LogSpy.connection.value == LogSpyConnection.online);
-    expect(LogSpy.debugLink, isNotNull);
-    final address = Uri.parse(LogSpy.debugLink!).queryParameters['address']!;
+    // Wait for both the socket and the room link (a remembered room exposes
+    // its link once the server accepts it; a new room sets its link right
+    // before the socket finishes connecting).
+    await _pumpUntil(tester, () {
+      final online = LogSpy.connection.value == LogSpyConnection.online;
+      return online && LogSpy.debugLink != null;
+    });
+    expect(LogSpy.connection.value, LogSpyConnection.online);
+    // The panel routes by hash, so the query is inside the fragment.
+    final address = Uri.parse(Uri.parse(LogSpy.debugLink!).fragment).queryParameters['address']!;
 
     // Join as the panel before acting, so live frames arrive too.
     final panel = await _Panel.join(address);

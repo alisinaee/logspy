@@ -43,6 +43,41 @@ void main() {
     );
   });
 
+  test('a name that ends in a secret name is hidden too', () async {
+    const secret = [
+      'user_token',
+      'userToken',
+      'fcmToken',
+      'FCMToken',
+      'maps_api_key',
+      'MapsAPIKey',
+      'resetPassword',
+      'oauth2Token',
+      'APIKey',
+      'user42Token',
+      'mapsAPIKey',
+      'session jwt',
+    ];
+    const plain = [
+      'tokens_seen',
+      'token_expiry',
+      'isTokenValid',
+      'tokenizer',
+      'passwordless',
+      'theme'
+    ];
+    expect(
+      await _read({
+        for (final name in [...secret, ...plain]) name: 'v'
+      }),
+      {
+        for (final name in secret) name: '<redacted>',
+        for (final name in plain) name: 'v',
+      },
+    );
+    expect(await _read({'userPinCode': '1234'}, keys: {'pin_code'}), {'userPinCode': '<redacted>'});
+  });
+
   test('and so are the secrets in stored JSON', () async {
     expect(
       await _read({'session': '{"user":"sara","accessToken":"abc123"}'}),

@@ -234,7 +234,8 @@ String deviceSubtitle(String fallback) {
 String? roomShortId() {
   final raw = LogSpy.debugLink;
   if (raw == null) return null;
-  final address = Uri.tryParse(raw)?.queryParameters['address'];
+  // The panel routes by hash, so the query is inside the fragment.
+  final address = Uri.tryParse(Uri.tryParse(raw)?.fragment ?? '')?.queryParameters['address'];
   if (address == null || address.isEmpty) return null;
   return address.length <= 4 ? address : address.substring(0, 4);
 }
