@@ -114,8 +114,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     super.initState();
     final scope = LogSpyScope.read(context);
     final requested = scope.ui.takeRequestedTab();
-    if (requested != null &&
-        _tabsOf(scope.look).any((tab) => _keyOf(tab) == _keyOf(requested))) {
+    if (requested != null && _tabsOf(scope.look).any((tab) => _keyOf(tab) == _keyOf(requested))) {
       _tabKey = _keyOf(requested);
     }
     unawaited(_loadStorage());
