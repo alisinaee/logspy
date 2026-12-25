@@ -5,11 +5,10 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../core/ids.dart';
 import '../../core/runtime.dart';
-import '../../format/text.dart';
 import '../../model/websocket_entry.dart';
 import '../../platform/platform.dart' as platform;
 import '../../protocol/atoms.dart';
-import 'body_limit.dart';
+import '../../rules/socket_text.dart';
 
 /// A [WebSocketChannel] that records its messages in LOGSPY.
 ///
@@ -35,10 +34,10 @@ class LogSpyWebSocketChannel extends StreamChannelMixin<dynamic> implements WebS
   }
 
   /// Longest recorded text message.
-  static const int maxTextLength = 20000;
+  static const int maxTextLength = socketMaxTextLength;
 
   /// Most messages recorded in one second, for one socket.
-  static const int maxMessagesPerSecond = 50;
+  static const int maxMessagesPerSecond = socketMaxMessagesPerSecond;
 
   final WebSocketChannel _inner;
   _SocketLog? _log;
@@ -239,25 +238,10 @@ class _SocketLog {
             ..dropped = false
             ..clearMessages();
         }
-        _record(_describe(data), sent: sent, binary: data is List<int>);
+        final text =
+            socketMessageText(data, rules: runtime.scrubber, address: address, url: entry.url);
+        _record(text, sent: sent, binary: data is List<int>);
       });
-
-  String _describe(Object? data) {
-    if (data is List<int>) return '[binary ${data.length} bytes]';
-    final text = data is String ? data : safeToString(data);
-    final limit = LogSpyBodyLimit(runtime.capture, address);
-    final over = utf8Length(text) > limit.max;
-    if (over && limit.preview == 0) return '(text, ${text.length} chars, over the limit)';
-    var safe = runtime.scrubber.body(
-      over ? dropLastRun(utf8Prefix(text, limit.max)) : text,
-      url: entry.url,
-    )!;
-    if (over) safe = utf8Prefix(safe, limit.preview);
-    const max = LogSpyWebSocketChannel.maxTextLength;
-    final long = safe.length > max;
-    if (long) safe = cutText(safe, max);
-    return wellFormed(over || long ? '$safe… (cut)' : safe);
-  }
 
   void _record(String data, {required bool sent, bool binary = false}) {
     final message = LogSpyWebSocketMessage(

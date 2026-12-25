@@ -310,4 +310,174 @@ void main() {
       });
     });
   });
+
+  group('unseen errors', () {
+    LogSpyLogEntry error(String id) => _log(id, level: LogSpyLevel.error);
+
+    test('are counted until they are seen or cleared', () {
+      store
+        ..addLog(_log('a'))
+        ..addLog(error('b'))
+        ..addLog(error('c'));
+      expect(store.unseenErrorCount, 2);
+      store.markErrorsSeen();
+      expect(store.unseenErrorCount, 0);
+      expect(store.errors, hasLength(2));
+      store.addLog(error('d'));
+      expect(store.unseenErrorCount, 1);
+      store.clear();
+      expect(store.unseenErrorCount, 0);
+    });
+
+    test('are never more than the errors that are still held', () {
+      for (var i = 0; i < LogSpyStore.maxErrors + 5; i++) {
+        store.addLog(_log('e$i', level: LogSpyLevel.error));
+      }
+      for (var i = 0; i < LogSpyStore.maxLogs; i++) {
+        store.addLog(_log('n$i'));
+      }
+      expect(store.errors, hasLength(LogSpyStore.maxErrors));
+      expect(store.unseenErrorCount, LogSpyStore.maxErrors);
+    });
+
+    test('tell the listeners once when they are marked as seen', () {
+      fakeAsync((async) {
+        final s = LogSpyStore()..addLog(error('a'));
+        var calls = 0;
+        s.addListener(() => calls++);
+        s.markErrorsSeen();
+        expect(calls, 1);
+        s.markErrorsSeen();
+        async.elapse(const Duration(seconds: 1));
+        expect(calls, 1);
+        s.dispose();
+      });
+    });
+  });
+
+  group('errors stay longer', () {
+    test('an error outlives maxLogs ordinary lines', () {
+      store.addLog(_log('err', level: LogSpyLevel.error));
+      for (var i = 0; i < LogSpyStore.maxLogs; i++) {
+        store.addLog(_log('l$i'));
+      }
+      expect(store.logs.any((e) => e.id == 'err'), isFalse);
+      expect(store.errors.map((e) => e.id), ['err']);
+      expect(store.unseenErrorCount, 1);
+    });
+
+    test('the newest maxErrors pushed-out errors are kept, oldest first', () {
+      for (var i = 0; i < LogSpyStore.maxErrors + 5; i++) {
+        store.addLog(_log('e$i', level: LogSpyLevel.error));
+      }
+      for (var i = 0; i < LogSpyStore.maxLogs; i++) {
+        store.addLog(_log('l$i'));
+      }
+      expect(store.errors.map((e) => e.id), [
+        for (var i = 5; i < LogSpyStore.maxErrors + 5; i++) 'e$i',
+      ]);
+    });
+
+    test('an error still in the lines is counted once, oldest first across both parts', () {
+      store.addLog(_log('a', level: LogSpyLevel.error));
+      for (var i = 0; i < LogSpyStore.maxLogs - 1; i++) {
+        store.addLog(_log('o$i'));
+      }
+      store.addLog(_log('b', level: LogSpyLevel.error)); // pushes 'a' out
+      for (var i = 0; i < LogSpyStore.maxLogs - 2; i++) {
+        store.addLog(_log('p$i')); // pushes ordinary lines out, 'b' stays
+      }
+      store.addLog(_log('c', level: LogSpyLevel.error));
+      expect(store.errors.map((e) => e.id), ['a', 'b', 'c']);
+      expect(store.unseenErrorCount, 3);
+    });
+
+    test('clear empties the errors that were pushed out', () {
+      store.addLog(_log('old', level: LogSpyLevel.error));
+      for (var i = 0; i < LogSpyStore.maxLogs; i++) {
+        store.addLog(_log('l$i'));
+      }
+      store.clear();
+      expect(store.errors, isEmpty);
+    });
+
+    test('undo brings an older error back once, after maxLogs new lines came in', () {
+      store.addLog(_log('old', level: LogSpyLevel.error));
+      for (var i = 0; i < LogSpyStore.maxLogs; i++) {
+        store.addLog(_log('o$i'));
+      }
+      final snap = store.clearWithUndo();
+      expect(store.errors, isEmpty);
+      for (var i = 0; i < LogSpyStore.maxLogs; i++) {
+        store.addLog(_log('n$i'));
+      }
+      store.restore(snap);
+      expect(store.errors.map((e) => e.id), ['old']);
+      expect(store.unseenErrorCount, 1);
+    });
+  });
+
+  group('undo of clear', () {
+    test('puts the older entries before those that arrived since', () {
+      store
+        ..addLog(_log('a'))
+        ..addLog(_log('b', level: LogSpyLevel.error))
+        ..addRoute(_route(1))
+        ..upsertRequest(_req('pending', readyState: 1))
+        ..upsertRequest(_req('done'));
+      final pending = store.requests.first;
+      final snap = store.clearWithUndo();
+      expect(store.logs, isEmpty);
+      expect(store.unseenErrorCount, 0);
+      store
+        ..addLog(_log('c', level: LogSpyLevel.error))
+        ..addRoute(_route(2))
+        ..upsertRequest(_req('later'))
+        ..upsertRequest(pending);
+      store.restore(snap);
+      expect(store.logs.map((e) => e.id), ['a', 'b', 'c']);
+      expect(store.routes.map((e) => e.name), ['r1', 'r2']);
+      expect(store.requests.map((e) => e.id), ['pending', 'done', 'later']);
+      expect(store.unseenErrorCount, 2);
+      store.restore(snap);
+      expect(store.logs, hasLength(3));
+    });
+
+    test('stays within the limits', () {
+      for (var i = 0; i < LogSpyStore.maxLogs; i++) {
+        store.addLog(_log('old$i', level: LogSpyLevel.error));
+      }
+      for (var i = 0; i < LogSpyStore.maxRoutes; i++) {
+        store.addRoute(_route(i));
+      }
+      for (var i = 0; i < LogSpyStore.maxRequests; i++) {
+        store.upsertRequest(_req('old$i'));
+      }
+      final snap = store.clearWithUndo();
+      store
+        ..addLog(_log('new'))
+        ..addRoute(_route(9999))
+        ..upsertRequest(_req('new'));
+      store.restore(snap);
+      expect(store.logs, hasLength(LogSpyStore.maxLogs));
+      expect(store.logs.first.id, 'old1');
+      expect(store.routes, hasLength(LogSpyStore.maxRoutes));
+      expect(store.routes.last.name, 'r9999');
+      expect(store.requests, hasLength(LogSpyStore.maxRequests));
+      expect(store.requests.first.id, 'old1');
+      // Unseen errors are never more than the errors that are kept.
+      expect(store.unseenErrorCount, LogSpyStore.maxErrors);
+    });
+
+    test('keeps the request bodies within their budget', () {
+      LogSpyNetworkEntry big(String id) => _req(id)..responseBody = 'x' * (10 * 1024 * 1024);
+      store
+        ..upsertRequest(big('1'))
+        ..upsertRequest(big('2'));
+      final snap = store.clearWithUndo();
+      store.upsertRequest(big('3'));
+      store.restore(snap);
+      expect(store.requests.map((e) => e.id), ['2', '3']);
+    });
+  });
 }

@@ -18,6 +18,7 @@ export 'src/core/config.dart'
         LogSpyTimeZone,
         LogSpyTracking;
 export 'src/core/logspy.dart' show LogSpy;
+export 'src/core/remote_settings.dart' show LogSpyRemoteSettings;
 export 'src/recording/last_run.dart' show LogSpyLastRun;
 export 'src/transport/socket.dart' show LogSpyConnection;
 export 'src/ui/customization.dart'

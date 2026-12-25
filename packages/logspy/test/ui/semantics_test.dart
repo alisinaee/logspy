@@ -121,4 +121,20 @@ void main() {
     await finish(tester);
     handle.dispose();
   });
+
+  testWidgets('the floating button has its own semantics bounds and does not swallow the app',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    screen(tester);
+    final runtime = uiRuntime();
+    await tester.pumpWidget(overlayApp(runtime));
+    await settle(tester);
+    final node = _nodes(tester).singleWhere((n) => n.label.startsWith('LOGSPY'));
+    expect(node.rect.width, lessThan(100));
+    expect(node.rect.height, lessThan(100));
+    expect(node.rect.width, greaterThanOrEqualTo(44));
+    expect(node.rect.height, greaterThanOrEqualTo(44));
+    await finish(tester);
+    handle.dispose();
+  });
 }

@@ -113,6 +113,8 @@ class LogSpyStoreSnapshot {
 
   /// Unseen error count at snapshot time.
   final int unseenErrors;
+
+  bool _restored = false;
 }
 
 /// Everything the on-device viewer shows. Lists are capped; the oldest
@@ -302,7 +304,10 @@ class LogSpyStore extends ChangeNotifier {
   }
 
   /// Restores [snapshot] ahead of any entries that arrived since it was taken.
+  /// Calling this more than once for the same snapshot does nothing.
   void restore(LogSpyStoreSnapshot snapshot) {
+    if (snapshot._restored || _disposed) return;
+    snapshot._restored = true;
     final existingLogIds = {for (final e in _logs) e.id};
     final mergedLogs = <LogSpyLogEntry>[
       for (final e in snapshot.logs)
@@ -325,11 +330,12 @@ class LogSpyStore extends ChangeNotifier {
       ..clear()
       ..addAll(trimErrors > 0 ? mergedErrors.sublist(trimErrors) : mergedErrors);
 
-    final existingReqIds = {for (final r in _requests) r.id};
+    final existingById = {for (final r in _requests) r.id: r};
+    final snapshotReqIds = {for (final r in snapshot.requests) r.id};
     final mergedReqs = <LogSpyNetworkEntry>[
-      for (final r in snapshot.requests)
-        if (!existingReqIds.contains(r.id)) r,
-      ..._requests,
+      for (final r in snapshot.requests) existingById[r.id] ?? r,
+      for (final r in _requests)
+        if (!snapshotReqIds.contains(r.id)) r,
     ];
     final trimReqs = mergedReqs.length > maxRequests ? mergedReqs.length - maxRequests : 0;
     _requests.clear();

@@ -66,4 +66,64 @@ void main() {
       await finish(tester);
     }
   });
+
+  testWidgets('the Upload button stays reachable in landscape with the keyboard open',
+      (tester) async {
+    for (final (size, kb) in const [(Size(844, 390), 180.0), (Size(952, 426), 260.0)]) {
+      screen(tester, size);
+      tester.view.padding = const FakeViewPadding(top: 24);
+      final runtime = uiRuntime();
+      runtime.recorder.add('console', {'logs': <Object>[]});
+      await tester.pumpWidget(overlayApp(runtime));
+      await tester.tap(button);
+      await settle(tester);
+      await tester.ensureVisible(find.text('Upload logs'));
+      await settle(tester);
+      await tester.tap(find.text('Upload logs'));
+      await settle(tester);
+
+      // Open the soft keyboard on the Note field.
+      await tester.tap(find.byType(TextField).last);
+      tester.view.viewInsets = FakeViewPadding(bottom: kb);
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).last, 'hand test');
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+
+      final uploadSheet = find.byKey(const ValueKey('logspy-upload'));
+      final sheetRect = tester.getRect(
+        find.descendant(of: uploadSheet, matching: find.byType(Material)).first,
+      );
+      // Stays below the status bar and above the keyboard.
+      expect(sheetRect.top, greaterThanOrEqualTo(24));
+      expect(sheetRect.bottom, lessThanOrEqualTo(size.height - kb));
+
+      // Scroll up to Title and edit it while the keyboard stays open.
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 150));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).first, 'Checkout bug');
+      await settle(tester);
+
+      // Scroll down to the Upload button while the keyboard is open and tap it.
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -200));
+      await settle(tester);
+      final uploadRect = tester.getRect(find.text('Upload'));
+      expect(uploadRect.bottom, lessThanOrEqualTo(size.height - kb));
+      expect(uploadRect.top, greaterThanOrEqualTo(sheetRect.top));
+
+      var uploaded = false;
+      await http.runWithClient(
+        () => tester.tap(find.text('Upload')),
+        () => MockClient((_) async {
+          uploaded = true;
+          return http.Response('{}', 200);
+        }),
+      );
+      await settle(tester);
+      expect(uploaded, isTrue);
+      expect(find.textContaining('Uploaded 1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    }
+  });
 }

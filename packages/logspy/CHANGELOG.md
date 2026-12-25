@@ -3,6 +3,13 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Added: settings from the server. The Settings page of the panel, the CLI and agents can change what an app captures, hides and shows, without a new build: capture switches, privacy rules and limits, tracking, the floating button, tabs, colours, every text and the device's name. Connected devices take a change within about two seconds, others when they next connect or start. See [Admin Panel](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md).
+- What the app's own code limits, the server cannot open: a `capture` switch the app turned off stays off, byte limits only go down, redaction names and patterns are only added, and an `onDemand` app is never started from the server.
+- Added: `/settings` shows the settings in use, `/settings reload` reads them again, and `/settings try <json>` tries a draft on one device, in memory only, until `/settings try off`, a restart or 60 minutes. The room tag `settings` has the version.
+- Fixed: with `capture.debugPrint` off, the text of `debugPrint` was still recorded as a `print` line. It is now not recorded at all, and still shows in the normal console.
+
 ## 1.2.0 - 2026-12-25
 
 - Fixed: keyboard focus on buttons, switches, checkboxes and list rows was barely visible. Focused controls now show a high-contrast ring and focus tint matching the filter chips ([#71](https://github.com/alisinaee/logspy/issues/71)).

@@ -13,7 +13,7 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 /// `HH:mm:ss.SSS`, plus the zone label when the zone is not the device's.
 String formatClock(LogSpyRuntime runtime, DateTime time) {
-  final zone = runtime.config.timeZone;
+  final zone = runtime.timeZone;
   final d = zone.convert(time);
   final text =
       '${_two(d.hour)}:${_two(d.minute)}:${_two(d.second)}.${d.millisecond.toString().padLeft(3, '0')}';
@@ -22,13 +22,13 @@ String formatClock(LogSpyRuntime runtime, DateTime time) {
 
 /// `HH:mm` in the configured zone.
 String formatHourMinute(LogSpyRuntime runtime, DateTime time) {
-  final d = runtime.config.timeZone.convert(time);
+  final d = runtime.timeZone.convert(time);
   return '${_two(d.hour)}:${_two(d.minute)}';
 }
 
 /// `yyyy-MM-dd HH:mm:ss` in the configured zone.
 String formatDateTime(LogSpyRuntime runtime, DateTime time) {
-  final d = runtime.config.timeZone.convert(time);
+  final d = runtime.timeZone.convert(time);
   return '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}:${_two(d.second)}';
 }
 
@@ -39,7 +39,7 @@ String exportFileName(
   String extension = 'txt',
   String? part,
 ]) {
-  final d = runtime.config.timeZone.convert(now ?? DateTime.now());
+  final d = runtime.timeZone.convert(now ?? DateTime.now());
   final stamp =
       '${d.year}${_two(d.month)}${_two(d.day)}-${_two(d.hour)}${_two(d.minute)}${_two(d.second)}';
   final section = part == null || part.isEmpty ? '' : '$part-';
@@ -106,11 +106,11 @@ String diagnosticsText(LogSpyRuntime runtime) {
 /// Everything the viewer has, as one text file.
 String fullExport(LogSpyRuntime runtime, {List<MapEntry<String, String>> storage = const []}) {
   final store = runtime.store;
+  final zone = runtime.timeZone;
+  final zoneLabel = zone.isLocal ? '' : ' ${zone.label}';
   final out = StringBuffer()
     ..writeln('LOGSPY export')
-    ..writeln(
-        'Time: ${formatDateTime(runtime, DateTime.now())} ${runtime.config.timeZone.isLocal ? '' : runtime.config.timeZone.label}'
-            .trimRight())
+    ..writeln('Time: ${formatDateTime(runtime, DateTime.now())}$zoneLabel')
     ..writeln('Project: ${runtime.config.project}')
     ..writeln('Server: ${runtime.endpoints.server}')
     ..writeln('LOGSPY: $logspyVersion');

@@ -438,8 +438,14 @@ void main() {
 
   group('tags', () {
     _remote('tracking is always there, the rest only when set', (r, async, flush) {
-      expect(r.tags,
-          {'tracking': 'on', 'privacy': '0', 'title': 'T', 'name': 'device', 'group': 'proj'});
+      expect(r.tags, {
+        'tracking': 'on',
+        'privacy': '0',
+        'settings': '0',
+        'title': 'T',
+        'name': 'device',
+        'group': 'proj',
+      });
     });
 
     _remote('changes in one tick are sent once', (r, async, flush) {
