@@ -186,6 +186,12 @@ type RemoteStringsSettings struct {
 	Terms         map[string]string `json:"terms"`
 }
 
+type RemoteReportsSettings struct {
+	Errors      *bool `json:"errors"`
+	Requests    *bool `json:"requests"`
+	Breadcrumbs *int  `json:"breadcrumbs"`
+}
+
 type RemoteSettingsData struct {
 	Privacy  RemotePrivacySettings  `json:"privacy"`
 	Capture  RemoteCaptureSettings  `json:"capture"`
@@ -193,6 +199,7 @@ type RemoteSettingsData struct {
 	UI       RemoteUISettings       `json:"ui"`
 	Theme    RemoteThemeSettings    `json:"theme"`
 	Strings  RemoteStringsSettings  `json:"strings"`
+	Reports  RemoteReportsSettings  `json:"reports"`
 }
 
 type settingsDocument struct {
@@ -555,6 +562,17 @@ func normalizeSettingsData(in RemoteSettingsData) (RemoteSettingsData, error) {
 		out.Strings.Terms[k] = v
 	}
 
+	// Reports
+	out.Reports.Errors = cloneBoolPtr(in.Reports.Errors)
+	out.Reports.Requests = cloneBoolPtr(in.Reports.Requests)
+	if in.Reports.Breadcrumbs != nil {
+		v := *in.Reports.Breadcrumbs
+		if v < 0 || v > maxReportCrumbs {
+			return out, fmt.Errorf("reports.breadcrumbs must be from 0 to %d, or null", maxReportCrumbs)
+		}
+		out.Reports.Breadcrumbs = intPtr(v)
+	}
+
 	return out, nil
 }
 
@@ -667,6 +685,13 @@ func mergeSettings(global, override RemoteSettingsData) RemoteSettingsData {
 		out.Strings.Terms[k] = v
 	}
 
+	out.Reports.Errors = overrideBool(global.Reports.Errors, override.Reports.Errors)
+	out.Reports.Requests = overrideBool(global.Reports.Requests, override.Reports.Requests)
+	out.Reports.Breadcrumbs = cloneIntPtr(global.Reports.Breadcrumbs)
+	if override.Reports.Breadcrumbs != nil {
+		out.Reports.Breadcrumbs = cloneIntPtr(override.Reports.Breadcrumbs)
+	}
+
 	return out
 }
 
@@ -725,7 +750,16 @@ func cloneSettingsData(in RemoteSettingsData) RemoteSettingsData {
 	for k, v := range in.Strings.Terms {
 		out.Strings.Terms[k] = v
 	}
+	out.Reports = cloneReports(in.Reports)
 	return out
+}
+
+func cloneReports(in RemoteReportsSettings) RemoteReportsSettings {
+	return RemoteReportsSettings{
+		Errors:      cloneBoolPtr(in.Errors),
+		Requests:    cloneBoolPtr(in.Requests),
+		Breadcrumbs: cloneIntPtr(in.Breadcrumbs),
+	}
 }
 
 func cloneProjects(in map[string]RemoteSettingsData) map[string]RemoteSettingsData {
@@ -1079,7 +1113,31 @@ func (s *settingsStore) persistLocked(doc settingsDocument) (int, error) {
 	return count, nil
 }
 
-func (s *settingsStore) save(expectedVersion int, note string, settings RemoteSettingsData, projects map[string]RemoteSettingsData) (settingsDocument, int, error) {
+// reportsKept marks where a save left the reports group out. Panels and CLIs
+// from before it existed do that, and must not wipe it.
+type reportsKept struct {
+	global   bool
+	projects map[string]bool
+}
+
+func omittedReports(body []byte) reportsKept {
+	type group struct {
+		Reports *json.RawMessage `json:"reports"`
+	}
+	var in struct {
+		Settings group            `json:"settings"`
+		Projects map[string]group `json:"projects"`
+	}
+	// The body was already parsed; null counts as left out.
+	_ = json.Unmarshal(body, &in)
+	kept := reportsKept{global: in.Settings.Reports == nil, projects: map[string]bool{}}
+	for name, p := range in.Projects {
+		kept.projects[name] = p.Reports == nil
+	}
+	return kept
+}
+
+func (s *settingsStore) save(expectedVersion int, note string, settings RemoteSettingsData, projects map[string]RemoteSettingsData, kept ...reportsKept) (settingsDocument, int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -1089,6 +1147,18 @@ func (s *settingsStore) save(expectedVersion int, note string, settings RemoteSe
 	}
 	if expectedVersion != current.Version {
 		return settingsDocument{}, 0, errVersionConflict
+	}
+
+	for _, k := range kept {
+		if k.global {
+			settings.Reports = cloneReports(current.Settings.Reports)
+		}
+		for name, p := range projects {
+			if old, ok := current.Projects[name]; ok && k.projects[name] {
+				p.Reports = cloneReports(old.Reports)
+				projects[name] = p
+			}
+		}
 	}
 
 	next := settingsDocument{
@@ -1276,7 +1346,7 @@ func registerSettings(e *echo.Echo, cfg *config.Config, store *settingsStore) {
 			return settingsError(c, http.StatusBadRequest, "INVALID_SETTINGS", err.Error())
 		}
 
-		saved, historyCount, err := store.save(*in.Version, in.Note, cleanSettings, cleanProjects)
+		saved, historyCount, err := store.save(*in.Version, in.Note, cleanSettings, cleanProjects, omittedReports(body))
 		if err != nil {
 			var limit limitError
 			switch {
