@@ -18,15 +18,8 @@ import {
   normalizeForExport,
   suggestDeviceLogName,
 } from '@/utils/device-session';
-import { routeSpans } from '@/utils/route-trace.js';
+import { isClosing, routeWindow } from '@/utils/route-trace.js';
 import { confirmLogFileName } from '../save-log-dialog';
-
-type RouteSpan = {
-  start: number;
-  end: number;
-  startIndex: number;
-  endIndex: number;
-};
 
 export type RouteNode = {
   id: string;
@@ -36,6 +29,12 @@ export type RouteNode = {
   name: string;
   address: string;
   jsonUrl: string;
+  /** A page that was loaded in advance and is not on display. */
+  quiet?: boolean;
+  /** The page the oldest lines were logged on, when its own step is cut. */
+  first?: boolean;
+  /** The page that was closed, on a `back` step. */
+  from?: string;
 };
 
 const titleOf = (node: RouteNode) =>
@@ -47,6 +46,13 @@ const titleOf = (node: RouteNode) =>
     ? 'Dialog'
     : 'Page');
 
+const stepOf = (node: RouteNode) =>
+  node.from ? `${node.operation} from ${node.from}` : node.operation;
+
+/** The address, unless the title says it already. */
+const addressOf = (node: RouteNode) =>
+  node.address === titleOf(node) ? '' : node.address;
+
 const RouteMap = ({
   nodes,
   onLogs,
@@ -57,10 +63,7 @@ const RouteMap = ({
   <ol className="mx-auto flex w-full max-w-3xl flex-col px-3 py-4 md:px-6">
     {nodes.map((node, index) => {
       const nested = node.kind === 'dialog' || node.kind === 'sheet';
-      const quiet =
-        node.operation === 'close' ||
-        node.operation === 'pop' ||
-        node.operation === 'remove';
+      const quiet = node.quiet || isClosing(node.operation);
       return (
         <li
           key={node.id}
@@ -89,9 +92,9 @@ const RouteMap = ({
                   {titleOf(node)}
                 </div>
                 <div className="mt-0.5 flex flex-wrap gap-x-2 font-mono text-xs text-muted-foreground">
-                  <span>{node.operation}</span>
-                  {node.address && (
-                    <span className="break-all">{node.address}</span>
+                  <span>{stepOf(node)}</span>
+                  {addressOf(node) && (
+                    <span className="break-all">{addressOf(node)}</span>
                   )}
                   {node.time > 0 && <span>{formatDateTime(node.time)}</span>}
                 </div>
@@ -147,7 +150,7 @@ const pageLogText = (
   return [
     '# Page',
     titleOf(node),
-    [node.operation, node.address, node.jsonUrl].filter(Boolean).join('\n'),
+    [stepOf(node), addressOf(node), node.jsonUrl].filter(Boolean).join('\n'),
     '',
     '# Console',
     consoleLines.join('\n') || '(none)',
@@ -177,6 +180,7 @@ const downloadPageLogs = async (
           page: {
             name: node.name,
             operation: node.operation,
+            from: node.from,
             kind: node.kind,
             address: node.address,
             jsonUrl: node.jsonUrl,
@@ -218,31 +222,45 @@ export const RouteView = ({
   deviceId,
   empty,
 }: RouteViewProps) => {
-  const [focus, setFocus] = useState<string | null>(null);
+  const [focus, setFocus] = useState<RouteNode | null>(null);
   const [logTab, setLogTab] = useState<'console' | 'network'>('console');
 
-  const selected = nodes.find((node) => node.id === focus) || null;
-  const spans = useMemo<RouteSpan[] | null>(
-    () => (selected ? (routeSpans(nodes, selected.id) as RouteSpan[]) : null),
+  // The step is found again by its id. When its own step is cut from a full
+  // list, the first step stands for the page, if it shows the same page.
+  const selected = useMemo(() => {
+    if (!focus) return null;
+    const same = nodes.find((node) => node.id === focus.id);
+    if (same) return same;
+    const first = nodes[0];
+    if (
+      first?.first &&
+      (first.address || first.name) === (focus.address || focus.name)
+    ) {
+      return first;
+    }
+    return null;
+  }, [nodes, focus]);
+  const span = useMemo(
+    () => (selected ? routeWindow(nodes, selected.id) : null),
     [nodes, selected],
   );
   const consoleRows = useMemo(() => {
-    if (!spans) return [];
-    return consoleMsg.filter((_, index) =>
-      spans.some((span) => index >= span.startIndex && index < span.endIndex),
-    );
-  }, [consoleMsg, spans]);
+    if (!span) return [];
+    // By place in the list the steps were read from: exact within one
+    // millisecond too.
+    return consoleMsg.slice(span.startIndex, span.endIndex);
+  }, [consoleMsg, span]);
   const networkRows = useMemo(() => {
-    if (!spans) return [];
+    if (!span) return [];
     return networkMsg.filter((item) => {
       const time = Number(item.startTime) || 0;
-      return spans.some((span) => time >= span.start && time < span.end);
+      return time >= span.start && time < span.end;
     });
-  }, [networkMsg, spans]);
+  }, [networkMsg, span]);
 
   if (!nodes.length) return empty;
 
-  if (selected && spans) {
+  if (selected && span) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex shrink-0 items-start gap-2 border-b border-border px-2 py-2">
@@ -261,7 +279,7 @@ export const RouteView = ({
               {titleOf(selected)}
             </div>
             <div className="truncate font-mono text-xs text-muted-foreground">
-              {selected.address || selected.operation}
+              {addressOf(selected) || stepOf(selected)}
             </div>
             {selected.jsonUrl && (
               <div className="break-all font-mono text-xs text-muted-foreground">
@@ -347,7 +365,7 @@ export const RouteView = ({
 
   return (
     <div className="h-full overflow-auto">
-      <RouteMap nodes={nodes} onLogs={(node) => setFocus(node.id)} />
+      <RouteMap nodes={nodes} onLogs={(node) => setFocus(node)} />
     </div>
   );
 };
