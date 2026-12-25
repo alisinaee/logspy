@@ -33,7 +33,7 @@ LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is ke
 
 **URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, in route paths, and in Flutter and uncaught error messages. Passwords in URL user-info (`user:pass@host`) are always hidden too.
 
-**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
 
 Add your own:
 

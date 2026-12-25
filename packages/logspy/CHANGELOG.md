@@ -10,6 +10,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: a short line such as `main`, printed while the app handled an error, was missing because the stack trace had the same word.
 - Fixed: **Copy debug link** and `LogSpy.debugLink` opened an empty page. Links copied from 1.0 and 1.1 now open too, once the server and its panel are updated. With a room secret the link opens the device list, which asks for the secret.
 - Changed: a restarted app joins the same room again for 24 hours, so a shared link and an open panel tab keep working. Update the server and its panel too, so they follow the new connection.
+- Fixed: stored values whose name ends in a secret name, such as `userToken` or `maps_api_key`, were sent in plain text.
 - Fixed: the error badge on the floating button never went down and the sheet had no shortcut to errors. The button now counts unseen errors, viewing Errors clears the count, and the sheet links straight to Errors ([#46](https://github.com/alisinaee/logspy/issues/46)).
 - Fixed: Routes, Storage and System showed their empty-state messages when only the search hid entries. They now say that nothing matches your search ([#64](https://github.com/alisinaee/logspy/issues/64)).
 - Fixed: a recording saved from the panel or by an agent was only called `Recording`. It now gets the same `Recording HH:mm` default title as uploads from the device ([#66](https://github.com/alisinaee/logspy/issues/66)).
