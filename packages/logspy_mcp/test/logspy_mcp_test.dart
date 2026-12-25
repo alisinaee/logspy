@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:dart_mcp/server.dart';
 import 'package:dart_mcp/stdio.dart';
 import 'package:logspy_mcp/src/api.dart';
+import 'package:logspy_mcp/src/device.dart';
 import 'package:logspy_mcp/src/format.dart';
 import 'package:logspy_mcp/src/recording.dart';
 import 'package:logspy_mcp/src/server.dart';
@@ -62,6 +63,36 @@ void main() {
       const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)';
       expect(LogspyTools.osOf(ua), 'ios');
       expect(LogspyTools.sdkOf(ua), 'browser');
+    });
+
+    test('os, sdk and remoteControl for multi-stack SDKs', () {
+      final cases = <(String, String, String)>[
+        ('web/0 logspy-js/1.2.0', 'web 0', 'logspy-js 1.2.0'),
+        ('ios/18.0 logspy-swift/1.2.0', 'ios 18.0', 'logspy-swift 1.2.0'),
+        ('ipados/18.0 logspy-swift/1.2.0', 'ipados 18.0', 'logspy-swift 1.2.0'),
+        (
+          'android/15 logspy-android/1.2.0',
+          'android 15',
+          'logspy-android 1.2.0',
+        ),
+        ('ios/18.0 logspy-rn/1.2.0', 'ios 18.0', 'logspy-rn 1.2.0'),
+      ];
+      for (final (roomName, expectedOs, expectedSdk) in cases) {
+        expect(LogspyTools.osOf(roomName), expectedOs);
+        expect(LogspyTools.sdkOf(roomName), expectedSdk);
+        final offDevice = LogspyDevice.fromRoom({
+          'address': 'r1',
+          'name': roomName,
+          'tags': {'name': roomName},
+        });
+        expect(offDevice.remoteControl, RemoteControl.off);
+        final onDevice = LogspyDevice.fromRoom({
+          'address': 'r2',
+          'name': roomName,
+          'tags': {'name': roomName, 'tracking': 'on'},
+        });
+        expect(onDevice.remoteControl, RemoteControl.on);
+      }
     });
 
     test('join sends only debugger-online and refresh', () async {

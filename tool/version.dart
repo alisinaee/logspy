@@ -1,12 +1,17 @@
-// Keeps every LOGSPY package on one shared version.
+// Keeps Dart/Flutter packages on one shared version, and lets each non-Dart
+// SDK under `sdks/` manage its own independent semver.
 //
 //   dart run tool/version.dart check
-//   dart run tool/version.dart set 1.1.0
+//   dart run tool/version.dart set 1.3.0
+//   dart run tool/version.dart set-sdk js 0.1.0
+//   dart run tool/version.dart set-sdk swift 0.1.0
+//   dart run tool/version.dart set-sdk android 0.1.0
 //
-// `check` fails when a package version, an add-on's dependency on `logspy`,
-// `version.dart`, or a changelog heading disagrees with the others.
-// `set` writes the new version everywhere and turns each `## Unreleased`
-// changelog heading into `## <version> - <date>`.
+// `check` fails when Dart package versions drift apart, or when files inside
+// an SDK (e.g. `sdks/js`) disagree or lack a valid semver.
+// `set` writes the new version to `packages/*` only and turns each
+// `## Unreleased` changelog heading into `## <version> - <date>`.
+// `set-sdk` updates only the chosen SDK under `sdks/<sdk>`.
 import 'dart:io';
 
 const packages = [
@@ -31,6 +36,21 @@ const versionFiles = {
   'packages/logspy_cli/lib/src/version.dart': ('logspy_cli', 'logspyCliVersion'),
 };
 
+/// Non-Dart SDK manifest files, versioned independently from `packages/*`.
+const jsPackageJsonFiles = [
+  'sdks/js/packages/core/package.json',
+  'sdks/js/packages/web/package.json',
+];
+
+const jsVersionFile = 'sdks/js/packages/core/src/version.ts';
+const jsVersionPattern = r"export const LOGSPY_JS_VERSION = '([^']+)';";
+
+const swiftVersionFile = 'sdks/swift/Sources/LogSpy/Version.swift';
+const swiftVersionPattern = r'public let logspySwiftVersion = "([^"]+)"';
+
+const androidGradleProperties = 'sdks/android/gradle.properties';
+const androidVersionPattern = r'^VERSION_NAME=([^\r\n]+)';
+
 final _semver = RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?(\+[0-9A-Za-z.]+)?$');
 
 void main(List<String> args) {
@@ -41,13 +61,18 @@ void main(List<String> args) {
     case 'set':
       if (args.length != 2 || !_semver.hasMatch(args[1])) _usage();
       _set(args[1]);
+    case 'set-sdk':
+      if (args.length != 3 || !_semver.hasMatch(args[2])) _usage();
+      _setSdk(args[1], args[2]);
     default:
       _usage();
   }
 }
 
 Never _usage() {
-  stderr.writeln('Usage: dart run tool/version.dart check | set <version>');
+  stderr.writeln(
+    'Usage: dart run tool/version.dart check | set <version> | set-sdk <js|swift|android> <version>',
+  );
   exit(64);
 }
 
@@ -92,8 +117,70 @@ bool _check() {
       problems.add('$path does not say $expected');
     }
   }
+
+  final sdkSummaries = <String>[];
+
+  // JS SDK: all manifests must share one valid semver (independent of Dart).
+  final jsCoreFile = File(jsPackageJsonFiles.first);
+  if (jsCoreFile.existsSync()) {
+    final jsExpected = RegExp(r'"version"\s*:\s*"([^"]+)"')
+        .firstMatch(jsCoreFile.readAsStringSync())
+        ?.group(1);
+    if (jsExpected == null || !_semver.hasMatch(jsExpected)) {
+      problems.add('${jsPackageJsonFiles.first} has invalid version $jsExpected');
+    } else {
+      for (final path in jsPackageJsonFiles) {
+        final file = File(path);
+        if (!file.existsSync()) continue;
+        final v = RegExp(r'"version"\s*:\s*"([^"]+)"')
+            .firstMatch(file.readAsStringSync())
+            ?.group(1);
+        if (v != jsExpected) {
+          problems.add('$path is $v, expected $jsExpected');
+        }
+      }
+      final vf = File(jsVersionFile);
+      if (vf.existsSync()) {
+        final v = RegExp(jsVersionPattern)
+            .firstMatch(vf.readAsStringSync())
+            ?.group(1);
+        if (v != jsExpected) {
+          problems.add('$jsVersionFile is $v, expected $jsExpected');
+        }
+      }
+      sdkSummaries.add('js=$jsExpected');
+    }
+  }
+
+  // Swift SDK: independent valid semver.
+  final swiftFile = File(swiftVersionFile);
+  if (swiftFile.existsSync()) {
+    final v = RegExp(swiftVersionPattern)
+        .firstMatch(swiftFile.readAsStringSync())
+        ?.group(1);
+    if (v == null || !_semver.hasMatch(v)) {
+      problems.add('$swiftVersionFile has invalid version $v');
+    } else {
+      sdkSummaries.add('swift=$v');
+    }
+  }
+
+  // Android SDK: independent valid semver when added.
+  final androidFile = File(androidGradleProperties);
+  if (androidFile.existsSync()) {
+    final v = RegExp(androidVersionPattern, multiLine: true)
+        .firstMatch(androidFile.readAsStringSync())
+        ?.group(1);
+    if (v == null || !_semver.hasMatch(v)) {
+      problems.add('$androidGradleProperties has invalid VERSION_NAME=$v');
+    } else {
+      sdkSummaries.add('android=$v');
+    }
+  }
+
   if (problems.isEmpty) {
-    stdout.writeln('All packages are on $expected.');
+    final extra = sdkSummaries.isEmpty ? '' : ' (SDKs: ${sdkSummaries.join(', ')})';
+    stdout.writeln('All Dart packages are on $expected.$extra');
     return true;
   }
   for (final p in problems) {
@@ -142,5 +229,52 @@ void _set(String version) {
       "const String $constant = '$version';\n",
     );
   });
-  stdout.writeln('Set every package to $version. Review the changelogs.');
+  stdout.writeln('Set every Dart package to $version. Review the changelogs.');
+}
+
+void _setSdk(String sdk, String version) {
+  switch (sdk) {
+    case 'js':
+      for (final path in jsPackageJsonFiles) {
+        final file = File(path);
+        if (!file.existsSync()) continue;
+        final text = file.readAsStringSync();
+        file.writeAsStringSync(
+          text.replaceFirst(
+            RegExp(r'"version"\s*:\s*"[^"]+"'),
+            '"version": "$version"',
+          ),
+        );
+      }
+      final vf = File(jsVersionFile);
+      if (vf.existsSync()) {
+        vf.writeAsStringSync("export const LOGSPY_JS_VERSION = '$version';\n");
+      }
+      stdout.writeln('Set JS SDK to $version.');
+    case 'swift':
+      final file = File(swiftVersionFile);
+      if (!file.existsSync()) {
+        stderr.writeln('Missing $swiftVersionFile');
+        exit(1);
+      }
+      file.writeAsStringSync('public let logspySwiftVersion = "$version"\n');
+      stdout.writeln('Set Swift SDK to $version.');
+    case 'android':
+      final file = File(androidGradleProperties);
+      if (!file.existsSync()) {
+        stderr.writeln('Missing $androidGradleProperties');
+        exit(1);
+      }
+      final text = file.readAsStringSync();
+      file.writeAsStringSync(
+        text.replaceFirst(
+          RegExp(androidVersionPattern, multiLine: true),
+          'VERSION_NAME=$version',
+        ),
+      );
+      stdout.writeln('Set Android SDK to $version.');
+    default:
+      stderr.writeln('Unknown SDK "$sdk". Expected js, swift, or android.');
+      exit(64);
+  }
 }
