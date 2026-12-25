@@ -47,14 +47,20 @@ const sameRoute = (a, b) => {
  * A `[ROUTE]` marker as people read it. Its last field, the time in
  * milliseconds, is for the Routing tab: the line already shows the time.
  */
-export const readableRouteLine = (value) =>
-  value.startsWith('[ROUTE]\x1f')
-    ? value
-        .replace(/\x1f\d+\s*$/, '')
-        .split('\x1f')
-        .filter(Boolean)
-        .join(' ')
-    : value;
+export const readableRouteLine = (value) => {
+  if (!value.startsWith('[ROUTE]\x1f')) return value;
+  const parts = value.replace(/\x1f\d+\s*$/, '').split('\x1f');
+  const [tag, operation, kind, name, address, jsonUrl] = parts;
+  const fields = [
+    tag,
+    operation,
+    kind,
+    name,
+    address && address !== name ? address : '',
+    jsonUrl,
+  ];
+  return fields.filter(Boolean).join(' ');
+};
 
 export function buildRouteTrace(entries) {
   const nodes = [];
