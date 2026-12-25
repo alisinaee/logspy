@@ -5,6 +5,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Fixed: `dart run logspy:setup` reported everything in place even when `LogSpy.overlay` and `LogSpy.navigatorObserver` were missing. It now scans `lib/` and points out whichever is missing ([#57](https://github.com/alisinaee/logspy/issues/57)).
 - Fixed: export filenames now name the section (`logspy-console-…`, `logspy-all-…`, `logspy-network-….har`), level filter chips match Settings (`Debug`, `Log`, `Info`, `Warning`, `Error`), the narrow toolbar drops the redundant `Actions` label, and Android toasts sit at the top clear of the clipboard card ([#48](https://github.com/alisinaee/logspy/issues/48)).
 - Fixed: the Clear button emptied every tab with no explanation or way back. It now says `Clear all logs` and offers `Undo` in the toast ([#47](https://github.com/alisinaee/logspy/issues/47)).
 - Fixed: a password in a form body stayed visible when the body had a line break, even only at its end.

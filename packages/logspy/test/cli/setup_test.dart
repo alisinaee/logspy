@@ -459,6 +459,31 @@ void main() => LogSpy.run(() {
     expect(code, 0);
     expect(out, contains('✓ pubspec.yaml lists logspy'));
     expect(out, contains('✓ lib/main.dart starts LOGSPY'));
+    expect(out, contains('✓ app wires LogSpy.overlay (button and viewer)'));
+    expect(out, contains('✓ app wires LogSpy.navigatorObserver (Routes tab)'));
+  });
+
+  test('reports missing LogSpy.overlay and LogSpy.navigatorObserver', () async {
+    dir = makeProject(withLogspy: true, platforms: []);
+    File('${dir.path}/lib/main.dart').writeAsStringSync(
+      "import 'package:flutter/material.dart';\n"
+      "import 'package:logspy/logspy.dart';\n"
+      'void main() => LogSpy.run(() => runApp(const Placeholder()));\n',
+    );
+    final (code, out) = await setup(dir, ['--check']);
+    expect(code, 1);
+    expect(out, contains('no LogSpy.overlay found under lib/'));
+    expect(out, contains('builder: LogSpy.overlay,'));
+    expect(out, contains('no LogSpy.navigatorObserver found under lib/'));
+    expect(out, contains('navigatorObservers: [LogSpy.navigatorObserver],'));
+
+    File('${dir.path}/lib/app.dart').writeAsStringSync(
+      'final b = LogSpy.wrapBuilder;\n'
+      'final o = LogSpy.createNavigatorObserver;\n',
+    );
+    final (code2, out2) = await setup(dir, ['--check']);
+    expect(code2, 0);
+    expect(out2, contains('Everything is in place.'));
   });
 
   test('rejects a bad server address', () async {
