@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/config.dart';
+import 'form_field.dart';
 
 /// Where a console entry came from.
 enum LogSpySource {
@@ -118,6 +119,9 @@ class LogSpyNetworkEntry {
   /// Request body as text, or a description for binary bodies.
   String? requestBody;
 
+  /// The fields of a multipart form. [requestBody] has them as lines.
+  List<LogSpyFormField>? requestForm;
+
   /// 0 until headers arrive, and for failed requests.
   int status = 0;
 
@@ -175,8 +179,23 @@ class LogSpyNetworkEntry {
   /// Whether the request has finished, well or badly.
   bool get isDone => readyState == 4;
 
+  /// Whether the request is still under way.
+  bool get isPending => !isDone;
+
   /// Whether the request failed or returned an error status.
   bool get isFailed => isDone && (error != null || status == 0 || status >= 400);
+
+  /// Whether the server had answered with a good status when the request
+  /// failed, for example because the connection was lost.
+  bool get brokeOff => error != null && status > 0 && status < 400;
+
+  /// The status as a line of text, such as `200 OK` or `Failed after 200 OK`.
+  String get statusLine {
+    if (!isDone && status == 0) return statusText;
+    final answer = status == 0 ? '' : '$status $statusText'.trimRight();
+    if (answer.isEmpty) return 'Failed';
+    return brokeOff ? 'Failed after $answer' : answer;
+  }
 
   /// Time taken, once done.
   Duration? get duration => endTime?.difference(startTime);
@@ -193,14 +212,18 @@ class LogSpyNetworkEntry {
       'requestHeader': [
         for (final h in requestHeaders) [h.key, h.value],
       ],
-      'requestPayload': requestBody,
+      'requestPayload': requestForm?.map((f) => f.toWire()).toList() ?? requestBody,
       'postData': requestBody,
       'withCredentials': false,
-      'status': status,
-      'statusText': statusText,
+      // The panel, the command line and AI tools know a failed request by its
+      // status alone.
+      'status': brokeOff ? 0 : status,
+      'statusText': brokeOff ? 'Failed' : statusText,
       'readyState': readyState,
       'response': responseBody ?? '',
-      'responseReason': responseReason,
+      'responseReason': brokeOff
+          ? '$responseReason (after ${'$status $statusText'.trimRight()})'
+          : responseReason,
       'responseType': kind == LogSpyNetworkKind.image ? 'blob' : 'text',
       'responseHeader': responseHeaders.isEmpty
           ? null
@@ -224,6 +247,7 @@ class LogSpyRouteEntry {
     required this.operation,
     required this.kind,
     required this.name,
+    this.isNamed = true,
     this.address = '',
   });
 
@@ -238,6 +262,9 @@ class LogSpyRouteEntry {
 
   /// Route name or a description of the route.
   final String name;
+
+  /// Whether [name] says more than the [kind], such as `Unnamed page`.
+  final bool isNamed;
 
   /// URL or path, when the router knows it.
   final String address;

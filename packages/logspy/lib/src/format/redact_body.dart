@@ -10,7 +10,26 @@ const String redacted = '<redacted>';
 /// A last say over a recorded body. See `LogSpyCapture.redactor`.
 typedef LogSpyRedactor = String? Function(String body, Uri url);
 
+/// Names whose values are secret. Case, `_` and `-` do not count: with
+/// `access_token`, also `accessToken` and `Access-Token` are secret.
+class SecretNames {
+  /// Creates the set from [names] in any spelling.
+  SecretNames(Iterable<String> names) : _plain = {for (final n in names) _plainOf(n)};
+
+  final Set<String> _plain;
+  // The rows of a list repeat the same few names.
+  final Map<String, bool> _known = {};
+
+  static final RegExp _separators = RegExp('[_-]');
+  static String _plainOf(String name) => name.toLowerCase().replaceAll(_separators, '');
+
+  /// Whether the value of [name] is secret.
+  bool contains(String name) => _known[name] ??= _plain.contains(_plainOf(name));
+}
+
 /// [body] with the values of [keys] replaced, then passed through [redactor].
+///
+/// [keys] match names in any spelling, see [SecretNames].
 ///
 /// Only JSON, form-encoded and multipart-field text is changed by [keys].
 /// Everything else in the text stays byte for byte. When [redactor] throws the
@@ -26,7 +45,7 @@ String? redactBody(
   var out = body;
   if (keys.isNotEmpty) {
     try {
-      out = _redactKeys(body, {for (final k in keys) k.toLowerCase()}, contentType);
+      out = _redactKeys(body, SecretNames(keys), contentType);
     } catch (_) {
       return redacted;
     }
@@ -43,11 +62,8 @@ String? redactBody(
 final RegExp _jsonStart = RegExp(r'^\uFEFF?\s*(\d+(/[^,\[{]*,)?\d*)?[\[{]');
 final RegExp _formStart = RegExp(r'^[^=&\s<>{}\[\]"]*(\[[^\]=&\s]*\])*=');
 
-String _redactKeys(String body, Set<String> keys, String? contentType) {
+String _redactKeys(String body, SecretNames keys, String? contentType) {
   if (body.startsWith('data:')) return body;
-  // The cheap test first: most bodies name no secret. `\u00` may spell one.
-  final lower = body.toLowerCase();
-  if (!keys.any(lower.contains) && !body.contains(r'\u00')) return body;
   final type = (contentType ?? '').toLowerCase();
   if (type.startsWith('multipart/')) {
     return body.startsWith('--') ? _redactParts(body, keys) : _redactLines(body, keys);
@@ -56,7 +72,7 @@ String _redactKeys(String body, Set<String> keys, String? contentType) {
   // map as JSON, and labels a form given as a string as JSON.
   if (_jsonStart.hasMatch(body)) return _redactJson(body, keys);
   if (_formStart.hasMatch(body)) {
-    return body.contains('\n') ? _redactLines(body, keys) : _redactPairs(body, keys);
+    return body.contains('\n') ? _redactLines(body, keys, pairs: true) : _redactPairs(body, keys);
   }
   if (type.contains('json')) return _redactJson(body, keys);
   if (type.contains('urlencoded')) return _redactPairs(body, keys);
@@ -72,13 +88,13 @@ String _decode(String text) {
 }
 
 /// `a=1&password=2`.
-String _redactPairs(String text, Set<String> names) {
+String _redactPairs(String text, SecretNames names) {
   var changed = false;
   final parts = text.split('&');
   for (var i = 0; i < parts.length; i++) {
     final equals = parts[i].indexOf('=');
     if (equals < 0 || equals == parts[i].length - 1) continue;
-    if (!names.contains(_decode(parts[i].substring(0, equals)).toLowerCase())) continue;
+    if (!names.contains(_decode(parts[i].substring(0, equals)))) continue;
     parts[i] = '${parts[i].substring(0, equals + 1)}$redacted';
     changed = true;
   }
@@ -88,31 +104,45 @@ String _redactPairs(String text, Set<String> names) {
 final RegExp _fieldLine = RegExp(r'^([^=\r\n]{1,128})=');
 
 /// The `name=value` lines LOGSPY writes for multipart fields. A secret value
-/// with line breaks is dropped up to the next field.
-String _redactLines(String text, Set<String> names) {
+/// with line breaks is dropped up to the next field. With [pairs] a line can
+/// also hold more fields, as in `a=1&password=2`.
+String _redactLines(String text, SecretNames names, {bool pairs = false}) {
   final out = <String>[];
   var hiding = false;
+  var changed = false;
   for (final line in text.split('\n')) {
     final match = _fieldLine.firstMatch(line);
     if (match != null) {
       // A file line names the file, not its content.
-      hiding = names.contains(match[1]!.toLowerCase()) && !line.startsWith('@', match.end);
-      out.add(hiding ? '${match[0]}$redacted' : line);
-    } else if (!hiding) {
-      out.add(line);
+      hiding = names.contains(match[1]!) && !line.startsWith('@', match.end);
+      if (hiding) {
+        changed = true;
+        out.add('${match[0]}$redacted');
+        continue;
+      }
+    } else if (hiding) {
+      continue;
     }
+    final kept = pairs ? _redactPairs(line, names) : line;
+    if (kept != line) {
+      changed = true;
+      // The value may go on in the next line.
+      hiding = kept.endsWith(redacted);
+    }
+    out.add(kept);
   }
-  return out.join('\n');
+  return changed ? out.join('\n') : text;
 }
 
 final RegExp _part = RegExp(
-  r'(\bname="([^"]*)"\r?\n(?:[^\r\n]+\r?\n)*\r?\n)([\s\S]*?)(?=\r?\n--|$)',
+  r'((?:^|\r?\n)content-disposition:(?![^\r\n]*\bfilename=)[^\r\n]*\bname="([^"]*)"[^\r\n]*\r?\n(?:[^\r\n]+\r?\n)*\r?\n)([\s\S]*?)(?=\r?\n--|$)',
+  caseSensitive: false,
 );
 
 /// A raw multipart body. File parts carry a `filename` and are not matched.
-String _redactParts(String text, Set<String> names) => text.replaceAllMapped(
+String _redactParts(String text, SecretNames names) => text.replaceAllMapped(
       _part,
-      (m) => names.contains(m[2]!.toLowerCase()) ? '${m[1]}$redacted' : m[0]!,
+      (m) => names.contains(m[2]!) ? '${m[1]}$redacted' : m[0]!,
     );
 
 const int _quote = 0x22, _backslash = 0x5c, _colon = 0x3a, _comma = 0x2c;
@@ -171,7 +201,7 @@ int _valueEnd(String s, int start) {
 
 // Splices the text instead of decoding and encoding it again, so key order,
 // numbers and spacing survive, and cut-off JSON is still covered.
-String _redactJson(String s, Set<String> keys) {
+String _redactJson(String s, SecretNames keys) {
   StringBuffer? out;
   var copied = 0;
   var i = 0;
@@ -191,7 +221,7 @@ String _redactJson(String s, Set<String> keys) {
       } catch (_) {}
     }
     final value = _skipSpace(s, colon + 1);
-    if (!keys.contains(key.toLowerCase()) || value >= s.length) {
+    if (!keys.contains(key) || value >= s.length) {
       i = colon + 1;
       continue;
     }
@@ -213,19 +243,22 @@ String _redactJson(String s, Set<String> keys) {
 /// [url] with the values of the [names] query parameters replaced, in the query
 /// and in a `#a=b` fragment. A password in the user info is hidden too.
 Uri redactUrl(Uri url, Set<String> names) {
-  if (names.isEmpty) return url;
+  final hasUserPass = url.userInfo.contains(':');
+  if (names.isEmpty && !hasUserPass) return url;
   try {
-    final lower = {for (final n in names) n.toLowerCase()};
     var out = url;
-    if (url.hasQuery) {
-      final query = _redactPairs(url.query, lower);
-      if (query != url.query) out = out.replace(query: query);
+    if (names.isNotEmpty) {
+      final secret = SecretNames(names);
+      if (url.hasQuery) {
+        final query = _redactPairs(url.query, secret);
+        if (query != url.query) out = out.replace(query: query);
+      }
+      if (url.hasFragment) {
+        final fragment = _redactPairs(url.fragment, secret);
+        if (fragment != url.fragment) out = out.replace(fragment: fragment);
+      }
     }
-    if (url.hasFragment) {
-      final fragment = _redactPairs(url.fragment, lower);
-      if (fragment != url.fragment) out = out.replace(fragment: fragment);
-    }
-    if (url.userInfo.contains(':')) {
+    if (hasUserPass) {
       out = out.replace(userInfo: '${url.userInfo.split(':').first}:$redacted');
     }
     return out;
@@ -234,13 +267,26 @@ Uri redactUrl(Uri url, Set<String> names) {
   }
 }
 
-/// [text] with `?name=value` pairs hidden, for URLs quoted inside headers
-/// (`Referer`, `Location`) and error messages.
+/// [text] with `?name=value` pairs and URL user-info passwords hidden, for
+/// URLs quoted inside headers (`Referer`, `Location`), routes and errors.
 String redactUrlsInText(String text, Set<String> names) {
-  if (names.isEmpty || !text.contains('=')) return text;
-  final alternatives = names.map(RegExp.escape).join('|');
-  return text.replaceAllMapped(
-    RegExp('([?&#;](?:$alternatives)=)[^&#;\\s\'"<>,)]+', caseSensitive: false),
-    (m) => '${m[1]}$redacted',
+  var out = text;
+  if (out.contains('://') && out.contains('@')) {
+    out = out.replaceAllMapped(
+      _userInfoInText,
+      (m) => '${m[1]}://${m[2]}:$redacted@',
+    );
+  }
+  if (names.isEmpty || !out.contains('=')) return out;
+  final secret = SecretNames(names);
+  return out.replaceAllMapped(
+    _pairInText,
+    (m) => secret.contains(_decode(m[2]!)) ? '${m[1]}$redacted' : m[0]!,
   );
 }
+
+final RegExp _userInfoInText = RegExp(
+  r'(https?|wss?)://([^:/?#\s@]+):[^/?#\s@]+@',
+  caseSensitive: false,
+);
+final RegExp _pairInText = RegExp(r'''([?&#;]([^=?&#;\s'"<>,)]+)=)[^&#;\s'"<>,)]+''');

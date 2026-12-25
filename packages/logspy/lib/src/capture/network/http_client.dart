@@ -1,9 +1,9 @@
-import 'dart:async';
-
 import 'package:http/http.dart' as http;
 
 import '../../core/runtime.dart';
 import '../../platform/http_response.dart';
+import 'form_body.dart';
+import 'response_tap.dart';
 
 /// A `package:http` client that records every request in LOGSPY.
 ///
@@ -28,15 +28,12 @@ class LogSpyHttpClient extends http.BaseClient {
     if (request is http.Request) {
       body = request.bodyBytes;
     } else if (request is http.MultipartRequest) {
-      // Redacted here, field by field, where a value's line breaks are known.
-      final secret = {
-        for (final k in recorder.runtime.config.capture.redactBodyKeys) k.toLowerCase(),
-      };
-      body = [
-        for (final f in request.fields.entries)
-          '${f.key}=${secret.contains(f.key.toLowerCase()) ? '<redacted>' : f.value}',
-        for (final f in request.files) '${f.field}=@${f.filename ?? 'file'} (${f.length} bytes)',
-      ].join('\n');
+      body = LogSpyFormBody(
+        fields: request.fields.entries,
+        files: [
+          for (final f in request.files) (field: f.field, filename: f.filename, length: f.length),
+        ],
+      );
     } else {
       body = '(stream)';
     }
@@ -66,33 +63,14 @@ class LogSpyHttpClient extends http.BaseClient {
       statusText: response.reasonPhrase,
       headers: response.headers.entries,
     );
-    final max = recorder.runtime.config.capture.maxBodyBytes;
-    final chunks = <int>[];
-    var over = false;
-    final stream = response.stream.transform<List<int>>(
-      StreamTransformer.fromHandlers(
-        handleData: (chunk, sink) {
-          if (!over) {
-            if (chunks.length + chunk.length > max) {
-              over = true;
-              chunks.clear();
-            } else {
-              chunks.addAll(chunk);
-            }
-          }
-          sink.add(chunk);
-        },
-        handleError: (error, stack, sink) {
-          call.fail(error);
-          sink.addError(error, stack);
-        },
-        handleDone: (sink) {
-          call.complete(body: over ? null : chunks, oversize: over);
-          sink.close();
-        },
+    if (hasNoBody(request.method, response.statusCode, response.contentLength)) call.complete();
+    return wrapResponse(
+      response,
+      http.ByteStream(
+        tapResponse(response.stream, call, recorder.runtime.config.capture.maxBodyBytes),
       ),
+      onDetach: () => call.complete(reason: tookConnection),
     );
-    return wrapResponse(response, http.ByteStream(stream));
   }
 
   @override

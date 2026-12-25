@@ -62,6 +62,17 @@ class _TestServer {
       case '/big':
         response.headers.contentType = ContentType.text;
         response.write('z' * 5000);
+      case '/old':
+        response.statusCode = HttpStatus.found;
+        response.headers.set(HttpHeaders.locationHeader, '/text');
+        response.write('moved');
+      case '/empty':
+        response.statusCode = HttpStatus.noContent;
+      case '/socket':
+        // ignore: close_sinks
+        final socket = await WebSocketTransformer.upgrade(request);
+        socket.listen(socket.add);
+        return;
       default:
         response.statusCode = HttpStatus.notFound;
         response.headers.contentType = ContentType.text;
@@ -147,6 +158,100 @@ void main() {
       expect(row.contentType, startsWith('text/plain'));
       expect(row.isFailed, isFalse);
       expect(row.duration, isNotNull);
+    });
+
+    group('while the connection is made', () {
+      late Completer<void> reachable;
+      late HttpClient client;
+
+      setUp(() {
+        install();
+        reachable = Completer<void>();
+        client = HttpClient()
+          ..connectionFactory = (url, _, __) async {
+            await reachable.future;
+            return Socket.startConnect(url.host, url.port);
+          };
+      });
+      tearDown(() => client.close(force: true));
+
+      test('a request is listed, and gets its headers and body once they are sent', () async {
+        final answer = _fetch(
+          client,
+          'POST',
+          server.url('/json'),
+          body: utf8.encode('{"a":1}'),
+          headers: {'X-Plain': 'visible'},
+        );
+        final row = runtime.store.requests.single;
+        expect(row.method, 'POST');
+        expect(row.url, server.url('/json'));
+        expect(row.isDone, isFalse);
+        expect(row.requestHeaders, isEmpty);
+        await _settle();
+        expect(row.isDone, isFalse);
+
+        reachable.complete();
+        expect((await answer).text, '{"a":1}');
+        await _settle();
+        expect(runtime.store.requests, [same(row)]);
+        expect(row.status, 200);
+        expect(row.requestBody, '{"a":1}');
+        expect({for (final h in row.requestHeaders) h.key: h.value},
+            containsPair('x-plain', 'visible'));
+        expect(row.duration, greaterThan(const Duration(milliseconds: 15)));
+      });
+
+      test('requests are listed in the order they were made', () async {
+        final other = HttpClient();
+        addTearDown(() => other.close(force: true));
+        final slow = _fetch(client, 'GET', server.url('/text?n=1'));
+        await _fetch(other, 'GET', server.url('/text?n=2'));
+        reachable.complete();
+        await slow;
+        await _settle();
+        expect([for (final r in runtime.store.requests) r.url.query], ['n=1', 'n=2']);
+      });
+
+      test('one that cannot be made is failed', () async {
+        final answer = _fetch(client, 'GET', server.url('/text'));
+        final row = runtime.store.requests.single;
+        reachable.completeError(const SocketException('Failed host lookup'));
+        await expectLater(answer, throwsA(isA<SocketException>()));
+        expect(row.isFailed, isTrue);
+        expect(row.error, contains('Failed host lookup'));
+        expect(runtime.store.requests, hasLength(1));
+      });
+
+      test('nothing sent after a pause is kept', () async {
+        final answer = _fetch(client, 'POST', server.url('/json'), body: utf8.encode('{"a":1}'));
+        runtime.paused = true;
+        reachable.complete();
+        await answer;
+        await _settle();
+        final row = runtime.store.requests.single;
+        expect(row.requestBody, isNull);
+        expect(row.requestHeaders, isEmpty);
+        expect(row.isDone, isTrue);
+      });
+    });
+
+    test('a request the client refuses is failed, and the app gets the error', () async {
+      install();
+      final client = HttpClient()..close();
+      expect(() => client.getUrl(server.url('/text')), throwsStateError);
+      expect(runtime.store.requests.single.error, contains('closed'));
+    });
+
+    test('host, port and path give the address that dart:io uses', () async {
+      install();
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final request = await client.get('127.0.0.1', server.server.port, '/text?q=1#top');
+      final response = await request.close();
+      await response.drain<void>();
+      await _settle();
+      expect(runtime.store.requests.single.url, request.uri);
     });
 
     test('POST json: request body and response both recorded', () async {
@@ -378,6 +483,133 @@ void main() {
       expect(row.isDone, isTrue);
       expect(row.isFailed, isTrue);
       expect(row.error, isNotNull);
+    });
+  });
+
+  group('time', () {
+    const slow = Duration(milliseconds: 150);
+
+    HttpClient slowClient(Future<ConnectionTask<Socket>> Function(Uri url) connect) {
+      install();
+      final client = HttpClient()
+        ..connectionFactory = (url, proxyHost, proxyPort) async {
+          await Future<void>.delayed(slow);
+          return connect(url);
+        };
+      addTearDown(() => client.close(force: true));
+      return client;
+    }
+
+    test('counts the time it took to connect', () async {
+      final client = slowClient((url) => Socket.startConnect(url.host, url.port));
+      final before = DateTime.now();
+      await _fetch(client, 'GET', server.url('/text'));
+      final row = runtime.store.requests.single;
+      expect(row.duration, greaterThanOrEqualTo(slow));
+      expect(row.startTime.difference(before), lessThan(slow));
+    });
+
+    test('counts the time until a connection failed', () async {
+      final client = slowClient((_) => throw const SocketException('no route'));
+      final before = DateTime.now();
+      await expectLater(client.getUrl(server.url('/text')), throwsA(isA<SocketException>()));
+      final row = runtime.store.requests.single;
+      expect(row.error, contains('no route'));
+      expect(row.duration, greaterThanOrEqualTo(slow));
+      expect(row.startTime.difference(before), lessThan(slow));
+    });
+  });
+
+  // Every one of these used to stay pending for good, and was missing from
+  // recordings.
+  group('a response that is not read to the end', () {
+    late HttpClient client;
+
+    setUp(() {
+      install();
+      client = HttpClient();
+      addTearDown(() => client.close(force: true));
+    });
+
+    Future<HttpClientResponse> open(String path, {String method = 'GET'}) async {
+      final request = await client.openUrl(method, server.url(path));
+      request.followRedirects = false;
+      return request.close();
+    }
+
+    test('cancelled: done, with the part that was read', () async {
+      final response = await open('/stream');
+      final got = <String>[];
+      late final StreamSubscription<List<int>> reading;
+      reading = response.listen((chunk) {
+        got.add(utf8.decode(chunk));
+        unawaited(reading.cancel());
+      });
+      await _settle();
+      final row = runtime.store.requests.single;
+      expect(got, ['alpha;']);
+      expect(row.isDone, isTrue);
+      expect(row.status, 200);
+      expect(row.isFailed, isFalse);
+      expect(row.responseBody, 'alpha;');
+      expect(row.responseReason, 'The app stopped reading the response');
+      expect(runtime.recorder.length, 1);
+    });
+
+    test('first, take and an early break count as cancelled', () async {
+      expect(utf8.decode(await (await open('/stream')).first), 'alpha;');
+      await (await open('/stream')).take(1).drain<void>();
+      await for (final _ in await open('/stream')) {
+        break;
+      }
+      await _settle();
+      expect(runtime.store.requests, hasLength(3));
+      expect(runtime.store.requests.every((r) => r.isDone), isTrue);
+    });
+
+    test('a redirect the app follows itself', () async {
+      final response = await open('/old');
+      final next = await response.redirect();
+      expect(await utf8.decodeStream(next), 'hello text');
+      final row = runtime.store.requests.single;
+      expect(row.isDone, isTrue);
+      expect(row.status, 302);
+    });
+
+    test('a WebSocket', () async {
+      final socket = await WebSocket.connect(
+        'ws://127.0.0.1:${server.server.port}/socket',
+        customClient: client,
+      );
+      socket.add('hi');
+      expect(await socket.first, 'hi');
+      await socket.close();
+      final row = runtime.store.requests.single;
+      expect(row.isDone, isTrue);
+      expect(row.status, 101);
+      expect(row.isFailed, isFalse);
+    });
+
+    test('nothing to read: done as soon as the status is known', () async {
+      expect((await open('/text', method: 'HEAD')).statusCode, 200);
+      expect((await open('/empty')).statusCode, 204);
+      expect(runtime.store.requests.map((r) => r.isDone), [true, true]);
+    });
+
+    test('pausing and resuming still holds the data back', () async {
+      final response = await open('/stream');
+      final got = StringBuffer();
+      final ended = Completer<void>();
+      // ignore: cancel_subscriptions
+      final reading = response.transform(utf8.decoder).listen(got.write, onDone: ended.complete);
+      reading.pause();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(got.toString(), isEmpty);
+      expect(runtime.store.requests.single.isDone, isFalse);
+      reading.resume();
+      await ended.future;
+      expect(got.toString(), 'alpha;beta;gamma');
+      expect(runtime.store.requests.single.responseReason, isNull);
     });
   });
 

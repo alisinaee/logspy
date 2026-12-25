@@ -211,13 +211,29 @@ void main() {
       final out = await tools.listRecordings({});
       expect(out, contains('fileId: file-1'));
       expect(out, contains('title: Checkout bug'));
+      expect(out, contains('app: Shop'));
       expect(out, contains('note: repro steps'));
-      expect(out, contains('device: Pixel 8'));
+      expect(out, contains('device: android/16 logspy/1.1.1'));
+    });
+
+    test('a recording without a title of its own has that of the app', () {
+      final recording = LogspyRecording.fromLog({
+        'fileId': 'f',
+        'tags': [
+          {'key': 'title', 'value': 'Shop'},
+          {'key': 'logTitle', 'value': ''},
+        ],
+      });
+      expect((recording.title, recording.app), ('Shop', 'Shop'));
+      expect(LogspyRecording.fromLog({'name': 'log-1'}).title, 'log-1');
     });
 
     test('get_recording decodes compressed and plain items', () async {
       final out = await tools.getRecording({'file_id': 'file-1'});
-      expect(out, contains('title: Checkout bug'));
+      expect(
+        out,
+        contains('title: Checkout bug\napp: Shop\nremark: repro steps'),
+      );
       expect(out, contains('console: 2 line(s), 1 error(s)'));
       expect(out, contains('network: 1 request(s), 1 failed'));
       expect(out, contains('ERROR compressed failure'));
@@ -325,6 +341,38 @@ void main() {
       'uri = ws://h/join?address=a&secret=*** Authorization: Bearer ***',
     );
     expect(redact('serving https://me:pw@h:1'), 'serving https://***@h:1');
+    expect(
+      redact('Basic dXNlcjpwYXNz api_key=XYZ Cookie: sid=123\nX-Api-Key: k999'),
+      'Basic *** api_key=*** Cookie: sid=123\nX-Api-Key: ***',
+    );
+    expect(
+      redact(
+        'Cookie: sid=123\nAuthorization: CustomToken\neyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcDEF123456',
+      ),
+      'Cookie: ***\nAuthorization: ***\n***',
+    );
+  });
+
+  test('secret headers inside a cURL command are hidden too', () {
+    final curl = curlFor({
+      'method': 'GET',
+      'url': 'https://a.test/x',
+      'requestHeader': [
+        ['X-Api-Key', 'SECRET1'],
+        ['cookie', "sid=SECRET2; b='SECRET3'"],
+        ['authorization', 'Token SECRET4'],
+        ['Authorization', 'Bearer SECRET5'],
+        ['accept', 'text/html'],
+      ],
+    });
+    expect(
+      redact(curl),
+      "curl -X GET 'https://a.test/x' -H 'X-Api-Key: ***' -H 'cookie: ***' "
+      "-H 'authorization: ***' -H 'Authorization: Bearer ***' "
+      "-H 'accept: text/html'",
+    );
+    const hidden = "-H 'cookie: <redacted>' -H 'x: 1'";
+    expect(redact(hidden), hidden);
   });
 
   test('the library exports only the entry point', () {
@@ -341,6 +389,13 @@ void main() {
       expect(decodeItemData({'b': 1}), {'b': 1});
       expect(decodeItemData('not zlib'), isNull);
       expect(() => decodeRecording({'x': 1}), throwsA(isA<LogspyException>()));
+    });
+
+    test('compressed item over the size cap is rejected safely', () {
+      final huge = latin1.decode(
+        zlib.encode(utf8.encode(jsonEncode({'a': 'x' * 50000}))),
+      );
+      expect(decodeItemData(huge, maxBytes: 1024), isNull);
     });
   });
 

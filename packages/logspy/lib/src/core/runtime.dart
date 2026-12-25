@@ -134,7 +134,8 @@ class LogSpyRuntime {
   /// The end of this run and of the previous one, when LOGSPY is running.
   LastRunKeeper? lastRun;
 
-  /// Device facts, once known.
+  /// Device facts, once known. [SystemSnapshot.refreshed] has the screen as it
+  /// is now.
   SystemSnapshot? system;
 
   /// The name of the route on top, for the console `url` field.
@@ -161,6 +162,9 @@ class LogSpyRuntime {
   /// Whether capture points should collect: not paused, and tracked or not
   /// yet known to be untracked.
   bool get accepting => !paused && (tracking.value || _holding);
+
+  // Whether the panel may read the app's storage now.
+  bool get _sharesStorage => config.capture.storage && tracking.value && !paused;
 
   /// The app's actions.
   late final LogSpyActions actions;
@@ -296,16 +300,26 @@ class LogSpyRuntime {
     }
     // Not awaited: connecting does not wait for the disk.
     unawaited(lastRun?.start());
-    safely(() => recorder.add('system', system!.toWire(_deviceName)));
+    recordSystem();
     socket.start(_deviceName);
     safely(() {
-      _lifecycle = AppLifecycleListener(onResume: socket.retryNow);
+      _lifecycle = AppLifecycleListener(onResume: () {
+        socket.retryNow();
+        recordSystem();
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _errorHooks?.check();
         Timer(const Duration(seconds: 5), () => _errorHooks?.check());
       });
     });
   }
+
+  /// Puts the device facts, as they are now, in the place of those the
+  /// recording has.
+  void recordSystem() => safely(() {
+        final now = system?.refreshed();
+        if (now != null) recorder.add('system', now.toWire(_deviceName));
+      });
 
   /// Records an error that reached LOGSPY's zone uncaught. On the web this is
   /// the only way to see them: Flutter web never calls
@@ -398,6 +412,9 @@ class LogSpyRuntime {
     changed();
   }
 
+  // For what is listed together with printed lines.
+  void _inOrder(void Function() publish) => console.inOrder(() => _deliver(publish));
+
   void _deliver(void Function() publish) {
     if (!_holding) return publish();
     _held.add(publish);
@@ -451,32 +468,35 @@ class LogSpyRuntime {
 
   /// Records a console line and sends it to the panel. Dropped while
   /// tracking is off, and while [paused] unless [ignorePause] says it was
-  /// captured before the pause.
+  /// captured before the pause. [time] and [page] are those of the line, when
+  /// it was not written just now.
   void emitLog({
     required LogSpyLevel level,
     required List<Object?> parts,
     required LogSpySource source,
     String? tag,
     String? stackTrace,
+    DateTime? time,
+    String? page,
     bool ignorePause = false,
   }) {
     if (paused && !ignorePause) return;
     if (!tracking.value && !_holding) return;
     safely(() {
       final id = randomId();
-      final time = DateTime.now();
-      final route = currentRoute;
-      final text = cleanPrinted(parts.map(safeToString).join(' '));
+      final writtenAt = time ?? DateTime.now();
+      final route = page ?? currentRoute;
+      final text = wellFormed(cleanPrinted(parts.map(safeToString).join(' ')));
       final entry = LogSpyLogEntry(
         id: id,
-        time: time,
+        time: writtenAt,
         level: level,
         text: text,
         source: source,
-        tag: tag,
+        tag: tag == null ? null : wellFormed(tag),
         stackTrace: stackTrace,
       );
-      _deliver(() {
+      _inOrder(() {
         store.addLog(entry);
         final logs = [
           if (tag != null) atoms.encode('[$tag]'),
@@ -487,11 +507,13 @@ class LogSpyRuntime {
           'id': id,
           'logType': level.wireName,
           'logs': logs,
-          'time': time.millisecondsSinceEpoch,
+          'time': writtenAt.millisecondsSinceEpoch,
           'url': route,
         });
         socket.broadcast(message);
-        if (_records || store.keeps(entry)) recorder.add('console', message['data'], time: time);
+        if (_records || store.keeps(entry)) {
+          recorder.add('console', message['data'], time: writtenAt);
+        }
       });
     });
   }
@@ -529,17 +551,16 @@ class LogSpyRuntime {
     }
   }
 
-  /// Records a navigation step. The panel reads it from a console marker.
-  void emitRoute(LogSpyRouteEntry entry) {
-    if (paused) return;
+  /// Records a navigation step, with the [page] that is on top after it when
+  /// that is known. The panel reads the step from a console marker.
+  void emitRoute(LogSpyRouteEntry entry, {String? page}) {
+    // Followed even while nothing is recorded, so later lines name the right
+    // page.
+    if (page != null) currentRoute = page;
+    if (!accepting) return;
     safely(() {
-      // Followed even when not tracked, so later lines name the right page.
-      if (entry.kind == 'page' && entry.operation != 'pop' && entry.operation != 'remove') {
-        currentRoute = entry.address.isNotEmpty ? entry.address : entry.name;
-      }
-      if (!tracking.value && !_holding) return;
       final route = currentRoute;
-      _deliver(() {
+      _inOrder(() {
         store.addRoute(entry);
         final marker = makeMessage('console', {
           'logType': 'debug',
@@ -582,14 +603,18 @@ class LogSpyRuntime {
           final what = request.data;
           if (what == 'system') {
             socket.reply(
-              makeMessage('system', (system ?? SystemSnapshot.fallback()).toWire(_deviceName)),
+              makeMessage(
+                  'system', (system ?? SystemSnapshot.fallback()).refreshed().toWire(_deviceName)),
               request.from,
             );
-          } else if (config.capture.storage &&
-              tracking.value &&
+          } else if (_sharesStorage &&
               (what == 'AppStorage' || what == 'asyncStorage' || what == 'mpStorage')) {
-            unawaited(readStorage().then((data) {
-              socket.reply(makeMessage('storage', data), request.from);
+            unawaited(readStorage(
+              redactKeys: config.capture.redactBodyKeys,
+              redactor: config.capture.redactor,
+            ).then((data) {
+              // The app may have paused while it was read.
+              if (_sharesStorage) socket.reply(makeMessage('storage', data), request.from);
             }).catchError((Object _) {}));
           }
         case 'atom-detail':
@@ -623,13 +648,6 @@ class _Changes extends ChangeNotifier {
   void notify() => notifyListeners();
 }
 
-/// [text] cut to [max] characters, never through a surrogate pair.
-String cutText(String text, int max) {
-  if (text.length <= max) return text;
-  final last = text.codeUnitAt(max - 1);
-  return text.substring(0, last >= 0xD800 && last <= 0xDBFF ? max - 1 : max);
-}
-
 /// The room name the panel parses: `{os}/{version} logspy/{logspyVersion}`.
 String buildDeviceName(SystemSnapshot? system) {
   final os = system?.os ?? platform.osName;
@@ -637,61 +655,106 @@ String buildDeviceName(SystemSnapshot? system) {
   return '$os/${version.isEmpty ? '0' : version} logspy/$logspyVersion';
 }
 
-/// Lines `print` produced shortly after LOGSPY already took them from
-/// `debugPrint` or an add-on; used to drop duplicates.
+/// A line that `print` should produce soon.
+class _Expected {
+  _Expected(this.text, this.added);
+
+  final String text;
+  final DateTime added;
+  bool taken = false;
+
+  /// The characters, and some for the object itself.
+  int get size => text.length + 32;
+}
+
+/// Lines that LOGSPY already took from `debugPrint` or an add-on, and that
+/// `print` produces as well; used to drop those copies.
 class RecentLines {
   /// Creates an empty set.
-  RecentLines({this.ttl = const Duration(seconds: 10), this.max = 2000});
+  RecentLines({
+    this.ttl = const Duration(seconds: 10),
+    this.maxSize = 4 * 1024 * 1024,
+    DateTime Function() now = DateTime.now,
+  }) : _now = now;
 
-  /// How long a line is remembered.
+  /// How long a line is remembered. Flutter writes a long `debugPrint` text at
+  /// about 12 KB per second, so a line also stays while the ones before it
+  /// keep coming.
   final Duration ttl;
 
-  /// Most lines remembered.
-  final int max;
+  /// Most characters remembered. The oldest lines go first.
+  final int maxSize;
 
-  final ListQueue<(String, DateTime)> _items = ListQueue();
+  final DateTime Function() _now;
+
+  // In the order they came. A taken line stays here until it is the first.
+  final ListQueue<_Expected> _items = ListQueue();
+  // The lines that were not taken yet, by their text.
+  final Map<String, ListQueue<_Expected>> _open = {};
+  int _size = 0;
+
+  // The newest line that was taken: when it was added, and when it was taken.
+  ({DateTime added, DateTime at})? _last;
 
   /// Remembers [line].
   void add(String line) {
-    _items.add((line, DateTime.now()));
-    while (_items.length > max) {
-      _items.removeFirst();
+    final item = _Expected(line, _now());
+    _items.add(item);
+    (_open[line] ??= ListQueue()).add(item);
+    _size += item.size;
+    while (_size > maxSize && _items.length > 1) {
+      _forgetFirst();
     }
   }
 
-  /// Forgets and returns true if [line] was remembered.
-  bool take(String line) {
-    final cutoff = DateTime.now().subtract(ttl);
-    while (_items.isNotEmpty && _items.first.$2.isBefore(cutoff)) {
-      _items.removeFirst();
-    }
-    for (final item in _items) {
-      if (item.$1 == line) {
-        _items.remove(item);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// Forgets and returns true if every line of [text] was remembered.
+  /// Forgets [text] and returns true if each of its lines was remembered.
   /// Otherwise forgets nothing. Each remembered line is used once.
-  bool takeLines(String text) {
-    final taken = <String>[];
-    for (final line in text.split('\n')) {
-      if (!take(line)) {
-        taken.forEach(add);
-        return false;
-      }
-      taken.add(line);
+  bool take(String text) {
+    _forgetOld();
+    final lines = text.split('\n');
+    final needed = <String, int>{};
+    for (final line in lines) {
+      final count = needed[line] = (needed[line] ?? 0) + 1;
+      if ((_open[line]?.length ?? 0) < count) return false;
+    }
+    for (final line in lines) {
+      final item = _close(line)..taken = true;
+      final last = _last;
+      final isNewest = last == null || last.added.isBefore(item.added);
+      _last = (added: isNewest ? item.added : last.added, at: _now());
     }
     return true;
   }
 
-  /// Whether any remembered text appears inside [text], without forgetting.
+  /// Whether any remembered line appears inside [text], without forgetting.
   bool containedIn(String text) {
-    final cutoff = DateTime.now().subtract(ttl);
-    return _items
-        .any((item) => item.$2.isAfter(cutoff) && item.$1.isNotEmpty && text.contains(item.$1));
+    _forgetOld();
+    return _open.keys.any((line) => line.isNotEmpty && text.contains(line));
+  }
+
+  _Expected _close(String line) {
+    final same = _open[line]!;
+    final item = same.removeFirst();
+    if (same.isEmpty) _open.remove(line);
+    return item;
+  }
+
+  void _forgetFirst() {
+    final item = _items.removeFirst();
+    _size -= item.size;
+    if (!item.taken) _close(item.text);
+  }
+
+  void _forgetOld() {
+    final cutoff = _now().subtract(ttl);
+    final last = _last;
+    // Lines after the last one that came are still on their way.
+    final coming = last != null && !last.at.isBefore(cutoff) ? last.added : null;
+    while (_items.isNotEmpty) {
+      final item = _items.first;
+      final isOld = item.added.isBefore(cutoff) && (coming == null || item.added.isBefore(coming));
+      if (!item.taken && !isOld) return;
+      _forgetFirst();
+    }
   }
 }

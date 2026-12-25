@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
@@ -39,11 +40,12 @@ class LogSpyRecorder extends ChangeNotifier {
   DateTime? _startedAt;
   int _round = 0;
   bool _saving = false;
+  bool _notifying = false;
 
   /// When the running recording started, or null.
   DateTime? get startedAt => _startedAt;
 
-  /// Whether [save] is uploading.
+  /// Whether the recording is being uploaded.
   bool get isSaving => _saving;
 
   /// Starts a recording: empties the buffer except system info.
@@ -54,7 +56,7 @@ class LogSpyRecorder extends ChangeNotifier {
     _since = _startedAt = DateTime.now();
     recording.value = true;
     runtime.changed();
-    notifyListeners();
+    _changed();
   }
 
   /// Ends the recording without uploading. The items stay.
@@ -63,19 +65,19 @@ class LogSpyRecorder extends ChangeNotifier {
     _startedAt = null;
     recording.value = false;
     runtime.changed();
-    notifyListeners();
+    _changed();
   }
 
   /// Uploads with a [note] and ends the recording. See [upload].
-  Future<int> save({required String note, String? title}) async {
-    if (_saving) throw StateError('The recording is already being saved.');
-    _saving = true;
-    try {
-      final name = title?.trim() ?? '';
-      return await upload(title: name.isEmpty ? 'Recording' : name, note: note);
-    } finally {
-      _saving = false;
-    }
+  Future<int> save({required String note, String? title}) {
+    final name = title?.trim() ?? '';
+    return upload(title: name.isEmpty ? _defaultTitle(DateTime.now()) : name, note: note);
+  }
+
+  String _defaultTitle(DateTime now) {
+    final d = runtime.config.timeZone.convert(now);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${runtime.look.strings.recordingTitle} ${two(d.hour)}:${two(d.minute)}';
   }
 
   /// Items waiting for upload.
@@ -95,13 +97,29 @@ class LogSpyRecorder extends ChangeNotifier {
       final json = jsonEncode(data, toEncodable: (v) => v.toString());
       final timestamp = (time ?? DateTime.now()).millisecondsSinceEpoch;
       onItem?.call(type, timestamp, json);
-      _items.add(_Item(type, timestamp, json));
-      _chars += json.length;
-      while (_items.length > maxItems || (_chars > maxChars && _items.length > 1)) {
-        _chars -= _items.removeFirst().json.length;
+      if (type == 'system') {
+        // Newer facts replace the older ones.
+        _items.removeWhere((i) => i.type == 'system');
+        _items.addFirst(_Item(type, timestamp, json));
+        _chars = _items.fold(0, (sum, i) => sum + i.json.length);
+      } else {
+        _items.add(_Item(type, timestamp, json));
+        _chars += json.length;
       }
-      notifyListeners();
+      _trim();
+      _changed();
     } catch (_) {}
+  }
+
+  // The oldest go first, but system info stays: later recordings need it too.
+  // The newest item always stays.
+  void _trim() {
+    while (_items.length > maxItems || _chars > maxChars) {
+      final oldest = _items.firstWhere((i) => i.type != 'system', orElse: () => _items.first);
+      if (identical(oldest, _items.last)) return;
+      _items.remove(oldest);
+      _chars -= oldest.json.length;
+    }
   }
 
   /// Forgets everything and starts a new recording.
@@ -109,18 +127,42 @@ class LogSpyRecorder extends ChangeNotifier {
     _items.clear();
     _chars = 0;
     _since = DateTime.now();
-    notifyListeners();
+    _changed();
+  }
+
+  // Later in the same tick, once. A line can be logged while widgets build,
+  // and marking the open LOGSPY sheet for a rebuild then is an error. That
+  // error is logged too, so telling it at once would never end.
+  void _changed() {
+    if (_notifying || !hasListeners) return;
+    _notifying = true;
+    scheduleMicrotask(() {
+      _notifying = false;
+      notifyListeners();
+    });
   }
 
   /// Uploads the recording with a [title] and a required [note]. On success
   /// the uploaded items are removed (system info stays for later recordings)
   /// and items added during the upload are kept, and a running recording
-  /// ends. Throws a readable message on failure and keeps the buffer.
+  /// ends. Throws a readable message on failure and keeps the buffer. A second
+  /// upload is refused until the first one ends.
   Future<int> upload({required String title, required String note}) async {
+    if (_saving) throw StateError('The recording is already being saved.');
     if (note.trim().isEmpty) throw ArgumentError('Add a note before uploading.');
     if (!hasUploadable) throw StateError('Nothing to upload yet.');
+    _saving = true;
+    try {
+      return await _upload(title, note);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<int> _upload(String title, String note) async {
     final round = _round;
     final end = DateTime.now();
+    runtime.recordSystem();
     final snapshot = _items.toList();
     final count = await send(
       [for (final i in snapshot) (type: i.type, timestamp: i.timestamp, json: i.json)],
@@ -128,7 +170,8 @@ class LogSpyRecorder extends ChangeNotifier {
       note: note,
       start: _since,
       end: end,
-      url: runtime.currentRoute,
+      // A page opened during the app's pause stays on the device.
+      url: runtime.paused ? '' : runtime.currentRoute,
     );
     // A recording started during the upload keeps its own start and goes on.
     final same = round == _round;
@@ -152,12 +195,14 @@ class LogSpyRecorder extends ChangeNotifier {
         {'type': item.type, 'timestamp': item.timestamp, 'data': _pack(item.json)},
     ];
     final deviceName = buildDeviceName(runtime.system);
+    // As in the device list: the app name when the config has no title.
+    final app = runtime.socket.title;
     items.add({
       'type': 'meta',
       'timestamp': end.millisecondsSinceEpoch,
       'data': _pack(jsonEncode({
         'ua': deviceName,
-        'title': runtime.config.title ?? '',
+        'title': app,
         'url': url,
         'startTime': start.millisecondsSinceEpoch,
         'endTime': end.millisecondsSinceEpoch,
@@ -167,7 +212,7 @@ class LogSpyRecorder extends ChangeNotifier {
     });
     final uri = runtime.endpoints.uploadLog({
       'project': runtime.config.project,
-      'title': runtime.config.title ?? '',
+      'title': app,
       'deviceId': runtime.socket.room?.address ?? '',
       'userAgent': deviceName,
       'logTitle': title,
@@ -180,9 +225,13 @@ class LogSpyRecorder extends ChangeNotifier {
         filename: '${end.millisecondsSinceEpoch}.json',
       ));
     final client = http.Client();
+    Future<http.Response> exchange() async => http.Response.fromStream(await client.send(request));
     try {
-      final response = await http.Response.fromStream(
-        await client.send(request).timeout(const Duration(seconds: 60)),
+      // Reading the answer counts too, or a server that stalls in the middle
+      // of it would hold the recording for good.
+      final response = await exchange().timeout(
+        const Duration(seconds: 60),
+        onTimeout: () => throw TimeoutException('The upload did not finish in 60 seconds.'),
       );
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw StateError('Upload failed: HTTP ${response.statusCode}');
@@ -202,7 +251,7 @@ class LogSpyRecorder extends ChangeNotifier {
     _items.removeWhere(uploaded.contains);
     _chars = _items.fold(0, (sum, i) => sum + i.json.length);
     _since = end;
-    notifyListeners();
+    _changed();
   }
 
   // Like DataHarbor: zlib bytes as a latin-1 string where zlib is available,

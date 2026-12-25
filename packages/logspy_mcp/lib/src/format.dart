@@ -138,15 +138,35 @@ String bodyText(Object? body) {
 /// True once the request has its answer, or failed.
 bool isFinished(Map<String, Object?> r) => toInt(r['readyState']) == 4;
 
-/// Failed means finished with status 0 (network error) or >= 400.
+/// A WebSocket is a row of its own kind. Its status is 101 or 200 while it is
+/// open, 400 after an error, and at the end the code it was closed with.
+bool _isWebSocket(Map<String, Object?> r) => r['requestType'] == 'websocket';
+
+/// Failed means finished with status 0 (network error) or >= 400. For a
+/// WebSocket it is an error, or anything but a normal close: 1000, 1001 or no
+/// code.
 bool isFailed(Map<String, Object?> r) {
   if (!isFinished(r)) return false;
   final s = toInt(r['status']);
+  if (_isWebSocket(r)) {
+    return s != null && s >= 400 && !const {1000, 1001, 1005}.contains(s);
+  }
   return s == null || s == 0 || s >= 400;
 }
 
+/// The method of a request, or `WS` for a WebSocket.
+String methodLabel(Map<String, Object?> r) =>
+    _isWebSocket(r) ? 'WS' : '${r['method'] ?? '?'}';
+
+/// The status in short: `200`, `pending`, `ERR` without an answer, and `open`
+/// or `closed 4000` for a WebSocket.
 String statusLabel(Map<String, Object?> r) {
   final s = toInt(r['status']);
+  if (_isWebSocket(r)) {
+    if (s == null || s == 0) return 'pending';
+    if (s < 400) return 'open';
+    return s < 1000 ? 'ERR' : 'closed $s';
+  }
   if (!isFinished(r)) return s == null || s == 0 ? 'pending' : '$s...';
   if (s == null || s == 0) return 'ERR';
   return '$s';
@@ -166,30 +186,118 @@ String durationLabel(Map<String, Object?> r) {
 /// One summary line for a request, with its id for `get_request`.
 String networkLine(Map<String, Object?> r) {
   final fail = isFailed(r) ? ' FAILED' : '';
-  return '${formatTime(r['startTime'])} ${r['method'] ?? '?'} '
+  return '${formatTime(r['startTime'])} ${methodLabel(r)} '
       '${statusLabel(r)} ${durationLabel(r)} ${r['url'] ?? ''}$fail '
       '(id: ${r['id']})';
 }
 
 String shellQuote(String s) => "'${s.replaceAll("'", "'\\''")}'";
 
-/// A cURL command that repeats the request. A body over [maxBodyBytes] is left
-/// out, with a comment line saying so: a cut body must not be sent.
+final _httpMethodToken = RegExp(r'^[A-Za-z0-9_-]+$');
+
+String _safeMethod(String method) =>
+    _httpMethodToken.hasMatch(method) ? method : shellQuote(method);
+
+String _safeFormFileName(String raw) {
+  final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '').trim();
+  if (cleaned.isEmpty ||
+      cleaned.contains('/') ||
+      cleaned.contains(r'\') ||
+      cleaned.contains(';') ||
+      cleaned == '.' ||
+      cleaned == '..' ||
+      cleaned.startsWith('~') ||
+      cleaned.startsWith('-') ||
+      cleaned.startsWith('@') ||
+      cleaned.startsWith('<')) {
+    return '';
+  }
+  return cleaned;
+}
+
+/// The `--form` value that sends a file, or null when it cannot be sent safely.
+/// curl ends the name at the first `=`, and reads a comma outside of quotes as
+/// the start of another file.
+String? _formFileValue(String name, String rawFileName) {
+  final file = _safeFormFileName(rawFileName);
+  if (file.isEmpty || name.contains('=')) return null;
+  final quoted = file.contains(',') || file.contains('"');
+  return quoted ? '$name=@"${file.replaceAll('"', r'\"')}"' : '$name=@$file';
+}
+
+// What a device writes in place of a request body it did not keep.
+final _bodyNote = RegExp(
+  r'^\((?:stream|(?:binary|image), [\d.]+ [KM]?B|(?:text|json), [\d.]+ \w+, over the limit'
+  r'|body over the \d+ KB limit)\)$',
+);
+
+// A file in the fields of a form, such as `(file name="me.png" size=3)`.
+final _formFile = RegExp(r'^\(file\b(?:.*?\bname="([^"]*)")?.*\)$');
+
+/// A cURL command that repeats the request. What the device did not keep, and a
+/// body over [maxBodyBytes], is left out with a comment line saying so: neither
+/// a note nor a cut body must be sent.
 String curlFor(Map<String, Object?> r) {
+  final method = '${r['method'] ?? 'GET'}'.toUpperCase();
+  final headers = headerEntries(r['requestHeader']);
+  final contentType =
+      headers
+          .where((h) => h.key.toLowerCase() == 'content-type')
+          .map((h) => h.value.toLowerCase())
+          .firstOrNull ??
+      '';
+  final payload = r['requestPayload'];
+  final form =
+      payload is List && contentType.startsWith('multipart/')
+          ? payload.whereType<List<Object?>>().where((f) => f.length == 2)
+          : null;
+  // With `-X HEAD`, curl waits for a body that never comes.
+  final head = method == 'HEAD';
   final buf = StringBuffer(
-    'curl -X ${r['method'] ?? 'GET'} '
+    'curl ${head ? '--head' : '-X ${_safeMethod(method)}'} '
     '${shellQuote('${r['url'] ?? ''}')}',
   );
-  for (final h in headerEntries(r['requestHeader'])) {
+  for (final h in headers) {
+    // curl adds it for a form, with the boundary it uses.
+    if (form != null && h.key.toLowerCase() == 'content-type') continue;
     buf.write(' -H ${shellQuote('${h.key}: ${h.value}')}');
   }
-  final body = bodyText(r['postData'] ?? r['requestPayload']);
+  final body = bodyText(r['postData'] ?? payload);
+  if (body.isEmpty) return buf.toString();
+  if (head) {
+    return '# Request body left out: curl sends none with --head.\n$buf';
+  }
   final size = utf8.encode(body).length;
   if (size > maxBodyBytes) {
     return '# Request body ($size bytes) left out: over the '
         '${maxBodyBytes ~/ 1024} KB limit.\n$buf';
   }
-  if (body.isNotEmpty) buf.write(' --data-raw ${shellQuote(body)}');
+  if (form != null) {
+    final lost = <String>[];
+    for (final [name, value] in form) {
+      final file = _formFile.firstMatch('$value');
+      if (file == null) {
+        buf.write(' --form-string ${shellQuote('$name=$value')}');
+      } else {
+        final value = _formFileValue('$name', file[1] ?? '');
+        if (value == null) {
+          lost.add('$name'.replaceAll(RegExp(r'[\r\n]+'), ' '));
+        } else {
+          buf.write(' --form ${shellQuote(value)}');
+        }
+      }
+    }
+    return lost.isEmpty
+        ? '$buf'
+        : '# File not captured: ${lost.join(', ')}.\n$buf';
+  }
+  if (_bodyNote.hasMatch(body)) {
+    return '# Request body not captured: $body.\n$buf';
+  }
+  if (contentType.startsWith('image/') && body.startsWith('data:image/')) {
+    return '# Request body not captured: ${body.split(';').first.substring(5)}.\n$buf';
+  }
+  buf.write(' --data-raw ${shellQuote(body)}');
   return buf.toString();
 }
 
@@ -205,7 +313,7 @@ String truncateBody(String body) {
 String describeRequest(Map<String, Object?> r) {
   final b =
       StringBuffer()
-        ..writeln('${r['method'] ?? '?'} ${r['url'] ?? ''}')
+        ..writeln('${methodLabel(r)} ${r['url'] ?? ''}')
         ..writeln('id: ${r['id']}')
         ..writeln('type: ${r['requestType'] ?? '-'}')
         ..writeln(

@@ -4,7 +4,9 @@ The viewer shows what LOGSPY recorded on the phone itself, so a tester can read 
 
 ## The back button
 
-The system back button closes the top LOGSPY layer first (sheet, request detail, then viewer) and only then goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
+The system back button goes back one step in LOGSPY first: from Settings or Upload to the sheet, from a request or from selecting lines to the list, then out of the viewer. Only then it goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
+
+On a keyboard, Escape does the same as Back. While LOGSPY is open, Tab moves between its own controls; after that the focus is where it was in your app.
 
 ## The floating button
 
@@ -43,7 +45,7 @@ Settings are saved on the device with `shared_preferences`.
 
 ## The viewer
 
-The viewer is full screen on a phone and a centred panel when the window is 720 logical pixels wide or more. It has six tabs:
+The viewer is full screen on a phone and a centred panel when the window is at least 720 logical pixels wide and 480 high. It has six tabs. Where they do not all fit, swipe or drag the row:
 
 | Floating `LS` button | Console tab | Errors & stack traces |
 | :---: | :---: | :---: |
@@ -62,7 +64,9 @@ The viewer is full screen on a phone and a centred panel when the window is 720 
 | Storage | `SharedPreferences` values, read-only. |
 | System | Device, OS, app version and screen, then LOGSPY's own messages. |
 
-Every tab has a search box. The Console tab has level chips: All, debug, log, info, warn, error. The Network tab has All, Failed and Pending.
+Every tab has a search box, and the search stays when you change tabs. While you search, the number on a tab says how many matches it has. The Console tab has level chips: All, debug, log, info, warn, error. The Network tab has All, Failed and Pending.
+
+The newest entry is on top. When you scroll down, open a line or select lines, the list stays as it is, and a button above it says how much is new. Tap it, or go back to the top, to follow the newest entries again.
 
 The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped.
 
@@ -80,9 +84,9 @@ Long-press a console line to start selecting lines. Tap more lines, then choose 
 
 ### A request
 
-The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. A WebSocket shows its messages, with an arrow for sent and received. Two buttons copy text:
+The detail page shows General, then the bodies of the response and the request, then their headers. Each body has a button that copies all of it. A long one shows its first lines until you tap **Show all**, which shows up to 200,000 characters. A card without anything in it is left out, unless you would look for it there. A WebSocket is listed as `WS`, with `Open` or the code it was closed with, such as `Closed 4000`, in place of a status. Its page shows the messages, with an arrow for sent and received. Two buttons copy text:
 
-- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted.
+- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted. A body that LOGSPY did not keep is left out, and a comment under the command says so. A multipart form names its files, so run the command in the folder that has them.
 - **Copy request and response** copies everything about the call.
 
 ### Where downloads go

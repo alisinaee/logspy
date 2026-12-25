@@ -353,13 +353,19 @@ class AppToolCommand extends LogspyCommand {
       cli.note('No pubspec.yaml here. Run this in your Flutter app folder.');
       return 1;
     }
+    final own = argResults!.arguments;
+    // The user's own --server goes before the one the CLI knows.
+    final (:server, :ssl) =
+        own.any((a) => a == '--server' || a.startsWith('--server='))
+            ? (server: null, ssl: cli.sslOption)
+            : cli.resolveServer();
     final command = [
       'dart',
       'run',
       'logspy:$name',
-      if (cli.serverOption != null) ...['--server', cli.serverOption!],
-      if (cli.sslOption) '--ssl',
-      ...argResults!.arguments,
+      if (server != null) ...['--server', server],
+      if (ssl && !own.contains('--ssl')) '--ssl',
+      ...own,
     ];
     try {
       return await cli.io.exec(

@@ -5,10 +5,20 @@ import type { Lang } from 'shiki';
 
 const getI18nText = (k: string) => getTranslation(`console.error-trace.${k}`);
 
-const fileCache = new Map<string, { type: string; content: string }>();
-const readFile = async (url: string) => {
+const isAllowedSourceUrl = (url: string, allowDataJson = false) => {
+  if (allowDataJson && url.startsWith('data:application/json;')) return true;
   try {
-    if (!url.trim()) return null;
+    const parsed = new URL(url, window.location.origin);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch (e) {
+    return false;
+  }
+};
+
+const fileCache = new Map<string, { type: string; content: string }>();
+const readFile = async (url: string, allowDataJson = false) => {
+  try {
+    if (!url.trim() || !isAllowedSourceUrl(url, allowDataJson)) return null;
 
     const cache = fileCache.get(url);
     if (!cache) {
@@ -73,11 +83,12 @@ const loadSourceMap = async (filename: string) => {
   } else {
     // inline sourcemap
     let targetUrl = inlineContent[0];
-    if (!targetUrl.startsWith('data:application/json;')) {
+    const isDataJson = targetUrl.startsWith('data:application/json;');
+    if (!isDataJson) {
       // standalone sourcemap
       targetUrl = new URL(targetUrl, filename).toString();
     }
-    result = (await readFile(targetUrl))?.content || null;
+    result = (await readFile(targetUrl, isDataJson))?.content || null;
   }
 
   return result;
@@ -107,13 +118,16 @@ const highlightCode = async (data: {
     lang,
     'github-dark',
   );
+  const safeColumn = Number.isFinite(Number(column))
+    ? Math.max(0, Math.floor(Number(column)))
+    : 0;
   let index = 0;
   const highlightedHTML = window.shiki.renderToHtml(tokens, {
     bg: highlighter.getBackgroundColor('github-dark'),
     elements: {
       line({ className, children }) {
         if (index++ === 4) {
-          return `<span class="${className} error-line" style="--position: ${column}">${children}</span>`;
+          return `<span class="${className} error-line" style="--position: ${safeColumn}">${children}</span>`;
         }
         return `<span class="${className}">${children}</span>`;
       },

@@ -66,10 +66,10 @@ Future<int> runDoctor(
   }
 
   final dir = (res['project-dir'] as String?) ?? projectDir ?? Directory.current.path;
-  final ssl = res['ssl'] as bool;
   final origin = res['origin'] as String;
   final serverText = (res['server'] as String?) ?? env['LOGSPY_SERVER'];
   final server = ServerAddress.tryParse(serverText);
+  final ssl = res['ssl'] as bool || (server?.secure ?? false);
 
   var failures = 0;
   void pass(String text) => sink.writeln('✓ $text');
@@ -100,8 +100,8 @@ Future<int> runDoctor(
         fail(
           'Server did not answer /api/v1/room/list with JSON success within '
               '${timeout.inSeconds} s',
-          'start the LOGSPY server, check host and port, and use --ssl only '
-              'if the server speaks https',
+          'start the LOGSPY server, check host and port, and use --ssl or '
+              'https:// only if the server speaks https',
         );
       }
 

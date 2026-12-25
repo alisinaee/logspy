@@ -1,11 +1,13 @@
 import { ResolvedNetworkInfo } from '@/utils';
 import clsx from 'clsx';
+import { useTranslation } from 'react-i18next';
 import { getStatusInfo } from '../utils';
 
 export const StatusCode = ({ data }: { data: ResolvedNetworkInfo }) => {
-  const { status, text } = getStatusInfo(data);
+  const { t } = useTranslation();
+  const { status, text, socket } = getStatusInfo(data);
   const code = Number(data.status);
-  const is4xx = code >= 400 && code < 500;
+  const is4xx = !socket && code >= 400 && code < 500;
   return (
     <span className="inline-flex items-center gap-1.5">
       <span
@@ -18,7 +20,11 @@ export const StatusCode = ({ data }: { data: ResolvedNetworkInfo }) => {
           'bg-muted-foreground': status === 'pending' || status === 'unknown',
         })}
       />
-      <span>{text}</span>
+      <span>
+        {socket
+          ? String(t(`network.ws-${socket.state}`, { code: socket.code }))
+          : text}
+      </span>
     </span>
   );
 };

@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import '../core/ids.dart';
+import '../format/text.dart';
 
 /// Turns Dart values into the panel's console "atoms".
 ///
@@ -98,9 +99,9 @@ class AtomEncoder {
 
   /// A one-line preview such as `{a: 1, b: "x", …}` or `[1, 2, …]`.
   static String preview(Object? value, {int max = 80}) {
-    String clip(String s) => s.length > max ? '${s.substring(0, max - 1)}…' : s;
+    String clip(String s) => s.length > max ? '${cutText(s, max - 1)}…' : s;
     String short(Object? v) {
-      if (v is String) return '"${v.length > 24 ? '${v.substring(0, 23)}…' : v}"';
+      if (v is String) return '"${v.length > 24 ? '${cutText(v, 23)}…' : v}"';
       if (v is Map) return '{…}';
       if (v is Iterable) return '[…]';
       if (v == null || v is num || v is bool) return '$v';

@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../capture/storage.dart';
 import '../core/config.dart';
@@ -11,6 +11,7 @@ import '../model/entries.dart';
 import 'console_tab.dart';
 import 'customization.dart';
 import 'export.dart';
+import 'live_list.dart';
 import 'network_detail.dart';
 import 'network_tab.dart';
 import 'other_tabs.dart';
@@ -73,11 +74,15 @@ String _tabLabel(LogSpyStrings s, LogSpyTab tab) => switch (_builtIn(tab)) {
       ViewerTab.system => s.tabSystem,
     };
 
-/// The on-device log viewer. Full screen on phones, a centred panel on wide
+/// The on-device log viewer. Full screen on phones, a centred panel on large
 /// screens; inside `LogSpyViewer` it fills its parent.
 class LogSpyViewerPanel extends StatefulWidget {
   /// Creates the viewer.
   const LogSpyViewerPanel({super.key});
+
+  /// Whether the viewer is a panel above the app on a screen of this [size]. A
+  /// phone on its side has the width, but no height to give away.
+  static bool isPanelOn(Size size) => size.width >= 720 && size.height >= 480;
 
   @override
   State<LogSpyViewerPanel> createState() => _LogSpyViewerState();
@@ -97,8 +102,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   final TextEditingController _search = TextEditingController();
   LogSpyLevel? _level;
   NetFilter _net = NetFilter.all;
-  bool _selecting = false;
-  final Set<String> _selected = {};
+  // Where the list of each tab was left.
+  final Map<ViewerTab, LsListPlace> _places = {};
   List<MapEntry<String, String>>? _storage;
   bool _storageLoading = false;
   String? _storageError;
@@ -107,6 +112,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   @override
   void initState() {
     super.initState();
+    final scope = LogSpyScope.read(context);
+    final requested = scope.ui.takeRequestedTab();
+    if (requested != null && _tabsOf(scope.look).any((tab) => _keyOf(tab) == _keyOf(requested))) {
+      _tabKey = _keyOf(requested);
+    }
     unawaited(_loadStorage());
   }
 
@@ -119,6 +129,8 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
 
   String get _query => _search.text.trim().toLowerCase();
 
+  LsListPlace _place(ViewerTab tab) => _places[tab] ??= LsListPlace();
+
   Future<void> _loadStorage() async {
     final runtime = LogSpyScope.read(context).runtime;
     if (!runtime.config.capture.storage) return;
@@ -127,7 +139,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       _storageError = null;
     });
     try {
-      final data = await readStorage();
+      final data = await readStorage(
+        redactKeys: runtime.config.capture.redactBodyKeys,
+        redactor: runtime.config.capture.redactor,
+      );
       final raw = data['data'];
       final items = <MapEntry<String, String>>[
         if (raw is List)
@@ -166,18 +181,20 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       ];
 
   List<LogSpyNetworkEntry> _networkItems(
-          Iterable<LogSpyNetworkEntry> all, bool Function(LogSpyNetworkEntry) shows) =>
-      [
-        for (final e in all)
-          if (shows(e) &&
-              switch (_net) {
-                NetFilter.all => true,
-                NetFilter.failed => e.isFailed,
-                NetFilter.pending => !e.isDone,
-              } &&
-              _matches([e.url.toString(), e.method, statusLabel(e), '${e.status}']))
-            e,
-      ];
+      Iterable<LogSpyNetworkEntry> all, bool Function(LogSpyNetworkEntry) shows) {
+    final s = context.ls;
+    return [
+      for (final e in all)
+        if (shows(e) &&
+            switch (_net) {
+              NetFilter.all => true,
+              NetFilter.failed => e.isFailed,
+              NetFilter.pending => e.isPending,
+            } &&
+            _matches([e.url.toString(), methodText(e), e.statusLine, statusText(s, e)]))
+          e,
+    ];
+  }
 
   List<LogSpyRouteEntry> _routeItems(Iterable<LogSpyRouteEntry> all) => [
         for (final e in all)
@@ -231,7 +248,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       context.ui.toast(context.ls.nothingToDownload);
       return;
     }
-    unawaited(exportToDevice(context.ui, text));
+    unawaited(exportToDevice(context.ui, text, part: _tab?.name));
   }
 
   void _downloadHar() {
@@ -241,46 +258,51 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       context.ui.toast(context.ls.harEmpty);
       return;
     }
-    unawaited(exportToDevice(context.ui, buildHar(items), har: true));
+    unawaited(exportToDevice(context.ui, buildHar(items), har: true, part: 'network'));
   }
 
-  void _downloadAll() => unawaited(
-      exportToDevice(context.ui, fullExport(context.runtime, storage: _storage ?? const [])));
+  void _downloadAll() => unawaited(exportToDevice(
+        context.ui,
+        fullExport(context.runtime, storage: _storage ?? const []),
+        part: 'all',
+      ));
 
   void _clear() {
-    context.runtime.store.clear();
-    setState(() {
-      _selecting = false;
-      _selected.clear();
-    });
-    context.ui.toast(context.ls.logsCleared);
+    final runtime = context.runtime;
+    final ui = context.ui;
+    final s = context.ls;
+    final snapshot = runtime.store.clearWithUndo();
+    setState(_places.clear);
+    ui
+      ..stopSelecting()
+      ..toast(
+        s.logsCleared,
+        actionLabel: s.undo,
+        onAction: () {
+          runtime.store.restore(snapshot);
+          ui.dismissToast();
+        },
+      );
   }
 
   void _copySelected() {
     final runtime = context.runtime;
-    final picked = runtime.store.logs.where((e) => _selected.contains(e.id));
+    final ui = context.ui;
+    final picked = runtime.store.logs.where((e) => ui.selected.contains(e.id));
     final text = consoleText(runtime, picked);
-    setState(() {
-      _selecting = false;
-      _selected.clear();
-    });
+    ui.stopSelecting();
     if (text.isEmpty) return;
     unawaited(copyText(context, text, context.ls.copiedLines));
   }
 
-  void _toggle(String id) {
-    setState(() {
-      if (!_selected.remove(id)) _selected.add(id);
-      if (_selected.isEmpty) _selecting = false;
-    });
-  }
+  void _setLevel(LogSpyLevel? level) => setState(() {
+        _level = level;
+        _places.remove(ViewerTab.console);
+      });
 
   void _selectTab(LogSpyTab tab) {
-    setState(() {
-      _tabKey = _keyOf(tab);
-      _selecting = false;
-      _selected.clear();
-    });
+    setState(() => _tabKey = _keyOf(tab));
+    context.ui.stopSelecting();
   }
 
   @override
@@ -290,7 +312,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     final ui = context.ui;
     final mq = MediaQuery.of(context);
     final embedded = LogSpyScope.of(context).embedded;
-    final wide = !embedded && mq.size.width >= 720;
+    final wide = !embedded && LogSpyViewerPanel.isPanelOn(mq.size);
     final inner = ListenableBuilder(
       listenable: Listenable.merge([runtime.store, runtime.diagnostics, runtime.changes, ui]),
       builder: (context, _) => _body(context),
@@ -312,8 +334,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
         child: inner,
       ),
     );
-    final viewer = GestureDetector(
+    // What only keeps touches from the app is nothing to read out.
+    return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
       onTap: wide ? ui.closeViewer : () {},
       child: wide
           ? ColoredBox(
@@ -324,21 +348,16 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 720),
                     child: GestureDetector(
-                        behavior: HitTestBehavior.opaque, onTap: () {}, child: panel),
+                      behavior: HitTestBehavior.opaque,
+                      excludeFromSemantics: true,
+                      onTap: () {},
+                      child: panel,
+                    ),
                   ),
                 ),
               ),
             )
           : panel,
-    );
-    if (embedded) return viewer;
-    // A light viewer over a dark app needs dark status bar icons. An empty
-    // style changes nothing.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: t.brightness == Brightness.light
-          ? SystemUiOverlayStyle.dark
-          : const SystemUiOverlayStyle(),
-      child: viewer,
     );
   }
 
@@ -367,17 +386,26 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     final storageItems = _storageItems();
 
     final s = context.ls;
+    final requested = ui.takeRequestedTab();
+    if (requested != null && _tabsOf(context.look).any((tab) => _keyOf(tab) == _keyOf(requested))) {
+      _tabKey = _keyOf(requested);
+    }
     final current = _current;
+    if (_builtIn(current) == ViewerTab.errors && store.unseenErrorCount > 0) {
+      scheduleMicrotask(store.markErrorsSeen);
+    }
+    final searching = _query.isNotEmpty;
+    // While searching they tell which tabs have the matches.
     final counts = <ViewerTab, int?>{
-      ViewerTab.console: store.logs.length,
-      ViewerTab.network: store.requests.where(store.showsRequest).length,
-      ViewerTab.routes: store.routes.length,
-      ViewerTab.errors: store.errors.length,
-      ViewerTab.storage: _storage?.length,
+      ViewerTab.console: searching ? consoleItems.length : store.logs.length,
+      ViewerTab.network:
+          searching ? networkItems.length : store.requests.where(store.showsRequest).length,
+      ViewerTab.routes: routeItems.length,
+      ViewerTab.errors: errorItems.length,
+      ViewerTab.storage: _storage == null ? null : storageItems.length,
       ViewerTab.system: null,
     };
 
-    final searching = _query.isNotEmpty;
     final Widget content;
     switch (_builtIn(current)) {
       case null:
@@ -385,26 +413,33 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       case ViewerTab.console:
         content = ConsoleList(
           entries: consoleItems.reversed.toList(),
+          place: _place(ViewerTab.console),
           emptyText: searching || _level != null ? s.consoleNoMatch : s.consoleEmpty,
-          selecting: _selecting,
-          selected: _selected,
-          onStartSelect: (id) => setState(() {
-            _selecting = true;
-            _selected.add(id);
-          }),
-          onToggleSelect: _toggle,
+          selecting: ui.selecting,
+          selected: ui.selected,
+          onToggleSelect: ui.toggleSelected,
         );
       case ViewerTab.network:
         content = NetworkList(
           entries: networkItems.reversed.toList(),
-          emptyText: searching || _net != NetFilter.all ? s.networkNoMatch : s.networkEmpty,
+          place: _place(ViewerTab.network),
+          emptyText: searching || _net != NetFilter.all
+              ? s.networkNoMatch
+              : !kIsWeb && runtime.config.capture.ioHttpClient
+                  ? s.networkEmpty
+                  : s.networkEmptyWrapped,
           onOpen: (e) => ui.showDetail(e.id),
         );
       case ViewerTab.routes:
-        content = RoutesList(entries: routeItems.reversed.toList());
+        content = RoutesList(
+          entries: routeItems.reversed.toList(),
+          place: _place(ViewerTab.routes),
+          emptyText: searching ? s.routesNoMatch : s.routesEmpty,
+        );
       case ViewerTab.errors:
         content = ConsoleList(
           entries: errorItems.reversed.toList(),
+          place: _place(ViewerTab.errors),
           expanded: true,
           emptyText: searching ? s.errorsNoMatch : s.errorsEmpty,
         );
@@ -414,6 +449,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           loading: _storageLoading,
           error: _storageError,
           enabled: runtime.config.capture.storage,
+          emptyText: searching ? s.storageNoMatch : s.storageEmpty,
           onRefresh: () => unawaited(_loadStorage()),
         );
       case ViewerTab.system:
@@ -486,7 +522,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
               Expanded(
                 child: TextField(
                   controller: _search,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(_places.clear),
                   style: TextStyle(color: t.foreground, fontSize: 14),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
@@ -504,7 +540,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
                         : IconButton(
                             icon: const Icon(Icons.clear, size: 18),
                             tooltip: s.clearSearch,
-                            onPressed: () => setState(_search.clear),
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _places.clear();
+                            }),
                           ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(corner(t, 24)),
@@ -523,81 +562,31 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
   }
 
   Widget _tabBar(LogSpyTheme t, Map<ViewerTab, int?> counts) {
-    final current = _current;
+    final current = _keyOf(_current);
     return Container(
       decoration: BoxDecoration(border: Border(bottom: hairline(t))),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: LsScrollRow(
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Row(
-          children: [
-            for (final tab in _tabsOf(context.look))
-              Semantics(
-                button: true,
-                selected: _keyOf(tab) == _keyOf(current),
-                child: InkWell(
-                  onTap: () => _selectTab(tab),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                            color:
-                                _keyOf(tab) == _keyOf(current) ? t.accentText : Colors.transparent,
-                            width: 2.5),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (tab.icon != null) ...[
-                          Icon(
-                            tab.icon,
-                            size: 16,
-                            color:
-                                _keyOf(tab) == _keyOf(current) ? t.foreground : t.mutedForeground,
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(
-                          _tabLabel(context.ls, tab),
-                          style: TextStyle(
-                            color:
-                                _keyOf(tab) == _keyOf(current) ? t.foreground : t.mutedForeground,
-                            fontSize: 14,
-                            fontWeight:
-                                _keyOf(tab) == _keyOf(current) ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                        ),
-                        if (counts[_builtIn(tab)] != null) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            '${counts[_builtIn(tab)]}',
-                            style: TextStyle(
-                              color: _builtIn(tab) == ViewerTab.errors &&
-                                      (counts[ViewerTab.errors] ?? 0) > 0
-                                  ? t.destructive
-                                  : t.mutedForeground,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        children: [
+          for (final tab in _tabsOf(context.look))
+            _TabButton(
+              key: ValueKey(_keyOf(tab)),
+              label: _tabLabel(context.ls, tab),
+              icon: tab.icon,
+              count: counts[_builtIn(tab)],
+              alarming: _builtIn(tab) == ViewerTab.errors,
+              selected: _keyOf(tab) == current,
+              onTap: () => _selectTab(tab),
+            ),
+        ],
       ),
     );
   }
 
   Widget _toolbar(LogSpyTheme t) {
     final s = context.ls;
-    if (_selecting && _tab == ViewerTab.console) {
+    final ui = context.ui;
+    if (ui.selecting && _tab == ViewerTab.console) {
       return Container(
         decoration: BoxDecoration(border: Border(bottom: hairline(t))),
         padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
@@ -605,7 +594,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           children: [
             Expanded(
               child: Text(
-                context.ui.fill(s.selectedCount, {'count': _selected.length}),
+                ui.fill(s.selectedCount, {'count': ui.selected.length}),
                 style: TextStyle(color: t.foreground, fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
@@ -617,10 +606,7 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
             IconButton(
               icon: const Icon(Icons.close),
               tooltip: s.cancelSelection,
-              onPressed: () => setState(() {
-                _selecting = false;
-                _selected.clear();
-              }),
+              onPressed: ui.stopSelecting,
             ),
           ],
         ),
@@ -628,16 +614,13 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
     }
     final chips = <Widget>[
       if (_tab == ViewerTab.console) ...[
-        LsChip(
-            label: s.filterAll,
-            selected: _level == null,
-            onTap: () => setState(() => _level = null)),
+        LsChip(label: s.filterAll, selected: _level == null, onTap: () => _setLevel(null)),
         for (final level in LogSpyLevel.values)
           LsChip(
             label: levelChipLabel(s, level),
             selected: _level == level,
             color: levelColor(t, level),
-            onTap: () => setState(() => _level = _level == level ? null : level),
+            onTap: () => _setLevel(_level == level ? null : level),
           ),
       ],
       if (_tab == ViewerTab.network)
@@ -649,7 +632,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
               NetFilter.pending => s.filterPending,
             },
             selected: _net == f,
-            onTap: () => setState(() => _net = f),
+            onTap: () => setState(() {
+              _net = f;
+              _places.remove(ViewerTab.network);
+            }),
           ),
     ];
     final clearable = _tab == ViewerTab.console ||
@@ -685,37 +671,21 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                LsScrollRow(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < chips.length; i++)
-                        Padding(
-                          padding: EdgeInsetsDirectional.only(end: i == chips.length - 1 ? 0 : 6),
-                          child: chips[i],
-                        ),
-                    ],
-                  ),
+                  children: [
+                    for (var i = 0; i < chips.length; i++)
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(end: i == chips.length - 1 ? 0 : 6),
+                        child: chips[i],
+                      ),
+                  ],
                 ),
                 Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 4, 2),
                   child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s.actions,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: t.mutedForeground,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      ...actions,
-                    ],
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: actions,
                   ),
                 ),
               ],
@@ -728,14 +698,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           child: Row(
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final c in chips)
-                        Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: c),
-                    ],
-                  ),
+                child: LsScrollRow(
+                  children: [
+                    for (final c in chips)
+                      Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: c),
+                  ],
                 ),
               ),
               if (chips.isNotEmpty)
@@ -750,6 +717,113 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
           ),
         );
       },
+    );
+  }
+}
+
+// The button of a tab. It comes into view when its tab is chosen.
+class _TabButton extends StatefulWidget {
+  const _TabButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.count,
+    required this.alarming,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData? icon;
+
+  /// How many entries the tab has. Null shows none.
+  final int? count;
+
+  /// Whether any entry at all is bad news.
+  final bool alarming;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_TabButton> createState() => _TabButtonState();
+}
+
+class _TabButtonState extends State<_TabButton> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selected) _comeIntoView(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_TabButton old) {
+    super.didUpdateWidget(old);
+    if (widget.selected && !old.selected) {
+      _comeIntoView(MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200));
+    }
+  }
+
+  // In the middle, so that the tabs next to it show too. Scrollable.ensureVisible
+  // would also move the app's page around a LogSpyViewer.
+  void _comeIntoView(Duration duration) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final button = mounted ? context.findRenderObject() : null;
+        if (button == null) return;
+        unawaited(Scrollable.of(context)
+            .position
+            .ensureVisible(button, alignment: 0.5, duration: duration, curve: Curves.easeOut));
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.lt;
+    final count = widget.count;
+    final color = widget.selected ? t.foreground : t.mutedForeground;
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: InkWell(
+        onTap: widget.onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                  color: widget.selected ? t.accentText : Colors.transparent, width: 2.5),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null) ...[
+                Icon(widget.icon, size: 16, color: color),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                widget.label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              if (count != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    color: widget.alarming && count > 0 ? t.destructive : t.mutedForeground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -18,6 +18,7 @@ class LogSpyStrings {
     this.textDirection,
     this.terms = const {},
     this.close = 'Close',
+    this.back = 'Back',
     this.cancel = 'Cancel',
     this.done = 'Done',
     this.copy = 'Copy',
@@ -48,6 +49,10 @@ class LogSpyStrings {
     this.keepLogs = 'Keep logs on this device',
     this.keepLogsHint = 'Needed for the viewer and for uploads.',
     this.viewLogs = 'View logs',
+    this.viewErrorsOne = 'View 1 error',
+    this.viewErrorsMany = 'View {count} errors',
+    this.viewNewErrorsOne = 'View 1 new error',
+    this.viewNewErrorsMany = 'View {count} new errors',
     this.settings = 'Settings',
     this.uploadLogs = 'Upload logs',
     this.uploadLogsNothing = 'Upload logs (nothing yet)',
@@ -91,18 +96,22 @@ class LogSpyStrings {
     this.filterAll = 'All',
     this.filterFailed = 'Failed',
     this.filterPending = 'Pending',
-    this.chipDebug = 'debug',
-    this.chipLog = 'log',
-    this.chipInfo = 'info',
-    this.chipWarn = 'warn',
-    this.chipError = 'error',
+    this.newEntries = '{count} new',
+    this.socketOpen = 'Open',
+    this.socketClosed = 'Closed {code}',
+    this.chipDebug = 'Debug',
+    this.chipLog = 'Log',
+    this.chipInfo = 'Info',
+    this.chipWarn = 'Warning',
+    this.chipError = 'Error',
     this.selectedCount = '{count} selected',
     this.cancelSelection = 'Cancel selection',
     this.copyAll = 'Copy all',
     this.downloadTab = 'Download this tab',
     this.downloadAll = 'Download all',
-    this.clear = 'Clear',
-    this.logsCleared = 'Logs cleared',
+    this.clear = 'Clear all logs',
+    this.logsCleared = 'All logs cleared',
+    this.undo = 'Undo',
     this.nothingToCopy = 'Nothing to copy yet.',
     this.nothingToDownload = 'Nothing to download yet.',
     this.copiedTab = 'Copied {name}',
@@ -113,11 +122,14 @@ class LogSpyStrings {
         'No console lines yet. print, debugPrint and LogSpy.log output appears here.',
     this.consoleNoMatch = 'Nothing matches. Clear the search or the level filter.',
     this.networkEmpty = 'No requests yet. Requests appear here as the app makes them.',
+    this.networkEmptyWrapped =
+        'No requests yet. Here LOGSPY can only see requests made with logspy_dio, LogSpyHttpClient or LogSpyWebSocketChannel.',
     this.networkNoMatch = 'No requests match. Clear the search or the filter.',
     this.errorsEmpty = 'No errors yet. Crashes and error logs appear here.',
     this.errorsNoMatch = 'No errors match your search.',
     this.routesEmpty =
         'No page changes yet. Moves between screens appear here once the app uses the LOGSPY navigator observer.',
+    this.routesNoMatch = 'No page changes match your search.',
     this.emptyValue = '(empty)',
     this.unnamed = '(unnamed)',
     this.stack = 'Stack',
@@ -126,6 +138,7 @@ class LogSpyStrings {
     this.storageReading = 'Reading saved values…',
     this.storageEmpty =
         'Nothing saved yet. Values the app keeps with SharedPreferences appear here.',
+    this.storageNoMatch = 'Nothing matches your search.',
     this.storageHeader = 'SharedPreferences',
     this.storageHeaderOne = 'SharedPreferences, {count} value',
     this.storageHeaderMany = 'SharedPreferences, {count} values',
@@ -135,6 +148,7 @@ class LogSpyStrings {
     this.copyMessages = 'Copy LOGSPY messages',
     this.messagesCopied = 'LOGSPY messages copied',
     this.noMessages = 'No messages from LOGSPY.',
+    this.systemNoMatch = 'Nothing on System matches your search.',
     this.warning = 'Warning',
     this.durationMs = '{count} ms',
     this.durationSeconds = '{count} s',
@@ -150,7 +164,12 @@ class LogSpyStrings {
     this.timeTaken = 'Time taken',
     this.started = 'Started',
     this.kind = 'Kind',
-    this.madeBy = 'Made by',
+    this.madeBy = 'Client',
+    this.failedAfter = 'Failed after {status}',
+    this.copyRequestBody = 'Copy request body',
+    this.copyResponseBody = 'Copy response body',
+    this.bodyCopied = 'Body copied',
+    this.showAll = 'Show all',
     this.error = 'Error',
     this.requestHeaders = 'Request headers',
     this.requestBody = 'Request body',
@@ -160,7 +179,7 @@ class LogSpyStrings {
     this.noRequestBody = 'No request body.',
     this.noResponseBody = 'No response body.',
     this.waitingForResponse = 'Waiting for the response.',
-    this.truncated = 'Showing the first {count} characters. Copy the request to get all of it.',
+    this.truncated = 'Showing the first {count} characters. Copy the body to get all of it.',
     this.badImage = 'This image could not be shown.',
     this.downloading = 'Downloading {name}',
     this.downloadFailed = 'Could not start the download.',
@@ -187,13 +206,17 @@ class LogSpyStrings {
   final TextDirection? textDirection;
 
   /// Translations for short words that come with the data: route steps (`push`,
-  /// `pop`, `page`, `dialog`, `sheet`), request kinds (`api`, `image`) and the
-  /// names on the System tab (`Device`, `Screen`, `Locale`). A word that is not
-  /// here is shown as it is.
+  /// `pop`, `page`, `dialog`, `sheet`), request kinds (`api`, `image`), the
+  /// names on the System tab (`Device`, `Screen`, `Locale`) and why a response
+  /// body is missing or cut (`Exceed maximum limit`). A word that is not here
+  /// is shown as it is.
   final Map<String, String> terms;
 
   /// Shared: `Close`
   final String close;
+
+  /// Shared: `Back`
+  final String back;
 
   /// Shared: `Cancel`
   final String cancel;
@@ -284,6 +307,18 @@ class LogSpyStrings {
 
   /// The sheet: `View logs`
   final String viewLogs;
+
+  /// The sheet: `View 1 error`
+  final String viewErrorsOne;
+
+  /// The sheet: `View {count} errors`
+  final String viewErrorsMany;
+
+  /// The sheet: `View 1 new error`
+  final String viewNewErrorsOne;
+
+  /// The sheet: `View {count} new errors`
+  final String viewNewErrorsMany;
 
   /// The sheet: `Settings`
   final String settings;
@@ -414,19 +449,28 @@ class LogSpyStrings {
   /// Viewer: `Pending`
   final String filterPending;
 
-  /// Viewer: `debug`
+  /// Viewer, above a list that is being read: `{count} new`
+  final String newEntries;
+
+  /// Network, a WebSocket: `Open`
+  final String socketOpen;
+
+  /// Network, a WebSocket and the code it was closed with: `Closed {code}`
+  final String socketClosed;
+
+  /// Viewer: `Debug`
   final String chipDebug;
 
-  /// Viewer: `log`
+  /// Viewer: `Log`
   final String chipLog;
 
-  /// Viewer: `info`
+  /// Viewer: `Info`
   final String chipInfo;
 
-  /// Viewer: `warn`
+  /// Viewer: `Warning`
   final String chipWarn;
 
-  /// Viewer: `error`
+  /// Viewer: `Error`
   final String chipError;
 
   /// Viewer: `{count} selected`
@@ -444,11 +488,14 @@ class LogSpyStrings {
   /// Viewer: `Download all`
   final String downloadAll;
 
-  /// Viewer: `Clear`
+  /// Viewer: `Clear all logs`
   final String clear;
 
-  /// Viewer: `Logs cleared`
+  /// Viewer: `All logs cleared`
   final String logsCleared;
+
+  /// Toast action: `Undo`
+  final String undo;
 
   /// Viewer: `Nothing to copy yet.`
   final String nothingToCopy;
@@ -477,6 +524,10 @@ class LogSpyStrings {
   /// Empty lists: `No requests yet. Requests appear here as the app makes them.`
   final String networkEmpty;
 
+  /// Viewer, on the web and where `ioHttpClient` is off: `No requests yet. Here
+  /// LOGSPY can only see requests made with logspy_dio, …`
+  final String networkEmptyWrapped;
+
   /// Empty lists: `No requests match. Clear the search or the filter.`
   final String networkNoMatch;
 
@@ -489,6 +540,9 @@ class LogSpyStrings {
   /// Empty lists: `No page changes yet. Moves between screens appear here once the app uses the
   /// LOGSPY navigator observer.`
   final String routesEmpty;
+
+  /// Empty lists: `No page changes match your search.`
+  final String routesNoMatch;
 
   /// Console, routes and storage: `(empty)`
   final String emptyValue;
@@ -511,6 +565,9 @@ class LogSpyStrings {
   /// Console, routes and storage: `Nothing saved yet. Values the app keeps with
   /// SharedPreferences appear here.`
   final String storageEmpty;
+
+  /// Empty lists: `Nothing matches your search.`
+  final String storageNoMatch;
 
   /// Console, routes and storage: `SharedPreferences`
   final String storageHeader;
@@ -538,6 +595,9 @@ class LogSpyStrings {
 
   /// System: `No messages from LOGSPY.`
   final String noMessages;
+
+  /// Empty lists: `Nothing on System matches your search.`
+  final String systemNoMatch;
 
   /// System: `Warning`
   final String warning;
@@ -584,8 +644,23 @@ class LogSpyStrings {
   /// A request: `Kind`
   final String kind;
 
-  /// A request: `Made by`
+  /// A request, the package it was made with: `Client`
   final String madeBy;
+
+  /// A request that broke off, with the status it had: `Failed after {status}`
+  final String failedAfter;
+
+  /// A request: `Copy request body`
+  final String copyRequestBody;
+
+  /// A request: `Copy response body`
+  final String copyResponseBody;
+
+  /// A request: `Body copied`
+  final String bodyCopied;
+
+  /// A request, under the first lines of a long body: `Show all`
+  final String showAll;
 
   /// A request: `Error`
   final String error;
@@ -614,7 +689,7 @@ class LogSpyStrings {
   /// A request: `Waiting for the response.`
   final String waitingForResponse;
 
-  /// A request: `Showing the first {count} characters. Copy the request to get all of it.`
+  /// A request: `Showing the first {count} characters. Copy the body to get all of it.`
   final String truncated;
 
   /// A request: `This image could not be shown.`

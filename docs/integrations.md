@@ -148,7 +148,7 @@ void main() {
 | Case | Code |
 | ---- | ---- |
 | `MaterialApp` | `navigatorObservers: [LogSpy.navigatorObserver]` |
-| go_router | `GoRouter(observers: [LogSpy.navigatorObserver], ...)` |
+| go_router | `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before version 17, also `observers: [LogSpy.createNavigatorObserver()]` in each `ShellRoute` and `StatefulShellBranch` |
 | auto_route | `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])` |
 | Nested navigators | One observer per navigator: `LogSpy.createNavigatorObserver()` |
 | Existing `builder` | `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))` |
@@ -157,7 +157,11 @@ void main() {
 
 `MaterialApp.router` takes the builder too: `builder: LogSpy.overlay`.
 
-Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove.
+From version 17, go_router tells the observers of the router about its shells too. Observers in the branches do no harm then: LOGSPY records each step once.
+
+Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove. Every console line also carries the page on top. With nested navigators, that is the page of the inner one, such as the open tab's. Going back to a tab that is still loaded opens no page. It is listed as a `replace` with the page that comes on display, and the lines after it carry that page.
+
+A page is listed by the name in its `RouteSettings`. With go_router, that is the name or path of the `GoRoute`, with its parameters filled in, as in `product/240`. A page without a name is listed by the widget of its `Page`, or as `Unnamed page`. Give dialogs and sheets a name with `routeSettings: RouteSettings(name: '/filter')`.
 
 ## How LOGSPY stays out of the way
 
@@ -195,14 +199,17 @@ Another package may replace a hook after LOGSPY. After the first frame, and agai
 
 One log line can reach LOGSPY by more than one road.
 
-- `debugPrint` output also ends up in `print`. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, for 10 seconds and drops one `print` copy of it. Only whole lines match.
+- `debugPrint` output also ends up in `print`, at about 12 KB per second. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, and drops one `print` copy of it. It forgets a line when no copies came for 10 seconds, and the oldest lines above 4 million characters. Only whole lines match.
+- Flutter prints each error it reports with `debugPrint`. LOGSPY has recorded the error by then, together with the widget or image Flutter names, and leaves this text out. What your own handler prints is recorded.
 - Talker prints each entry and also sends it on its stream. LOGSPY drops the printed copy that matches a line it already got from the stream, within 2 seconds.
-- Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first.
+- Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first. What is recorded in the meantime waits behind it, so the order stays that of your app.
 - Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry. A very long or unclosed box is sent in pieces; see [Memory limits](configuration.md#memory-limits).
 
 ### One row per request
 
 On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim from `LogSpyHttpClient` lasts only while the inner client sends, so a client that does not use `dart:io` leaves none behind. A claim from Dio expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
+
+A row starts when the app makes the request, before the connection. A server that cannot be reached shows as a pending request until the connection fails.
 
 ### Read-only
 

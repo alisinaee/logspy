@@ -15,7 +15,7 @@ There are two ways to make one:
 2. Tap the floating button, then **Upload logs**.
 3. Edit the **Title** if you like. The default is `Recording HH:mm`, in the time zone you set in `LogSpyConfig`.
 4. Write a **Note**. It is required. Say what others should look for.
-5. Tap **Upload**. On success the sheet says `Uploaded N items`, and the device starts a new recording.
+5. Tap **Upload**. On success the sheet says `Uploaded N items`, and the device starts a new recording. You can close the sheet meanwhile: a message then tells how it ended.
 
 If the upload fails, the sheet shows the reason and says `Your logs are still on the device. Try again.` Nothing is lost.
 
@@ -69,11 +69,11 @@ Other points:
 - The viewer's **Clear** button does not empty the recording buffer. A successful upload removes what it sent. System info stays for later recordings, and anything logged while the upload was running goes into the next one.
 - Bodies follow `maxBodyBytes` and the redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
 
-The last item of an upload is a `meta` item with the device name, title, current route, start and end times, log title and note.
+The last item of an upload is a `meta` item with the device name, title, current route (empty while the app has paused LOGSPY), start and end times, log title and note.
 
 ## How it is sent
 
-The device sends one `POST /api/v1/log/upload` as `multipart/form-data`. The query holds `project`, `title`, `deviceId`, `userAgent`, `logTitle` and `remark`. The file field is named `log` and the file is named `<time in ms>.json`. The request times out after 60 seconds.
+The device sends one `POST /api/v1/log/upload` as `multipart/form-data`. The query holds `project`, `title`, `deviceId`, `userAgent`, `logTitle` and `remark`. The file field is named `log` and the file is named `<time in ms>.json`. The upload fails when it does not finish in 60 seconds, and only one runs at a time.
 
 The file is a JSON array of items `{ type, timestamp, data }`. This is the panel's recording format, so the panel's recording viewer reads it unchanged.
 

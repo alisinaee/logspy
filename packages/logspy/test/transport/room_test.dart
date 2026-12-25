@@ -82,11 +82,23 @@ void main() {
       expect(e.owns(Uri.parse('http://example.com/x')), isFalse);
     });
 
-    test('owns a server given without a port', () {
-      final e = LogSpyEndpoints('logspy.example.com', ssl: true);
-      expect(e.owns(Uri.parse('https://logspy.example.com/api')), isTrue);
-      expect(e.owns(Uri.parse('https://logspy.example.com:8443/api')), isTrue);
-      expect(e.owns(Uri.parse('https://other.example.com/api')), isFalse);
+    test('owns only its own port when the address has none', () {
+      final tls = LogSpyEndpoints('dev.example.com', ssl: true);
+      expect(tls.owns(tls.joinRoom('abc')), isTrue);
+      expect(tls.owns(Uri.parse('https://dev.example.com/api')), isTrue);
+      expect(tls.owns(Uri.parse('https://dev.example.com:443/api')), isTrue);
+      // What dart:io opens for a WebSocket without a port.
+      expect(tls.owns(Uri(scheme: 'https', host: 'dev.example.com', port: 0)), isTrue);
+      expect(tls.owns(Uri.parse('https://dev.example.com:8443/api')), isFalse);
+      expect(tls.owns(Uri.parse('http://dev.example.com/api')), isFalse);
+      expect(tls.owns(Uri.parse('https://other.example.com/api')), isFalse);
+
+      final plain = LogSpyEndpoints('dev.example.com:80', ssl: false);
+      expect(plain.owns(plain.joinRoom('abc')), isTrue);
+      expect(plain.owns(Uri.parse('http://dev.example.com/api')), isTrue);
+      expect(plain.owns(Uri(scheme: 'http', host: 'dev.example.com', port: 0)), isTrue);
+      expect(plain.owns(Uri.parse('http://dev.example.com:8080/api')), isFalse);
+      expect(plain.owns(Uri.parse('https://dev.example.com/api')), isFalse);
     });
   });
 

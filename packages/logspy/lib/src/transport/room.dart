@@ -76,12 +76,18 @@ class LogSpyEndpoints {
   /// Whether [url] points at this server, so LOGSPY never records its own
   /// traffic.
   bool owns(Uri url) {
-    final base = Uri.tryParse('http://$server');
+    final base = Uri.tryParse(httpBase);
     if (base == null || base.host.isEmpty) return false;
     if (url.host.toLowerCase() != base.host.toLowerCase()) return false;
-    if (base.hasPort && url.port != base.port) return false;
+    if (_portOf(url) != base.port) return false;
     final prefix = base.path.replaceFirst(RegExp(r'/+$'), '');
     return prefix.isEmpty || url.path == prefix || url.path.startsWith('$prefix/');
+  }
+
+  // Dart gives 0 for a ws or wss address without a port.
+  static int _portOf(Uri url) {
+    if (url.port != 0) return url.port;
+    return url.isScheme('https') || url.isScheme('wss') ? 443 : 80;
   }
 }
 

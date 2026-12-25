@@ -96,14 +96,16 @@ export const MessageTable = ({ type, data, lead, extra }: Props) => {
       list = list.filter((item) => item.type === filterType);
     }
     if (!keyword) return list;
+    if (keyword.length > 200) {
+      return list.filter((item) => item.data.includes(keyword));
+    }
     try {
-      // eslint-disable-next-line no-eval
-      const regex = eval(`/${keyword}/`);
+      const regex = new RegExp(keyword);
       return list.filter(
-        (item) => item.data.includes(keyword) || item.data.match(regex),
+        (item) => item.data.includes(keyword) || regex.test(item.data),
       );
     } catch (e) {
-      return list;
+      return list.filter((item) => item.data.includes(keyword));
     }
   }, [data, keyword, filterType, type]);
 

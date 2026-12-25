@@ -8,6 +8,7 @@ import 'src/core/config.dart';
 import 'src/core/runtime.dart';
 import 'src/model/entries.dart';
 
+export 'src/capture/network/form_body.dart';
 export 'src/capture/network/recorder.dart' show LogSpyNetworkCall;
 export 'src/core/config.dart' show LogSpyLevel;
 
@@ -19,6 +20,9 @@ abstract final class LogSpyIntegration {
 
   /// Starts recording a request. Returns null when LOGSPY is off or the
   /// request should not be recorded.
+  ///
+  /// [body] is text, bytes, a JSON value, or a [LogSpyFormBody] for a
+  /// multipart form.
   ///
   /// Set [claimIo] when the request will go through `dart:io` afterwards
   /// (Dio's default adapter, `IOClient`), so the `dart:io` capture does not

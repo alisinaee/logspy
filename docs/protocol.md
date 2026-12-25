@@ -128,7 +128,7 @@ The panel sends these as `message` frames addressed to the device.
 | -------------- | ------ |
 | `debugger-online` | The history flush ([section 5](#5-history-flush)). `data.latestId` names the last message the panel already has. |
 | `refresh`, `data: "system"` | A `system` message. |
-| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture. |
+| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture, and not while tracking is off or the app has paused. |
 | `atom-detail` | The children of an expandable value, as `atom-detail-{id}`. |
 | `atom-getter` | A `null` atom as `atom-getter-{id}`. LOGSPY has no getters. |
 | `debug`, text starting with `/` | A command. One `console` message to the sender, `info` or `error`. See [Commands](remote-control.md#commands). |
@@ -156,7 +156,7 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 [ROUTE] <operation> <kind> <name> <address> <empty> <time in ms>
 ```
 
-`operation` is `push`, `pop`, `replace` or `remove`. `kind` is `page`, `dialog` or `sheet`. The panel's Routing tab reads these markers.
+`operation` is `push`, `pop`, `replace` or `remove`. `kind` is `page`, `dialog` or `sheet`. A tab that was opened before and comes on display again is a `replace`, with the page that comes on display. The panel's Routing tab reads these markers.
 
 ### Network
 
@@ -171,8 +171,12 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 Rules:
 
 - Headers are `[name, value]` pairs. Secret values in headers, bodies and URLs are replaced by `<redacted>` before sending.
+- `requestPayload` is the body as text. A multipart form is a list of `[name, value]` pairs, with `(file name="me.png" size=3)` as the value of a file. `postData` has the same form as lines of text.
+- A request body that was not kept is a note such as `(binary, 3 B)`, `(stream)` or `(text, 3.0 MB, over the limit)`.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
+- A request that failed has `status` 0, and `responseReason` holds the error. This is also so when the server had begun to answer. The reason then ends with that answer, such as `(after 200 OK)`.
 - A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
+- When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.
 - The same `id` is sent again for each state change. The panel updates the row.
 
 ### WebSocket

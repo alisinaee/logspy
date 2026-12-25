@@ -34,8 +34,8 @@ class LogSpyWebSocketMessage {
 
 /// A WebSocket as one request row.
 ///
-/// [status] is what the device shows (101, then 200). The wire copy carries
-/// the close or error code once there is one, as the JS SDK does.
+/// [status] is 101 once it is open and 200 when messages have passed. The wire
+/// copy carries the close or error code once there is one, as the JS SDK does.
 class LogSpyWebSocketEntry extends LogSpyNetworkEntry {
   /// Creates the entry.
   LogSpyWebSocketEntry({
@@ -56,8 +56,12 @@ class LogSpyWebSocketEntry extends LogSpyNetworkEntry {
   /// Kept messages, oldest first.
   Iterable<LogSpyWebSocketMessage> get messages => _messages;
 
-  /// Status for the next update on the wire, when it differs from [status].
-  int? wireStatus;
+  /// The code the socket was closed with, 1005 when none was given. Null while
+  /// it is open.
+  int? closeCode;
+
+  /// The reason that came with [closeCode], if any.
+  String? closeReason;
 
   /// The message the next update carries, if any.
   LogSpyWebSocketMessage? pending;
@@ -84,7 +88,23 @@ class LogSpyWebSocketEntry extends LogSpyNetworkEntry {
   int get bodySize => _chars;
 
   @override
-  bool get isFailed => error != null;
+  bool get isPending => status == 0 && closeCode == null && error == null;
+
+  /// Whether it ended in any other way than a normal close: 1000, 1001 or no
+  /// code. Codes from 4000 on are the app's own, and mostly mean trouble.
+  @override
+  bool get isFailed => error != null || !const {null, 1000, 1001, 1005}.contains(closeCode);
+
+  @override
+  String get statusLine {
+    if (error != null) return 'Failed';
+    if (closeCode != null) return 'Closed $closeCode ${closeReason ?? ''}'.trimRight();
+    return isPending ? 'Pending' : 'Open';
+  }
+
+  // The wire has a status of its own for that.
+  @override
+  bool get brokeOff => false;
 
   @override
   Map<String, Object?> toWire() {
@@ -93,7 +113,7 @@ class LogSpyWebSocketEntry extends LogSpyNetworkEntry {
       ...super.toWire(),
       'requestType': 'websocket',
       'responseType': '',
-      'status': wireStatus ?? status,
+      'status': error != null ? 400 : closeCode ?? status,
       'response': message == null
           ? null
           : {

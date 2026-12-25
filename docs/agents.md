@@ -109,13 +109,13 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `read_console` | `address`, `level?`, `search?`, `limit?` (50) | Console lines, newest last. |
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
-| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap is left out of the cURL. |
+| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap, or one the device did not keep, is left out of the cURL. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
 | `list_actions` | `address` | The actions the app added. |
 | `wait_for` | `address`, `log?`, `request?`, `error?`, `route?`, `timeout_seconds?` (30, up to 60) | The first new match. |
 | `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
-| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |
+| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
 
 With `--allow-control` there are five more:

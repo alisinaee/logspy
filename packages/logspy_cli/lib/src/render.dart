@@ -34,12 +34,12 @@ void printConsole(Cli cli, Map<String, Object?> item, {required bool json}) {
 void printRequest(Cli cli, Map<String, Object?> request, {required bool json}) {
   final view = requestJson(request);
   if (json) return cli.json(view);
-  final status = view['pending'] == true ? '...' : '${view['status'] ?? 'ERR'}';
-  final label = (status == '0' ? 'ERR' : status).padRight(4);
+  final status = view['pending'] == true ? '...' : statusLabel(request);
+  final label = status.padRight(4);
   final ms = view['durationMs'] == null ? '-' : '${view['durationMs']}ms';
   cli.io.out.writeln(
     '${clock(view['time'])} '
-    '${oneLine('${view['method']}').padRight(6)} '
+    '${oneLine(methodLabel(request)).padRight(6)} '
     '${view['failed'] == true ? cli.paint('31', label) : label} '
     '${ms.padLeft(7)}  ${oneLine('${view['url']}')}  '
     '${cli.paint('2', oneLine('${view['id']}'))}',

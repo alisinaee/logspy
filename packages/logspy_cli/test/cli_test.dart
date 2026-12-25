@@ -183,6 +183,7 @@ void main() {
       expect(map(failed.single), {
         'id': 'n1',
         'time': '2026-12-14T06:00:00.100Z',
+        'type': null,
         'method': 'GET',
         'url': 'https://api.test/items?page=1',
         'status': 500,
@@ -194,6 +195,27 @@ void main() {
         (await ok(['network', addr, '--search', 'login'])).out,
         isNot(contains('items')),
       );
+    });
+
+    test('network says how a WebSocket was closed', () async {
+      h.fake.history = [
+        for (final code in [200, 1000, 4000])
+          FakeServer.frame('network', {
+            'id': 's$code',
+            'method': 'GET',
+            'url': 'wss://api.test/$code',
+            'requestType': 'websocket',
+            'readyState': 4,
+            'status': code,
+          }),
+      ];
+      final all = (await ok(['network', addr])).out;
+      expect(all, contains(RegExp(r'WS +open .*/200')));
+      expect(all, contains(RegExp(r'WS +closed 1000 .*/1000')));
+      expect(all, contains(RegExp(r'WS +closed 4000 .*/4000')));
+      expect(all, isNot(contains('GET')));
+      final failed = (await ok(['network', addr, '--failed'])).out;
+      expect(failed.trim().split('\n'), [contains('/4000')]);
     });
 
     test('network --follow prints a request once, when it finishes', () async {
@@ -415,7 +437,10 @@ void main() {
 
   group('recordings and reports', () {
     test('list and show', () async {
-      expect((await ok(['recordings', 'list'])).out, contains('Checkout bug'));
+      expect(
+        (await ok(['recordings', 'list'])).out,
+        matches(RegExp(r'file-1 +Checkout bug +Shop +repro steps')),
+      );
       expect(
         map(
           list((await ok(['recordings', 'list', '--json'])).json).single,
@@ -423,6 +448,7 @@ void main() {
         'file-1',
       );
       final shown = await ok(['recordings', 'show', 'file-1']);
+      expect(shown.out, startsWith('title: Checkout bug\napp: Shop\n'));
       expect(shown.out, contains('compressed failure'));
       expect(shown.out, contains('https://api.test/rec'));
       final j = map(
@@ -651,6 +677,39 @@ void main() {
         h.fake.server,
         '--origin',
         'http://x',
+      ]);
+    });
+
+    test('setup and doctor use the saved server', () async {
+      h.file('pubspec.yaml')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('name: app\n');
+      Future<List<String>> ran(List<String> args) async {
+        h.ran.clear();
+        await h.call(args, server: false);
+        return h.ran.single.sublist(2);
+      }
+
+      expect(await ran(['doctor']), ['logspy:doctor']);
+      await h.call(['use', 'logspy.example.com', '--ssl'], server: false);
+      const saved = ['--server', 'logspy.example.com', '--ssl'];
+      expect(await ran(['doctor']), ['logspy:doctor', ...saved]);
+      expect(await ran(['setup', '--yes']), [
+        'logspy:setup',
+        ...saved,
+        '--yes',
+      ]);
+      for (final own in [
+        ['--server', '10.0.0.2:6752'],
+        ['--server=10.0.0.2:6752'],
+      ]) {
+        expect(await ran(['doctor', ...own]), ['logspy:doctor', ...own]);
+      }
+      h.env['LOGSPY_SERVER'] = '10.0.0.3:6752';
+      expect(await ran(['doctor']), [
+        'logspy:doctor',
+        '--server',
+        '10.0.0.3:6752',
       ]);
     });
 

@@ -6,6 +6,7 @@ import '../core/config.dart';
 import '../core/runtime.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
+import 'errors.dart';
 
 /// Captures `print` (through a zone) and `debugPrint` (by wrapping the
 /// global callback), without changing what the app prints.
@@ -29,12 +30,18 @@ class ConsoleCapture {
   // dropped.
   final RecentLines _fromAddOns = RecentLines(ttl: const Duration(seconds: 2));
 
-  final List<String> _pending = [];
+  // Printed lines, and what was recorded after them, in the order it came.
+  final List<void Function()> _pending = [];
   Timer? _pendingTimer;
+  bool _draining = false;
   final List<String> _box = [];
   int _boxChars = 0;
+  ({DateTime time, String page})? _boxStart;
   Timer? _boxTimer;
   Timer? _boxDeadline;
+
+  // The error that the app's own handler is dealing with now.
+  FlutterErrorDetails? _handling;
 
   DebugPrintCallback? _previousDebugPrint;
   DebugPrintCallback? _ourDebugPrint;
@@ -60,7 +67,9 @@ class ConsoleCapture {
         // A superseded wrapper only passes through.
         if (message != null && identical(ours, _ourDebugPrint)) {
           _expectPrinted(message, wrapWidth);
-          if (runtime.accepting) _queue(message, LogSpySource.debugPrint);
+          final handling = _handling;
+          final isCopy = handling != null && isErrorDump(message, handling);
+          if (runtime.accepting && !isCopy) _queue(message, LogSpySource.debugPrint);
         }
       } catch (_) {}
       previous(message, wrapWidth: wrapWidth);
@@ -90,6 +99,19 @@ class ConsoleCapture {
     _ourDebugPrint = null;
   }
 
+  /// Runs [handler], the app's own handler of an error that LOGSPY has
+  /// recorded. The text Flutter prints for the error is not recorded again.
+  /// Whatever else the handler prints is.
+  void whileHandling(FlutterErrorDetails details, void Function() handler) {
+    final outer = _handling;
+    _handling = details;
+    try {
+      handler();
+    } finally {
+      _handling = outer;
+    }
+  }
+
   /// Whether `debugPrint` is still LOGSPY's wrapper.
   bool get debugPrintHooked => _ourDebugPrint != null && identical(debugPrint, _ourDebugPrint);
 
@@ -110,12 +132,13 @@ class ConsoleCapture {
   /// Handles one `print` line.
   @visibleForTesting
   void onPrint(String line) {
-    if (_fromDebugPrint.takeLines(line)) return;
+    if (_fromDebugPrint.take(line)) return;
     // Decided now, not when the queue drains: resume() may come first.
     if (!runtime.accepting) return;
     // Group boxed output (Talker, logger) into one entry.
     final plain = stripAnsi(line);
     if (_box.isNotEmpty || plain.contains('┌')) {
+      _boxStart ??= _now;
       _box.add(line);
       _boxChars += line.length;
       _boxTimer?.cancel();
@@ -149,6 +172,7 @@ class ConsoleCapture {
     _boxTimer = _boxDeadline = _pendingTimer = null;
     _box.clear();
     _boxChars = 0;
+    _boxStart = null;
     _pending.clear();
   }
 
@@ -158,31 +182,50 @@ class ConsoleCapture {
     _boxDeadline?.cancel();
     _boxDeadline = null;
     _boxChars = 0;
+    final start = _boxStart;
+    _boxStart = null;
     if (_box.isEmpty) return;
     final text = _box.join('\n');
     _box.clear();
-    _queue(text, LogSpySource.print);
+    _queue(text, LogSpySource.print, start);
   }
+
+  ({DateTime time, String page}) get _now => (time: DateTime.now(), page: runtime.currentRoute);
 
   // Printed text waits one event-loop turn so an add-on's stream event for
   // the same log (delivered as a microtask) can mark it as a duplicate.
-  void _queue(String text, LogSpySource source) {
-    _pending.add('${source.index}\u0000$text');
+  void _queue(String text, LogSpySource source, [({DateTime time, String page})? from]) {
+    final (:time, :page) = from ?? _now;
+    _pending.add(() {
+      if (_fromAddOns.containedIn(cleanPrinted(text))) return;
+      // Paused lines were never queued, so what is here goes out.
+      runtime.emitLog(
+        level: levelOf(text),
+        parts: [text],
+        source: source,
+        time: time,
+        page: page,
+        ignorePause: true,
+      );
+    });
     _pendingTimer ??= Timer(Duration.zero, _drain);
+  }
+
+  /// Runs [publish] now, or after the printed lines that are waiting, so that
+  /// everything is listed in the order the app wrote it.
+  void inOrder(void Function() publish) {
+    _pending.isEmpty || _draining ? publish() : _pending.add(publish);
   }
 
   void _drain() {
     _pendingTimer = null;
     final items = List.of(_pending);
     _pending.clear();
-    for (final item in items) {
-      final split = item.indexOf('\u0000');
-      final source = LogSpySource.values[int.parse(item.substring(0, split))];
-      final text = item.substring(split + 1);
-      if (_fromAddOns.containedIn(cleanPrinted(text))) continue;
-      // Paused lines were never queued, so what is here goes out.
-      runtime.emitLog(level: levelOf(text), parts: [text], source: source, ignorePause: true);
+    _draining = true;
+    for (final publish in items) {
+      runtime.safely(publish);
     }
+    _draining = false;
   }
 
   /// Guesses a level from common markers such as `[error]` or `WARNING`.

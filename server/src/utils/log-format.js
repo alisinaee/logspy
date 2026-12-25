@@ -5,14 +5,66 @@ export const LOST_REQUEST_BODIES = new Set([
   '[object Object]',
 ]);
 
+// What LOGSPY writes in place of a request body it did not keep.
+const BODY_NOTE_REGEX =
+  /^\((?:stream|(?:binary|image), [\d.]+ [KM]?B|(?:text|json), [\d.]+ \w+, over the limit|body over the \d+ KB limit)\)$/;
+
 export const shellQuote = (value) =>
   `'${String(value ?? '').replace(/'/g, `'\\''`)}'`;
+
+const HTTP_METHOD_TOKEN = /^[A-Za-z0-9_-]+$/;
+
+const safeMethod = (method) => {
+  const value = String(method || 'GET');
+  return HTTP_METHOD_TOKEN.test(value) ? value : shellQuote(value);
+};
+
+const safeFormFileName = (raw) => {
+  const cleaned = String(raw ?? '')
+    .replace(/[\x00-\x1F\x7F]/g, '')
+    .trim();
+  if (
+    !cleaned ||
+    cleaned.includes('/') ||
+    cleaned.includes('\\') ||
+    cleaned.includes(';') ||
+    cleaned === '.' ||
+    cleaned === '..' ||
+    cleaned.startsWith('~') ||
+    cleaned.startsWith('-') ||
+    cleaned.startsWith('@') ||
+    cleaned.startsWith('<')
+  ) {
+    return '';
+  }
+  return cleaned;
+};
+
+/**
+ * The --form value that sends a file, or null when it cannot be sent safely.
+ * curl ends the name at the first "=", and reads a comma outside of quotes as
+ * the start of another file.
+ */
+const formFile = (name, rawFileName) => {
+  const file = safeFormFileName(rawFileName);
+  if (!file || String(name).includes('=')) return null;
+  return /[,"]/.test(file)
+    ? `${name}=@"${file.replace(/"/g, '\\"')}"`
+    : `${name}=@${file}`;
+};
 
 const SECRET_HEADER_NAMES = new Set([
   'authorization',
   'proxy-authorization',
   'cookie',
   'set-cookie',
+  'x-api-key',
+  'x-auth-token',
+  'x-access-token',
+  'x-csrf-token',
+  'x-xsrf-token',
+  'x-session-token',
+  'x-session-id',
 ]);
 
 const HEADER_KEYS = new Set([
@@ -63,10 +115,26 @@ const cookieHeader = (cookie) => {
     .join(';');
 };
 
+export const lostRequestBody = (payload, contentType) => {
+  if (typeof payload !== 'string') return null;
+  if (LOST_REQUEST_BODIES.has(payload) || BODY_NOTE_REGEX.test(payload)) {
+    return payload;
+  }
+  // An image is kept as a data URL. An app can also send one as text.
+  if (contentType.startsWith('image/') && payload.startsWith('data:image/')) {
+    return payload.slice(5).split(';')[0];
+  }
+  return null;
+};
+
 export const buildCurlCommand = (row, cookie) => {
   const { url, method, requestHeader, requestPayload, withCredentials } =
     row || {};
-  const lines = [`curl -X ${method || 'GET'} ${shellQuote(url || '')}`];
+  // With -X HEAD, curl waits for a body that never comes.
+  const isHead = String(method || '').toUpperCase() === 'HEAD';
+  const lines = [
+    `curl ${isHead ? '--head' : `-X ${safeMethod(method)}`} ${shellQuote(url || '')}`,
+  ];
   const contentType = contentTypeOf(requestHeader);
   const isMultipart = contentType.includes('multipart/form-data');
   requestHeader?.forEach(([key, value]) => {
@@ -80,9 +148,14 @@ export const buildCurlCommand = (row, cookie) => {
   }
 
   const notes = [];
-  if (typeof requestPayload === 'string') {
-    if (LOST_REQUEST_BODIES.has(requestPayload)) {
-      notes.push(`body not captured: ${requestPayload}`);
+  const lost = lostRequestBody(requestPayload, contentType);
+  if (isHead) {
+    if (requestPayload?.length) {
+      notes.push('body left out: curl sends none with --head');
+    }
+  } else if (typeof requestPayload === 'string') {
+    if (lost) {
+      notes.push(`body not captured: ${lost}`);
     } else if (requestPayload) {
       lines.push(`  --data-raw ${shellQuote(requestPayload)}`);
     }
@@ -91,14 +164,19 @@ export const buildCurlCommand = (row, cookie) => {
       requestPayload.forEach(([key, value]) => {
         const fileName = fileNameFromPlaceholder(value);
         if (fileName === null) {
-          lines.push(`  --form ${shellQuote(`${key}=${value}`)}`);
+          // --form would read a file for a value that starts with @.
+          lines.push(`  --form-string ${shellQuote(`${key}=${value}`)}`);
           return;
         }
-        if (!fileName) {
-          notes.push(`file not captured: ${key}`);
+        const file = formFile(key, fileName);
+        if (!file) {
+          // A line break would end the comment, and the rest would run.
+          notes.push(
+            `file not captured: ${String(key).replace(/[\r\n]+/g, ' ')}`,
+          );
           return;
         }
-        lines.push(`  --form ${shellQuote(`${key}=@${fileName}`)}`);
+        lines.push(`  --form ${shellQuote(file)}`);
       });
     } else if (contentType.includes('application/x-www-form-urlencoded')) {
       requestPayload.forEach(([key, value]) => {

@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/runtime.dart';
+import '../format/text.dart';
 import 'customization.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -36,14 +39,31 @@ class LogSpyController extends ChangeNotifier {
   /// The open sheet.
   LogSpySheet sheet = LogSpySheet.none;
 
+  // The sheet that the open one was opened from.
+  LogSpySheet _from = LogSpySheet.none;
+
   /// Whether the viewer is open.
   bool viewerOpen = false;
+
+  LogSpyTab? _requestedTab;
 
   /// The request whose detail page is open.
   String? detailId;
 
+  /// Whether console lines are being selected.
+  bool selecting = false;
+
+  /// Ids of the selected lines.
+  final Set<String> selected = {};
+
   /// The message in the toast, if any.
   String? toastText;
+
+  /// Optional button text in the toast.
+  String? toastActionLabel;
+
+  /// Optional action callback for the toast button.
+  VoidCallback? toastAction;
 
   /// Whether the UI reads right to left. Set by the host.
   bool rtl = false;
@@ -67,27 +87,66 @@ class LogSpyController extends ChangeNotifier {
 
   /// Opens [value] above everything else.
   void openSheet(LogSpySheet value) {
+    _from = sheet;
     sheet = value;
     _changed();
   }
 
   /// Closes the open sheet.
   void closeSheet() {
-    sheet = LogSpySheet.none;
+    sheet = _from = LogSpySheet.none;
     _changed();
   }
+
+  /// Goes back to the sheet that the open one was opened from. Null when there
+  /// is none.
+  VoidCallback? get backToSheet => _from == LogSpySheet.none
+      ? null
+      : () {
+          sheet = _from;
+          _from = LogSpySheet.none;
+          _changed();
+        };
 
   /// Opens the viewer and closes any sheet.
   void openViewer() {
     viewerOpen = true;
-    sheet = LogSpySheet.none;
+    sheet = _from = LogSpySheet.none;
     _changed();
+  }
+
+  /// Opens the viewer directly on [tab] and closes any sheet.
+  void openViewerAt(LogSpyTab tab) {
+    _requestedTab = tab;
+    openViewer();
+  }
+
+  /// Returns and clears the tab requested by [openViewerAt], if any.
+  LogSpyTab? takeRequestedTab() {
+    final tab = _requestedTab;
+    _requestedTab = null;
+    return tab;
   }
 
   /// Closes the viewer.
   void closeViewer() {
     viewerOpen = false;
     detailId = null;
+    stopSelecting();
+  }
+
+  /// Selects the line with this [id], or takes it out again. The first one
+  /// starts selecting, and without any it ends.
+  void toggleSelected(String id) {
+    if (!selected.remove(id)) selected.add(id);
+    selecting = selected.isNotEmpty;
+    _changed();
+  }
+
+  /// Ends selecting.
+  void stopSelecting() {
+    selecting = false;
+    selected.clear();
     _changed();
   }
 
@@ -97,27 +156,53 @@ class LogSpyController extends ChangeNotifier {
     _changed();
   }
 
-  /// Shows a short message for a few seconds.
-  void toast(String message) {
+  /// Shows a short message for a few seconds, optionally with an action button.
+  void toast(
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration? duration,
+  }) {
     // An action may report after the overlay is gone.
     if (_disposed) return;
     toastText = message;
+    toastActionLabel = onAction == null ? null : actionLabel;
+    toastAction = actionLabel == null ? null : onAction;
     _toastTimer?.cancel();
-    _toastTimer = Timer(const Duration(seconds: 3), () {
-      toastText = null;
-      _changed();
-    });
+    _toastTimer = Timer(
+      duration ?? (toastAction != null ? const Duration(seconds: 6) : const Duration(seconds: 3)),
+      dismissToast,
+    );
     _changed();
   }
 
-  /// Closes the top-most layer. True when something was closed.
+  /// Hides the current toast immediately.
+  void dismissToast() {
+    if (_disposed) return;
+    _toastTimer?.cancel();
+    _toastTimer = null;
+    if (toastText == null && toastActionLabel == null && toastAction == null) return;
+    toastText = null;
+    toastActionLabel = null;
+    toastAction = null;
+    _changed();
+  }
+
+  /// Whether the viewer has a step to go back to before it closes.
+  bool get viewerHasStep => detailId != null || selecting;
+
+  /// Goes back one step. True when there was one.
   bool handleBack() {
     if (sheet != LogSpySheet.none) {
-      closeSheet();
+      (backToSheet ?? closeSheet)();
       return true;
     }
     if (detailId != null) {
       showDetail(null);
+      return true;
+    }
+    if (selecting) {
+      stopSelecting();
       return true;
     }
     if (viewerOpen) {
@@ -250,6 +335,15 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     onSurfaceVariant: t.mutedForeground,
   );
   const size = Size(64, 48);
+  final focusColor = t.foreground.withValues(alpha: 0.22);
+  final focusRing = BorderSide(color: t.foreground, width: 2);
+  final focusOverlay = WidgetStateProperty.resolveWith<Color?>(
+    (s) => s.contains(WidgetState.focused) ? focusColor : null,
+  );
+  WidgetStateProperty<BorderSide?> focusSide([BorderSide? idle]) =>
+      WidgetStateProperty.resolveWith<BorderSide?>(
+        (s) => s.contains(WidgetState.focused) ? focusRing : idle,
+      );
   return ThemeData(
     useMaterial3: true,
     brightness: t.brightness,
@@ -259,6 +353,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
     canvasColor: t.card,
     cardColor: t.card,
     dividerColor: t.border,
+    focusColor: focusColor,
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     textSelectionTheme: TextSelectionThemeData(
@@ -274,7 +369,7 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         foregroundColor: t.accentForeground,
         disabledBackgroundColor: t.muted,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -282,7 +377,9 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-        side: BorderSide(color: t.border.withValues(alpha: 0.6)),
+      ).copyWith(
+        side: focusSide(BorderSide(color: t.border.withValues(alpha: 0.6))),
+        overlayColor: focusOverlay,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -291,14 +388,14 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
         shape: shape,
         foregroundColor: t.accentText,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: t.foreground,
         disabledForegroundColor: t.mutedForeground,
-      ),
+      ).copyWith(side: focusSide(), overlayColor: focusOverlay),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -307,14 +404,25 @@ ThemeData buildLogSpyThemeData(LogSpyTheme t) {
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : t.muted,
       ),
-      trackOutlineColor: WidgetStateProperty.all(t.border.withValues(alpha: 0.5)),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.focused) ? t.foreground : t.border.withValues(alpha: 0.5),
+      ),
+      trackOutlineWidth: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.focused) ? 2 : null,
+      ),
+      overlayColor: focusOverlay,
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? t.accent : Colors.transparent,
       ),
       checkColor: WidgetStateProperty.all(t.accentForeground),
-      side: BorderSide(color: t.mutedForeground, width: 1.5),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => s.contains(WidgetState.focused)
+            ? focusRing
+            : BorderSide(color: t.mutedForeground, width: 1.5),
+      ),
+      overlayColor: focusOverlay,
     ),
   );
 }
@@ -342,11 +450,15 @@ class LsSheet extends StatelessWidget {
     required this.title,
     required this.onClose,
     required this.child,
+    this.onBack,
     this.leading,
   });
 
   /// Shown before the heading.
   final Widget? leading;
+
+  /// Goes back to where the sheet was opened from. Null shows no arrow.
+  final VoidCallback? onBack;
 
   /// The heading.
   final String title;
@@ -357,10 +469,18 @@ class LsSheet extends StatelessWidget {
   /// The content, scrolls when tall.
   final Widget child;
 
+  static const double _maxWidth = 560;
+
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
     final mq = MediaQuery.of(context);
+    // How far a cutout at the side reaches into the sheet.
+    final beside = math.max(0.0, (mq.size.width - _maxWidth) / 2);
+    final cutout = EdgeInsets.only(
+      left: math.max(0, mq.padding.left - beside),
+      right: math.max(0, mq.padding.right - beside),
+    );
     final keyboard = mq.viewInsets.bottom;
     final maxHeight = math.max(200.0, mq.size.height - mq.padding.top - keyboard - 16);
     final bottomInset = keyboard > 0 ? 0.0 : mq.padding.bottom;
@@ -369,6 +489,7 @@ class LsSheet extends StatelessWidget {
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onTap: onClose,
           child: ColoredBox(color: scrimColor(t)),
         ),
@@ -377,9 +498,10 @@ class LsSheet extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.only(bottom: keyboard),
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 560, maxHeight: maxHeight),
+              constraints: BoxConstraints(maxWidth: _maxWidth, maxHeight: maxHeight),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
                 onTap: () {},
                 child: Material(
                   color: t.card,
@@ -393,9 +515,17 @@ class LsSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+                        padding: cutout.add(
+                          EdgeInsetsDirectional.only(start: onBack == null ? 16 : 4, end: 4),
+                        ),
                         child: Row(
                           children: [
+                            if (onBack != null)
+                              IconButton(
+                                icon: const Icon(Icons.arrow_back),
+                                tooltip: context.ls.back,
+                                onPressed: onBack,
+                              ),
                             if (leading != null) leading!,
                             Expanded(
                               child: Semantics(
@@ -421,8 +551,15 @@ class LsSheet extends StatelessWidget {
                       Divider(height: 1, color: t.border.withValues(alpha: 0.35)),
                       Flexible(
                         child: SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-                          child: child,
+                          padding: cutout + EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+                          // A ListTile would keep clear of the cutout wherever
+                          // it is.
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            removeLeft: true,
+                            removeRight: true,
+                            child: child,
+                          ),
                         ),
                       ),
                     ],
@@ -437,8 +574,32 @@ class LsSheet extends StatelessWidget {
   }
 }
 
+/// A row that scrolls sideways when it needs more room than there is: by touch,
+/// with a trackpad, and by dragging it with a mouse too.
+class LsScrollRow extends StatelessWidget {
+  /// Creates a row.
+  const LsScrollRow({super.key, required this.children, this.padding});
+
+  /// What is in the row.
+  final List<Widget> children;
+
+  /// Room around [children], inside of what scrolls.
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context)
+            .copyWith(dragDevices: PointerDeviceKind.values.toSet(), scrollbars: false),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: padding,
+          child: Row(children: children),
+        ),
+      );
+}
+
 /// A filter chip with a 48 dp touch target.
-class LsChip extends StatelessWidget {
+class LsChip extends StatefulWidget {
   /// Creates a chip.
   const LsChip(
       {super.key, required this.label, required this.selected, required this.onTap, this.color});
@@ -456,36 +617,64 @@ class LsChip extends StatelessWidget {
   final Color? color;
 
   @override
+  State<LsChip> createState() => _LsChipState();
+}
+
+class _LsChipState extends State<LsChip> {
+  bool _focused = false;
+
+  Object? _activate(Intent _) {
+    widget.onTap();
+    return null;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.lt;
-    final c = color ?? t.accentText;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? c.withValues(alpha: 0.18) : t.muted,
-                borderRadius: BorderRadius.circular(corner(t, 17)),
-                border: Border.all(color: selected ? c : t.border.withValues(alpha: 0.35)),
-              ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: selected ? c : t.mutedForeground,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+    final selected = widget.selected;
+    final c = widget.color ?? t.accentText;
+    return FocusableActionDetector(
+      mouseCursor: SystemMouseCursors.click,
+      onShowFocusHighlight: (value) => setState(() => _focused = value),
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: _activate),
+        ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(onInvoke: _activate),
+      },
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: widget.label,
+        onTap: widget.onTap,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? c.withValues(alpha: 0.18) : t.muted,
+                  borderRadius: BorderRadius.circular(corner(t, 17)),
+                  border: Border.all(color: selected ? c : t.border.withValues(alpha: 0.35)),
+                ),
+                foregroundDecoration: _focused
+                    ? BoxDecoration(
+                        borderRadius: BorderRadius.circular(corner(t, 17)),
+                        border: Border.all(color: t.foreground, width: 2),
+                      )
+                    : null,
+                child: Text(
+                  widget.label,
+                  style: TextStyle(
+                    color: selected ? c : t.mutedForeground,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -661,6 +850,7 @@ class LsAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.primary = false,
+    this.destructive = false,
   });
 
   /// Leading icon.
@@ -675,6 +865,9 @@ class LsAction extends StatelessWidget {
   /// Whether to use the filled accent style.
   final bool primary;
 
+  /// Whether to highlight the action with the error colour.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final child = Row(
@@ -685,9 +878,22 @@ class LsAction extends StatelessWidget {
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],
     );
-    return primary
-        ? FilledButton(onPressed: onPressed, child: child)
-        : OutlinedButton(onPressed: onPressed, child: child);
+    if (primary) return FilledButton(onPressed: onPressed, child: child);
+    if (destructive) {
+      final t = context.lt;
+      final idle = BorderSide(color: t.destructive.withValues(alpha: 0.6));
+      return OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(foregroundColor: t.destructive).copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (s) =>
+                s.contains(WidgetState.focused) ? BorderSide(color: t.foreground, width: 2) : idle,
+          ),
+        ),
+        child: child,
+      );
+    }
+    return OutlinedButton(onPressed: onPressed, child: child);
   }
 }
 
@@ -729,42 +935,68 @@ class _LsElapsedState extends State<LsElapsed> {
   }
 }
 
-/// The toast at the bottom of the screen.
+/// The toast at the bottom of the screen (top on Android, clear of the system
+/// clipboard card).
 class LsToast extends StatelessWidget {
   /// Creates a toast.
-  const LsToast(this.text, {super.key});
+  const LsToast(this.text, {super.key, this.actionLabel, this.onAction});
 
   /// Message.
   final String text;
+
+  /// Optional action button label.
+  final String? actionLabel;
+
+  /// Optional action button callback.
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
     final mq = MediaQuery.of(context);
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: IgnorePointer(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Semantics(
-              liveRegion: true,
-              child: Material(
-                color: t.popover,
-                elevation: 6,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(corner(t, 12)),
-                  side: hairline(t),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
-                ),
-              ),
-            ),
+    final top = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final hasAction = actionLabel != null && onAction != null;
+    final card = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Semantics(
+        liveRegion: true,
+        child: Material(
+          color: t.popover,
+          elevation: 6,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(corner(t, 12)),
+            side: hairline(t),
+          ),
+          child: Padding(
+            padding: hasAction
+                ? const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4)
+                : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: hasAction
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: onAction,
+                        child: Text(actionLabel!),
+                      ),
+                    ],
+                  )
+                : Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
           ),
         ),
+      ),
+    );
+    return Align(
+      alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
+      child: Padding(
+        padding: top
+            ? EdgeInsets.fromLTRB(16, 16 + mq.padding.top, 16, 16)
+            : EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
+        child: hasAction ? card : IgnorePointer(child: card),
       ),
     );
   }
@@ -824,9 +1056,10 @@ String plainError(Object error) {
     'Exception: ',
     'Bad state: ',
     'Invalid argument(s): ',
-    'Invalid argument: '
+    'Invalid argument: ',
+    'TimeoutException: ',
   ]) {
     if (text.startsWith(prefix)) text = text.substring(prefix.length);
   }
-  return text.length > 200 ? '${text.substring(0, 200)}…' : text;
+  return wellFormed(text.length > 200 ? '${cutText(text, 200)}…' : text);
 }

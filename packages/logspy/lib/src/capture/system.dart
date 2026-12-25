@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 
 import '../core/version.dart';
 import '../platform/device_facts.dart';
 import '../platform/platform.dart' as platform;
 
-/// Device and app facts, collected once at start.
+/// Device and app facts, collected at start.
 @immutable
 class SystemSnapshot {
   /// Creates a snapshot.
@@ -51,9 +52,27 @@ class SystemSnapshot {
     );
   }
 
+  /// This snapshot with everything that can change as it is now: the screen,
+  /// its settings, and on the web the address of the page. Android tells the
+  /// size of the screen only after the app has started.
+  SystemSnapshot refreshed() => SystemSnapshot(
+        os: os,
+        osVersion: osVersion,
+        sections: {...sections, ..._baseSections()},
+      );
+
+  // The one of the binding, which a test can change.
+  static PlatformDispatcher get _dispatcher {
+    try {
+      return WidgetsBinding.instance.platformDispatcher;
+    } catch (_) {
+      return PlatformDispatcher.instance;
+    }
+  }
+
   static Map<String, Map<String, String>> _baseSections() {
-    final view = PlatformDispatcher.instance.views.firstOrNull;
-    final locale = PlatformDispatcher.instance.locale;
+    final dispatcher = _dispatcher;
+    final view = dispatcher.views.firstOrNull;
     return {
       'Runtime': {
         'LOGSPY': logspyVersion,
@@ -67,14 +86,14 @@ class SystemSnapshot {
         if (platform.isWeb) 'Page': platform.pageUrl,
       },
       'Screen': {
-        if (view != null) ...{
+        if (view != null && !view.physicalSize.isEmpty) ...{
           'Size': '${(view.physicalSize.width / view.devicePixelRatio).round()} × '
               '${(view.physicalSize.height / view.devicePixelRatio).round()} dp',
           'Pixel ratio': view.devicePixelRatio.toStringAsFixed(2),
         },
-        'Locale': locale.toLanguageTag(),
-        'Brightness': PlatformDispatcher.instance.platformBrightness.name,
-        'Text scale': PlatformDispatcher.instance.textScaleFactor.toStringAsFixed(2),
+        'Locale': dispatcher.locale.toLanguageTag(),
+        'Brightness': dispatcher.platformBrightness.name,
+        'Text scale': dispatcher.textScaleFactor.toStringAsFixed(2),
       },
     };
   }

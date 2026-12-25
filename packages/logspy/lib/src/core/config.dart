@@ -83,19 +83,40 @@ class LogSpyCapture {
     this.redactor,
   });
 
-  /// Body fields whose values are replaced by `<redacted>` by default.
+  /// Body fields whose values are replaced by `<redacted>` by default. Case,
+  /// `_` and `-` do not count: `access_token` is also `accessToken`.
   static const Set<String> defaultRedactedBodyKeys = {
     'password',
     'passwd',
     'pwd',
+    'new_password',
+    'old_password',
+    'current_password',
+    'confirm_password',
     'secret',
     'client_secret',
+    'client_assertion',
+    'private_key',
+    'authorization',
+    'cookie',
+    'set_cookie',
+    'jwt',
+    'bearer_token',
     'access_token',
     'refresh_token',
     'id_token',
+    'auth_token',
+    'session_id',
+    'session_token',
+    'csrf_token',
+    'xsrf_token',
     'token',
     'api_key',
     'apikey',
+    'otp',
+    'pin',
+    'cvv',
+    'cvv2',
   };
 
   /// URL query parameters whose values are replaced by default.
@@ -111,6 +132,10 @@ class LogSpyCapture {
     'x-api-key',
     'x-auth-token',
     'x-access-token',
+    'x-csrf-token',
+    'x-xsrf-token',
+    'x-session-token',
+    'x-session-id',
   };
 
   /// Capture `print` calls. Needs [LogSpy.run] or [LogSpy.zoneSpecification].
@@ -147,17 +172,19 @@ class LogSpyCapture {
 
   /// Field names whose values are replaced by `<redacted>` in the recorded
   /// copy of request and response bodies and WebSocket text messages.
-  /// Compared case-insensitively. An empty set turns this off.
+  /// Case, `_` and `-` do not count. An empty set turns this off.
   ///
   /// It covers JSON at any depth, form-encoded bodies and multipart text
   /// fields. Bodies that are neither JSON nor forms are left as they are, so a
   /// secret in XML, HTML, plain text or a server-sent event stream is
   /// recorded; use [redactor] for those. Console lines are not covered.
+  ///
+  /// Stored values with one of these names are hidden too.
   final Set<String> redactBodyKeys;
 
   /// URL query and fragment parameters whose values are replaced by
   /// `<redacted>` in the recorded URL, in URLs inside headers such as
-  /// `Referer`, and in error messages. Compared case-insensitively. An empty
+  /// `Referer`, and in error messages. Case, `_` and `-` do not count. An empty
   /// set turns this off. A URL nested inside another parameter is not looked
   /// into.
   final Set<String> redactQueryParams;

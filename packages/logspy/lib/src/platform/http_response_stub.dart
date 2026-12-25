@@ -1,8 +1,12 @@
 import 'package:http/http.dart' as http;
 
 /// [original] with [body] as its stream. A response that knows its final URL
-/// (after redirects) still does.
-http.StreamedResponse wrapResponse(http.StreamedResponse original, Stream<List<int>> body) {
+/// (after redirects) still does. [onDetach] is for platforms with sockets.
+http.StreamedResponse wrapResponse(
+  http.StreamedResponse original,
+  Stream<List<int>> body, {
+  void Function()? onDetach,
+}) {
   if (original case http.BaseResponseWithUrl(:final url)) {
     return _ResponseWithUrl(original, body, url);
   }

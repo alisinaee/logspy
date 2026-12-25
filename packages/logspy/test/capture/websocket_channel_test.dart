@@ -99,6 +99,34 @@ void main() {
     expect(items.join(), isNot(contains('SECRET')));
   });
 
+  test('tells how it ended', () async {
+    for (final (code, reason, wire, line, failed) in const [
+      (1000, null, 1000, 'Closed 1000', false),
+      (1001, 'moving on', 1001, 'Closed 1001 moving on', false),
+      (null, null, 1005, 'Closed 1005', false),
+      (1011, null, 1011, 'Closed 1011', true),
+      (4000, 'server said bye', 4000, 'Closed 4000 server said bye', true),
+    ]) {
+      final runtime = _on();
+      final channel = LogSpyWebSocketChannel(FakeChannel(), url: _url);
+      expect(_entry(runtime).isPending, isTrue);
+      expect(_entry(runtime).statusLine, 'Pending');
+      await channel.ready;
+      expect(_entry(runtime).isPending, isFalse);
+      expect(_entry(runtime).statusLine, 'Open');
+      channel.sink.add('one');
+      expect(_entry(runtime).statusLine, 'Open');
+      expect(_entry(runtime).isFailed, isFalse);
+      unawaited(channel.sink.close(code, reason));
+      final entry = _entry(runtime);
+      expect(entry.statusLine, line);
+      expect(entry.isFailed, failed, reason: line);
+      expect(entry.toWire()['status'], wire);
+      expect(describeRequest(entry), contains('Status: $line\n'));
+      LogSpyRuntime.reset();
+    }
+  });
+
   test('addStream records and forwards', () async {
     final runtime = _on();
     final inner = FakeChannel();

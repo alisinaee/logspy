@@ -19,6 +19,8 @@ docker run -d -p 6752:6752 \
   ghcr.io/alisinaee/logspy-server:latest
 ```
 
+The server runs as user `10001`. Volumes from older images belonged to root; the container hands them over when it starts.
+
 ## Password and config
 
 By default there is no password. Anyone who can reach the port can open the panel, so set one before you expose the server.
@@ -50,7 +52,13 @@ docker run -d -p 6752:6752 -v "$PWD/config.json:/app/config.json" ghcr.io/alisin
 }
 ```
 
-The server writes to `config.json` when you set a password through the environment, so a mounted file must be writable.
+The server writes to `config.json` when you set a password through the environment, so user `10001` must be able to read and write a mounted file: `sudo chown 10001 config.json`. The container does not change the owner of that file itself.
+
+## Production security
+
+- Run the container behind TLS (`https`/`wss`) and a VPN or reverse-proxy authentication; do not expose port `6752` directly to the public internet without a password and TLS.
+- Set both `AUTH_PASSWORD` and a random `JWT_SECRET`, and restrict `corsConfig.allowOrigins` in `config.json` to your own app origins.
+- The Docker image runs the server as a non-root user (`logspy`) on a pinned Alpine base. Only the start script runs as root, to hand over older volumes. To avoid that too, add `--user 10001` once the volumes belong to that user. Recordings load only from the server's own API origin (by `fileId`), the page preview runs no scripts, frames or plugins (it does load the styles, images and fonts of the page), and copied cURL commands quote unusual HTTP methods and reject unsafe multipart filenames.
 
 ## Build from source
 

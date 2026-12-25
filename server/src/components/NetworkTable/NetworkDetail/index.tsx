@@ -8,7 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ResolvedNetworkInfo } from '@/utils';
 import { message } from '@/utils/message';
 import { StatusCode } from '../StatusCode';
-import { validEntries } from '../utils';
+import { getTime, validEntries } from '../utils';
+import { durationOf, methodLabel } from '../request-info';
+import { formatDateTime } from '@/utils/clock';
 import { buildCurlCommand, responseLogText } from '../body-codec';
 import { QueryParamsBlock } from '../QueryParamsBlock';
 import { RequestPayloadBlock } from '../RequestPayloadBlock';
@@ -24,8 +26,18 @@ const EmptyHint = ({ text }: { text: string }) => (
   <div className="py-2 text-xs text-muted-foreground">{text}</div>
 );
 
+const GeneralRow = ({ label, value }: { label: string; value: string }) => (
+  <div>
+    <span className="font-semibold text-foreground">{label}: </span>
+    <span className="text-muted-foreground">{value}</span>
+  </div>
+);
+
 const HeadersTab = ({ data }: { data: ResolvedNetworkInfo }) => {
+  const { t } = useTranslation();
   const { requestHeader, responseHeader } = data;
+  const started = Number(data.startTime);
+  const duration = durationOf(data);
   return (
     <>
       <DetailSection label="General">
@@ -34,16 +46,21 @@ const HeadersTab = ({ data }: { data: ResolvedNetworkInfo }) => {
             <span className="font-semibold text-foreground">URL: </span>
             <span className="text-muted-foreground">{data.url}</span>
           </div>
-          <div>
-            <span className="font-semibold text-foreground">Method: </span>
-            <span className="text-muted-foreground">{data.method}</span>
-          </div>
+          <GeneralRow label="Method" value={methodLabel(data)} />
           <div className="flex items-center gap-1">
             <span className="font-semibold text-foreground">Status: </span>
             <span className="text-muted-foreground">
               <StatusCode data={data} />
             </span>
           </div>
+          <GeneralRow
+            label={t('network.started')}
+            value={started ? formatDateTime(started) : '-'}
+          />
+          <GeneralRow
+            label={t('network.duration')}
+            value={duration === null ? '-' : getTime(duration)}
+          />
         </div>
       </DetailSection>
       {[
@@ -160,13 +177,15 @@ export const NetworkDetail = memo(({ data, cookie }: Props) => {
       </div>
       <TabsList
         variant="line"
-        className="h-11 w-full justify-start overflow-x-auto rounded-none border-b border-border px-1 md:h-9"
+        // As high as its tabs, with the line under them inside: a row that
+        // scrolls sideways would otherwise scroll up and down too.
+        className="w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b border-border px-1 py-0 group-data-horizontal/tabs:h-auto"
       >
         {visible.map((key) => (
           <TabsTrigger
             key={key}
             value={key}
-            className="min-h-11 flex-none px-3 text-sm md:min-h-0"
+            className="h-11 flex-none px-3 text-sm group-data-horizontal/tabs:after:bottom-0 md:h-9 md:min-h-0"
           >
             {labels[key]}
           </TabsTrigger>

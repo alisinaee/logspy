@@ -16,6 +16,10 @@ FlutterErrorDetails _details([Object? error]) => FlutterErrorDetails(
       context: ErrorDescription('while building Foo'),
     );
 
+class _NoNetwork implements Exception {
+  const _NoNetwork();
+}
+
 void main() {
   late LogSpyRuntime runtime;
   late FlutterExceptionHandler? savedFlutter;
@@ -92,6 +96,26 @@ void main() {
       expect(previousPlatformCalls, ['constant', 'constant']);
     });
 
+    test('a const error is recorded for every throw, once each', () {
+      final hooks = ErrorHooks.install(runtime);
+      final logspyHandler = PlatformDispatcher.instance.onError!;
+      PlatformDispatcher.instance.onError = logspyHandler.call;
+      hooks.check();
+      // Three requests that fail at the same time: all pass the zone first,
+      // then the dispatcher, which may bring another stack object.
+      for (var i = 0; i < 3; i++) {
+        hooks.recordUncaught(const _NoNetwork(), StackTrace.current);
+      }
+      expect(runtime.store.logs, hasLength(3));
+      for (var i = 0; i < 3; i++) {
+        PlatformDispatcher.instance.onError!(const _NoNetwork(), StackTrace.current);
+      }
+      expect(runtime.store.logs, hasLength(3));
+      // One more, thrown outside the zone.
+      PlatformDispatcher.instance.onError!(const _NoNetwork(), StackTrace.current);
+      expect(runtime.store.logs, hasLength(4));
+    });
+
     test('works when there was no previous handler', () {
       FlutterError.onError = null;
       ErrorHooks.install(runtime);
@@ -104,6 +128,118 @@ void main() {
       runtime.store.dispose(); // harmless; the recording path must stay safe
       FlutterError.onError!(_details(_Throws()));
       expect(previousFlutterCalls, hasLength(1));
+    });
+
+    test('redacts URL secrets in Flutter and uncaught errors', () {
+      ErrorHooks.install(runtime);
+      FlutterError.onError!(_details(
+        StateError('failed https://u:PASS@api.test/cb?access_token=SECRET1#id_token=SECRET2'),
+      ));
+      PlatformDispatcher.instance.onError!(
+        StateError('boom https://api.test/x?api_key=SECRET3'),
+        StackTrace.empty,
+      );
+      final texts = [for (final e in runtime.store.logs) e.text];
+      expect(texts.join('\n'), isNot(contains('SECRET')));
+      expect(texts.join('\n'), isNot(contains('PASS')));
+      expect(texts.first,
+          contains('https://u:<redacted>@api.test/cb?access_token=<redacted>#id_token=<redacted>'));
+      expect(texts.last, contains('https://api.test/x?api_key=<redacted>'));
+    });
+  });
+
+  // In a browser it goes to console.error in a debug build, past debugPrint.
+  group('the text Flutter prints for an error', () {
+    late List<String> printed;
+
+    setUp(() {
+      printed = [];
+      debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+      FlutterError.onError = FlutterError.presentError;
+      FlutterError.resetErrorCount();
+      runtime.console.installDebugPrint();
+    });
+
+    List<String> texts() => [for (final e in runtime.store.logs) e.text];
+
+    test('is printed, and not a second entry', () async {
+      ErrorHooks.install(runtime);
+      FlutterError.onError!(_details());
+      FlutterError.onError!(_details(StateError('again')));
+      await Future<void>.delayed(Duration.zero);
+      if (kIsWeb) {
+        expect(printed, isEmpty);
+      } else {
+        expect(printed, hasLength(2));
+        expect(printed.first, startsWith('══╡ EXCEPTION CAUGHT BY WIDGETS LIBRARY'));
+        expect(printed.last, startsWith('Another exception was thrown: '));
+      }
+      expect(texts(), [contains('widget broke'), contains('again')]);
+    });
+
+    test('is left out with a reporter in between, whose own output stays', () async {
+      FlutterError.onError = (details) {
+        debugPrint('report 42 sent');
+        FlutterError.presentError(details);
+      };
+      final hooks = ErrorHooks.install(runtime);
+      // Sentry, set up after LOGSPY: it calls the handler that was there.
+      final before = FlutterError.onError!;
+      FlutterError.onError = (details) {
+        previousFlutterCalls.add(details);
+        before(details);
+      };
+      hooks.check();
+      FlutterError.onError!(_details());
+      await Future<void>.delayed(Duration.zero);
+      expect(previousFlutterCalls, hasLength(1));
+      expect(printed, hasLength(kIsWeb ? 1 : 2));
+      expect(texts(), [contains('widget broke'), 'report 42 sent']);
+    });
+
+    test('is recorded when the app prints an error itself', () async {
+      ErrorHooks.install(runtime);
+      FlutterError.dumpErrorToConsole(_details());
+      await Future<void>.delayed(Duration.zero);
+      expect(texts().single, startsWith('══╡ EXCEPTION CAUGHT BY WIDGETS LIBRARY'));
+    }, skip: kIsWeb);
+
+    test('has facts that are in the entry', () {
+      ErrorHooks.install(runtime);
+      FlutterError.onError!(FlutterErrorDetails(
+        exception: StateError('no image'),
+        library: 'image resource service',
+        context: ErrorDescription('resolving an image codec'),
+        informationCollector: () => [
+          DiagnosticsProperty<String>('Image provider', 'NetworkImage("https://a.test/1.png")'),
+          ErrorSpacer(),
+          ErrorHint('Check the address.'),
+        ],
+      ));
+      expect(
+        texts().single,
+        'Bad state: no image\n'
+        'Thrown resolving an image codec.\n'
+        'Image provider: NetworkImage("https://a.test/1.png")\n'
+        'Check the address.',
+      );
+    });
+
+    test('is known in a release build too: the error, then its stack', () {
+      final details = FlutterErrorDetails(
+        exception: StateError('no image'),
+        stack:
+            StackTrace.fromString('#0      load (package:a/a.dart:1:2)\n#1      main (b.dart:3)'),
+      );
+      expect(isErrorDump('Bad state: no image', details), isTrue);
+      expect(isErrorDump('#0      load (package:a/a.dart:1:2)', details), isTrue);
+      expect(isErrorDump('#1      main (b.dart:3)\n(elided 2 frames)', details), isTrue);
+      expect(isErrorDump('retrying', details), isFalse);
+      // Words and numbers that are somewhere in the stack are the app's own.
+      expect(isErrorDump('main', details), isFalse);
+      expect(isErrorDump('1', details), isFalse);
+      expect(isErrorDump('', details), isFalse);
+      expect(isErrorDump('Another exception was thrown: x', details), isTrue);
     });
   });
 

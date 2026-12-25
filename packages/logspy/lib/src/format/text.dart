@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 final RegExp _ansi = RegExp(r'\x1b\[[0-9;]*[a-zA-Z]');
 final RegExp _boxChars = RegExp('[┌┐└┘│├┤┬┴┼─┄┈═║╔╗╚╝╟╢]');
 final RegExp _boxOnly = RegExp(r'^[┌┐└┘│├┤┬┴┼─┄┈═║╔╗╚╝╟╢\s_\-]+$');
@@ -29,4 +31,25 @@ String cleanPrinted(String text) {
     lines.removeLast();
   }
   return lines.join('\n');
+}
+
+/// [text] cut to [max] characters, never through a surrogate pair.
+String cutText(String text, int max) {
+  if (text.length <= max) return text;
+  final last = text.codeUnitAt(max - 1);
+  return text.substring(0, last >= 0xD800 && last <= 0xDBFF ? max - 1 : max);
+}
+
+/// [text] with `�` for half an emoji, as an app leaves it when it cuts a text
+/// in the wrong place. Flutter throws when it has to draw one.
+String wellFormed(String text) {
+  for (var i = 0; i < text.length; i++) {
+    final unit = text.codeUnitAt(i);
+    if (unit < 0xD800 || unit > 0xDFFF) continue;
+    final paired =
+        unit <= 0xDBFF && i + 1 < text.length && text.codeUnitAt(i + 1) & 0xFC00 == 0xDC00;
+    if (!paired) return utf8.decode(utf8.encode(text));
+    i++;
+  }
+  return text;
 }

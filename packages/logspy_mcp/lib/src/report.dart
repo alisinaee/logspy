@@ -87,7 +87,7 @@ String buildBugReport(
     out
       ..writeln()
       ..writeln(
-        '### ${oneLine('${r['method'] ?? '?'}')} ${statusLabel(r)} '
+        '### ${oneLine(methodLabel(r))} ${statusLabel(r)} '
         '`${oneLine('${r['url'] ?? ''}')}`',
       )
       ..writeln('${formatTime(r['startTime'])}, ${durationLabel(r)}');

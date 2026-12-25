@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/format/har.dart';
 import 'package:logspy/src/model/entries.dart';
+import 'package:logspy/src/model/form_field.dart';
 import 'package:logspy/src/model/websocket_entry.dart';
 
 Map<String, dynamic> _log(Iterable<LogSpyNetworkEntry> entries) =>
@@ -45,6 +46,36 @@ void main() {
     expect(response['status'], 201);
     expect(response['content'], {'size': 7, 'mimeType': 'application/json', 'text': '{"b":2}'});
     expect(response['redirectURL'], '');
+  });
+
+  test('a form has its fields, and a body that was not kept only a comment', () {
+    LogSpyNetworkEntry entry(String type, String body) => LogSpyNetworkEntry(
+          id: '1',
+          method: 'POST',
+          url: Uri.parse('https://a.test/i'),
+          startTime: DateTime(2026),
+          source: 'dio',
+          requestHeaders: [MapEntry('content-type', type)],
+          requestBody: body,
+        );
+    final form = entry('multipart/form-data', 'lines')
+      ..requestForm = const [
+        LogSpyFormField('user', 'Sara'),
+        LogSpyFormField.file('avatar', 'me.png', 3),
+      ];
+    final entries = _log([form, entry('application/zip', '(binary, 3 B)')])['entries'] as List;
+    expect([
+      for (final e in entries) ((e as Map)['request'] as Map)['postData']
+    ], [
+      {
+        'mimeType': 'multipart/form-data',
+        'params': [
+          {'name': 'user', 'value': 'Sara'},
+          {'name': 'avatar', 'fileName': 'me.png', 'comment': '3 bytes'},
+        ],
+      },
+      {'mimeType': 'application/zip', 'text': '', 'comment': 'Not captured: (binary, 3 B)'},
+    ]);
   });
 
   test('images are base64, and WebSocket messages are listed as Chrome does', () {
