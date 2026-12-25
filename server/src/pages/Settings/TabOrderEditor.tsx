@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
-import { FieldDocLink } from './FieldDocLink';
+import { SettingRow } from './SettingRow';
 import { HIDDEN_MENU_ITEMS, VIEWER_TABS } from './settings-model';
 
 const TAB_LABELS: Record<string, string> = {
@@ -67,13 +67,14 @@ export const TabsOrderEditor = ({
   );
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <FieldDocLink settingKey="ui.tabs" error={error} />
+    <SettingRow settingKey="ui.tabs" error={error}>
       <RadioGroup
         value={isCustom ? 'custom' : 'default'}
         disabled={disabled}
         onValueChange={(val) =>
-          onChange(val === 'custom' ? ([...VIEWER_TABS] as I.ViewerTabId[]) : null)
+          onChange(
+            val === 'custom' ? ([...VIEWER_TABS] as I.ViewerTabId[]) : null,
+          )
         }
         className="flex flex-wrap gap-4"
       >
@@ -154,7 +155,7 @@ export const TabsOrderEditor = ({
           )}
         </div>
       )}
-    </div>
+    </SettingRow>
   );
 };
 
@@ -179,8 +180,7 @@ export const HiddenMenuEditor = ({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <FieldDocLink settingKey="ui.hiddenMenuItems" error={error} />
+    <SettingRow settingKey="ui.hiddenMenuItems" error={error}>
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {(HIDDEN_MENU_ITEMS as I.BuiltInMenuItemId[]).map((item) => {
           const isHidden = hidden.includes(item);
@@ -210,6 +210,6 @@ export const HiddenMenuEditor = ({
           );
         })}
       </div>
-    </div>
+    </SettingRow>
   );
 };

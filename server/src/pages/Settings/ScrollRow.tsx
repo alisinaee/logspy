@@ -16,7 +16,7 @@ export const ScrollRow = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // The chosen tab may start outside the row.
     ref.current
-      ?.querySelector('[aria-selected="true"]')
+      ?.querySelector('[aria-selected="true"], [aria-current="page"]')
       ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     fade();
     window.addEventListener('resize', fade);

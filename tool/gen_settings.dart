@@ -457,7 +457,8 @@ String _markdown(Map<String, Object?> doc) {
       'matching URL entry counts. `tracking.remoteControl` can turn remote control off, but '
       'never back on for an app that set `remoteControl: false`. `tracking.mode` cannot '
       'make an on-demand app capture from the start, and a tester\'s saved choice on the '
-      'device wins over both.',
+      'device wins over both. `reports.errors` and `reports.requests` are off until set to '
+      '`true`, and stay off for an app that set `allowReports: false`.',
     )
     ..writeln(
       '- **Panel decides:** the look, the texts, the button, `ui.showButton`, the titles, the '

@@ -35,6 +35,7 @@ export const THEME_COLOR_NAMES = [
   'info',
 ];
 export const MAX_BUTTON_LABEL_LENGTH = 6;
+export const MAX_BREADCRUMBS = 50;
 export const MAX_FONT_FAMILY_LENGTH = 64;
 export const MAX_TIMEZONE_LENGTH = 24;
 
@@ -145,6 +146,9 @@ export const QA_STRING_PRESET = {
 };
 
 export const ALL_SETTING_KEYS = [
+  'reports.errors',
+  'reports.requests',
+  'reports.breadcrumbs',
   'privacy.headers',
   'privacy.keys',
   'privacy.patterns',
@@ -196,6 +200,11 @@ const isPlainObject = (v) =>
 /** Creates a fresh empty settings document. */
 export function createEmptySettings() {
   return {
+    reports: {
+      errors: null,
+      requests: null,
+      breadcrumbs: null,
+    },
     privacy: {
       headers: [],
       keys: [],
@@ -266,6 +275,7 @@ const nullableStr = (value) => {
   return value === '' ? null : value;
 };
 
+/** @returns {Record<string, number>} */
 const numberMap = (value) => {
   const out = {};
   if (!isPlainObject(value)) return out;
@@ -277,6 +287,7 @@ const numberMap = (value) => {
   return out;
 };
 
+/** @returns {Record<string, string>} */
 const stringMap = (value) => {
   const out = {};
   if (!isPlainObject(value)) return out;
@@ -295,6 +306,7 @@ const stringMap = (value) => {
  */
 export function normalizeSettings(raw) {
   const src = isPlainObject(raw) ? raw : {};
+  const reports = isPlainObject(src.reports) ? src.reports : {};
   const privacy = isPlainObject(src.privacy) ? src.privacy : {};
   const capture = isPlainObject(src.capture) ? src.capture : {};
   const tracking = isPlainObject(src.tracking) ? src.tracking : {};
@@ -304,6 +316,11 @@ export function normalizeSettings(raw) {
   const strings = isPlainObject(src.strings) ? src.strings : {};
 
   return {
+    reports: {
+      errors: nullableBool(reports.errors),
+      requests: nullableBool(reports.requests),
+      breadcrumbs: nullableNum(reports.breadcrumbs),
+    },
     privacy: {
       headers: stringList(privacy.headers),
       keys: stringList(privacy.keys),
@@ -363,6 +380,7 @@ export function cloneSettings(settings) {
   return normalizeSettings(settings);
 }
 
+/** @returns {Record<string, ReturnType<typeof normalizeSettings>>} */
 export function normalizeProjectsMap(rawProjects) {
   const out = {};
   if (!isPlainObject(rawProjects)) return out;
@@ -487,6 +505,11 @@ export function mergeProjectSettings(globalRaw, overrideRaw) {
   );
 
   return {
+    reports: {
+      errors: overrideValue(g.reports.errors, o.reports.errors),
+      requests: overrideValue(g.reports.requests, o.reports.requests),
+      breadcrumbs: overrideValue(g.reports.breadcrumbs, o.reports.breadcrumbs),
+    },
     privacy: {
       headers: unionCaseInsensitive(g.privacy.headers, o.privacy.headers),
       keys: unionCaseInsensitive(g.privacy.keys, o.privacy.keys),
@@ -868,6 +891,19 @@ function validateStrings(strings, prefix, errors) {
   }
 }
 
+function validateReports({ breadcrumbs }, prefix, errors) {
+  if (
+    breadcrumbs !== null &&
+    (!Number.isInteger(breadcrumbs) ||
+      breadcrumbs < 0 ||
+      breadcrumbs > MAX_BREADCRUMBS)
+  ) {
+    errors[
+      `${prefix}reports.breadcrumbs`
+    ] = `Steps must be a whole number from 0 to ${MAX_BREADCRUMBS}.`;
+  }
+}
+
 function validateUiThemeStrings(s, prefix, errors) {
   validateUi(s.ui, prefix, errors);
   validateTheme(s.theme, prefix, errors);
@@ -876,6 +912,7 @@ function validateUiThemeStrings(s, prefix, errors) {
 
 function validateOneSettings(raw, prefix, errors) {
   const s = normalizeSettings(raw);
+  validateReports(s.reports, prefix, errors);
   validatePrivacy(s.privacy, prefix, errors);
   validateCaptureAndTracking(s, prefix, errors);
   validateUiThemeStrings(s, prefix, errors);

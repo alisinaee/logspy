@@ -142,6 +142,21 @@ class _LabTabState extends State<LabTab> {
           );
         },
       ),
+      _LabAction(
+        label: 'Payment service down',
+        subtitle: 'A request that gets no answer',
+        icon: Icons.cloud_off_outlined,
+        tint: AppPalette.red,
+        doneBadge: 'no answer',
+        run: () async {
+          try {
+            // `.invalid` never resolves, so no server is ever reached.
+            await dio.post<Object?>('https://payments.example.invalid/v1/charges');
+          } on Exception catch (_) {
+            talker.warning('Payment service gave no answer');
+          }
+        },
+      ),
     ];
 
     final errorActions = <_LabAction>[

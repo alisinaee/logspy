@@ -638,6 +638,8 @@ void main() {
       'wait_for',
       'bug_report',
       'read_settings',
+      'list_issues',
+      'get_issue',
       'simulate_settings',
     ]);
     final call = await ask({

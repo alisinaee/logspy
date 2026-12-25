@@ -367,6 +367,47 @@ class LogSpyRemoteStrings {
       };
 }
 
+/// What the server stores of this device's errors and failed requests.
+@immutable
+class LogSpyRemoteReports {
+  /// Creates report settings.
+  const LogSpyRemoteReports({this.errors, this.requests, this.breadcrumbs});
+
+  /// Nothing set: reports are off.
+  static const LogSpyRemoteReports empty = LogSpyRemoteReports();
+
+  /// Whether errors are stored.
+  final bool? errors;
+
+  /// Whether failed requests are stored.
+  final bool? requests;
+
+  /// How many steps before an error go along, 0 to 50; 20 when null.
+  final int? breadcrumbs;
+
+  // A draft can switch reports off, never on: it must not make the server
+  // store what the published settings do not.
+  LogSpyRemoteReports _overlaid(LogSpyRemoteReports draft) => LogSpyRemoteReports(
+        errors: errors == true ? draft.errors ?? errors : errors,
+        requests: requests == true ? draft.requests ?? requests : requests,
+        breadcrumbs: draft.breadcrumbs ?? breadcrumbs,
+      );
+
+  /// Whether no report setting is set.
+  bool get isEmpty => errors == null && requests == null && breadcrumbs == null;
+
+  /// Whether this equals [other] field by field.
+  bool sameAs(LogSpyRemoteReports other) =>
+      errors == other.errors && requests == other.requests && breadcrumbs == other.breadcrumbs;
+
+  /// JSON representation matching the server wire format.
+  Map<String, Object?> toJson() => {
+        'errors': errors,
+        'requests': requests,
+        'breadcrumbs': breadcrumbs,
+      };
+}
+
 /// Remote settings returned by `GET /api/v1/settings?project=<project>`.
 @immutable
 class LogSpyRemoteSettings {
@@ -380,6 +421,7 @@ class LogSpyRemoteSettings {
     this.ui = LogSpyRemoteUi.empty,
     this.theme = LogSpyRemoteTheme.empty,
     this.strings = LogSpyRemoteStrings.empty,
+    this.reports = LogSpyRemoteReports.empty,
     this.ignored = const [],
   });
 
@@ -463,6 +505,9 @@ class LogSpyRemoteSettings {
   /// Text direction, UI label overrides and vocabulary terms.
   final LogSpyRemoteStrings strings;
 
+  /// Which reports the server stores.
+  final LogSpyRemoteReports reports;
+
   /// Keys of the answer that were not known or not valid, and so left out.
   final List<String> ignored;
 
@@ -483,6 +528,7 @@ class LogSpyRemoteSettings {
         ui: ui._overlaid(draft.ui),
         theme: theme._overlaid(draft.theme),
         strings: strings._overlaid(draft.strings),
+        reports: reports._overlaid(draft.reports),
       );
 
   /// Parses the server envelope `{success: true, data: {version, settings: {...}}}`.
@@ -512,6 +558,7 @@ class LogSpyRemoteSettings {
           'ui': ui.toJson(),
           'theme': theme.toJson(),
           'strings': strings.toJson(),
+          'reports': reports.toJson(),
         },
       };
 
@@ -534,6 +581,7 @@ class LogSpyRemoteSettings {
       ui: _parseUi(rawSettings['ui']),
       theme: _parseTheme(rawSettings['theme']),
       strings: _parseStrings(rawSettings['strings']),
+      reports: _parseReports(rawSettings['reports']),
     );
     final ignored = <String>[];
     _findIgnored(rawSettings, parsed.toJson()['settings'], '', ignored);
@@ -550,6 +598,7 @@ class LogSpyRemoteSettings {
         ui: ui,
         theme: theme,
         strings: strings,
+        reports: reports,
         ignored: List.unmodifiable(ignored),
       );
 
@@ -719,6 +768,16 @@ class LogSpyRemoteSettings {
       textDirection: direction,
       overrides: Map.unmodifiable(overrides),
       terms: Map.unmodifiable(terms),
+    );
+  }
+
+  static LogSpyRemoteReports _parseReports(Object? raw) {
+    if (raw is! Map) return LogSpyRemoteReports.empty;
+    final steps = raw['breadcrumbs'];
+    return LogSpyRemoteReports(
+      errors: _asBool(raw['errors']),
+      requests: _asBool(raw['requests']),
+      breadcrumbs: steps is int && steps >= 0 && steps <= 50 ? steps : null,
     );
   }
 
@@ -908,6 +967,7 @@ class LogSpyRemoteSettings {
       privacy.sameAs(other.privacy) &&
       capture.sameAs(other.capture) &&
       tracking.sameAs(other.tracking) &&
+      reports.sameAs(other.reports) &&
       lookSameAs(other);
 
   /// Fetches settings from [uri]. Returns null on any error or oversize answer;

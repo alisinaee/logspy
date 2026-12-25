@@ -8,7 +8,7 @@ Every setting you can configure from the [Admin Panel](admin-panel.md), test in 
 
 **What the app's own code limits, the panel cannot open. Everything else the panel decides.**
 
-- **App limit wins:** a `capture.*` switch is on only when the app and the server have it on; redaction names and patterns and `capture.ignoreUrls` are joined with the app's own; byte limits are the lowest. Once the server has a body limit, every matching URL entry counts. `tracking.remoteControl` can turn remote control off, but never back on for an app that set `remoteControl: false`. `tracking.mode` cannot make an on-demand app capture from the start, and a tester's saved choice on the device wins over both.
+- **App limit wins:** a `capture.*` switch is on only when the app and the server have it on; redaction names and patterns and `capture.ignoreUrls` are joined with the app's own; byte limits are the lowest. Once the server has a body limit, every matching URL entry counts. `tracking.remoteControl` can turn remote control off, but never back on for an app that set `remoteControl: false`. `tracking.mode` cannot make an on-demand app capture from the start, and a tester's saved choice on the device wins over both. `reports.errors` and `reports.requests` are off until set to `true`, and stay off for an app that set `allowReports: false`.
 - **Panel decides:** the look, the texts, the button, `ui.showButton`, the titles, the time zone and `tracking.keepLastRun` override the app when set. Leaving a field unset (`null`) goes back to the app.
 - **Not in the panel:** `enabled`, `server`, `ssl`, `secret` and `project`, which are needed to find the settings, and code such as widgets and functions.
 - **Password required to write:** Saving or rolling back settings requires `AUTH_PASSWORD` on the server. Devices read settings without a password, so never put secrets in them.
@@ -421,4 +421,39 @@ Translate the short words the viewer shows for kinds of things, such as page, di
 - **Label:** Vocabulary term translations · **Type:** `string_map` · **Applies:** Live · **Rule:** panel decides
 - **Constraints:** Max entries: `40` · Max length: `80` chars
 - **CLI:** `logspy settings set 'strings.terms={"page":"Screen"}'`
+
+## Reports
+
+Let devices report errors and failed requests to the server, where they are stored and listed as issues. Off until you switch it on.
+
+| Setting | Type | Applies | Rule | Summary |
+| --- | --- | --- | --- | --- |
+| [`reports.errors`](#setting-reports-errors) | `nullable_bool` | Live | app limit wins | Store errors |
+| [`reports.requests`](#setting-reports-requests) | `nullable_bool` | Live | app limit wins | Store failed requests |
+| [`reports.breadcrumbs`](#setting-reports-breadcrumbs) | `nullable_int` | Live | panel decides | Steps before an error |
+
+<a id="setting-reports-errors"></a>
+### `reports.errors`
+
+Store every error on this server and list it under Issues. A report has the message, stack trace, screen, app version, device, the id from identify and the steps before it, with secrets hidden. Leave it empty to keep it off. If the app's code switched reports off, it stays off. Needs an app with a LOGSPY newer than 1.2.0. In code: LogSpyConfig.allowReports.
+
+- **Label:** Store errors · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set reports.errors=true`
+
+<a id="setting-reports-requests"></a>
+### `reports.requests`
+
+Store every request that got no answer or a status of 500 and above, and list it under Issues. A report has the method, address, status, time taken, screen, app version, device, the id from identify and the steps before it, with secrets hidden. Bodies and headers are never sent. Leave it empty to keep it off. If the app's code switched reports off, it stays off. Needs an app with a LOGSPY newer than 1.2.0. In code: LogSpyConfig.allowReports.
+
+- **Label:** Store failed requests · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set reports.requests=true`
+
+<a id="setting-reports-breadcrumbs"></a>
+### `reports.breadcrumbs`
+
+How many steps before the error go along with a report, 0 to 50. A step is a log line, a screen, a request or an earlier error, with secrets hidden. 0 sends none. Leave it empty for 20. It does nothing while both kinds of report are off.
+
+- **Label:** Steps before an error · **Type:** `nullable_int` · **Applies:** Live · **Rule:** panel decides
+- **Constraints:** Range: `0 .. 50`
+- **CLI:** `logspy settings set reports.breadcrumbs=30`
 

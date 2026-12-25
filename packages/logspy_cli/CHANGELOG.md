@@ -1,14 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-25
+
+- Added: `logspy issues [list]`, `issues show` and `issues resolve|ignore|reopen` for the errors and failed requests a server newer than 1.2.0 stores; `settings` keeps the new `reports` group and still saves to older servers.
+
+## 1.2.0 - 2026-12-25
 
 - Added: `logspy settings get|set|reset|schema|history|rollback|try|push` to read, change and try the server's settings.
 - Added: `logspy lab run` shows what a device would send under a set of settings, on 13 built-in samples or your own data, with or without a server. It exits 1 when a secret is visible and 2 on errors, for use in CI. `logspy lab open` opens the page.
 - Added: the bundled agent skills and `agent-guide` cover the settings and the Lab.
 - Fixed: in an app that logs a lot, whoever connected later saw no page steps and no errors from before. `logspy routes`, `errors` and `report` now keep them, up to 500 of each, after newer lines have pushed them out of the console ([#72](https://github.com/alisinaee/logspy/issues/72)).
-
-## 1.2.0 - 2026-12-25
-
 - `logspy network` shows when the device cut a body, with its real size, and leaves a cut request body out of the cURL command.
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added a screenshot, and expanded the README with badges, a live preview, and package family links.
 - Fixed: `logspy recordings` showed the name of the app as the title of a recording. It now shows the title it was saved with, and the app in a column of its own ([#20](https://github.com/alisinaee/logspy/issues/20)).

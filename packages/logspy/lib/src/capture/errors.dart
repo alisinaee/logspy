@@ -7,6 +7,7 @@ import '../core/runtime.dart';
 import '../format/redact_body.dart';
 import '../model/entries.dart';
 import '../protocol/atoms.dart';
+import '../reports/event.dart';
 
 /// Wraps `FlutterError.onError` and `PlatformDispatcher.onError`. Each
 /// wrapper calls the handler that was there before, so Sentry, Crashlytics
@@ -67,6 +68,7 @@ class ErrorHooks {
             source: LogSpySource.flutterError,
             tag: details.library,
             stackTrace: details.stack?.toString(),
+            errorType: errorTypeOf(details.exception),
           );
         }
       } catch (_) {}
@@ -126,6 +128,7 @@ class ErrorHooks {
         source: LogSpySource.uncaughtError,
         tag: 'uncaught',
         stackTrace: stack.toString(),
+        errorType: errorTypeOf(error),
       );
     } catch (_) {}
   }

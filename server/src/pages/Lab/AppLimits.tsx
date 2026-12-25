@@ -48,7 +48,7 @@ export const AppLimits = ({ limits, onChange }: AppLimitsProps) => {
   };
 
   return (
-    <Card className="gap-3 p-4">
+    <Card className="gap-3 p-4 border border-border/40 ring-0">
       <h2 className="m-0 text-sm font-semibold">
         <Button
           type="button"

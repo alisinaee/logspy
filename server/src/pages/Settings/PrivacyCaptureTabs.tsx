@@ -1,7 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { FieldDocLink } from './FieldDocLink';
+import { SettingGroup, SettingRow } from './SettingRow';
 import {
   BodyLimitEditor,
   NameListEditor,
@@ -51,6 +51,7 @@ export const PrivacyTab = ({
   errorPrefix,
   onPatch,
 }: TabProps) => {
+  const { t } = useTranslation();
   const { privacy } = settings;
 
   const updatePrivacy = (change: Partial<I.RemoteSettingsData['privacy']>) =>
@@ -109,8 +110,11 @@ export const PrivacyTab = ({
     });
 
   return (
-    <div className="flex flex-col gap-3">
-      <Card className="gap-4 p-4">
+    <>
+      <SettingGroup
+        title={t('settings.group.secrets', { defaultValue: 'Hidden secrets' })}
+        keys={['privacy.headers', 'privacy.keys', 'privacy.patterns']}
+      >
         <NameListEditor
           settingKey="privacy.headers"
           names={privacy.headers}
@@ -119,9 +123,6 @@ export const PrivacyTab = ({
           error={getErr(errors, errorPrefix, 'privacy.headers')}
           onChange={(headers) => updatePrivacy({ headers })}
         />
-      </Card>
-
-      <Card className="gap-4 p-4">
         <NameListEditor
           settingKey="privacy.keys"
           names={privacy.keys}
@@ -130,31 +131,38 @@ export const PrivacyTab = ({
           error={getErr(errors, errorPrefix, 'privacy.keys')}
           onChange={(keys) => updatePrivacy({ keys })}
         />
-      </Card>
-
-      <Card className="gap-4 p-4">
-        <FieldDocLink
+        <SettingRow
           settingKey="privacy.patterns"
           error={getErr(errors, errorPrefix, 'privacy.patterns')}
-        />
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 text-sm font-semibold">Enforce on all devices</h2>
-          <p className="m-0 mb-1 text-xs text-muted-foreground">
-            Active by default on devices. Switch on to prevent apps from opting
-            out.
-          </p>
-          {renderPatternRows(DEFAULT_PATTERNS, true)}
-        </div>
-        <div className="flex flex-col gap-1 border-t border-border pt-3">
-          <h2 className="m-0 text-sm font-semibold">Optional patterns</h2>
-          <p className="m-0 mb-1 text-xs text-muted-foreground">
-            Off unless switched on here or enabled by the app.
-          </p>
-          {renderPatternRows(OPTIONAL_PATTERNS, false)}
-        </div>
-      </Card>
+        >
+          <div className="flex flex-col gap-1">
+            <h4 className="m-0 text-xs font-semibold">
+              Enforce on all devices
+            </h4>
+            <p className="m-0 text-xs text-muted-foreground">
+              Active by default on devices. Switch on to prevent apps from
+              opting out.
+            </p>
+            {renderPatternRows(DEFAULT_PATTERNS, true)}
+          </div>
+          <div className="flex flex-col gap-1">
+            <h4 className="m-0 text-xs font-semibold">Optional patterns</h4>
+            <p className="m-0 text-xs text-muted-foreground">
+              Off unless switched on here or enabled by the app.
+            </p>
+            {renderPatternRows(OPTIONAL_PATTERNS, false)}
+          </div>
+        </SettingRow>
+      </SettingGroup>
 
-      <Card className="gap-4 p-4">
+      <SettingGroup
+        title={t('settings.group.bodies', { defaultValue: 'Body size' })}
+        keys={[
+          'privacy.maxBodyBytes',
+          'privacy.bodyPreviewBytes',
+          'privacy.urlLimits',
+        ]}
+      >
         <BodyLimitEditor
           settingKey="privacy.maxBodyBytes"
           valueBytes={privacy.maxBodyBytes}
@@ -162,18 +170,13 @@ export const PrivacyTab = ({
           error={getErr(errors, errorPrefix, 'privacy.maxBodyBytes')}
           onChange={(maxBodyBytes) => updatePrivacy({ maxBodyBytes })}
         />
-        <div className="border-t border-border pt-4">
-          <BodyLimitEditor
-            settingKey="privacy.bodyPreviewBytes"
-            valueBytes={privacy.bodyPreviewBytes}
-            disabled={disabled}
-            error={getErr(errors, errorPrefix, 'privacy.bodyPreviewBytes')}
-            onChange={(bodyPreviewBytes) => updatePrivacy({ bodyPreviewBytes })}
-          />
-        </div>
-      </Card>
-
-      <Card className="gap-4 p-4">
+        <BodyLimitEditor
+          settingKey="privacy.bodyPreviewBytes"
+          valueBytes={privacy.bodyPreviewBytes}
+          disabled={disabled}
+          error={getErr(errors, errorPrefix, 'privacy.bodyPreviewBytes')}
+          onChange={(bodyPreviewBytes) => updatePrivacy({ bodyPreviewBytes })}
+        />
         <UrlLimitsEditor
           settingKey="privacy.urlLimits"
           limits={privacy.urlLimits}
@@ -181,8 +184,8 @@ export const PrivacyTab = ({
           error={getErr(errors, errorPrefix, 'privacy.urlLimits')}
           onChange={(urlLimits) => updatePrivacy({ urlLimits })}
         />
-      </Card>
-    </div>
+      </SettingGroup>
+    </>
   );
 };
 
@@ -205,14 +208,18 @@ export const CaptureTab = ({
   errorPrefix,
   onPatch,
 }: TabProps) => {
+  const { t } = useTranslation();
   const { capture } = settings;
 
   const updateCapture = (change: Partial<I.RemoteSettingsData['capture']>) =>
     onPatch({ ...settings, capture: { ...capture, ...change } });
 
   return (
-    <div className="flex flex-col gap-3">
-      <Card className="gap-3 p-4">
+    <>
+      <SettingGroup
+        title={t('settings.group.sends', { defaultValue: 'What devices send' })}
+        keys={CAPTURE_FIELDS.map((field) => `capture.${field}`)}
+      >
         {CAPTURE_FIELDS.map((field) => (
           <TriStateToggle
             key={field}
@@ -223,9 +230,14 @@ export const CaptureTab = ({
             onChange={(val) => updateCapture({ [field]: val })}
           />
         ))}
-      </Card>
+      </SettingGroup>
 
-      <Card className="gap-4 p-4">
+      <SettingGroup
+        title={t('settings.group.skipped', {
+          defaultValue: 'Skipped requests',
+        })}
+        keys={['capture.ignoreUrls']}
+      >
         <UrlListEditor
           settingKey="capture.ignoreUrls"
           items={capture.ignoreUrls}
@@ -234,7 +246,7 @@ export const CaptureTab = ({
           error={getErr(errors, errorPrefix, 'capture.ignoreUrls')}
           onChange={(ignoreUrls) => updateCapture({ ignoreUrls })}
         />
-      </Card>
-    </div>
+      </SettingGroup>
+    </>
   );
 };

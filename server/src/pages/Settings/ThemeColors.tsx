@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { contrastProblems, defaultColor, isHexColor } from './colors-model';
-import { FieldDocLink } from './FieldDocLink';
+import { SettingRow } from './SettingRow';
 import { THEME_COLOR_NAMES } from './settings-model';
 
 interface Problem {
@@ -45,8 +45,7 @@ export const ThemeColors = ({
     );
 
   return (
-    <div className="flex flex-col gap-3">
-      <FieldDocLink settingKey="theme.colors" error={error} />
+    <SettingRow settingKey="theme.colors" error={error}>
       {theme.preset !== 'dark' && theme.preset !== 'light' && (
         <p className="m-0 text-xs text-muted-foreground">
           Contrast and unset swatches use LOGSPY&apos;s dark theme. The
@@ -110,6 +109,6 @@ export const ThemeColors = ({
           );
         })}
       </ul>
-    </div>
+    </SettingRow>
   );
 };

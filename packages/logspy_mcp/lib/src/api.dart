@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'issues.dart';
+import 'text.dart';
+
 final _credential = RegExp(
   r'''((?:secret|password|passwd|pwd|token|api_?key|authorization|cookie)=|(?:Bearer|Basic) )[^&#\s'"`]+''',
   caseSensitive: false,
@@ -348,6 +351,69 @@ class LogspyApi {
     if (data is Map) return data.cast<String, Object?>();
     throw LogspyException('Server sent unexpected settings data.');
   }
+
+  /// A call to `/reports`, which servers up to 1.2.0 do not have.
+  Future<Map<String, Object?>> _reports(
+    String method,
+    Uri url, {
+    Object? body,
+    String? id,
+  }) async {
+    Object? decoded;
+    try {
+      final res = await _send(method, url, body: body);
+      // A server without the route may answer with the web page instead.
+      try {
+        decoded = jsonDecode(utf8.decode(res.bodyBytes));
+      } catch (_) {
+        throw LogspyException(oldServerForIssues);
+      }
+    } on LogspyException catch (e) {
+      if (e.message.contains('ISSUE_NOT_FOUND')) {
+        throw LogspyNotFoundException(
+          id == null
+              ? 'No such issue. List the issues for ids.'
+              : 'No issue with id "${oneLine(id)}". List the issues for ids.',
+        );
+      }
+      if (e.message.contains(RegExp('HTTP 40[45] '))) {
+        throw LogspyException(oldServerForIssues);
+      }
+      rethrow;
+    }
+    final data = _data(decoded);
+    if (data is Map) return data.cast<String, Object?>();
+    throw LogspyException(oldServerForIssues);
+  }
+
+  /// `GET /reports/issues`.
+  Future<Map<String, Object?>> listIssues(Map<String, Object?> query) =>
+      _reports('GET', uri('/reports/issues', query));
+
+  /// `GET /reports/issues/:id`.
+  Future<Map<String, Object?>> getIssue(String id, {String? range}) {
+    // The id is one path segment, not a path.
+    if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id)) {
+      throw LogspyNotFoundException(
+        'No issue with id "${oneLine(id)}". List the issues for ids.',
+      );
+    }
+    return _reports(
+      'GET',
+      uri('/reports/issues/$id', {'range': range}),
+      id: id,
+    );
+  }
+
+  /// `POST /reports/issues/status`.
+  Future<Map<String, Object?>> setIssueStatus(
+    List<String> ids,
+    String status,
+  ) => _reports(
+    'POST',
+    uri('/reports/issues/status'),
+    body: {'ids': ids, 'status': status},
+  );
 
   void close() => _client.close();
 }
