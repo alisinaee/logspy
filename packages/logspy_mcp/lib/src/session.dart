@@ -284,7 +284,11 @@ class RoomSession implements DeviceSession {
         case 'leave':
           if (content is Map) {
             final c = _map(content['connection']);
-            if (c != null && c['userId'] == 'Client') {
+            // A connection that was cut off leaves up to 30 s later, maybe
+            // after the device has joined again.
+            if (c != null &&
+                c['userId'] == 'Client' &&
+                c['address'] == _client?['address']) {
               _client = null;
               _requestedFor = null;
               _emit(LogspyEventKind.offline, const {});

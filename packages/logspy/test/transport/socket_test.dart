@@ -8,8 +8,10 @@ import 'package:http/testing.dart';
 import 'package:logspy/src/core/internal_log.dart';
 import 'package:logspy/src/protocol/messages.dart';
 import 'package:logspy/src/transport/room.dart';
+import 'package:logspy/src/transport/room_memory.dart';
 import 'package:logspy/src/transport/socket.dart';
 
+import '../support/memory_room_store.dart';
 import 'fake_channel.dart';
 
 const Map<String, Object?> _self = {'address': 'self-1', 'userId': 'Client'};
@@ -33,7 +35,12 @@ Map<String, Object?> _panelMessage(String type, Object? data, {Object? to = _sel
     };
 
 class Harness {
-  Harness({this.roomStatus = 200, int historyLimit = 5000, this.failChannels = 0}) {
+  Harness({
+    this.roomStatus = 200,
+    int historyLimit = 5000,
+    this.failChannels = 0,
+    MemoryRoomStore? store,
+  }) {
     client = MockClient((request) async {
       roomRequests.add(request);
       if (roomStatus != 200) return http.Response('x', roomStatus);
@@ -51,6 +58,8 @@ class Harness {
       onRequest: requests.add,
       onDebuggerJoined: () => joined++,
       secret: null,
+      memory: store == null ? null : _memory(store),
+      onRoomConfirmed: () => confirmed++,
       httpClient: client,
       historyLimit: historyLimit,
       channelFactory: (uri) {
@@ -77,10 +86,22 @@ class Harness {
   final requests = <LogSpyPanelRequest>[];
   final states = <LogSpyConnection>[];
   int joined = 0;
+  int confirmed = 0;
   late final http.Client client;
   late final LogSpySocket socket;
 
   FakeChannel get channel => channels.last;
+}
+
+LogSpyRoomMemory _memory(MemoryRoomStore store) =>
+    LogSpyRoomMemory(store: store, server: 'http://srv:1', locked: false);
+
+// A store that holds the room of the last run.
+MemoryRoomStore _lastRun(FakeAsync async) {
+  final store = MemoryRoomStore();
+  _memory(store).save('old-room');
+  async.flushMicrotasks();
+  return store;
 }
 
 Map<String, Object?> _msg(String type, String id) => makeMessage(type, {'id': id, 'n': id});
@@ -169,6 +190,112 @@ void main() {
       final infos = h.channel.sentOf('updateRoomInfo');
       expect(infos, hasLength(2));
       expect((((infos.last['content']! as Map)['info']! as Map))['name'], 'new');
+      h.socket.stop();
+    });
+  });
+
+  group('the room of the last run', () {
+    _timed('is joined without creating one, and shows after connect', (async) {
+      final h = Harness(store: _lastRun(async));
+      h.socket.start('d');
+      async.flushMicrotasks();
+      expect(h.roomRequests, isEmpty);
+      expect(h.uris.single.queryParameters['address'], 'old-room');
+      expect(h.socket.state.value, LogSpyConnection.online);
+      expect(h.socket.room, isNull);
+      h.channel.serverSend(_connectFrame());
+      async.flushMicrotasks();
+      expect(h.socket.room!.address, 'old-room');
+      expect(h.confirmed, 1);
+      h.socket.stop();
+    });
+
+    _timed('is replaced when the server ends the socket before connect', (async) {
+      final ends = <void Function(Harness)>[
+        (h) => h.channel.serverSend({'type': 'error', 'content': null}),
+        (h) => h.channel.serverSend({'type': 'close', 'content': null}),
+        (h) => h.channel.serverClose(),
+        (h) => async.elapse(const Duration(seconds: 10)), // no pong
+      ];
+      for (final end in ends) {
+        final store = _lastRun(async);
+        final h = Harness(store: store);
+        h.socket.start('d');
+        async.flushMicrotasks();
+        end(h);
+        async.flushMicrotasks();
+        expect(h.socket.state.value, LogSpyConnection.offline);
+        expect(h.socket.room, isNull);
+        expect(store.text, '');
+        async.elapse(const Duration(seconds: 2));
+        async.flushMicrotasks();
+        expect(h.roomRequests, hasLength(1));
+        expect(h.uris.last.queryParameters['address'], 'room-1');
+        expect(h.socket.room!.address, 'room-1');
+        expect(store.text, contains('"address":"room-1"'));
+        h.socket.stop();
+      }
+    });
+
+    _timed('is kept while the server cannot be reached', (async) {
+      final store = _lastRun(async);
+      final h = Harness(store: store, failChannels: 1);
+      h.socket.start('d');
+      async.flushMicrotasks();
+      expect(h.socket.state.value, LogSpyConnection.offline);
+      expect(h.socket.room, isNull);
+      async.elapse(const Duration(seconds: 2));
+      async.flushMicrotasks();
+      expect([for (final u in h.uris) u.queryParameters['address']], ['old-room', 'old-room']);
+      expect(h.roomRequests, isEmpty);
+      expect(store.text, contains('old-room'));
+      h.socket.stop();
+    });
+
+    _timed('is kept when the server closes it after connect', (async) {
+      final h = Harness(store: _lastRun(async));
+      h.socket.start('d');
+      async.flushMicrotasks();
+      h.channel.serverSend(_connectFrame());
+      h.channel.serverSend({'type': 'close', 'content': null});
+      async.flushMicrotasks();
+      expect(h.socket.room!.address, 'old-room');
+      async.elapse(const Duration(seconds: 2));
+      async.flushMicrotasks();
+      expect(h.uris.last.queryParameters['address'], 'old-room');
+      expect(h.roomRequests, isEmpty);
+      h.socket.stop();
+    });
+
+    _timed('a new room is saved for the next run', (async) {
+      final store = MemoryRoomStore();
+      final h = Harness(store: store);
+      h.socket.start('d');
+      async.flushMicrotasks();
+      expect(h.socket.room!.address, 'room-1');
+      expect(store.text, contains('"address":"room-1"'));
+      h.socket.stop();
+    });
+
+    _timed('a store that never answers delays connecting by 1 s', (async) {
+      final h = Harness(store: MemoryRoomStore(hangs: true));
+      h.socket.start('d');
+      async.elapse(const Duration(seconds: 1));
+      async.flushMicrotasks();
+      expect(h.socket.state.value, LogSpyConnection.online);
+      expect(h.roomRequests, hasLength(1));
+      h.socket.stop();
+    });
+
+    _timed('stop while asking leaves it for the next start', (async) {
+      final h = Harness(store: _lastRun(async));
+      h.socket.start('d');
+      h.socket.stop();
+      async.flushMicrotasks();
+      expect(h.channels, isEmpty);
+      h.socket.start('d');
+      async.flushMicrotasks();
+      expect(h.uris.single.queryParameters['address'], 'old-room');
       h.socket.stop();
     });
   });

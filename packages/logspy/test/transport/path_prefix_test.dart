@@ -20,7 +20,9 @@ void main() {
           startsWith('wss://example.com/logspy/api/v1/ws/room/join?'));
       expect(endpoints.uploadLog({}).path, '/logspy/api/v1/log/upload');
       expect(endpoints.debugLink(address: 'a', project: 'p'),
-          startsWith('https://example.com/logspy/devtools?'));
+          startsWith('https://example.com/logspy/#/devtools?'));
+      expect(endpoints.debugLink(address: 'a', project: 'p', locked: true),
+          'https://example.com/logspy/#/room-list');
     });
 
     test('owns only its own traffic', () {

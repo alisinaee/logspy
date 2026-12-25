@@ -120,7 +120,7 @@ Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs
 
 ![The LOGSPY web panel Network tab showing captured HTTP requests, status codes and timing](assets/panel-network.png)
 
-On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device.
+On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. The link stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret.
 
 ## 7. Check everything
 

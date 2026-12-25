@@ -879,7 +879,7 @@ Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs
 
 ![The LOGSPY web panel Network tab showing captured HTTP requests, status codes and timing](assets/panel-network.png)
 
-On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device.
+On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. The link stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret.
 
 ## 7. Check everything
 
@@ -1360,9 +1360,9 @@ void main() => LogSpy.run(
 | `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any spelling. An empty set turns it off. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
-`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token` and `x-session-id`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
 
-`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `token`, `api_key` and `apikey`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -1429,7 +1429,7 @@ LogSpy.version;       // the LOGSPY version
 | `LogSpy.log(message, {level, data, tag, stackTrace})` | Sends a line. `data` can be any value. Maps and lists expand in the panel. |
 | `LogSpy.isEnabled` | Whether LOGSPY is running. |
 | `LogSpy.connection` | `LogSpyConnection.off`, `connecting`, `online` or `offline`. |
-| `LogSpy.debugLink` | The panel link, once the room exists. |
+| `LogSpy.debugLink` | The panel link, once the room exists. It stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret. |
 | `LogSpy.openViewer()` | Needs `LogSpy.overlay` in the widget tree. |
 | `LogSpy.pause()`, `LogSpy.resume()` | Stop and restart capture. The panel cannot undo a pause. |
 | `LogSpy.tracking` | `ValueListenable<bool>`: is this device tracked? |
@@ -1477,7 +1477,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | ---- | ------------ |
 | Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying` or `LOGSPY is not connected`. |
 | Project, Room, LOGSPY | Your project name, the room id on the server and the LOGSPY version. |
-| Copy debug link | Copies the panel link for this device. Disabled until the room exists. |
+| Copy debug link | Copies the panel link for this device. Disabled until the room exists. The link stays the same when the app restarts, for 24 hours. On the web this goes for a reload of the tab. With a room secret it opens the device list, which asks for the secret. |
 | Track this device | Switch. The same one the panel has. Off means nothing is captured. |
 | Keep logs on this device | Switch. The viewer and uploads need it on. |
 | View logs | Opens the viewer. |
@@ -2227,6 +2227,8 @@ GET {ws}{api}/api/v1/ws/room/join
 
 `randomId` is a short random base-36 string (LOGSPY uses 11 characters). `forceCreate=true` makes the server create the room again with the same id when it forgot it, for example after a restart.
 
+LOGSPY joins the room of its last run again for 24 hours from when the room was made, without creating one, so the debug link keeps working. If the server answers with `error`, or the socket closes before `connect`, it forgets that room and creates a new one. A connection that was cut off stays listed for up to 30 s, so a room can hold two connections of one device. A panel or a tool follows the newest `Client`, which is last.
+
 The server's address is `{api}`. A path prefix is allowed, such as `host/logspy`, because LOGSPY builds every URL as `{scheme}://{api}/api/v1/...`.
 
 ## 3. Envelope
@@ -2288,6 +2290,7 @@ Frames that are not JSON text, or have no `type`, are ignored.
 - Retry after 2 s. Multiply the wait by 1.5 on each failure, up to 30 s. Reset the wait after a good connection.
 - A mobile app retries at once when it returns to the foreground.
 - If creating the room failed, create a new room on the next try. If only the socket failed, keep the room id.
+- The room of the last run is the exception until the server sends `connect`. If the socket opened and then ended before that, forget the room and create one. If the socket could not open, try the same room again.
 
 ## 5. History flush
 
@@ -2633,6 +2636,8 @@ With `LogSpyTracking.onDemand`, logs, requests and routes leave the device only 
 
 With `keepLastRun`, the end of each run is also written to the app's private storage on the device (the browser's local storage on the web), already redacted.
 
+LOGSPY also keeps the room's address there for up to 24 hours (on the web in the tab's session storage), so a restart keeps the debug link. Whoever has the link and can reach the server can watch the device, so treat it like a key.
+
 LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
@@ -2645,7 +2650,7 @@ LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is ke
 
 **URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, in route paths, and in Flutter and uncaught error messages. Passwords in URL user-info (`user:pass@host`) are always hidden too.
 
-**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the end of its name, is one of the names for bodies, as in `auth.token`, `userToken` or `maps_api_key`. Words are split at punctuation and at capital letters, so `token_expiry` is not replaced. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
 
 Add your own:
 
@@ -2718,7 +2723,7 @@ The panel password is a setting of the server, not of the app. The panel asks fo
 
 ## Room secret
 
-`LOGSPY_SECRET` (or `LogSpyConfig.secret`) locks one device. The app creates its room with `useSecret: true` and the secret. The panel asks for the secret before it opens that device. It protects single devices on a server that many people use. It is not a replacement for the panel password, and it travels in the join URL, so use TLS when it matters.
+`LOGSPY_SECRET` (or `LogSpyConfig.secret`) locks one device. The app creates its room with `useSecret: true` and the secret. The panel asks for the secret before it opens that device. The debug link then opens the device list, and never holds the secret. It protects single devices on a server that many people use. It is not a replacement for the panel password, and it travels in the join URL, so use TLS when it matters.
 
 ## Agents
 

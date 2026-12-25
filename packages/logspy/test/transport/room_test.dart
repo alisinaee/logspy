@@ -68,10 +68,17 @@ void main() {
     test('debugLink encodes address and group', () {
       final link =
           LogSpyEndpoints('h:1', ssl: false).debugLink(address: 'a/b c', project: 'my proj');
-      expect(link, 'http://h:1/devtools?address=a%2Fb+c&group=my+proj');
-      final parsed = Uri.parse(link);
+      expect(link, 'http://h:1/#/devtools?address=a%2Fb+c&group=my+proj');
+      // The panel routes by hash, so the query is inside the fragment.
+      final parsed = Uri.parse(Uri.parse(link).fragment);
       expect(parsed.queryParameters['address'], 'a/b c');
       expect(parsed.queryParameters['group'], 'my proj');
+    });
+
+    test('debugLink of a locked room opens the device list', () {
+      final link = LogSpyEndpoints('h:1', ssl: false)
+          .debugLink(address: 'room-1', project: 'p', locked: true);
+      expect(link, 'http://h:1/#/room-list');
     });
 
     test('owns matches host with port, and host alone', () {
