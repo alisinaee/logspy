@@ -25,6 +25,8 @@ import '../protocol/atoms.dart';
 import '../protocol/messages.dart';
 import '../recording/last_run.dart';
 import '../recording/recorder.dart';
+import '../reports/event.dart';
+import '../reports/reporter.dart';
 import '../transport/room.dart';
 import '../transport/room_memory.dart';
 import '../transport/socket.dart';
@@ -47,6 +49,7 @@ class LogSpyRuntime {
     LogSpyChannelFactory? channelFactory,
     LogSpyRoomMemory? roomMemory,
     bool rememberRoom = false,
+    LastRunStore? reportStore,
   })  : _http = httpClient ?? http.Client(),
         endpoints = LogSpyEndpoints(
           config.server,
@@ -62,6 +65,7 @@ class LogSpyRuntime {
     network = NetworkRecorder(this);
     console = ConsoleCapture(this);
     recorder = LogSpyRecorder(this);
+    reporter = LogSpyReporter(this, _http, reportStore);
     socket = LogSpySocket(
       endpoints: endpoints,
       project: config.project,
@@ -83,7 +87,10 @@ class LogSpyRuntime {
                   locked: _locked,
                 )
               : null),
-      onRoomConfirmed: changed,
+      onRoomConfirmed: () {
+        changed();
+        safely(reporter.reconnected);
+      },
     );
   }
 
@@ -107,7 +114,11 @@ class LogSpyRuntime {
   static LogSpyRuntime? ensure(LogSpyConfig config) {
     if (_instance != null) return _instance;
     if (!config.canConnect) return null;
-    final runtime = LogSpyRuntime._(config, rememberRoom: true);
+    LastRunStore? reportStore;
+    try {
+      reportStore = createLastRunStore(config.project);
+    } catch (_) {}
+    final runtime = LogSpyRuntime._(config, rememberRoom: true, reportStore: reportStore);
     _instance = runtime;
     runtime._install();
     return runtime;
@@ -126,12 +137,14 @@ class LogSpyRuntime {
     LogSpyChannelFactory? channelFactory,
     LogSpyRoomMemory? roomMemory,
     bool install = false,
+    LastRunStore? reportStore,
   }) {
     final runtime = LogSpyRuntime._(
       config,
       httpClient: httpClient,
       channelFactory: channelFactory,
       roomMemory: roomMemory,
+      reportStore: reportStore,
     );
     if (activate) _instance = runtime;
     if (install) runtime._install();
@@ -260,6 +273,9 @@ class LogSpyRuntime {
       if (s.theme.fontFamily != null) 'theme.fontFamily=${s.theme.fontFamily}',
       if (s.theme.monoFontFamily != null) 'theme.monoFontFamily=${s.theme.monoFontFamily}',
       if (s.theme.colors.isNotEmpty) 'theme.colors (${s.theme.colors.length})',
+      if (s.reports.errors != null) 'reports.errors=${s.reports.errors}',
+      if (s.reports.requests != null) 'reports.requests=${s.reports.requests}',
+      if (s.reports.breadcrumbs != null) 'reports.breadcrumbs=${s.reports.breadcrumbs}',
       if (s.strings.textDirection != null) 'strings.textDirection=${s.strings.textDirection!.name}',
       if (s.strings.overrides.isNotEmpty) 'strings.overrides (${s.strings.overrides.length})',
       if (s.strings.terms.isNotEmpty) 'strings.terms (${s.strings.terms.length})',
@@ -408,7 +424,9 @@ class LogSpyRuntime {
       socket.rewrite(rules.wire);
       recorder.rewrite(rules.wire);
       lastRun?.rewrite(rules.wire);
+      safely(reporter.rewrite);
     }
+    safely(reporter.settingsChanged);
     if (!settings.lookSameAs(previous)) {
       scheduleMicrotask(() => safely((lookChanges as _Changes).notify));
     }
@@ -462,6 +480,7 @@ class LogSpyRuntime {
     socket.rewrite(rules.wire);
     recorder.rewrite(rules.wire);
     lastRun?.rewrite(rules.wire);
+    safely(reporter.rewrite);
   }
 
   /// The connection to the server.
@@ -475,6 +494,9 @@ class LogSpyRuntime {
 
   /// Recording buffer and upload.
   late final LogSpyRecorder recorder;
+
+  /// Reports of errors and failed requests to the server.
+  late final LogSpyReporter reporter;
 
   /// The end of this run and of the previous one, when LOGSPY is running.
   LastRunKeeper? lastRun;
@@ -656,6 +678,7 @@ class LogSpyRuntime {
       uninstallIoHttpCapture();
       _lifecycle?.dispose();
       lastRun?.dispose();
+      reporter.dispose();
       socket.stop();
     });
   }
@@ -705,6 +728,7 @@ class LogSpyRuntime {
       if (_disposed) return;
       await loadCachedSettings();
       if (_disposed) return;
+      unawaited(reporter.load());
       _sendEarly();
       await loadTracking();
       if (_disposed) return;
@@ -724,10 +748,13 @@ class LogSpyRuntime {
     recordSystem();
     socket.start(_deviceName);
     safely(() {
-      _lifecycle = AppLifecycleListener(onResume: () {
-        socket.retryNow();
-        recordSystem();
-      });
+      _lifecycle = AppLifecycleListener(
+        onResume: () {
+          socket.retryNow();
+          recordSystem();
+        },
+        onHide: () => safely(reporter.background),
+      );
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _checkHooks();
         Timer(const Duration(seconds: 5), _checkHooks);
@@ -923,6 +950,7 @@ class LogSpyRuntime {
     DateTime? time,
     String? page,
     bool ignorePause = false,
+    String? errorType,
   }) {
     // What the app's console redactor logs would come back to it.
     if (LogSpyScrubber.busy) return;
@@ -977,10 +1005,18 @@ class LogSpyRuntime {
           if (_records || store.keeps(entry)) {
             recorder.add('console', out['data'], time: writtenAt);
           }
+          safely(() => reporter.log(
+                entry,
+                type: errorType ?? parts.map(_thrownType).nonNulls.firstOrNull,
+                route: route,
+              ));
         });
       });
     });
   }
+
+  static String? _thrownType(Object? part) =>
+      part is Error || part is Exception ? errorTypeOf(part) : null;
 
   /// Sends a request update to the panel and the viewer. Dropped while
   /// [paused] or not tracked, unless [finishing] a request that started
@@ -1021,6 +1057,7 @@ class LogSpyRuntime {
         if (finished && (_records || store.settings.keepLogs)) {
           recorder.add('network', out, time: entry.endTime);
         }
+        if (finished) safely(() => reporter.request(entry, route: currentRoute));
       },
     );
   }
@@ -1066,6 +1103,7 @@ class LogSpyRuntime {
           if (_records || store.settings.keepLogs) {
             recorder.add('console', out['data'], time: entry.time);
           }
+          safely(() => reporter.step(safe));
         });
       });
     });
