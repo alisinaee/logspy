@@ -51,7 +51,11 @@ Run with LOGSPY enabled (use your machine's LAN IP on a physical device):
 flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
-## Rules
+## How it works & rules
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/integrations-chaining.svg" alt="Dio request claim protocol preventing duplicate dart:io rows and safe startup nesting order" width="760">
+</p>
 
 - Add it last, after your other interceptors, so it records the request as it
   leaves your app.

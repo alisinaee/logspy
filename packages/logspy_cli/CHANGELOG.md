@@ -8,6 +8,10 @@
 - Fixed: `logspy network` showed a WebSocket with its close code as if that were an HTTP status, and `--failed` listed every closed one. It is now `WS open` or `WS closed 4000`. With `--json` each request has its `type` ([#39](https://github.com/alisinaee/logspy/issues/39)).
 - Hardened `logspy report`, cURL output and recording decoding through `logspy_mcp` (expanded secret redaction, quoted HTTP methods, safe multipart filenames and a 16 MB decompression cap per recording item).
 
+## 1.1.2 - 2026-12-25
+
+- Added CLI and AI agent workflow diagram to the README.
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.

@@ -1,2 +1,2 @@
 /// The LOGSPY version. Written by `tool/version.dart`; do not edit.
-const String logspyVersion = '1.1.1';
+const String logspyVersion = '1.1.2';

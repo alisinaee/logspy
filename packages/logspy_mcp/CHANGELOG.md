@@ -12,6 +12,10 @@
 - Fixed: decoding a compressed recording item had no decompressed size limit. Items expanding past 16 MB are now rejected safely.
 - Hardened `redact()` to also hide `Basic` credentials, `api_key=`/`pwd=`, raw JWTs and inline secret header lines.
 
+## 1.1.2 - 2026-12-25
+
+- Added CLI and AI agent workflow diagram to the README.
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.

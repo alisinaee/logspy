@@ -42,23 +42,23 @@
   <!-- Nested Ring 1: LogSpy.run -->
   <rect x="40" y="129" width="376" height="240" rx="12" fill="#1D1631" stroke="#7C3AED" stroke-width="1.5"/>
   <text class="mono" x="54" y="149" fill="#C4B5FD" font-size="11.2" font-weight="700">LogSpy.run( ... )</text>
-  <text class="sans muted" x="200" y="149">Zone print · error · HttpOverrides</text>
+  <text class="sans muted" x="196" y="149">Zone print · error · HttpOverrides</text>
 
   <!-- Nested Ring 2: Sentry / Zone -->
   <rect x="54" y="160" width="348" height="196" rx="10" fill="#101E2C" stroke="#0EA5E9" stroke-width="1.3"/>
   <text class="mono" x="68" y="180" fill="#7DD3FC" font-size="10.8" font-weight="700">SentryFlutter.init / runZonedGuarded</text>
-  <text class="sans muted" x="68" y="195">Both get every error (on web: pass onError: Sentry.captureException)</text>
+  <text class="sans muted" x="68" y="195">Both get every error · web: forward async via onError</text>
 
   <!-- Nested Ring 3: ensureInitialized -->
   <rect x="68" y="206" width="320" height="136" rx="9" fill="#0F241E" stroke="#10B981" stroke-width="1.3"/>
   <text class="mono" x="82" y="226" fill="#6EE7B7" font-size="10.5" font-weight="700">WidgetsFlutterBinding.ensureInitialized()</text>
-  <text class="sans muted" x="82" y="241">Created inside LOGSPY's zone — zero zone mismatch warnings</text>
+  <text class="sans muted" x="82" y="241">Created inside LOGSPY's zone — no zone mismatch</text>
 
   <!-- Nested Ring 4: runApp -->
   <rect x="82" y="253" width="292" height="75" rx="8" fill="#17151F" stroke="#3B3554" stroke-width="1.2"/>
   <text class="mono" x="96" y="273" fill="#F4F4F5" font-size="10.8" font-weight="700">runApp(MyApp())</text>
-  <text class="mono" x="96" y="292" fill="#A1A1AA" font-size="9.8">builder: LogSpy.overlay  (or wrapBuilder)</text>
-  <text class="mono" x="96" y="309" fill="#A1A1AA" font-size="9.8">navigatorObservers: [LogSpy.navigatorObserver]</text>
+  <text class="mono" x="96" y="292" fill="#A1A1AA" font-size="9.6">builder: LogSpy.overlay  (or wrapBuilder)</text>
+  <text class="mono" x="96" y="309" fill="#A1A1AA" font-size="9.6">navigatorObservers: [LogSpy.navigatorObserver]</text>
 
   <!-- Crashlytics note -->
   <rect x="40" y="381" width="376" height="40" rx="8" fill="#261D0F" stroke="#D97706" stroke-width="1"/>

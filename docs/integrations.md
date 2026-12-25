@@ -2,6 +2,8 @@
 
 LOGSPY watches. It never changes a request, a response or a log line, and every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
 
+![Safe nesting order for LogSpy.run, Sentry, WidgetsFlutterBinding, and runApp; Dio and package:http request claim deduplication; and Talker stream coexistence](assets/integrations-chaining.svg)
+
 ## Dio
 
 ```bash
@@ -162,6 +164,8 @@ Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and
 A page is listed by the name in its `RouteSettings`. With go_router, that is the name or path of the `GoRoute`, with its parameters filled in, as in `product/240`. A page without a name is listed by the widget of its `Page`, or as `Unnamed page`. Give dialogs and sheets a name with `routeSettings: RouteSettings(name: '/filter')`.
 
 ## How LOGSPY stays out of the way
+
+![LOGSPY capture pipeline showing all 6 capture sources, handler chaining, frame-1 and 5-second hook self-healing, deduplication rules, and bounded memory buffers](assets/capture-pipeline.svg)
 
 ### Who goes outermost
 

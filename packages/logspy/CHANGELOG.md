@@ -63,6 +63,10 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Hardened internal IDs to use `Random.secure()` and Linux `keepLastRun` fallback storage to avoid shared temp folders and symlinks.
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
 
+## 1.1.2 - 2026-12-25
+
+- Added detailed SVG architecture, capture pipeline, wire lifecycle, integrations, remote control, redaction/security, and CLI/AI agent workflow diagrams plus additional panel and on-device viewer screenshots to the README and docs.
+
 ## 1.1.1 - 2026-12-23
 
 - New pictures and clips in the README, all from the current version and in full colour. The code is the same as 1.1.0.

@@ -2,6 +2,8 @@
 
 This page takes a Flutter app from nothing to live logs in the LOGSPY panel. It needs a server, the package, three lines of code and two run flags.
 
+![LOGSPY end-to-end architecture: Flutter app hooks, server on port 6752, web panel, CLI, and AI agents](assets/architecture.svg)
+
 ## 1. Run a server
 
 The server relays messages between the app and the panel in your browser. It also stores recordings that devices upload. Run it on a machine the phone can reach. Your laptop is fine.
@@ -74,7 +76,7 @@ flutter run \
 
 Without both flags LOGSPY is off. It adds no hooks, opens no socket and shows no button.
 
-`LOGSPY_SERVER` is `host[:port]`, or `host[:port]/path` for a server behind a reverse-proxy path. Do not add `http://`.
+`LOGSPY_SERVER` is `host[:port]`, or `host[:port]/path` for a server behind a reverse-proxy path. A scheme is optional and stripped; add `https://` (or `wss://`) in front to turn TLS on unless `LOGSPY_SSL` says otherwise.
 
 ### Which address to use
 
@@ -111,6 +113,12 @@ The phone and the computer must be on the same network. Guest Wi-Fi with "client
 ## 6. Open the panel
 
 Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs, errors and requests appear as they happen. Messages sent before you opened the device are flushed to the panel as soon as you open it.
+
+![The LOGSPY web panel showing a device's live console with logs, warnings and errors](assets/panel-console.png)
+
+![The LOGSPY web panel Devices list showing fleet search, tracking switches and recording controls](assets/panel-devices.png)
+
+![The LOGSPY web panel Network tab showing captured HTTP requests, status codes and timing](assets/panel-network.png)
 
 On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device.
 

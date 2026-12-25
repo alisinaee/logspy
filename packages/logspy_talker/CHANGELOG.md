@@ -4,6 +4,10 @@
 
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added screenshots, and expanded the README with badges, a live preview, quick start, and package family links.
 
+## 1.1.2 - 2026-12-25
+
+- Added Talker stream coexistence architecture diagram to the README.
+
 ## 1.1.1 - 2026-12-23
 
 - Version bump to match the other LOGSPY packages.
