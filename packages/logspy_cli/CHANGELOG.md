@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-25
 
 - Added: `logspy issues [list]`, `issues show` and `issues resolve|ignore|reopen` for the errors and failed requests a server newer than 1.2.0 stores; `settings` keeps the new `reports` group and still saves to older servers.
 

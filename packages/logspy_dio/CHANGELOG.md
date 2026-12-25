@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 - 2026-12-25
+
+- Version bump to match the other LOGSPY packages.
+
 ## 1.2.0 - 2026-12-25
 
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added screenshots, and expanded the README with badges, a live preview, quick start, and package family links.

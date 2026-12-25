@@ -3,7 +3,7 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.3.0 - 2026-12-25
 
 - Added: reports. Once an admin switches them on in the panel, errors and failed requests (no answer, or status 500 and above) are sent to the server with the steps before them, secrets hidden and never with bodies or headers. Off by default; `LogSpyConfig(allowReports: false)` forbids them.
 
