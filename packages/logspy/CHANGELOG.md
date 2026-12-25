@@ -64,6 +64,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: **Copy cURL** left unusual HTTP methods unquoted and emitted multipart filenames containing path traversal or curl option characters. Unsafe methods are now quoted and unsafe filenames are omitted as comments.
 - Hardened internal IDs to use `Random.secure()` and Linux `keepLastRun` fallback storage to avoid shared temp folders and symlinks.
 - New for add-on packages: `LogSpyFormBody` in `package:logspy/integration.dart`, for the body of a multipart form.
+- Added author branding, portfolio, GitHub, and LinkedIn links to the README, docs, and demo/docs website footers.
 
 ## 1.1.2 - 2026-12-25
 

@@ -34,6 +34,10 @@
   Pick a phone, tap around, and watch every log, request and error arrive in the panel.
 </p>
 
+<p align="center">
+  <sub>Built by <b>Ali Sinaee</b> &nbsp;&middot;&nbsp; <a href="https://alisinaee.github.io">Portfolio</a> &nbsp;&middot;&nbsp; <a href="https://github.com/alisinaee">GitHub</a> &nbsp;&middot;&nbsp; <a href="https://www.linkedin.com/in/alisinaee/">LinkedIn</a></sub>
+</p>
+
 > **Stable.** The public API follows [semantic versioning](https://semver.org): no breaking changes before `2.0.0`. Coming from a beta? Read [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
 A tester's phone shows a red screen. With LOGSPY you open a link on your laptop and see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens. No cable, no `adb logcat`, no "can you send me a screenshot".
@@ -57,6 +61,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 - [Versioning](#versioning)
 - [Troubleshooting](#troubleshooting)
 - [Repository map](#repository-map)
+- [Author](#author)
 - [Contributing and license](#contributing-and-license)
 
 ## Features
@@ -579,8 +584,18 @@ If LOGSPY helps you debug faster, consider giving it a **like on [pub.dev](https
 
 You can also explore and like the companion packages: [`logspy_dio`](https://pub.dev/packages/logspy_dio), [`logspy_talker`](https://pub.dev/packages/logspy_talker), [`logspy_mcp`](https://pub.dev/packages/logspy_mcp), and [`logspy_cli`](https://pub.dev/packages/logspy_cli).
 
+## Author
+
+Created and maintained by **Ali Sinaee** — Senior Flutter Developer & AI-agent engineering (`MCP`, Claude Code, Codex).
+
+<p>
+  <a href="https://alisinaee.github.io"><img src="https://img.shields.io/badge/Website-alisinaee.github.io-8B5CF6?style=flat" alt="Website"></a>
+  <a href="https://github.com/alisinaee"><img src="https://img.shields.io/badge/GitHub-alisinaee-181717?style=flat&logo=github&logoColor=white" alt="GitHub"></a>
+  <a href="https://www.linkedin.com/in/alisinaee/"><img src="https://img.shields.io/badge/LinkedIn-Ali_Sinaee-0A66C2?style=flat" alt="LinkedIn"></a>
+</p>
+
 ## Contributing and license
 
 Issues and pull requests are welcome; start with [CONTRIBUTING.md](https://github.com/alisinaee/logspy/blob/main/CONTRIBUTING.md).
 
-MIT © 2026-present Ali Sinaee. See [LICENSE](https://github.com/alisinaee/logspy/blob/main/LICENSE).
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/LICENSE).

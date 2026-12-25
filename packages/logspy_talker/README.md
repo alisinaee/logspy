@@ -83,3 +83,9 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
 If `logspy_talker` helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_talker)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.
 
 See the main README for full setup: https://github.com/alisinaee/logspy
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_talker/LICENSE).

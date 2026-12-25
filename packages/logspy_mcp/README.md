@@ -143,3 +143,9 @@ Text from devices is wrapped in `<device-data-…>` tags and the server tells th
 ## Support LOGSPY
 
 If `logspy_mcp` helps your workflow, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_mcp)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_mcp/LICENSE).
