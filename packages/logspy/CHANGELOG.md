@@ -5,13 +5,14 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Fixed: the Clear button emptied every tab with no explanation or way back. It now says `Clear all logs` and offers `Undo` in the toast ([#47](https://github.com/alisinaee/logspy/issues/47)).
 - Fixed: a password in a form body stayed visible when the body had a line break, even only at its end.
 - Fixed: a copied cURL command could send a second local file when the name of an uploaded file had a comma, or the name of its field an `=`.
 - Fixed: a short line such as `main`, printed while the app handled an error, was missing because the stack trace had the same word.
 - Fixed: the error badge on the floating button never went down and the sheet had no shortcut to errors. The button now counts unseen errors, viewing Errors clears the count, and the sheet links straight to Errors ([#46](https://github.com/alisinaee/logspy/issues/46)).
 - Fixed: Routes, Storage and System showed their empty-state messages when only the search hid entries. They now say that nothing matches your search ([#64](https://github.com/alisinaee/logspy/issues/64)).
 - Fixed: a recording saved from the panel or by an agent was only called `Recording`. It now gets the same `Recording HH:mm` default title as uploads from the device ([#66](https://github.com/alisinaee/logspy/issues/66)).
-- Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), README (badges, comparison table, support links), and `example/main.dart`.
+- Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), README (badges, comparison table, detailed SVG architecture/pipeline/protocol/security/workflow diagrams, additional panel/viewer screenshots, support links), and `example/main.dart`.
 - Fixed: a debug build froze when a widget threw an error or called `LogSpy.log` while building and the LOGSPY sheet was open ([#5](https://github.com/alisinaee/logspy/issues/5)).
 - Fixed: the device still sent its stored values to the panel while the app had called `LogSpy.pause()` ([#7](https://github.com/alisinaee/logspy/issues/7)).
 - Fixed: a request stayed pending for good, and was missing from recordings, when the app cancelled the response, took only a part of it, never read an empty one, followed a redirect itself or opened a `dart:io` WebSocket. It now finishes with the part that was read and a note ([#8](https://github.com/alisinaee/logspy/issues/8)).

@@ -265,11 +265,21 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
       exportToDevice(context.ui, fullExport(context.runtime, storage: _storage ?? const [])));
 
   void _clear() {
-    context.runtime.store.clear();
+    final runtime = context.runtime;
+    final ui = context.ui;
+    final s = context.ls;
+    final snapshot = runtime.store.clearWithUndo();
     setState(_places.clear);
-    context.ui
+    ui
       ..stopSelecting()
-      ..toast(context.ls.logsCleared);
+      ..toast(
+        s.logsCleared,
+        actionLabel: s.undo,
+        onAction: () {
+          runtime.store.restore(snapshot);
+          ui.dismissToast();
+        },
+      );
   }
 
   void _copySelected() {

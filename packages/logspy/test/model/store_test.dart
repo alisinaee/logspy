@@ -143,6 +143,29 @@ void main() {
       expect(store.requests, isEmpty);
       expect(store.routes, isEmpty);
     });
+
+    test('clearWithUndo and restore keep entries added meanwhile', () {
+      store
+        ..addLog(_log('old', level: LogSpyLevel.error))
+        ..upsertRequest(_req('r1'))
+        ..addRoute(_route(1));
+      final snap = store.clearWithUndo();
+      expect(store.logs, isEmpty);
+      expect(store.requests, isEmpty);
+      expect(store.routes, isEmpty);
+      expect(store.unseenErrorCount, 0);
+
+      store
+        ..addLog(_log('new', level: LogSpyLevel.error))
+        ..upsertRequest(_req('r2'))
+        ..addRoute(_route(2));
+      store.restore(snap);
+
+      expect(store.logs.map((e) => e.id), ['old', 'new']);
+      expect(store.requests.map((r) => r.id), ['r1', 'r2']);
+      expect(store.routes.map((r) => r.name), ['r1', 'r2']);
+      expect(store.unseenErrorCount, 2);
+    });
   });
 
   group('persistence', () {

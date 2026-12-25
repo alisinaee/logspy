@@ -109,8 +109,9 @@ class LogSpyStrings {
     this.copyAll = 'Copy all',
     this.downloadTab = 'Download this tab',
     this.downloadAll = 'Download all',
-    this.clear = 'Clear',
-    this.logsCleared = 'Logs cleared',
+    this.clear = 'Clear all logs',
+    this.logsCleared = 'All logs cleared',
+    this.undo = 'Undo',
     this.nothingToCopy = 'Nothing to copy yet.',
     this.nothingToDownload = 'Nothing to download yet.',
     this.copiedTab = 'Copied {name}',
@@ -487,11 +488,14 @@ class LogSpyStrings {
   /// Viewer: `Download all`
   final String downloadAll;
 
-  /// Viewer: `Clear`
+  /// Viewer: `Clear all logs`
   final String clear;
 
-  /// Viewer: `Logs cleared`
+  /// Viewer: `All logs cleared`
   final String logsCleared;
+
+  /// Toast action: `Undo`
+  final String undo;
 
   /// Viewer: `Nothing to copy yet.`
   final String nothingToCopy;

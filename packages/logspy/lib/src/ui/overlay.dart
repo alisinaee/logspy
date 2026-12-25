@@ -247,7 +247,13 @@ class _LogSpyLayer extends StatelessWidget {
                 ],
               ),
             ),
-          if (ui.toastText != null) LsToast(ui.toastText!, key: const ValueKey('logspy-toast')),
+          if (ui.toastText != null)
+            LsToast(
+              ui.toastText!,
+              key: const ValueKey('logspy-toast'),
+              actionLabel: ui.toastActionLabel,
+              onAction: ui.toastAction,
+            ),
         ],
       ),
     );

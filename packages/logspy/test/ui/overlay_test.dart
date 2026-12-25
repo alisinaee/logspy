@@ -262,7 +262,7 @@ void main() {
       find.byTooltip('Copy all'),
       find.byTooltip('Download this tab'),
       find.byTooltip('Download all'),
-      find.byTooltip('Clear'),
+      find.byTooltip('Clear all logs'),
     ];
     for (final chip in chipWidgets) {
       final chipRect = tester.getRect(chip);

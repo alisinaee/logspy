@@ -89,6 +89,28 @@ class LogSpySettings {
   }
 }
 
+/// Saved copy of a [LogSpyStore]'s entries, so a clear can be undone.
+class LogSpyStoreSnapshot {
+  LogSpyStoreSnapshot._({
+    required this.logs,
+    required this.requests,
+    required this.routes,
+    required this.unseenErrors,
+  });
+
+  /// Console lines in order, oldest first.
+  final List<LogSpyLogEntry> logs;
+
+  /// Requests in order, oldest first.
+  final List<LogSpyNetworkEntry> requests;
+
+  /// Navigation steps in order, oldest first.
+  final List<LogSpyRouteEntry> routes;
+
+  /// Unseen error count at snapshot time.
+  final int unseenErrors;
+}
+
 /// Everything the on-device viewer shows. Lists are capped; the oldest
 /// entries drop first. Listeners are notified at most every 150 ms.
 class LogSpyStore extends ChangeNotifier {
@@ -247,6 +269,58 @@ class LogSpyStore extends ChangeNotifier {
     _bodyTotal = 0;
     _routes.clear();
     _unseenErrors = 0;
+    _schedule(now: true);
+  }
+
+  /// Empties every list and returns a snapshot that [restore] can bring back.
+  LogSpyStoreSnapshot clearWithUndo() {
+    final snapshot = LogSpyStoreSnapshot._(
+      logs: _logs.toList(),
+      requests: _requests.toList(),
+      routes: _routes.toList(),
+      unseenErrors: _unseenErrors,
+    );
+    clear();
+    return snapshot;
+  }
+
+  /// Restores [snapshot] ahead of any entries that arrived since it was taken.
+  void restore(LogSpyStoreSnapshot snapshot) {
+    final existingLogIds = {for (final e in _logs) e.id};
+    final mergedLogs = <LogSpyLogEntry>[
+      for (final e in snapshot.logs)
+        if (!existingLogIds.contains(e.id)) e,
+      ..._logs,
+    ];
+    final trimLogs = mergedLogs.length > maxLogs ? mergedLogs.length - maxLogs : 0;
+    _logs
+      ..clear()
+      ..addAll(trimLogs > 0 ? mergedLogs.sublist(trimLogs) : mergedLogs);
+
+    final existingReqIds = {for (final r in _requests) r.id};
+    final mergedReqs = <LogSpyNetworkEntry>[
+      for (final r in snapshot.requests)
+        if (!existingReqIds.contains(r.id)) r,
+      ..._requests,
+    ];
+    final trimReqs = mergedReqs.length > maxRequests ? mergedReqs.length - maxRequests : 0;
+    _requests.clear();
+    _requestsById.clear();
+    _bodySizes.clear();
+    _bodyTotal = 0;
+    for (final r in trimReqs > 0 ? mergedReqs.sublist(trimReqs) : mergedReqs) {
+      _requests.add(r);
+      _requestsById[r.id] = r;
+      _countBodies(r);
+    }
+
+    final mergedRoutes = <LogSpyRouteEntry>[...snapshot.routes, ..._routes];
+    final trimRoutes = mergedRoutes.length > maxRoutes ? mergedRoutes.length - maxRoutes : 0;
+    _routes
+      ..clear()
+      ..addAll(trimRoutes > 0 ? mergedRoutes.sublist(trimRoutes) : mergedRoutes);
+
+    _unseenErrors += snapshot.unseenErrors;
     _schedule(now: true);
   }
 

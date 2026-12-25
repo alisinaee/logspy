@@ -58,6 +58,12 @@ class LogSpyController extends ChangeNotifier {
   /// The message in the toast, if any.
   String? toastText;
 
+  /// Optional button text in the toast.
+  String? toastActionLabel;
+
+  /// Optional action callback for the toast button.
+  VoidCallback? toastAction;
+
   /// Whether the UI reads right to left. Set by the host.
   bool rtl = false;
 
@@ -149,16 +155,35 @@ class LogSpyController extends ChangeNotifier {
     _changed();
   }
 
-  /// Shows a short message for a few seconds.
-  void toast(String message) {
+  /// Shows a short message for a few seconds, optionally with an action button.
+  void toast(
+    String message, {
+    String? actionLabel,
+    VoidCallback? onAction,
+    Duration? duration,
+  }) {
     // An action may report after the overlay is gone.
     if (_disposed) return;
     toastText = message;
+    toastActionLabel = onAction == null ? null : actionLabel;
+    toastAction = actionLabel == null ? null : onAction;
     _toastTimer?.cancel();
-    _toastTimer = Timer(const Duration(seconds: 3), () {
-      toastText = null;
-      _changed();
-    });
+    _toastTimer = Timer(
+      duration ?? (toastAction != null ? const Duration(seconds: 6) : const Duration(seconds: 3)),
+      dismissToast,
+    );
+    _changed();
+  }
+
+  /// Hides the current toast immediately.
+  void dismissToast() {
+    if (_disposed) return;
+    _toastTimer?.cancel();
+    _toastTimer = null;
+    if (toastText == null && toastActionLabel == null && toastAction == null) return;
+    toastText = null;
+    toastActionLabel = null;
+    toastAction = null;
     _changed();
   }
 
@@ -886,39 +911,61 @@ class _LsElapsedState extends State<LsElapsed> {
 /// The toast at the bottom of the screen.
 class LsToast extends StatelessWidget {
   /// Creates a toast.
-  const LsToast(this.text, {super.key});
+  const LsToast(this.text, {super.key, this.actionLabel, this.onAction});
 
   /// Message.
   final String text;
+
+  /// Optional action button label.
+  final String? actionLabel;
+
+  /// Optional action button callback.
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final t = context.lt;
     final mq = MediaQuery.of(context);
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: IgnorePointer(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Semantics(
-              liveRegion: true,
-              child: Material(
-                color: t.popover,
-                elevation: 6,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(corner(t, 12)),
-                  side: hairline(t),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
-                ),
-              ),
-            ),
+    final hasAction = actionLabel != null && onAction != null;
+    final card = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: Semantics(
+        liveRegion: true,
+        child: Material(
+          color: t.popover,
+          elevation: 6,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(corner(t, 12)),
+            side: hairline(t),
+          ),
+          child: Padding(
+            padding: hasAction
+                ? const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4)
+                : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: hasAction
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: onAction,
+                        child: Text(actionLabel!),
+                      ),
+                    ],
+                  )
+                : Text(text, style: TextStyle(color: t.foreground, fontSize: 14)),
           ),
         ),
+      ),
+    );
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + mq.padding.bottom + mq.viewInsets.bottom),
+        child: hasAction ? card : IgnorePointer(child: card),
       ),
     );
   }
