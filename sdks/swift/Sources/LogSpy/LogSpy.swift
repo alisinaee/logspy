@@ -5,6 +5,7 @@ public final class LogSpy: @unchecked Sendable {
 
     private let lock = NSLock()
     private var config: LogSpyConfig?
+    private var scrubber: LogSpyScrubber?
     private var deviceNameValue: String = ""
     private var clientId: String = LogSpyProtocol.randomId()
     private var roomAddress: String?
@@ -86,12 +87,14 @@ public final class LogSpy: @unchecked Sendable {
         lock.lock()
         guard config.enabled, !config.server.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             self.config = nil
+            self.scrubber = nil
             self.stopped = true
             lock.unlock()
             return
         }
         let platform = LogSpyProtocol.currentPlatform()
         self.config = config
+        self.scrubber = LogSpyScrubber(config: config)
         self.deviceNameValue = LogSpyProtocol.deviceName(os: platform.os, osVersion: platform.version)
         self.stopped = false
         self.paused = config.tracking == .onDemand
@@ -141,13 +144,30 @@ public final class LogSpy: @unchecked Sendable {
     }
 
     public func log(_ message: String, level: LogSpyLevel = .log, tag: String? = nil, route: String = "") {
+        guard let scrubber = activeScrubber else { return }
+        record(
+            scrubber.text(tag.map { "[\($0)] \(message)" } ?? message),
+            level: level,
+            route: scrubber.text(route)
+        )
+    }
+
+    // Nil while nothing is recorded.
+    private var activeScrubber: LogSpyScrubber? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let config, config.enabled, !paused else { return nil }
+        return scrubber
+    }
+
+    // `text` and `route` have no secrets left.
+    private func record(_ text: String, level: LogSpyLevel, route: String) {
         lock.lock()
         guard let config, config.enabled, !paused else {
             lock.unlock()
             return
         }
         let msgId = LogSpyProtocol.randomId()
-        let text = tag.map { "[\($0)] \(message)" } ?? message
         let payload: [String: Any] = [
             "role": "client",
             "type": "console",
@@ -175,8 +195,14 @@ public final class LogSpy: @unchecked Sendable {
     }
 
     public func route(operation: String, kind: String = "page", name: String, address: String) {
-        let marker = LogSpyProtocol.routeMarker(operation: operation, kind: kind, name: name, address: address)
-        log(marker, level: .debug, route: address)
+        guard let scrubber = activeScrubber else { return }
+        // Each part on its own: read as one text, a secret at the end of the
+        // address would take the separators after it along.
+        let safeAddress = scrubber.text(address)
+        let marker = LogSpyProtocol.routeMarker(
+            operation: operation, kind: kind, name: scrubber.text(name), address: safeAddress
+        )
+        record(marker, level: .debug, route: safeAddress)
     }
 
     private func connect() {
@@ -308,11 +334,17 @@ public final class LogSpy: @unchecked Sendable {
     }
 
     private func sendRoomInfo() {
+        guard let frame = roomInfoFrame() else { return }
         lock.lock()
-        guard let config, let task = socketTask else {
-            lock.unlock()
-            return
-        }
+        let task = socketTask
+        lock.unlock()
+        if let task { Self.sendEnvelope(task: task, frame: frame) }
+    }
+
+    func roomInfoFrame() -> [String: Any]? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let config else { return nil }
         var tags: [String: String] = [
             "title": config.title ?? deviceNameValue,
             "name": deviceNameValue,
@@ -321,13 +353,13 @@ public final class LogSpy: @unchecked Sendable {
         if config.remoteControl {
             tags["tracking"] = paused ? "off" : "on"
         }
-        if let user, !user.isEmpty {
-            tags["user"] = user
+        if let user, !user.isEmpty, let scrubber {
+            tags["user"] = scrubber.text(user)
         }
-        if !traits.isEmpty, let traitsJSON = Self.jsonString(traits) {
+        if !traits.isEmpty, let scrubber, let traitsJSON = Self.jsonString(scrubber.fields(traits)) {
             tags["traits"] = traitsJSON
         }
-        let frame: [String: Any] = [
+        return [
             "type": "updateRoomInfo",
             "content": [
                 "info": [
@@ -337,8 +369,13 @@ public final class LogSpy: @unchecked Sendable {
                 ],
             ],
         ]
-        lock.unlock()
-        Self.sendEnvelope(task: task, frame: frame)
+    }
+
+    /// The messages kept for a debugger that joins later.
+    var historyItems: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return history.since(latestId: nil)
     }
 
     private func sendClientInfo(task: URLSessionWebSocketTask) {

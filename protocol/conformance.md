@@ -36,6 +36,7 @@ Every official or community LOGSPY SDK **must** satisfy this checklist before pu
 - [ ] Redact sensitive values **on the device** before buffering or sending.
 - [ ] Default redacted headers (case-insensitive): `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token`, `x-session-id`.
 - [ ] Default redacted body keys & query params (normalized, ignoring `_`/`-`/case): `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv`, `cvv2`.
+- [ ] Hide secrets in free text too: log lines, errors, routes, URLs (also relative), storage and traits. Pass `packages/logspy/test/format/vectors.json`, and `vectors_parts.json` where a log call has several parts.
 - [ ] Enforce `maxBodyBytes` (default `2 MB`). Replace oversized or binary bodies cleanly rather than overflowing memory.
 
 ## 6. Remote Control & Recordings

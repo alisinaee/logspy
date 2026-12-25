@@ -31,6 +31,16 @@ LogSpy.log("App launched", level: .info, tag: "lifecycle")
 
 When `enabled` is `false`, `LogSpy` installs no hooks, opens no sockets, and allocates no buffers.
 
+## What is hidden
+
+Secrets are replaced by `<redacted>` on the device, before anything is kept or sent: in log lines, routes, the user and traits. The names (`redactHeaders`, `redactBodyKeys`, `redactQueryParams`) and text patterns (`redactPatterns`) are the same as in the Flutter package. `.phone` and `.iranNationalId` are off by default:
+
+```swift
+redactPatterns: LogSpyRedactor.defaultPatterns.union([.phone])
+```
+
+A set you pass replaces the default one. No rule finds every secret, so do not log what must stay private. This SDK does not record network requests, and does not read the privacy rules and settings of the panel yet.
+
 ## Run tests locally
 
 ```bash

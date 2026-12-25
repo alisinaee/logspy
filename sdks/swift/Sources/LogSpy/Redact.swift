@@ -51,6 +51,11 @@ public enum LogSpyRedactor {
         "cvv2",
     ]
 
+    /// What is hidden by its shape unless the app says otherwise.
+    public static let defaultPatterns: Set<LogSpyPattern> = [
+        .jwt, .authScheme, .namedValue, .urlUserinfo, .card,
+    ]
+
     public static func normalizeKey(_ key: String) -> String {
         key.lowercased()
             .replacingOccurrences(of: "_", with: "")
@@ -67,29 +72,51 @@ public enum LogSpyRedactor {
         }
     }
 
+    /// A URL, absolute or relative, without its password and secret parameters,
+    /// in the query and in a `#a=b` fragment.
     public static func redactURL(
         _ rawURL: String,
         blocked: Set<String> = defaultKeys
     ) -> String {
-        guard var components = URLComponents(string: rawURL) else {
-            return rawURL
+        let names = Set(blocked.map(normalizeKey))
+        // The last `@` before the path, as browsers read it.
+        let url = SecretPatterns.replace(userInfo, in: rawURL) { groups in
+            guard let colon = groups[2].firstIndex(of: ":") else { return groups[0] }
+            return "\(groups[1])//\(groups[2][..<colon]):%3Credacted%3E@"
         }
-        var changed = false
-        if components.password != nil {
-            components.password = redacted
-            changed = true
+        guard let cut = url.firstIndex(where: { $0 == "?" || $0 == "#" }) else { return url }
+        return url[..<cut] + SecretPatterns.replace(pair, in: String(url[cut...])) { groups in
+            names.contains(normalizeKey(decode(groups[2])))
+                ? "\(groups[1])\(groups[2])=%3Credacted%3E"
+                : groups[0]
         }
-        let normalizedBlocked = Set(blocked.map(normalizeKey))
-        if let items = components.queryItems {
-            components.queryItems = items.map { item in
-                if normalizedBlocked.contains(normalizeKey(item.name)) {
-                    changed = true
-                    return URLQueryItem(name: item.name, value: redacted)
-                }
-                return item
-            }
+    }
+
+    private static let userInfo = SecretPatterns.regex(
+        #"^([a-z][a-z0-9+.-]*:)?//([^/?#]*)@"#, ignoringCase: true
+    )
+    private static let pair = SecretPatterns.regex("([?#&])([^?#&=]+)=([^&#]+)")
+    private static let quotedUserInfo = SecretPatterns.regex(
+        #"(https?|wss?)://([^:/?#\s@]+):[^/?#\s@]+@"#, ignoringCase: true
+    )
+    private static let quotedPair = SecretPatterns.regex(
+        #"([?&#;]([^=?&#;\s'"<>,)]+)=)[^&#;\s'"<>,)]+"#
+    )
+
+    private static func decode(_ text: String) -> String {
+        text.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? text
+    }
+
+    /// `text` with the secrets of the URLs quoted in it hidden.
+    static func redactURLs(in text: String, names: Set<String>) -> String {
+        var out = text
+        if out.contains("://"), out.contains("@") {
+            out = SecretPatterns.replace(quotedUserInfo, in: out) { "\($0[1])://\($0[2]):<redacted>@" }
         }
-        return changed ? (components.string ?? rawURL) : rawURL
+        guard out.contains("=") else { return out }
+        return SecretPatterns.replace(quotedPair, in: out) { groups in
+            names.contains(normalizeKey(decode(groups[2]))) ? groups[1] + redacted : groups[0]
+        }
     }
 
     public static func redactJSONObject(
@@ -116,5 +143,40 @@ public enum LogSpyRedactor {
             return array.map { redactValue($0, normalizedBlocked: normalizedBlocked) }
         }
         return value
+    }
+}
+
+/// Every rule of one config, applied to what LOGSPY records.
+struct LogSpyScrubber: Sendable {
+    private let keys: Set<String>
+    private let params: Set<String>
+    private let names: Set<String>
+    private let patterns: Set<LogSpyPattern>
+
+    init(config: LogSpyConfig) {
+        keys = Set(config.redactBodyKeys.map(LogSpyRedactor.normalizeKey))
+        params = Set(config.redactQueryParams.map(LogSpyRedactor.normalizeKey))
+        names = keys.union(params).union(config.redactHeaders.map(LogSpyRedactor.normalizeKey))
+        patterns = config.redactPatterns
+    }
+
+    /// A log line, an error or a route.
+    func text(_ value: String) -> String {
+        SecretPatterns.apply(
+            LogSpyRedactor.redactURLs(in: value, names: params),
+            patterns: patterns,
+            names: names
+        )
+    }
+
+    /// Names with their values: the value of a secret name is hidden.
+    func fields(_ values: [String: String]) -> [String: String] {
+        var out: [String: String] = [:]
+        for (name, value) in values {
+            out[name] = !value.isEmpty && SecretPatterns.isSecret(name, keys)
+                ? LogSpyRedactor.redacted
+                : text(value)
+        }
+        return out
     }
 }

@@ -17,6 +17,8 @@ public struct LogSpyConfig: Sendable {
     public let redactHeaders: Set<String>
     public let redactBodyKeys: Set<String>
     public let redactQueryParams: Set<String>
+    /// Kinds of secrets found by their shape in any text.
+    public let redactPatterns: Set<LogSpyPattern>
     public let maxBodyBytes: Int
 
     public init(
@@ -31,6 +33,7 @@ public struct LogSpyConfig: Sendable {
         redactHeaders: Set<String> = LogSpyRedactor.defaultHeaders,
         redactBodyKeys: Set<String> = LogSpyRedactor.defaultKeys,
         redactQueryParams: Set<String> = LogSpyRedactor.defaultKeys,
+        redactPatterns: Set<LogSpyPattern> = LogSpyRedactor.defaultPatterns,
         maxBodyBytes: Int = 2 * 1024 * 1024
     ) {
         self.enabled = enabled
@@ -44,6 +47,7 @@ public struct LogSpyConfig: Sendable {
         self.redactHeaders = redactHeaders
         self.redactBodyKeys = redactBodyKeys
         self.redactQueryParams = redactQueryParams
+        self.redactPatterns = redactPatterns
         self.maxBodyBytes = maxBodyBytes
     }
 }
