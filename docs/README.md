@@ -21,3 +21,13 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [Versioning and releases](versioning.md): beta, rc, stable, the shared version and how a release is made.
 
 See also [MIGRATION.md](../MIGRATION.md) for breaking changes between versions.
+
+## Author
+
+Created and maintained by **Ali Sinaee** — Senior Flutter Developer & AI-agent engineering.
+
+- **Portfolio:** [alisinaee.github.io](https://alisinaee.github.io)
+- **GitHub:** [github.com/alisinaee](https://github.com/alisinaee)
+- **LinkedIn:** [linkedin.com/in/alisinaee](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/LICENSE).

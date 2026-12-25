@@ -69,3 +69,9 @@ Results go to stdout, everything else to stderr.
 ## Safety
 
 Text from devices is untrusted. Terminal control codes are removed before printing. Passwords and room secrets are never printed or saved. Output can still hold personal data and tokens your app logs, so mind where you paste it.
+
+## Author & license
+
+Created and maintained by **Ali Sinaee** — [Website](https://alisinaee.github.io) · [GitHub](https://github.com/alisinaee) · [LinkedIn](https://www.linkedin.com/in/alisinaee/)
+
+MIT © 2026-present [Ali Sinaee](https://alisinaee.github.io). See [LICENSE](https://github.com/alisinaee/logspy/blob/main/packages/logspy_cli/LICENSE).
