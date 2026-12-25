@@ -58,8 +58,5 @@ export default ({ command, mode }) => {
       svgr(),
       isDemo && demoRelay(),
     ],
-    server: {
-      allowedHosts: true,
-    },
   });
 };

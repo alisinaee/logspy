@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../format/text.dart';
 import '../protocol/atoms.dart';
 import '../ui/strings.dart';
 import 'runtime.dart';

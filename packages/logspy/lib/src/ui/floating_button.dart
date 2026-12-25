@@ -154,7 +154,7 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
                   final since = runtime.recorder.startedAt;
                   final button = LogSpyButtonState(
                     connection: state,
-                    errorCount: runtime.store.errors.length,
+                    errorCount: runtime.store.unseenErrorCount,
                     isTracking: runtime.tracking.value,
                     isRecording: since != null,
                     recordingSince: since,

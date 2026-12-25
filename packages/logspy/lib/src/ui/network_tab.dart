@@ -2,7 +2,9 @@
 import 'package:flutter/material.dart';
 
 import '../model/entries.dart';
+import '../model/websocket_entry.dart';
 import 'export.dart';
+import 'live_list.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -21,7 +23,11 @@ enum NetFilter {
 
 /// The colour for a request's status.
 Color statusColor(LogSpyTheme t, LogSpyNetworkEntry e) {
-  if (!e.isDone) return t.mutedForeground;
+  if (e.isPending) return t.mutedForeground;
+  if (e is LogSpyWebSocketEntry) {
+    if (e.isFailed) return t.destructive;
+    return e.closeCode == null ? t.success : t.mutedForeground;
+  }
   if (e.error != null || e.status == 0) return t.destructive;
   if (e.status >= 400) return t.destructive;
   if (e.status >= 300) return t.info;
@@ -29,17 +35,26 @@ Color statusColor(LogSpyTheme t, LogSpyNetworkEntry e) {
   return t.mutedForeground;
 }
 
-/// The short status text.
-String statusLabel(LogSpyNetworkEntry e) {
-  if (!e.isDone) return 'Pending';
-  if (e.error != null || e.status == 0) return 'Failed';
-  return '${e.status}';
-}
+/// What [kind] is called in the settings and on the page of a request.
+String kindLabel(LogSpyStrings s, LogSpyNetworkKind kind) => switch (kind) {
+      LogSpyNetworkKind.api => s.kindApi,
+      LogSpyNetworkKind.image => s.kindImage,
+      LogSpyNetworkKind.media => s.kindMedia,
+      LogSpyNetworkKind.other => s.kindOther,
+    };
 
-/// The status as shown. [statusLabel] stays English for the search box.
+/// The method, or what stands in its place.
+String methodText(LogSpyNetworkEntry e) => e is LogSpyWebSocketEntry ? 'WS' : e.method;
+
+/// The short status text.
 String statusText(LogSpyStrings s, LogSpyNetworkEntry e) {
-  final label = statusLabel(e);
-  return switch (label) { 'Pending' => s.filterPending, 'Failed' => s.filterFailed, _ => label };
+  if (e.isPending) return s.filterPending;
+  if (e.error != null) return s.filterFailed;
+  if (e is LogSpyWebSocketEntry) {
+    final code = e.closeCode;
+    return code == null ? s.socketOpen : s.socketClosed.replaceAll('{code}', '$code');
+  }
+  return e.status == 0 ? s.filterFailed : '${e.status}';
 }
 
 /// `123 ms` or `1.2 s`.
@@ -64,11 +79,19 @@ String requestHost(LogSpyNetworkEntry e) =>
 /// The Network list. [entries] are newest first.
 class NetworkList extends StatelessWidget {
   /// Creates the list.
-  const NetworkList(
-      {super.key, required this.entries, required this.emptyText, required this.onOpen});
+  const NetworkList({
+    super.key,
+    required this.entries,
+    required this.place,
+    required this.emptyText,
+    required this.onOpen,
+  });
 
   /// Requests, newest first.
   final List<LogSpyNetworkEntry> entries;
+
+  /// Where the list is.
+  final LsListPlace place;
 
   /// Shown when [entries] is empty.
   final String emptyText;
@@ -82,15 +105,16 @@ class NetworkList extends StatelessWidget {
     final t = context.lt;
     final runtime = context.runtime;
     final s = context.ls;
-    final bottom = MediaQuery.paddingOf(context).bottom + 16;
-    return ListView.builder(
-      padding: EdgeInsets.only(bottom: bottom),
-      itemCount: entries.length,
-      itemBuilder: (context, i) {
-        final e = entries[i];
+    return LsNewestFirst(
+      key: ObjectKey(place),
+      entries: entries,
+      place: place,
+      keyOf: (e) => ValueKey(e.id),
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 16),
+      itemBuilder: (context, shown, i) {
+        final e = shown[i];
         final color = statusColor(t, e);
         return InkWell(
-          key: ValueKey(e.id),
           onTap: () => onOpen(e),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
@@ -113,7 +137,7 @@ class NetworkList extends StatelessWidget {
                         spacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(e.method,
+                          Text(methodText(e),
                               textDirection: TextDirection.ltr,
                               style: TextStyle(
                                   color: t.foreground,

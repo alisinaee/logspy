@@ -1,3 +1,6 @@
+import type { SpySystem } from '@huolala-tech/page-spy-types';
+import { decodeItems } from '@/store/recording';
+import { isSystemItem, latestSystem } from './system-item';
 import dayjs from 'dayjs';
 import prettyBytes from 'pretty-bytes';
 import request from '@/apis/request';
@@ -35,10 +38,10 @@ export const toRecording = (log: I.SpyLog): Recording => {
 };
 
 export const logFileUrl = (fileId: string) =>
-  `${request.defaultPrefix}/log/download?fileId=${fileId}`;
+  `${request.defaultPrefix}/log/download?${new URLSearchParams({ fileId }).toString()}`;
 
 export const viewerPath = (rec: Pick<Recording, 'fileId' | 'deviceId'>) => {
-  const params = new URLSearchParams({ url: logFileUrl(rec.fileId) });
+  const params = new URLSearchParams({ fileId: rec.fileId });
   if (rec.deviceId) params.set('device', rec.deviceId);
   return `/recordings/view?${params.toString()}`;
 };
@@ -92,3 +95,11 @@ export const downloadRecording = async (url: string, filename: string) => {
   anchor.remove();
   URL.revokeObjectURL(href);
 };
+
+/** The system details in a recording file, if it has any. */
+export const readSystem = async (
+  raw: unknown,
+): Promise<SpySystem.DataItem | null> =>
+  latestSystem(
+    await decodeItems(Array.isArray(raw) ? raw.filter(isSystemItem) : []),
+  );

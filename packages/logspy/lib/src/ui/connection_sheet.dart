@@ -192,7 +192,32 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
                   ),
                 ),
               if (shows(LogSpyBuiltInItem.viewLogs)) ...[
-                const SizedBox(height: 4),
+                if (store.errors.isNotEmpty &&
+                    (look.tabs == null ||
+                        look.tabs!.isEmpty ||
+                        look.tabs!
+                            .any((tab) => !tab.isCustom && tab.id == LogSpyTab.errors.id))) ...[
+                  const SizedBox(height: 4),
+                  LsAction(
+                    icon: Icons.error_outline,
+                    destructive: store.unseenErrorCount > 0,
+                    label: () {
+                      final unseen = store.unseenErrorCount;
+                      if (unseen > 0) {
+                        return unseen == 1
+                            ? s.viewNewErrorsOne
+                            : ui.fill(s.viewNewErrorsMany, {'count': unseen});
+                      }
+                      final total = store.errors.length;
+                      return total == 1
+                          ? s.viewErrorsOne
+                          : ui.fill(s.viewErrorsMany, {'count': total});
+                    }(),
+                    onPressed: () => ui.openViewerAt(LogSpyTab.errors),
+                  ),
+                  const SizedBox(height: 8),
+                ] else
+                  const SizedBox(height: 4),
                 LsAction(
                     icon: Icons.terminal,
                     label: s.viewLogs,

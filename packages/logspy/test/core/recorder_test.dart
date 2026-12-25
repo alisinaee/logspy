@@ -1,15 +1,18 @@
 @TestOn('vm')
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:logspy/src/core/config.dart';
 import 'package:logspy/src/core/runtime.dart';
 import 'package:logspy/src/recording/recorder.dart';
+import 'package:logspy/src/ui/widgets.dart' show plainError;
 
 const LogSpyConfig _config =
     LogSpyConfig(enabled: true, server: 'srv:1', project: 'proj', title: 'My App');
@@ -47,14 +50,16 @@ void main() {
   tearDown(LogSpyRuntime.reset);
 
   group('buffer', () {
-    test('add counts items and notifies', () {
+    test('add counts items and notifies once, later in the same tick', () async {
       var notified = 0;
       recorder.addListener(() => notified++);
       recorder.add('console', {'a': 1});
       recorder.add('network', {'b': 2});
       expect(recorder.length, 2);
-      expect(notified, 2);
       expect(recorder.hasUploadable, isTrue);
+      expect(notified, 0);
+      await Future<void>.value();
+      expect(notified, 1);
     });
 
     test('system items alone are not uploadable', () {
@@ -68,6 +73,21 @@ void main() {
         recorder.add('console', {'n': i});
       }
       expect(recorder.length, LogSpyRecorder.maxItems);
+    });
+
+    test('system info outlives everything that is dropped', () {
+      recorder.add('system', {'os': 'x'});
+      for (var i = 0; i < LogSpyRecorder.maxItems + 10; i++) {
+        recorder.add('console', {'n': i});
+      }
+      expect(recorder.length, LogSpyRecorder.maxItems);
+      recorder.start();
+      expect(recorder.length, 1, reason: 'a later recording has it too');
+
+      recorder.add('console', {'s': 'x' * 25000000});
+      recorder.add('console', {'s': 'x' * 25000000});
+      expect(recorder.length, 2);
+      expect(recorder.hasUploadable, isTrue);
     });
 
     test('caps total characters but always keeps the newest item', () {
@@ -146,6 +166,27 @@ void main() {
       expect(meta['endTime'] as int, greaterThanOrEqualTo(meta['startTime']! as int));
     });
 
+    test('without a title in the config the app name is sent', () async {
+      runtime = LogSpyRuntime.forTest(const LogSpyConfig(server: 'x:1', enabled: true));
+      Future<(String?, Object?)> titles() async {
+        runtime.recorder.add('console', {'a': 1});
+        late http.Request seen;
+        await _withClient(
+          () => runtime.recorder.upload(title: 't', note: 'n'),
+          MockClient((request) async {
+            seen = request;
+            return http.Response('{}', 200);
+          }),
+        );
+        final meta = _unpack(_items(seen).last['data'])! as Map<String, Object?>;
+        return (seen.url.queryParameters['title'], meta['title']);
+      }
+
+      expect(await titles(), ('Flutter app', 'Flutter app'));
+      runtime.socket.retitle('Shop');
+      expect(await titles(), ('Shop', 'Shop'));
+    });
+
     test('a successful upload removes only what was uploaded and keeps system', () async {
       recorder.add('system', {'os': 'x'});
       recorder.add('console', {'a': 1});
@@ -213,6 +254,85 @@ void main() {
         throwsA(isA<http.ClientException>()),
       );
       expect(recorder.length, 1);
+    });
+
+    test('a second upload is refused while one runs, whoever asks for it', () async {
+      recorder.add('console', {'a': 1});
+      final answer = Completer<http.Response>();
+      var calls = 0;
+      await _withClient(() async {
+        final first = recorder.upload(title: 't', note: 'n');
+        expect(recorder.isSaving, isTrue);
+        final busy = throwsA(isA<StateError>()
+            .having((e) => e.message, 'message', 'The recording is already being saved.'));
+        await expectLater(recorder.upload(title: 't', note: 'n'), busy);
+        await expectLater(recorder.save(note: 'n'), busy);
+        answer.complete(http.Response('{}', 200));
+        expect(await first, 1);
+      }, MockClient((_) {
+        calls++;
+        return answer.future;
+      }));
+      expect(calls, 1);
+      expect(recorder.isSaving, isFalse);
+    });
+
+    test('an answer that stalls fails after 60 seconds and the recording can be sent again', () {
+      fakeAsync((async) {
+        recorder.add('console', {'a': 1});
+        // ignore: close_sinks
+        final body = StreamController<List<int>>();
+        Object? error;
+        http.runWithClient(
+          () => recorder.upload(title: 't', note: 'n').then<void>((_) {}, onError: (Object e) {
+            error = e;
+          }),
+          () => MockClient.streaming((_, __) async => http.StreamedResponse(body.stream, 200)),
+        );
+        async.elapse(const Duration(seconds: 59));
+        expect(error, isNull);
+        async.elapse(const Duration(seconds: 2));
+        expect(plainError(error!), 'The upload did not finish in 60 seconds.');
+        expect(recorder.length, 1);
+
+        int? sent;
+        http.runWithClient(
+          () => recorder.save(note: 'n').then((count) => sent = count),
+          () => MockClient((_) async => http.Response('{}', 200)),
+        );
+        async.flushMicrotasks();
+        expect(sent, 1);
+      });
+    });
+
+    test('save uses a timestamped default title and preserves an explicit one', () async {
+      runtime = LogSpyRuntime.forTest(
+        const LogSpyConfig(
+          enabled: true,
+          server: 'srv:1',
+          project: 'proj',
+          title: 'My App',
+          timeZone: LogSpyTimeZone.utc,
+        ),
+      );
+      Future<String?> savedTitle({String? title}) async {
+        runtime.recorder.add('console', {'a': 1});
+        late http.Request seen;
+        await _withClient(
+          () => runtime.recorder.save(note: 'check', title: title),
+          MockClient((request) async {
+            seen = request;
+            return http.Response('{}', 200);
+          }),
+        );
+        final meta = _unpack(_items(seen).last['data'])! as Map<String, Object?>;
+        expect(seen.url.queryParameters['logTitle'], meta['logTitle']);
+        return meta['logTitle'] as String?;
+      }
+
+      expect(await savedTitle(), matches(RegExp(r'^Recording \d\d:\d\d$')));
+      expect(await savedTitle(title: '   '), matches(RegExp(r'^Recording \d\d:\d\d$')));
+      expect(await savedTitle(title: 'Custom title'), 'Custom title');
     });
 
     test('the injected client is the only one used (no real network)', () async {

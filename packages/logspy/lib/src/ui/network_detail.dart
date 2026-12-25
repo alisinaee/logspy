@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../format/curl.dart';
+import '../format/text.dart';
 import '../model/entries.dart';
 import '../model/websocket_entry.dart';
 import 'export.dart';
@@ -14,6 +15,17 @@ import 'websocket_messages.dart';
 import 'widgets.dart';
 
 const int _maxShown = 200000;
+
+// About one screen of a phone. More than that is in the way of what follows.
+String? _beginning(String body) {
+  var end = 0;
+  for (var line = 0; line < 40 && end < 3000; line++) {
+    end = body.indexOf('\n', end) + 1;
+    if (end == 0) end = body.length;
+  }
+  if (end > 3000) end = 3000;
+  return body.length - end < 500 ? null : cutText(body, end).trimRight();
+}
 
 String _pretty(String body) {
   final s = body.trim();
@@ -25,8 +37,8 @@ String _pretty(String body) {
   }
 }
 
-Uint8List? _imageBytes(String? body) {
-  if (body == null || !body.startsWith('data:image')) return null;
+Uint8List? _imageBytes(String body) {
+  if (!body.startsWith('data:image')) return null;
   final comma = body.indexOf(',');
   if (comma < 0) return null;
   try {
@@ -36,8 +48,34 @@ Uint8List? _imageBytes(String? body) {
   }
 }
 
+/// Keeps what [_make] returned until it is asked about another text.
+class _Once<T> {
+  _Once(this._make);
+
+  final T Function(String text) _make;
+  String? _text;
+  T? _made;
+
+  T call(String text) {
+    if (!identical(text, _text)) {
+      _made = _make(text);
+      _text = text;
+    }
+    return _made as T;
+  }
+}
+
+// What the app made the request with.
+String _client(String source) => switch (source) {
+      'io' => 'HttpClient (dart:io)',
+      'dio' => 'Dio',
+      'http' => 'package:http',
+      'websocket' => 'WebSocket',
+      _ => source,
+    };
+
 /// One request in full.
-class NetworkDetail extends StatelessWidget {
+class NetworkDetail extends StatefulWidget {
   /// Creates the page.
   const NetworkDetail(
       {super.key, required this.entry, required this.onBack, required this.onClose});
@@ -51,6 +89,20 @@ class NetworkDetail extends StatelessWidget {
   /// Closes the viewer.
   final VoidCallback onClose;
 
+  @override
+  State<NetworkDetail> createState() => _NetworkDetailState();
+}
+
+class _NetworkDetailState extends State<NetworkDetail> {
+  // Every new log line builds this page again, so a body is formatted and an
+  // image decoded only once. New bytes would also make the image blink.
+  final _prettyRequest = _Once(_pretty);
+  final _prettyResponse = _Once(_pretty);
+  final _responseImage = _Once(_imageBytes);
+
+  // The cards of long bodies that show all of it, by their titles.
+  final Set<String> _whole = {};
+
   Widget _headers(BuildContext context, List<MapEntry<String, String>> headers) {
     if (headers.isEmpty) return _muted(context, context.ls.noHeaders);
     return Column(
@@ -59,12 +111,86 @@ class NetworkDetail extends StatelessWidget {
     );
   }
 
+  // The status with what the server said to it.
+  String _status(BuildContext context, LogSpyNetworkEntry e) {
+    final short = statusText(context.ls, e);
+    if (e is LogSpyWebSocketEntry) {
+      return e.error != null ? short : '$short ${e.closeReason ?? ''}'.trimRight();
+    }
+    if (e.isPending || e.status == 0) return short;
+    final answer = '${e.status} ${e.statusText}'.trimRight();
+    return e.brokeOff ? context.ui.fill(context.ls.failedAfter, {'status': answer}) : answer;
+  }
+
+  Widget _copyBody(BuildContext context, String tooltip, String body) => IconButton(
+        icon: const Icon(Icons.copy, size: 18),
+        tooltip: tooltip,
+        onPressed: () => unawaited(copyText(context, body, context.ls.bodyCopied)),
+      );
+
+  Widget _requestBody(BuildContext context, String body) {
+    final s = context.ls;
+    if (body.isEmpty) {
+      return LsCard(title: s.requestBody, child: _muted(context, s.noRequestBody));
+    }
+    final shown = _prettyRequest(body);
+    return LsCard(
+      title: s.requestBody,
+      trailing: _copyBody(context, s.copyRequestBody, shown),
+      child: _text(context, shown, s.requestBody),
+    );
+  }
+
+  Widget _responseBody(BuildContext context, LogSpyNetworkEntry e) {
+    final s = context.ls;
+    final body = e.responseBody ?? '';
+    final reason = s.terms[e.responseReason] ?? e.responseReason;
+    final image = _responseImage(body);
+    if (image != null) {
+      return LsCard(
+        title: s.responseBody,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Image.memory(
+              image,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stack) => _muted(context, s.badImage),
+            ),
+          ),
+        ),
+      );
+    }
+    if (body.isEmpty) {
+      return LsCard(
+        title: s.responseBody,
+        child: _muted(context, reason ?? (e.isPending ? s.waitingForResponse : s.noResponseBody)),
+      );
+    }
+    final shown = _prettyResponse(body);
+    return LsCard(
+      title: s.responseBody,
+      trailing: _copyBody(context, s.copyResponseBody, shown),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Only a part of the body arrived. An error is above, under General.
+          if (e.error == null && reason != null)
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: _muted(context, reason)),
+          _text(context, shown, s.responseBody),
+        ],
+      ),
+    );
+  }
+
   Widget _muted(BuildContext context, String text) =>
       Text(text, style: TextStyle(color: context.lt.mutedForeground, fontSize: 13));
 
-  Widget _text(BuildContext context, String text) {
+  Widget _text(BuildContext context, String text, String title) {
     final t = context.lt;
-    final shown = text.length > _maxShown ? text.substring(0, _maxShown) : text;
+    final beginning = _whole.contains(title) ? null : _beginning(text);
+    final shown = beginning ?? cutText(text, _maxShown);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -73,7 +199,12 @@ class NetworkDetail extends StatelessWidget {
           child: SelectableText(shown,
               textDirection: TextDirection.ltr, style: monoStyle(t, size: 12)),
         ),
-        if (text.length > _maxShown)
+        if (beginning != null)
+          TextButton(
+            onPressed: () => setState(() => _whole.add(title)),
+            child: Text(context.ls.showAll),
+          )
+        else if (text.length > _maxShown)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: _muted(context, context.ui.fill(context.ls.truncated, {'count': _maxShown})),
@@ -88,11 +219,9 @@ class NetworkDetail extends StatelessWidget {
     final runtime = context.runtime;
     final s = context.ls;
     final embedded = LogSpyScope.of(context).embedded;
-    final e = entry;
-    final color = statusColor(t, e);
-    final reqBody = e.requestBody ?? '';
-    final resBody = e.responseBody ?? '';
-    final image = _imageBytes(e.responseBody);
+    final e = widget.entry;
+    final socket = e is LogSpyWebSocketEntry;
+    final requestBody = e.requestBody ?? '';
     return Column(
       children: [
         Container(
@@ -101,10 +230,12 @@ class NetworkDetail extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                  icon: const Icon(Icons.arrow_back), tooltip: s.backToRequests, onPressed: onBack),
+                  icon: const Icon(Icons.arrow_back),
+                  tooltip: s.backToRequests,
+                  onPressed: widget.onBack),
               Expanded(
                 child: Text(
-                  '${e.method} ${requestPath(e)}',
+                  '${methodText(e)} ${requestPath(e)}',
                   textDirection: TextDirection.ltr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -112,7 +243,8 @@ class NetworkDetail extends StatelessWidget {
                 ),
               ),
               if (!embedded)
-                IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: onClose),
+                IconButton(
+                    icon: const Icon(Icons.close), tooltip: s.close, onPressed: widget.onClose),
             ],
           ),
         ),
@@ -145,52 +277,29 @@ class NetworkDetail extends StatelessWidget {
                 child: Column(
                   children: [
                     LsKv(s.url, e.url.toString()),
-                    LsKv(s.method, e.method),
-                    LsKv(s.status,
-                        '${statusText(s, e)}${e.statusText.isEmpty || !e.isDone ? '' : ' ${e.statusText}'}',
-                        valueColor: color),
+                    LsKv(s.method, methodText(e)),
+                    LsKv(s.status, _status(context, e), valueColor: statusColor(t, e)),
                     if (e.duration != null)
                       LsKv(s.timeTaken, durationLabel(e.duration, s), code: false),
                     LsKv(s.started, formatClock(runtime, e.startTime)),
-                    LsKv(s.kind, s.terms[e.kind.name] ?? e.kind.name, code: false),
-                    LsKv(s.madeBy, e.source),
+                    LsKv(s.kind, s.terms[e.kind.name] ?? kindLabel(s, e.kind), code: false),
+                    LsKv(s.madeBy, _client(e.source)),
                     if (e.error != null) LsKv(s.error, e.error!, valueColor: t.destructive),
                   ],
                 ),
               ),
+              // What one opens the page for comes first. A card without
+              // anything in it shows only where one would look for it.
               if (e is LogSpyWebSocketEntry)
-                LsCard(title: s.messagesTitle, child: WebSocketMessages(e)),
-              LsCard(title: s.requestHeaders, child: _headers(context, e.requestHeaders)),
-              LsCard(
-                title: s.requestBody,
-                child: reqBody.isEmpty
-                    ? _muted(context, s.noRequestBody)
-                    : _text(context, _pretty(reqBody)),
-              ),
-              LsCard(title: s.responseHeaders, child: _headers(context, e.responseHeaders)),
-              LsCard(
-                title: s.responseBody,
-                child: image != null
-                    ? ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 240),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Image.memory(
-                            image,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stack) => _muted(context, s.badImage),
-                          ),
-                        ),
-                      )
-                    : resBody.isEmpty
-                        ? _muted(
-                            context,
-                            s.terms[e.responseReason] ??
-                                e.responseReason ??
-                                (e.isDone ? s.noResponseBody : s.waitingForResponse),
-                          )
-                        : _text(context, _pretty(resBody)),
-              ),
+                LsCard(title: s.messagesTitle, child: WebSocketMessages(e))
+              else if (e.error == null || (e.responseBody ?? '').isNotEmpty)
+                _responseBody(context, e),
+              if (requestBody.isNotEmpty || const {'POST', 'PUT', 'PATCH'}.contains(e.method))
+                _requestBody(context, requestBody),
+              if (e.responseHeaders.isNotEmpty || (e.status > 0 && !socket))
+                LsCard(title: s.responseHeaders, child: _headers(context, e.responseHeaders)),
+              if (e.requestHeaders.isNotEmpty)
+                LsCard(title: s.requestHeaders, child: _headers(context, e.requestHeaders)),
             ],
           ),
         ),

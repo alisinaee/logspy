@@ -54,13 +54,8 @@ export const requestLogin = (data: { password: string }) => {
 };
 
 export const requestGetLogFileContent = async (url: string) => {
-  // for files not served by the LOGSPY server, like S3 resource
-  if (!url.includes(request.defaultPrefix)) {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error('Could not download the recording');
-    }
-    return await response.json();
+  if (!request.isSameApiOrigin(url)) {
+    throw new Error('Refusing to load a recording from another origin');
   }
   return request.get<any>(url);
 };

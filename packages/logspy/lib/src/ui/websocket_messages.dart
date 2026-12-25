@@ -3,6 +3,7 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../format/text.dart';
 import '../model/websocket_entry.dart';
 import 'export.dart';
 import 'widgets.dart';
@@ -47,7 +48,7 @@ class WebSocketMessages extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        m.data.length > _preview ? '${m.data.substring(0, _preview)}…' : m.data,
+                        m.data.length > _preview ? '${cutText(m.data, _preview)}…' : m.data,
                         maxLines: 6,
                         overflow: TextOverflow.ellipsis,
                         style: monoStyle(t, size: 12),

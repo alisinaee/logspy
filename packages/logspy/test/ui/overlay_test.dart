@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,7 +147,11 @@ void main() {
     await tester.tap(find.text('Network'));
     await tester.pump();
     expect(
-        find.text('No requests yet. Requests appear here as the app makes them.'), findsOneWidget);
+      kIsWeb
+          ? find.textContaining('No requests yet. Here LOGSPY can only see requests made with')
+          : find.text('No requests yet. Requests appear here as the app makes them.'),
+      findsOneWidget,
+    );
     await _finish(tester);
   });
 
@@ -252,12 +257,12 @@ void main() {
     await tester.pumpWidget(_app(runtime));
     await _openViewer(tester, runtime);
 
-    final chipWidgets = [find.text('All'), find.text('info'), find.text('error')];
+    final chipWidgets = [find.text('All'), find.text('Info'), find.text('Error')];
     final actionButtons = [
       find.byTooltip('Copy all'),
       find.byTooltip('Download this tab'),
       find.byTooltip('Download all'),
-      find.byTooltip('Clear'),
+      find.byTooltip('Clear all logs'),
     ];
     for (final chip in chipWidgets) {
       final chipRect = tester.getRect(chip);

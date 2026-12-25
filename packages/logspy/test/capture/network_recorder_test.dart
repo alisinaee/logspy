@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logspy/src/capture/network/form_body.dart';
 import 'package:logspy/src/capture/network/recorder.dart';
 import 'package:logspy/src/core/config.dart';
 import 'package:logspy/src/core/runtime.dart';
@@ -158,6 +159,57 @@ void main() {
     });
   });
 
+  group('a form', () {
+    const form = LogSpyFormBody(
+      fields: [MapEntry('card', '4111111111111111'), MapEntry('note', 'a\nb=c')],
+      files: [(field: 'photo', filename: 'a "b".png', length: 3)],
+    );
+    const type = 'multipart/form-data';
+
+    test('goes to the panel as fields and is lines for people', () {
+      final entry = network.start(method: 'POST', url: url, source: 'dio', body: form)!.entry;
+      expect(entry.requestBody, 'card=4111111111111111\nnote=a\nb=c\nphoto=@a "b".png (3 bytes)');
+      final wire = entry.toWire();
+      expect(wire['requestPayload'], [
+        ['card', '4111111111111111'],
+        ['note', 'a\nb=c'],
+        ['photo', '(file name="a %22b%22.png" size=3)'],
+      ]);
+      expect(wire['postData'], entry.requestBody);
+      expect(wire['requestHeader'], [
+        ['content-type', type],
+      ]);
+    });
+
+    test('what the redactor of the app hides is hidden in the fields too', () {
+      LogSpyRuntime.reset();
+      final runtime = LogSpyRuntime.forTest(LogSpyConfig(
+        enabled: true,
+        server: 'srv:1',
+        capture: LogSpyCapture(redactor: (body, _) => body.replaceAll(RegExp(r'\d{16}'), '<card>')),
+      ));
+      final entry =
+          runtime.network.start(method: 'POST', url: url, source: 'dio', body: form)!.entry;
+      expect((entry.toWire()['requestPayload']! as List).first, ['card', '<card>']);
+      expect(jsonEncode(entry.toWire()), isNot(contains('4111')));
+      expect((entry.toWire()['requestPayload']! as List).last,
+          ['photo', '(file name="a %22b%22.png" size=3)']);
+    });
+
+    test('over the limit is only a note', () {
+      LogSpyRuntime.reset();
+      final runtime = LogSpyRuntime.forTest(const LogSpyConfig(
+        enabled: true,
+        server: 'srv:1',
+        capture: LogSpyCapture(maxBodyBytes: 20),
+      ));
+      final entry =
+          runtime.network.start(method: 'POST', url: url, source: 'dio', body: form)!.entry;
+      expect(entry.requestForm, isNull);
+      expect(entry.toWire()['requestPayload'], startsWith('(text, '));
+    });
+  });
+
   group('describeBody', () {
     test('null and strings', () {
       expect(NetworkRecorder.describeBody(null, max: 10), isNull);
@@ -249,9 +301,13 @@ void main() {
           '(binary, 3.0 MB)');
     });
 
-    test('over the limit gives an empty string', () {
-      expect(NetworkRecorder.describeBytes(List.filled(11, 65), contentType: 'text/plain', max: 10),
-          '');
+    test('over the limit gives a size note', () {
+      String note(String? type) =>
+          NetworkRecorder.describeBytes(List.filled(11, 65), contentType: type, max: 10);
+      expect(note('text/plain'), '(text, 11 B, over the limit)');
+      expect(note(null), '(text, 11 B, over the limit)');
+      expect(note('image/png'), '(image, 11 B)');
+      expect(note('application/zip'), '(binary, 11 B)');
     });
   });
 
@@ -387,6 +443,26 @@ void main() {
       call.fail('cut off');
       expect(call.entry.status, 500);
       expect(call.entry.statusText, 'Internal Server Error');
+    });
+
+    test('a response that breaks off is failed for everyone, not 200 OK', () {
+      final call = open()..headers(status: 200, headers: const [MapEntry('etag', '"1"')]);
+      call.fail('Connection closed while receiving data');
+      expect(call.entry.isFailed, isTrue);
+      final wire = call.entry.toWire();
+      expect(wire['status'], 0);
+      expect(wire['statusText'], 'Failed');
+      expect(wire['responseReason'], 'Connection closed while receiving data (after 200 OK)');
+      expect(wire['responseHeader'], [
+        ['etag', '"1"'],
+      ]);
+      expect(wire['readyState'], 4);
+    });
+
+    test('an error status stays as it is when the client throws for it', () {
+      final call = open()..fail('DioException [bad response]', status: 404);
+      expect(call.entry.toWire()['status'], 404);
+      expect(call.entry.toWire()['responseReason'], 'DioException [bad response]');
     });
 
     test('requestBody replaces the body until done', () {

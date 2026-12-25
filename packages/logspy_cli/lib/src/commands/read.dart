@@ -323,7 +323,9 @@ class NetworkCommand extends DeviceCommand {
       ..addFlag(
         'failed',
         negatable: false,
-        help: 'Only failed requests (no answer, or status 400 and up).',
+        help:
+            'Only failed requests: no answer, status 400 and up, or a '
+            'WebSocket that was not closed normally.',
       )
       ..addOption('search', help: 'Only requests whose method or URL holds it.')
       ..addFlag(

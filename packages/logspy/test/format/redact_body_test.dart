@@ -27,6 +27,27 @@ void main() {
     );
   });
 
+  test('camelCase, snake_case and kebab-case names are the same', () {
+    expect(
+      _r('{"refreshToken":"s1","access-token":"s2","IDToken":"s3","api_Key":"s4","tokens":3}'),
+      '{"refreshToken":"<redacted>","access-token":"<redacted>","IDToken":"<redacted>",'
+      '"api_Key":"<redacted>","tokens":3}',
+    );
+    expect(_r('clientSecret=s1&a=2'), 'clientSecret=<redacted>&a=2');
+    expect(_r('clientSecret=s1\nnote=2', type: 'multipart/form-data'),
+        'clientSecret=<redacted>\nnote=2');
+    expect(_r('{"cardNumber":"s","card_number":"s"}', keys: {'CARD-number'}),
+        '{"cardNumber":"<redacted>","card_number":"<redacted>"}');
+    expect(
+      redactUrl(Uri.parse('https://a.test/x?accessToken=s1&page=2#idToken=s2'), _keys).toString(),
+      'https://a.test/x?accessToken=%3Credacted%3E&page=2#idToken=%3Credacted%3E',
+    );
+    expect(
+      redactUrlsInText('see https://a.test/x?page=2&accessToken=s1 or ;api-key=s2', _keys),
+      'see https://a.test/x?page=2&accessToken=<redacted> or ;api-key=<redacted>',
+    );
+  });
+
   test('numbers, order and spacing are not touched', () {
     const body = '{ "z": 1.0, "password" : "p\\"w\\\\", "big": 12345678901234567890, "a":1e400 }';
     expect(
@@ -67,6 +88,17 @@ void main() {
     expect(_r('{"password":"SECRET"}', type: 'application/x-www-form-urlencoded'),
         '{"password":"<redacted>"}');
     expect(_r('a=1&password=SECRET', type: 'application/json'), 'a=1&password=<redacted>');
+  });
+
+  test('every field of a form with line breaks', () {
+    const form = 'application/x-www-form-urlencoded';
+    expect(_r('user=bob&password=SECRET\n', type: form), 'user=bob&password=<redacted>');
+    expect(_r('user=bob&password=SECRET\r\n'), 'user=bob&password=<redacted>');
+    expect(_r('a=1&password=SECRET&b=2\nc=3&token=SECRET\nSECRET\nd=4', type: form),
+        'a=1&password=<redacted>&b=2\nc=3&token=<redacted>\nd=4');
+    expect(_r('a=1&b=2\n', type: form), 'a=1&b=2\n');
+    // A line of a multipart field is one value.
+    expect(_r('note=a&token=b\nx=1', type: 'multipart/form-data'), 'note=a&token=b\nx=1');
   });
 
   test('multipart text fields, also with line breaks; file lines stay', () {
@@ -156,5 +188,32 @@ void main() {
     ]);
     expect(redactUrlsInText('failed: uri=https://a.test/x?pwd=SECRET, errno 1', _keys),
         'failed: uri=https://a.test/x?pwd=<redacted>, errno 1');
+    expect(redactUrlsInText('failed: https://alice:SECRET@a.test/x', const {}),
+        'failed: https://alice:<redacted>@a.test/x');
+  });
+
+  test('expanded default secret keys and multipart header variants', () {
+    expect(
+      _r('{"newPassword":"s1","csrfToken":"s2","jwt":"s3","otp":"1234","cvv":"999","authorization":"Bearer x","sessionId":"s4","safe":"ok"}'),
+      '{"newPassword":"<redacted>","csrfToken":"<redacted>","jwt":"<redacted>",'
+      '"otp":"<redacted>","cvv":"<redacted>","authorization":"<redacted>",'
+      '"sessionId":"<redacted>","safe":"ok"}',
+    );
+    const multipartWithParam =
+        '--b\r\nContent-Disposition: form-data; name="password"; charset=utf-8\r\n\r\n'
+        'SECRET\r\n--b\r\n'
+        'Content-Disposition: form-data; filename="doc.txt"; name="secret"\r\n\r\n'
+        'FILE_BYTES\r\n--b--';
+    final out = _r(multipartWithParam, type: 'multipart/form-data; boundary=b')!;
+    expect(out, isNot(contains('SECRET')));
+    expect(out, contains('<redacted>'));
+    expect(out, contains('FILE_BYTES'));
+  });
+
+  test('redactUrl still hides userinfo password when names is empty', () {
+    final url = redactUrl(Uri.parse('https://alice:SECRET@a.test/p?token=keep'), const {});
+    expect('$url', isNot(contains('SECRET')));
+    expect(url.userInfo, 'alice:%3Credacted%3E');
+    expect(url.queryParameters['token'], 'keep');
   });
 }

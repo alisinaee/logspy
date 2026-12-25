@@ -249,17 +249,39 @@ void main() {
       expect(r.broadcasts, isEmpty);
     });
 
+    List<Object?> answers(Remote r) =>
+        [for (final f in r.unicast) (((f['content']! as Map)['data']!) as Map)['type']];
+
     _remote('storage is not answered while off, system is', (r, async, flush) {
       r.command('/tracking off');
       r.send('refresh', 'AppStorage');
       r.send('refresh', 'system');
       async.elapse(const Duration(seconds: 1));
-      expect([
-        for (final f in r.unicast) (((f['content']! as Map)['data']!) as Map)['type'],
-      ], [
-        'console',
-        'system'
-      ]);
+      expect(answers(r), ['console', 'system']);
+    });
+
+    _remote('storage is not answered while the app has paused', (r, async, flush) {
+      SharedPreferences.setMockInitialValues({'token': 'SECRET'});
+      r.send('refresh', 'AppStorage');
+      async.elapse(const Duration(seconds: 1));
+      expect(answers(r), ['storage']);
+
+      LogSpy.pause();
+      r.send('refresh', 'AppStorage');
+      async.elapse(const Duration(seconds: 1));
+      expect(answers(r), ['storage']);
+
+      // Asked before the pause, read after it.
+      LogSpy.resume();
+      r.send('refresh', 'AppStorage');
+      LogSpy.pause();
+      async.elapse(const Duration(seconds: 1));
+      expect(answers(r), ['storage']);
+
+      LogSpy.resume();
+      r.send('refresh', 'AppStorage');
+      async.elapse(const Duration(seconds: 1));
+      expect(answers(r), ['storage', 'storage']);
     });
   });
 
@@ -471,11 +493,6 @@ void main() {
       expect(actions, hasLength(20));
       expect((actions.first as String).length, 40);
       expect(r.runtime.actions.names, hasLength(25));
-    });
-
-    test('cutting never splits an emoji', () {
-      expect(cutText('ab😀', 3), 'ab');
-      expect(cutText('abc', 3), 'abc');
     });
   });
 

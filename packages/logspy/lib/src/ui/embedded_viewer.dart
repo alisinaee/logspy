@@ -78,7 +78,8 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
       entry: _entry!,
       embedded: true,
     );
-    // Back closes the request page before it leaves the app's screen.
+    // Back closes the request page, or ends selecting, before it leaves the
+    // app's screen.
     return ListenableBuilder(
       listenable: ui,
       child: LayoutBuilder(
@@ -89,9 +90,9 @@ class _LogSpyViewerState extends State<LogSpyViewer> {
         ),
       ),
       builder: (context, child) => PopScope<Object?>(
-        canPop: ui.detailId == null,
+        canPop: !ui.viewerHasStep,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) ui.showDetail(null);
+          if (!didPop) ui.handleBack();
         },
         child: child!,
       ),

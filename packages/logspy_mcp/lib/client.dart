@@ -24,7 +24,9 @@ export 'src/format.dart'
         formatTime,
         isFailed,
         isFinished,
+        methodLabel,
         networkLine,
+        statusLabel,
         truncate;
 export 'src/recording.dart' show LogspyRecording, Recording;
 export 'src/report.dart' show buildBugReport;

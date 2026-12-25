@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/core/config.dart';
 import 'package:logspy/src/core/runtime.dart';
+import 'package:logspy/src/model/entries.dart';
+import 'package:logspy/src/ui/embedded_viewer.dart';
 import 'package:logspy/src/ui/overlay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -185,5 +187,111 @@ void main() {
     await _openViewer(tester, runtime);
     expect(seen, contains(true), reason: 'viewer');
     await _finish(tester);
+  });
+
+  group('one step at a time:', () {
+    LogSpyLogEntry line(int i) => LogSpyLogEntry(
+          id: 'l$i',
+          time: DateTime(2026),
+          level: LogSpyLevel.info,
+          text: 'line $i',
+          source: LogSpySource.api,
+        );
+
+    testWidgets('from settings and upload to the sheet', (tester) async {
+      final runtime = _runtime()..recorder.add('console', {'logs': <Object>[]});
+      final nav = await app(tester, runtime);
+      await _push(tester, nav);
+      for (final (name, inside) in [
+        ('Settings', 'Console levels to keep'),
+        ('Upload logs', 'What should others look for?'),
+      ]) {
+        await tester.tap(_button);
+        await _pump(tester);
+        expect(find.byTooltip('Back'), findsNothing);
+        await tester.tap(find.text(name));
+        await _pump(tester);
+        expect(find.text(inside), findsOneWidget);
+        await _back(tester);
+        expect(find.text(inside), findsNothing);
+        expect(_sheet, findsOneWidget);
+
+        // The arrow does the same, the cross closes it all.
+        await tester.tap(find.text(name));
+        await _pump(tester);
+        await tester.tap(find.byTooltip('Back'));
+        await _pump(tester);
+        expect(_sheet, findsOneWidget);
+        await tester.tap(find.text(name));
+        await _pump(tester);
+        await tester.tap(find.byTooltip('Close'));
+        await _pump(tester);
+        expect(_sheet, findsNothing);
+        expect(find.text(inside), findsNothing);
+
+        await tester.tap(_button);
+        await _pump(tester);
+        await tester.tap(find.text(name));
+        await _pump(tester);
+        await _back(tester);
+        await _back(tester);
+        expect(_sheet, findsNothing);
+        expect(find.text('Second page'), findsOneWidget);
+      }
+      await _finish(tester);
+    });
+
+    testWidgets('from selecting lines to the list', (tester) async {
+      final runtime = _runtime();
+      await app(tester, runtime);
+      runtime.store
+        ..addLog(line(1))
+        ..addLog(line(2));
+      await _openViewer(tester, runtime);
+      await tester.longPress(find.text('line 1'));
+      await _pump(tester);
+      expect(find.text('1 selected'), findsOneWidget);
+
+      await _back(tester);
+      expect(find.text('1 selected'), findsNothing);
+      expect(_viewer, findsOneWidget);
+      await _back(tester);
+      expect(_viewer, findsNothing);
+
+      // Nothing is left of it.
+      await _openViewer(tester, runtime);
+      await tester.longPress(find.text('line 2'));
+      await _pump(tester);
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await _pump(tester);
+      await _openViewer(tester, runtime);
+      expect(find.textContaining('selected'), findsNothing);
+      await _finish(tester);
+    });
+
+    testWidgets('in a LogSpyViewer too', (tester) async {
+      final runtime = LogSpyRuntime.forTest(
+        const LogSpyConfig(enabled: true, server: 'localhost:1'),
+        activate: true,
+      );
+      addTearDown(LogSpyRuntime.reset);
+      final nav = await app(tester, runtime);
+      runtime.store.addLog(line(1));
+      unawaited(nav.currentState!.push<void>(MaterialPageRoute(
+        builder: (_) => const Scaffold(body: LogSpyViewer()),
+      )));
+      await _pump(tester);
+      await tester.longPress(find.text('line 1'));
+      await _pump(tester);
+      await _back(tester);
+      expect(find.text('1 selected'), findsNothing);
+      expect(find.byType(LogSpyViewer), findsOneWidget);
+      await _back(tester);
+      expect(find.byType(LogSpyViewer), findsNothing);
+      await _finish(tester);
+      LogSpyRuntime.reset();
+      await tester.pump(const Duration(seconds: 11));
+    });
   });
 }

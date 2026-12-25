@@ -48,25 +48,23 @@ class _UploadSheetState extends State<UploadSheet> {
       _error = null;
       _triedBlank = false;
     });
+    String? done, failed;
     try {
       final count = await runtime.recorder.upload(
         title: title.isEmpty ? s.recordingTitle : title,
         note: note,
       );
-      if (!mounted) return;
-      final done = ui.fill(s.uploaded, {'count': count});
-      setState(() {
-        _busy = false;
-        _done = done;
-      });
-      ui.toast(done);
+      done = ui.fill(s.uploaded, {'count': count});
     } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = ui.fill(s.uploadFailed, {'error': plainError(error)});
-      });
+      failed = ui.fill(s.uploadFailed, {'error': plainError(error)});
     }
+    // Without the sheet nothing else tells how it ended.
+    if (!mounted) return ui.toast(done ?? failed!);
+    setState(() {
+      _busy = false;
+      _done = done;
+      _error = failed;
+    });
   }
 
   @override
@@ -111,6 +109,7 @@ class _UploadSheetState extends State<UploadSheet> {
     final done = _done;
     return LsSheet(
       title: s.uploadLogs,
+      onBack: ui.backToSheet,
       onClose: ui.closeSheet,
       child: done != null
           ? Column(

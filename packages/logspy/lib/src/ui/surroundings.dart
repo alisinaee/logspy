@@ -6,6 +6,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoLocalizations, DefaultCupertinoLocalizations;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/runtime.dart';
 import 'theme.dart';
@@ -81,6 +82,22 @@ Widget buildLogSpyHost(
     data: themeData,
     child: Material(type: MaterialType.transparency, child: layer),
   );
+  // Escape is Back. Text fields pass it on and count on someone taking it.
+  layer = Actions(
+    actions: {
+      DismissIntent: CallbackAction<DismissIntent>(
+        onInvoke: (intent) => controller.handleBack() ? null : Actions.maybeInvoke(context, intent),
+      ),
+    },
+    child: layer,
+  );
+  // Around the viewer of a page, the keys are up to the app.
+  if (!embedded) {
+    layer = Shortcuts(
+      shortcuts: const {SingleActivator(LogicalKeyboardKey.escape): DismissIntent()},
+      child: layer,
+    );
+  }
   final hasLocalizations = _has<MaterialLocalizations>(context, MaterialLocalizations) &&
       _has<WidgetsLocalizations>(context, WidgetsLocalizations) &&
       _has<CupertinoLocalizations>(context, CupertinoLocalizations);

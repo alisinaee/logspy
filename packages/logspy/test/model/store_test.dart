@@ -126,6 +126,34 @@ void main() {
       expect(store.errors.map((e) => e.id), ['b']);
     });
 
+    test('errors survive after maxLogs ordinary lines and cap at maxErrors', () {
+      store.addLog(_log('e0', level: LogSpyLevel.error));
+      for (var i = 0; i < LogSpyStore.maxLogs + 10; i++) {
+        store.addLog(_log('l$i'));
+      }
+      expect(store.logs.any((e) => e.id == 'e0'), isFalse);
+      expect(store.errors.map((e) => e.id), ['e0']);
+      expect(store.unseenErrorCount, 1);
+
+      final snap = store.clearWithUndo();
+      expect(store.errors, isEmpty);
+      store.restore(snap);
+      expect(store.errors.map((e) => e.id), ['e0']);
+      expect(store.unseenErrorCount, 1);
+
+      store.markErrorsSeen();
+      expect(store.unseenErrorCount, 0);
+      expect(store.errors.map((e) => e.id), ['e0']);
+
+      for (var i = 1; i <= LogSpyStore.maxErrors + 10; i++) {
+        store.addLog(_log('e$i', level: LogSpyLevel.error));
+      }
+      expect(store.errors.length, LogSpyStore.maxErrors);
+      expect(store.errors.first.id, 'e11');
+      expect(store.errors.last.id, 'e${LogSpyStore.maxErrors + 10}');
+      expect(store.unseenErrorCount, LogSpyStore.maxErrors);
+    });
+
     test('showsRequest hides finished requests of excluded kinds only', () async {
       await store.updateSettings(const LogSpySettings(networkKinds: {LogSpyNetworkKind.api}));
       expect(store.showsRequest(_req('a', contentType: 'image/png')), isFalse);
@@ -142,6 +170,29 @@ void main() {
       expect(store.logs, isEmpty);
       expect(store.requests, isEmpty);
       expect(store.routes, isEmpty);
+    });
+
+    test('clearWithUndo and restore keep entries added meanwhile', () {
+      store
+        ..addLog(_log('old', level: LogSpyLevel.error))
+        ..upsertRequest(_req('r1'))
+        ..addRoute(_route(1));
+      final snap = store.clearWithUndo();
+      expect(store.logs, isEmpty);
+      expect(store.requests, isEmpty);
+      expect(store.routes, isEmpty);
+      expect(store.unseenErrorCount, 0);
+
+      store
+        ..addLog(_log('new', level: LogSpyLevel.error))
+        ..upsertRequest(_req('r2'))
+        ..addRoute(_route(2));
+      store.restore(snap);
+
+      expect(store.logs.map((e) => e.id), ['old', 'new']);
+      expect(store.requests.map((r) => r.id), ['r1', 'r2']);
+      expect(store.routes.map((r) => r.name), ['r1', 'r2']);
+      expect(store.unseenErrorCount, 2);
     });
   });
 

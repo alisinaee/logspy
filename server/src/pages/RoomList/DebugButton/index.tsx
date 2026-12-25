@@ -25,18 +25,19 @@ export const DebugButton = ({ room }: Props) => {
 
   const startDebug = useCallback(async () => {
     try {
-      let query = `?address=${address}`;
+      const params = new URLSearchParams({ address });
       if (useSecret) {
         const secret = await modalRef.current?.popup({
           address,
         });
-        query += `&secret=${secret}`;
+        if (secret) params.set('secret', secret);
       }
+      const query = `?${params.toString()}`;
       // Inside a frame (the demo, an embedded panel) a new tab loses the frame.
       if (window.self !== window.top) {
         navigate(`/devtools${query}`);
       } else {
-        window.open(`${devtoolPath}${query}`);
+        window.open(`${devtoolPath}${query}`, '_blank', 'noopener,noreferrer');
       }
     } catch (e) {}
   }, [address, devtoolPath, modalRef, navigate, useSecret]);

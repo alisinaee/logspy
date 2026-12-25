@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { useSocketMessageStore } from '@/store/socket-message';
 import { NetworkTable } from '@/components/NetworkTable';
 import {
-  RESOURCE_TYPE,
+  FailedFilter,
   TypeFilter,
-  type NetworkType,
+  useKindLabel,
+  useTypeFilters,
 } from '@/components/NetworkTable/TypeFilter';
+import { useFailedFilter } from '@/components/NetworkTable/useFailedFilter';
 import { PanelToolbar, SearchField } from '@/components/panel';
 import { SectionLogActions } from '../SectionLogActions';
 import { useTrackingOffEmpty } from '../device-context';
@@ -40,6 +42,10 @@ const NetworkPanel = memo(() => {
     useShallow((state) => [state.networkMsg, state.storageMsg]),
   );
 
+  const kindLabel = useKindLabel();
+  const { failedOnly, setFailedOnly } = useFailedFilter();
+  const typeFilters = useTypeFilters(networkMsg, networkType);
+
   return (
     <div className="network-panel flex h-full min-h-0 flex-col">
       <PanelToolbar
@@ -55,20 +61,30 @@ const NetworkPanel = memo(() => {
             <DropdownMenuContent align="end" className="min-w-40">
               <DropdownMenuItem
                 className="min-h-11"
-                onClick={() => setNetworkType('All')}
+                onClick={() => {
+                  setNetworkType('All');
+                  setFailedOnly(false);
+                }}
               >
                 Select all
               </DropdownMenuItem>
-              {[...RESOURCE_TYPE.keys()].map((key) => (
+              {typeFilters.map((key) => (
                 <DropdownMenuCheckboxItem
                   key={key}
                   className="min-h-11"
                   checked={networkType === key}
-                  onCheckedChange={() => setNetworkType(key as NetworkType)}
+                  onCheckedChange={() => setNetworkType(key)}
                 >
-                  {key}
+                  {kindLabel(key)}
                 </DropdownMenuCheckboxItem>
               ))}
+              <DropdownMenuCheckboxItem
+                className="min-h-11"
+                checked={failedOnly}
+                onCheckedChange={setFailedOnly}
+              >
+                {t('network.filter-failed')}
+              </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
         }
@@ -84,13 +100,19 @@ const NetworkPanel = memo(() => {
           />
         }
       >
-        <TypeFilter value={networkType} onChange={setNetworkType} />
+        <TypeFilter
+          data={networkMsg}
+          value={networkType}
+          onChange={setNetworkType}
+        />
+        <FailedFilter active={failedOnly} onChange={setFailedOnly} />
       </PanelToolbar>
       <NetworkTable
         data={networkMsg}
         empty={trackingOff}
         filterKeyword={networkKeyword}
         filterType={networkType}
+        failedOnly={failedOnly}
         cookie={storageMsg.cookie}
         onMatchState={setMatch}
         searchStepRef={searchStepRef}

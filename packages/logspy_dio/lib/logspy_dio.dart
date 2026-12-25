@@ -117,22 +117,20 @@ class LogSpyDioInterceptor extends Interceptor {
   static Object? _requestBody(Object? data) {
     if (data == null) return null;
     if (data is String) return data;
-    if (data is FormData) return _describeForm(data);
+    if (data is FormData) return _form(data);
     if (data is List<int>) return data;
     if (data is Stream) return '(stream)';
     if (data is Map || data is List) return data;
     return data.toString();
   }
 
-  static String _describeForm(FormData form) {
-    final lines = <String>[
-      for (final field in form.fields) '${field.key}=${field.value}',
-      for (final file in form.files)
-        '${file.key}=@${file.value.filename ?? 'file'} '
-            '(${file.value.length} bytes)',
-    ];
-    return lines.join('\n');
-  }
+  static LogSpyFormBody _form(FormData form) => LogSpyFormBody(
+        fields: form.fields,
+        files: [
+          for (final MapEntry(:key, :value) in form.files)
+            (field: key, filename: value.filename, length: value.length),
+        ],
+      );
 
   static Object? _responseBody(RequestOptions options, Object? data) {
     if (data == null) return null;

@@ -126,6 +126,31 @@ void main() {
     expect('\n'.allMatches(many.slots['current']!), hasLength(LastRunKeeper.maxItems + 1));
   });
 
+  test('system info outlives the items that are dropped', () async {
+    final store = MemoryStore();
+    final keeper = _keeper(store);
+    await keeper.start();
+    keeper.add('system', 1, '{"os":"x"}');
+    for (var i = 0; i < 2000; i++) {
+      _log(keeper, i);
+    }
+    await keeper.flush();
+    final lines = store.slots['current']!.trim().split('\n');
+    expect(lines, hasLength(LastRunKeeper.maxItems + 1));
+    expect(lines[1], contains('"type":"system"'));
+    expect(lines.last, contains('"timestamp":1999'));
+
+    // It makes room only for an item that needs all of it.
+    final small = MemoryStore(maxBytes: 4096);
+    final other = _keeper(small);
+    await other.start();
+    other.add('system', 1, '{"os":"x"}');
+    _log(other, 2, 'log', 'y' * 3920);
+    await other.flush();
+    expect(utf8.encode(small.slots['current']!).length, lessThanOrEqualTo(4096));
+    expect(small.slots['current'], contains('"timestamp":2'));
+  });
+
   test('writes soon after an error, else at most every 5 seconds', () {
     fakeAsync((async) {
       final store = MemoryStore();

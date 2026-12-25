@@ -40,6 +40,8 @@ Widget overlayApp(LogSpyRuntime runtime, {Widget? home, ThemeData? theme}) => Ma
 
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
+  // An animation that begins after a frame counts from the next one.
+  await tester.pump(const Duration(milliseconds: 16));
   await tester.pump(const Duration(milliseconds: 300));
 }
 

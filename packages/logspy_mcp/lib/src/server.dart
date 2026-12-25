@@ -79,7 +79,9 @@ base class LogspyMcpServer extends MCPServer with ToolsSupport, PromptsSupport {
         properties: {
           'address': address,
           'failed_only': Schema.bool(
-            description: 'Only requests that failed (status 0 or >= 400).',
+            description:
+                'Only requests that failed: status 0 or >= 400, or a WebSocket '
+                'that was not closed normally.',
           ),
           'search': Schema.string(description: 'Text to find in the URL.'),
           'limit': Schema.int(description: 'Max requests, default 50.'),

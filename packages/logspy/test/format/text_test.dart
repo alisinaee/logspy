@@ -64,4 +64,22 @@ void main() {
       expect(cleanPrinted('┌────\n└────'), '');
     });
   });
+
+  test('cutting never splits an emoji', () {
+    expect(cutText('ab😀', 3), 'ab');
+    expect(cutText('ab😀', 4), 'ab😀');
+    expect(cutText('abc', 3), 'abc');
+  });
+
+  test('half an emoji becomes a mark, whole ones stay', () {
+    final [high, low] = '😀'.split('');
+    expect(wellFormed('a${high}b'), 'a�b');
+    expect(wellFormed('a$high'), 'a�');
+    expect(wellFormed('${low}b'), '�b');
+    expect(wellFormed('$low$high'), '��');
+    expect(wellFormed('$high😀'), '�😀');
+    for (final text in ['', 'سلام', 'a😀b👩‍👩‍👧']) {
+      expect(wellFormed(text), same(text));
+    }
+  });
 }

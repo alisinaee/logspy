@@ -11,8 +11,35 @@ import 'package:logspy/logspy.dart';
 
 void main() => LogSpy.run(() => runApp(const ExampleApp()));
 
-class ExampleApp extends StatelessWidget {
+class ExampleApp extends StatefulWidget {
   const ExampleApp({super.key});
+
+  @override
+  State<ExampleApp> createState() => _ExampleAppState();
+}
+
+class _ExampleAppState extends State<ExampleApp> {
+  int _count = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    LogSpy.identify('user_42', traits: {'plan': 'pro'});
+    LogSpy.addAction('Reset counter', () {
+      setState(() => _count = 0);
+      return 'Counter reset';
+    });
+  }
+
+  void _increment() {
+    setState(() => _count++);
+    LogSpy.log(
+      'Button tapped',
+      level: LogSpyLevel.info,
+      data: {'count': _count, 'source': 'example'},
+      tag: 'example',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +50,21 @@ class ExampleApp extends StatelessWidget {
       home: Scaffold(
         appBar: AppBar(title: const Text('LOGSPY example')),
         body: Center(
-          child: ElevatedButton(
-            onPressed: () => LogSpy.log(
-              'Button tapped',
-              data: {'count': 1, 'source': 'example'},
-              tag: 'example',
-            ),
-            child: const Text('Send a log'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Count: $_count'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _increment,
+                child: const Text('Send a log'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: LogSpy.openViewer,
+                child: const Text('Open viewer'),
+              ),
+            ],
           ),
         ),
       ),

@@ -28,22 +28,47 @@ import { DetailPane, PanelEmpty, useIsDesktop } from '@/components/panel';
 import { useEventListener } from '@/utils/useEventListener';
 import { message } from '@/utils/message';
 import { getSizeText, getStatusInfo, getTime } from './utils';
+import { formatDateTime } from '@/utils/clock';
 import { buildCurlCommand, responseLogText } from './body-codec';
 import { NetworkDetail } from './NetworkDetail';
 import { StatusCode } from './StatusCode';
-import { NetworkType, RESOURCE_TYPE } from './TypeFilter';
+import { matchesType, NetworkType, useKindLabel } from './TypeFilter';
+import {
+  isFailed,
+  methodLabel,
+  requestKind,
+  requestName,
+} from './request-info';
 import { useElementSize } from './useElementSize';
 
-type SortKey = 'name' | 'method' | 'status' | 'requestType' | 'costTime';
+type SortKey =
+  | 'name'
+  | 'startTime'
+  | 'method'
+  | 'status'
+  | 'requestType'
+  | 'costTime';
 type SortDir = 'ASC' | 'DESC';
 
 const COLUMNS: { key: SortKey | 'size'; label: string; width: string }[] = [
-  { key: 'method', label: 'Method', width: 'w-20' },
+  { key: 'startTime', label: 'network.started', width: 'w-20' },
+  { key: 'method', label: 'Method', width: 'w-16' },
   { key: 'status', label: 'Status', width: 'w-28' },
   { key: 'requestType', label: 'Type', width: 'w-24' },
-  { key: 'size', label: 'Size', width: 'w-24' },
-  { key: 'costTime', label: 'Time', width: 'w-24' },
+  { key: 'size', label: 'Size', width: 'w-20' },
+  { key: 'costTime', label: 'Time', width: 'w-20' },
 ];
+
+/** Time of day, in the clock and format of the console. */
+const startedAt = (row: ResolvedNetworkInfo) =>
+  row.startTime ? formatDateTime(Number(row.startTime)).slice(11) : '-';
+
+const sortValue = (row: ResolvedNetworkInfo, key: SortKey) => {
+  if (key === 'name') return requestName(row.url).name;
+  if (key === 'method') return methodLabel(row);
+  if (key === 'requestType') return requestKind(row);
+  return Number(row[key]) || 0;
+};
 
 const formatResponseLog = (row: ResolvedNetworkInfo) => {
   const headerText = row.responseHeader
@@ -64,6 +89,8 @@ interface RowData {
   activeId?: string;
   /** phone: stacked row; narrow: Name/Status/Time; wide: all columns */
   mode: 'phone' | 'narrow' | 'wide';
+  /** In a narrow table: whether the Started column fits as well. */
+  showStarted: boolean;
   onSelect: (row: ResolvedNetworkInfo) => void;
   onMenu: (key: string, row: ResolvedNetworkInfo) => void;
   onContextMenu: (event: ReactMouseEvent, row: ResolvedNetworkInfo) => void;
@@ -71,13 +98,17 @@ interface RowData {
 
 const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
   const { t } = useTranslation('translation', { keyPrefix: 'network' });
-  const { items, activeId, mode, onSelect, onMenu, onContextMenu } = data;
+  const { items, activeId, mode, showStarted } = data;
+  const { onSelect, onMenu, onContextMenu } = data;
+  const kindLabel = useKindLabel();
   const row = items[index];
   const active = row.id === activeId;
   const { status } = getStatusInfo(row);
   const code = Number(row.status);
-  const isWarn = status === 'error' && code >= 400 && code < 500;
+  const isSocket = row.requestType === 'websocket';
+  const isWarn = status === 'error' && !isSocket && code >= 400 && code < 500;
   const isError = status === 'error' && !isWarn;
+  const { name, host } = requestName(row.url);
 
   return (
     <div
@@ -100,24 +131,49 @@ const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
       >
         {mode === 'phone' && (
           <span className="w-12 shrink-0 rounded border border-border px-1 text-center font-mono text-xs">
-            {row.method}
+            {methodLabel(row)}
           </span>
         )}
-        <span className="min-w-0 flex-1 truncate font-mono text-xs md:text-sm">
-          {row.name || row.url}
-        </span>
         {mode === 'phone' ? (
-          <span className="flex shrink-0 flex-col items-end text-xs">
-            <StatusCode data={row} />
-            <span className="font-mono text-muted-foreground">
-              {getTime(row.costTime)}
+          <>
+            <span className="flex min-w-0 flex-1 flex-col font-mono">
+              <span className="truncate text-xs">{name}</span>
+              <span className="truncate text-[11px] text-muted-foreground">
+                {startedAt(row)}
+                {host && ` · ${host}`}
+              </span>
             </span>
-          </span>
+            <span className="flex shrink-0 flex-col items-end text-xs">
+              <StatusCode data={row} />
+              <span className="font-mono text-muted-foreground">
+                {getTime(row.costTime)}
+              </span>
+            </span>
+          </>
         ) : (
           <>
+            <span className="flex min-w-0 flex-1 items-baseline gap-2 font-mono">
+              {mode === 'narrow' && isSocket && (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  WS
+                </span>
+              )}
+              <span className="min-w-0 truncate text-sm">{name}</span>
+              {mode === 'wide' && (
+                // Gives way long before the path does.
+                <span className="min-w-0 shrink-[100] truncate text-[11px] text-muted-foreground">
+                  {host}
+                </span>
+              )}
+            </span>
+            {(mode === 'wide' || showStarted) && (
+              <span className="w-20 shrink-0 font-mono text-sm text-muted-foreground">
+                {startedAt(row)}
+              </span>
+            )}
             {mode === 'wide' && (
-              <span className="w-20 shrink-0 font-mono text-sm">
-                {row.method}
+              <span className="w-16 shrink-0 truncate font-mono text-sm">
+                {methodLabel(row)}
               </span>
             )}
             <span className="w-28 shrink-0 text-sm">
@@ -126,14 +182,14 @@ const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
             {mode === 'wide' && (
               <>
                 <span className="w-24 shrink-0 truncate text-sm text-muted-foreground">
-                  {row.requestType}
+                  {kindLabel(requestKind(row))}
                 </span>
-                <span className="w-24 shrink-0 font-mono text-sm text-muted-foreground">
+                <span className="w-20 shrink-0 font-mono text-sm text-muted-foreground">
                   {getSizeText(row)}
                 </span>
               </>
             )}
-            <span className="w-24 shrink-0 font-mono text-sm text-muted-foreground">
+            <span className="w-20 shrink-0 font-mono text-sm text-muted-foreground">
               {getTime(row.costTime)}
             </span>
           </>
@@ -178,6 +234,8 @@ interface NetworkTableProps {
   data: ResolvedNetworkInfo[];
   filterType: NetworkType;
   filterKeyword: string;
+  /** Only the requests that failed, on top of the filter by type. */
+  failedOnly?: boolean;
   cookie?: SpyStorage.GetTypeDataItem['data'];
   onActivate?: (row: ResolvedNetworkInfo) => void;
   /** 1-based index of the open match, and how many rows match the keyword. */
@@ -258,6 +316,7 @@ export const NetworkTable = ({
   cookie,
   filterType = 'All',
   filterKeyword = '',
+  failedOnly = false,
   onActivate,
   onMatchState,
   searchStepRef,
@@ -295,22 +354,25 @@ export const NetworkTable = ({
 
   const data = useMemo(() => {
     const keyword = filterKeyword.trim().toLocaleLowerCase();
-    if (!keyword && filterType === 'All' && !sort) {
+    if (!keyword && filterType === 'All' && !failedOnly && !sort) {
       return removeDuplicatedData;
     }
     const filtered = removeDuplicatedData.filter(
       (msg) =>
-        RESOURCE_TYPE.get(filterType)?.(msg.requestType) &&
+        matchesType(msg, filterType) &&
+        (!failedOnly || isFailed(msg)) &&
         msg.url.toLocaleLowerCase().includes(keyword),
     );
     if (!sort) return filtered;
     const { key, dir } = sort;
     return [...filtered].sort((a, b) => {
-      if (a[key] < b[key]) return dir === 'ASC' ? -1 : 1;
-      if (a[key] > b[key]) return dir === 'ASC' ? 1 : -1;
+      const left = sortValue(a, key);
+      const right = sortValue(b, key);
+      if (left < right) return dir === 'ASC' ? -1 : 1;
+      if (left > right) return dir === 'ASC' ? 1 : -1;
       return 0;
     });
-  }, [filterKeyword, filterType, removeDuplicatedData, sort]);
+  }, [failedOnly, filterKeyword, filterType, removeDuplicatedData, sort]);
 
   // Update the active row real-time
   useEffect(() => {
@@ -406,9 +468,10 @@ export const NetworkTable = ({
 
   const mode: RowData['mode'] = !isDesktop
     ? 'phone'
-    : showDetail || (width > 0 && width < 640)
+    : showDetail || (width > 0 && width < 760)
     ? 'narrow'
     : 'wide';
+  const showStarted = width === 0 || width >= 520;
 
   const runMenu = useCallback(
     (key: string, row: ResolvedNetworkInfo) => {
@@ -420,9 +483,17 @@ export const NetworkTable = ({
         case 'copy-link':
           copied(row.url);
           break;
-        case 'open-in-new-tab':
-          window.open(row.url);
+        case 'open-in-new-tab': {
+          try {
+            const parsed = new URL(row.url);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              window.open(parsed.href, '_blank', 'noopener,noreferrer');
+            }
+          } catch (e) {
+            /* ignore invalid or non-http(s) URLs */
+          }
           break;
+        }
         case 'copy-cURL':
           copied(buildCurlCommand(row, cookie));
           break;
@@ -447,6 +518,7 @@ export const NetworkTable = ({
     () => ({
       items: data,
       mode,
+      showStarted,
       activeId: showDetail ? activeRow?.id : undefined,
       onSelect: (row) => {
         // Opening a request is reading. Do not let the console tail
@@ -462,7 +534,7 @@ export const NetworkTable = ({
         setContextMenu({ x: event.clientX, y: event.clientY, row });
       },
     }),
-    [data, mode, activeRow?.id, showDetail, runMenu, onActivate],
+    [data, mode, showStarted, activeRow?.id, showDetail, runMenu, onActivate],
   );
 
   const toggleSort = (key: SortKey) =>
@@ -506,19 +578,28 @@ export const NetworkTable = ({
         {mode !== 'phone' && data.length > 0 && (
           <div
             role="row"
-            className="flex h-8 shrink-0 items-center border-b border-border bg-muted pr-8 pl-3 text-xs font-medium text-muted-foreground"
+            className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-muted pr-8 pl-3 text-xs font-medium text-muted-foreground"
           >
             {headerCell('name', 'Name', 'flex-1 min-w-0')}
             {COLUMNS.filter(
               (c) =>
-                mode === 'wide' || c.key === 'status' || c.key === 'costTime',
+                mode === 'wide' ||
+                c.key === 'status' ||
+                c.key === 'costTime' ||
+                (c.key === 'startTime' && showStarted),
             ).map((c) =>
-              headerCell(c.key, c.label, c.key === 'status' ? 'w-28' : c.width),
+              headerCell(
+                c.key,
+                c.key === 'startTime' ? t(c.label) : c.label,
+                c.width,
+              ),
             )}
           </div>
         )}
         <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden">
-          {data.length === 0 ? (
+          {data.length === 0 && originData.length > 0 ? (
+            <PanelEmpty icon={<Network />} title={t('network.no-match')} />
+          ) : data.length === 0 ? (
             empty || (
               <PanelEmpty
                 icon={<Network />}

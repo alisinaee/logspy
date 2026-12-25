@@ -13,6 +13,8 @@
   <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?label=pub&color=8B5CF6" alt="pub version"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/points/logspy" alt="pub points"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/likes/logspy" alt="pub likes"></a>
+  <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/dm/logspy?color=8B5CF6" alt="pub monthly downloads"></a>
+  <a href="https://github.com/alisinaee/logspy"><img src="https://img.shields.io/github/stars/alisinaee/logspy?style=flat&color=8B5CF6" alt="GitHub stars"></a>
   <a href="https://github.com/alisinaee/logspy/actions/workflows/ci.yml"><img src="https://github.com/alisinaee/logspy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/platforms-android%20%7C%20ios%20%7C%20web%20%7C%20macos%20%7C%20windows%20%7C%20linux-blue" alt="platforms">
   <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
@@ -45,6 +47,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 ## Contents
 
 - [Features](#features)
+- [How LOGSPY compares](#how-logspy-compares)
 - [Platforms](#platforms)
 - [Packages](#packages)
 - [Quick start](#quick-start)
@@ -95,6 +98,19 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 Also: WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
 
 And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
+
+## How LOGSPY compares
+
+| Capability | LOGSPY | On-device inspectors (Alice / Chucker) | Talker | Proxy tools (Charles / Proxyman) | Flutter DevTools |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Remote browser panel (no USB cable) | ✓ | – | – | – | – |
+| On-device viewer | ✓ | ✓ | ✓ | – | – |
+| No MITM SSL certificate setup | ✓ | ✓ | ✓ | – | ✓ |
+| Multi-device fleet & bug recordings | ✓ | – | – | – | – |
+| Console, HTTP, routes & storage in one place | ✓ | HTTP only | Logs / HTTP | HTTP only | Separate tabs |
+| AI agent MCP server & CLI | ✓ | – | – | – | – |
+
+Already using Talker? Keep it — attach [`logspy_talker`](https://pub.dev/packages/logspy_talker) to stream Talker logs, errors, and HTTP entries alongside your existing observers.
 
 ## Platforms
 
@@ -352,7 +368,7 @@ void main() {
 
 ### Routers and builders
 
-- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`.
+- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before version 17, shells and tabs need [their own observers](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#routers-and-builders).
 - **auto_route:** `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])`.
 - **Nested navigators:** one observer per navigator: `LogSpy.createNavigatorObserver()`.
 - **An existing `builder`:** `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))`.
@@ -404,9 +420,9 @@ LogSpy.run(
 | --------------------- | ------- | ------- |
 | `print`, `debugPrint`, `errors`, `network`, `routes`, `storage` | `true` | Turn each source off. |
 | `ioHttpClient` | `true` | Record `HttpClient` on native platforms. |
-| `redactHeaders` | auth, cookie and API key headers | Shown as `<redacted>`. |
-| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret` and similar | Shown as `<redacted>` in bodies and URLs. |
-| `redactor` | none | Your own function for anything else. |
+| `redactHeaders` | auth, cookie, API key, CSRF and session headers | Shown as `<redacted>`. |
+| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret`, `jwt`, `session_id`, `csrf_token`, `otp`, `pin`, `cvv` and similar | Shown as `<redacted>` in bodies, URLs, route paths, errors and stored values. |
+| `redactor` | none | Your own function for bodies, WebSocket messages and stored values. |
 | `maxBodyBytes` | 2 MB | Larger bodies are not kept. |
 | `ignoreUrls` | none | Requests whose URL contains any of these are skipped. |
 
@@ -503,9 +519,10 @@ logspy agent install        # Claude Code, Codex or Cursor; shows every file fir
 </p>
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
-- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords and tokens in JSON and form bodies and in URLs are replaced too; add names with `redactBodyKeys`. Console lines are not: use `LogSpy.pause()` around sensitive screens.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in Flutter/uncaught errors and in stored values; custom `redactor` callbacks run on bodies, WebSockets and `SharedPreferences` too. Console lines are not redacted: use `LogSpy.pause()` around sensitive screens.
+- **Safe exports:** **Copy cURL** keeps redacted headers hidden, shell-quotes unusual HTTP methods and omits multipart filenames that contain path traversal or curl option characters.
 - **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
-- **Keep the server private.** Run it on your network or VPN, or behind the panel password. Use `LOGSPY_SECRET` to lock single devices.
+- **Keep the server private.** Run it on your network or VPN behind TLS and the panel password. Use `LOGSPY_SECRET` to lock single devices. Full details in [Security and privacy](https://github.com/alisinaee/logspy/blob/main/docs/security.md).
 
 ## Versioning
 
@@ -563,6 +580,12 @@ logspy/
 └── llms.txt, llms-full.txt  docs for models
 ```
 
+## Support LOGSPY
+
+If LOGSPY helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy)** and a **star on [GitHub](https://github.com/alisinaee/logspy)** — it helps other Flutter developers discover the project.
+
+You can also explore and like the companion packages: [`logspy_dio`](https://pub.dev/packages/logspy_dio), [`logspy_talker`](https://pub.dev/packages/logspy_talker), [`logspy_mcp`](https://pub.dev/packages/logspy_mcp), and [`logspy_cli`](https://pub.dev/packages/logspy_cli).
+
 ## Author
 
 Created and maintained by **Ali Sinaee** — Senior Flutter Developer & AI-agent engineering (`MCP`, Claude Code, Codex).
@@ -572,8 +595,6 @@ Created and maintained by **Ali Sinaee** — Senior Flutter Developer & AI-agent
   <a href="https://github.com/alisinaee"><img src="https://img.shields.io/badge/GitHub-alisinaee-181717?style=flat&logo=github&logoColor=white" alt="GitHub"></a>
   <a href="https://www.linkedin.com/in/alisinaee/"><img src="https://img.shields.io/badge/LinkedIn-Ali_Sinaee-0A66C2?style=flat" alt="LinkedIn"></a>
 </p>
-
-If LOGSPY helps you debug faster, consider giving it a **star on [GitHub](https://github.com/alisinaee/logspy)** and a **like on [pub.dev](https://pub.dev/packages/logspy)** — and check out the companion packages: [`logspy_dio`](https://pub.dev/packages/logspy_dio), [`logspy_talker`](https://pub.dev/packages/logspy_talker), [`logspy_mcp`](https://pub.dev/packages/logspy_mcp), and [`logspy_cli`](https://pub.dev/packages/logspy_cli).
 
 ## Contributing and license
 
@@ -778,7 +799,7 @@ It prints what it found for each platform, asks `Apply these changes? [y/N]`, an
 | Option | Meaning |
 | ------ | ------- |
 | `--server host:port` | Your server. Also read from the `LOGSPY_SERVER` environment variable. Needed only for the iOS exception and the final `Run:` line. |
-| `--ssl` | The server speaks `https` and `wss`. |
+| `--ssl` | The server speaks `https` and `wss`. An address that starts with `https://` does the same. |
 | `--yes`, `-y` | Apply without asking. |
 | `--check` | Report only. Exit code 1 if anything is missing. Good for CI. |
 | `--project-dir <folder>` | The Flutter app folder. Default: the current folder. |
@@ -984,7 +1005,7 @@ Setup changes nothing. Three things matter:
 
 1. **https pages need an https server.** A page served over `https` cannot open a plain `ws://` socket or call `http://` (mixed content). LOGSPY turns SSL on by itself when the page is served over `https`. The server must then really speak TLS. Set `LOGSPY_SSL=true` to force it, or `LOGSPY_SSL=false` to force it off.
 2. **CORS.** The browser sends the page's origin to the server. The server must answer `Access-Control-Allow-Origin` with `*` or with your page's origin. Test it with `dart run logspy:doctor --server host:port --origin https://your-page.example`. The default origin is `http://localhost:8080`.
-3. **No `dart:io`.** On the web there is no `HttpClient`, so LOGSPY cannot see every request. Requests made through Dio with `logspy_dio`, or through `LogSpyHttpClient`, are recorded. Plain `package:http` calls and `Image.network` are not recorded on the web unless you wrap them.
+3. **No `dart:io`.** On the web there is no `HttpClient`, so LOGSPY cannot see every request. Requests made through Dio with `logspy_dio`, or through `LogSpyHttpClient`, are recorded. Plain `package:http` calls and `Image.network` are not recorded on the web unless you wrap them. The viewer's Network tab says so while it is empty.
 
 Other web notes:
 
@@ -1158,7 +1179,7 @@ void main() {
 | Case | Code |
 | ---- | ---- |
 | `MaterialApp` | `navigatorObservers: [LogSpy.navigatorObserver]` |
-| go_router | `GoRouter(observers: [LogSpy.navigatorObserver], ...)` |
+| go_router | `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before version 17, also `observers: [LogSpy.createNavigatorObserver()]` in each `ShellRoute` and `StatefulShellBranch` |
 | auto_route | `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])` |
 | Nested navigators | One observer per navigator: `LogSpy.createNavigatorObserver()` |
 | Existing `builder` | `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))` |
@@ -1167,7 +1188,11 @@ void main() {
 
 `MaterialApp.router` takes the builder too: `builder: LogSpy.overlay`.
 
-Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove.
+From version 17, go_router tells the observers of the router about its shells too. Observers in the branches do no harm then: LOGSPY records each step once.
+
+Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove. Every console line also carries the page on top. With nested navigators, that is the page of the inner one, such as the open tab's. Going back to a tab that is still loaded opens no page. It is listed as a `replace` with the page that comes on display, and the lines after it carry that page.
+
+A page is listed by the name in its `RouteSettings`. With go_router, that is the name or path of the `GoRoute`, with its parameters filled in, as in `product/240`. A page without a name is listed by the widget of its `Page`, or as `Unnamed page`. Give dialogs and sheets a name with `routeSettings: RouteSettings(name: '/filter')`.
 
 ## How LOGSPY stays out of the way
 
@@ -1205,14 +1230,17 @@ Another package may replace a hook after LOGSPY. After the first frame, and agai
 
 One log line can reach LOGSPY by more than one road.
 
-- `debugPrint` output also ends up in `print`. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, for 10 seconds and drops one `print` copy of it. Only whole lines match.
+- `debugPrint` output also ends up in `print`, at about 12 KB per second. LOGSPY remembers each `debugPrint` line, as wrapped to `wrapWidth`, and drops one `print` copy of it. It forgets a line when no copies came for 10 seconds, and the oldest lines above 4 million characters. Only whole lines match.
+- Flutter prints each error it reports with `debugPrint`. LOGSPY has recorded the error by then, together with the widget or image Flutter names, and leaves this text out. What your own handler prints is recorded.
 - Talker prints each entry and also sends it on its stream. LOGSPY drops the printed copy that matches a line it already got from the stream, within 2 seconds.
-- Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first.
+- Printed text waits one event-loop turn before it is sent, so the stream event can mark it as a duplicate first. What is recorded in the meantime waits behind it, so the order stays that of your app.
 - Boxed output (lines drawn with `┌` and `└`, as Talker and `logger` do) is grouped into one entry. A very long or unclosed box is sent in pieces; see [Memory limits](configuration.md#memory-limits).
 
 ### One row per request
 
 On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim from `LogSpyHttpClient` lasts only while the inner client sends, so a client that does not use `dart:io` leaves none behind. A claim from Dio expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
+
+A row starts when the app makes the request, before the connection. A server that cannot be reached shows as a pending request until the connection fails.
 
 ### Read-only
 
@@ -1328,13 +1356,13 @@ void main() => LogSpy.run(
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | Bodies larger than this are not sent. |
 | `ignoreUrls` | `[]` | Requests whose URL contains any of these strings are skipped. |
-| `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any case: JSON at any depth, form fields and WebSocket text messages. An empty set turns it off. |
-| `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any case. An empty set turns it off. |
+| `redactBodyKeys` | `defaultRedactedBodyKeys` | Body fields to redact, in any spelling: JSON at any depth, form fields, WebSocket text messages and stored values. An empty set turns it off. |
+| `redactQueryParams` | `defaultRedactedQueryParams` | URL parameters to redact, in any spelling. An empty set turns it off. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
 `LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token` and `x-access-token`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
 
-`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `token`, `api_key` and `apikey`. `defaultRedactedQueryParams` is the same list. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+`LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `token`, `api_key` and `apikey`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -1418,7 +1446,7 @@ LogSpy.version;       // the LOGSPY version
 
 When LOGSPY is off, every member does nothing and costs nothing. [Track, record and act](remote-control.md) explains tracking, recording and actions.
 
-`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
+`LogSpy.pause()` stops console lines, errors, requests and route steps from being recorded and sent, and stops answers to the panel's storage requests. A request that was already running is marked finished, without its response headers or body. It does not remove what was already recorded.
 
 # docs/viewer.md
 
@@ -1428,7 +1456,9 @@ The viewer shows what LOGSPY recorded on the phone itself, so a tester can read 
 
 ## The back button
 
-The system back button closes the top LOGSPY layer first (sheet, request detail, then viewer) and only then goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
+The system back button goes back one step in LOGSPY first: from Settings or Upload to the sheet, from a request or from selecting lines to the list, then out of the viewer. Only then it goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
+
+On a keyboard, Escape does the same as Back. While LOGSPY is open, Tab moves between its own controls; after that the focus is where it was in your app.
 
 ## The floating button
 
@@ -1467,7 +1497,7 @@ Settings are saved on the device with `shared_preferences`.
 
 ## The viewer
 
-The viewer is full screen on a phone and a centred panel when the window is 720 logical pixels wide or more. It has six tabs:
+The viewer is full screen on a phone and a centred panel when the window is at least 720 logical pixels wide and 480 high. It has six tabs. Where they do not all fit, swipe or drag the row:
 
 | Floating `LS` button | Console tab | Errors & stack traces |
 | :---: | :---: | :---: |
@@ -1486,7 +1516,9 @@ The viewer is full screen on a phone and a centred panel when the window is 720 
 | Storage | `SharedPreferences` values, read-only. |
 | System | Device, OS, app version and screen, then LOGSPY's own messages. |
 
-Every tab has a search box. The Console tab has level chips: All, debug, log, info, warn, error. The Network tab has All, Failed and Pending.
+Every tab has a search box, and the search stays when you change tabs. While you search, the number on a tab says how many matches it has. The Console tab has level chips: All, debug, log, info, warn, error. The Network tab has All, Failed and Pending.
+
+The newest entry is on top. When you scroll down, open a line or select lines, the list stays as it is, and a button above it says how much is new. Tap it, or go back to the top, to follow the newest entries again.
 
 The viewer keeps the newest 2,000 console lines, 1,000 requests and 500 route steps. The oldest are dropped.
 
@@ -1504,9 +1536,9 @@ Long-press a console line to start selecting lines. Tap more lines, then choose 
 
 ### A request
 
-The detail page shows General, Request headers, Request body, Response headers and Response body. Long bodies are cut for display after 200,000 characters. A WebSocket shows its messages, with an arrow for sent and received. Two buttons copy text:
+The detail page shows General, then the bodies of the response and the request, then their headers. Each body has a button that copies all of it. A long one shows its first lines until you tap **Show all**, which shows up to 200,000 characters. A card without anything in it is left out, unless you would look for it there. A WebSocket is listed as `WS`, with `Open` or the code it was closed with, such as `Closed 4000`, in place of a status. Its page shows the messages, with an arrow for sent and received. Two buttons copy text:
 
-- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted.
+- **Copy cURL** copies a `curl` command that repeats the request. Redacted headers stay redacted. A body that LOGSPY did not keep is left out, and a comment under the command says so. A multipart form names its files, so run the command in the folder that has them.
 - **Copy request and response** copies everything about the call.
 
 ### Where downloads go
@@ -1817,7 +1849,7 @@ There are two ways to make one:
 2. Tap the floating button, then **Upload logs**.
 3. Edit the **Title** if you like. The default is `Recording HH:mm`, in the time zone you set in `LogSpyConfig`.
 4. Write a **Note**. It is required. Say what others should look for.
-5. Tap **Upload**. On success the sheet says `Uploaded N items`, and the device starts a new recording.
+5. Tap **Upload**. On success the sheet says `Uploaded N items`, and the device starts a new recording. You can close the sheet meanwhile: a message then tells how it ended.
 
 If the upload fails, the sheet shows the reason and says `Your logs are still on the device. Try again.` Nothing is lost.
 
@@ -1871,11 +1903,11 @@ Other points:
 - The viewer's **Clear** button does not empty the recording buffer. A successful upload removes what it sent. System info stays for later recordings, and anything logged while the upload was running goes into the next one.
 - Bodies follow `maxBodyBytes` and the redaction in [Configuration](configuration.md). Anything the device sent to the panel can be in a recording. See [Security](security.md).
 
-The last item of an upload is a `meta` item with the device name, title, current route, start and end times, log title and note.
+The last item of an upload is a `meta` item with the device name, title, current route (empty while the app has paused LOGSPY), start and end times, log title and note.
 
 ## How it is sent
 
-The device sends one `POST /api/v1/log/upload` as `multipart/form-data`. The query holds `project`, `title`, `deviceId`, `userAgent`, `logTitle` and `remark`. The file field is named `log` and the file is named `<time in ms>.json`. The request times out after 60 seconds.
+The device sends one `POST /api/v1/log/upload` as `multipart/form-data`. The query holds `project`, `title`, `deviceId`, `userAgent`, `logTitle` and `remark`. The file field is named `log` and the file is named `<time in ms>.json`. The upload fails when it does not finish in 60 seconds, and only one runs at a time.
 
 The file is a JSON array of items `{ type, timestamp, data }`. This is the panel's recording format, so the panel's recording viewer reads it unchanged.
 
@@ -1920,7 +1952,7 @@ logspy devices
 logspy status u_82                     # tracking, recording, user, OS
 logspy logs u_82 --follow              # live console, Ctrl+C to stop
 logspy errors u_82                     # errors with stack traces
-logspy network u_82 --failed           # requests without an answer, or status 400 and up
+logspy network u_82 --failed           # no answer, status 400 and up, or a socket that broke
 logspy request u_82 <id> --curl        # one request as cURL
 logspy routes u_82                     # the screens the user went through
 logspy storage u_82
@@ -2109,13 +2141,13 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `read_console` | `address`, `level?`, `search?`, `limit?` (50) | Console lines, newest last. |
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
-| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap is left out of the cURL. |
+| `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap, or one the device did not keep, is left out of the cURL. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
 | `list_actions` | `address` | The actions the app added. |
 | `wait_for` | `address`, `log?`, `request?`, `error?`, `route?`, `timeout_seconds?` (30, up to 60) | The first new match. |
 | `bug_report` | `address` | Markdown: device, user, errors, failed requests with cURL, routes. |
-| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, note, device, time. |
+| `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |
 | `get_recording` | `file_id`, `types?`, `limit?`, `request_id?` | A summary of a recording, or one of its requests in full. |
 
 With `--allow-control` there are five more:
@@ -2285,7 +2317,7 @@ The panel sends these as `message` frames addressed to the device.
 | -------------- | ------ |
 | `debugger-online` | The history flush ([section 5](#5-history-flush)). `data.latestId` names the last message the panel already has. |
 | `refresh`, `data: "system"` | A `system` message. |
-| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture. |
+| `refresh`, `data: "AppStorage"` (also `asyncStorage`, `mpStorage`) | A `storage` message. Only if the app allows storage capture, and not while tracking is off or the app has paused. |
 | `atom-detail` | The children of an expandable value, as `atom-detail-{id}`. |
 | `atom-getter` | A `null` atom as `atom-getter-{id}`. LOGSPY has no getters. |
 | `debug`, text starting with `/` | A command. One `console` message to the sender, `info` or `error`. See [Commands](remote-control.md#commands). |
@@ -2313,7 +2345,7 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 [ROUTE] <operation> <kind> <name> <address> <empty> <time in ms>
 ```
 
-`operation` is `push`, `pop`, `replace` or `remove`. `kind` is `page`, `dialog` or `sheet`. The panel's Routing tab reads these markers.
+`operation` is `push`, `pop`, `replace` or `remove`. `kind` is `page`, `dialog` or `sheet`. A tab that was opened before and comes on display again is a `replace`, with the page that comes on display. The panel's Routing tab reads these markers.
 
 ### Network
 
@@ -2328,8 +2360,12 @@ Route changes are sent as a `console` message with `logType: "debug"` and one st
 Rules:
 
 - Headers are `[name, value]` pairs. Secret values in headers, bodies and URLs are replaced by `<redacted>` before sending.
+- `requestPayload` is the body as text. A multipart form is a list of `[name, value]` pairs, with `(file name="me.png" size=3)` as the value of a file. `postData` has the same form as lines of text.
+- A request body that was not kept is a note such as `(binary, 3 B)`, `(stream)` or `(text, 3.0 MB, over the limit)`.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
+- A request that failed has `status` 0, and `responseReason` holds the error. This is also so when the server had begun to answer. The reason then ends with that answer, such as `(after 200 OK)`.
 - A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
+- When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.
 - The same `id` is sent again for each state change. The panel updates the row.
 
 ### WebSocket
@@ -2429,7 +2465,7 @@ The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the p
 
 ```text
 ✗ Server did not answer /api/v1/room/list with JSON success within 5 s
-  Fix: start the LOGSPY server, check host and port, and use --ssl only if the server speaks https
+  Fix: start the LOGSPY server, check host and port, and use --ssl or https:// only if the server speaks https
 ```
 
 - Use the computer's LAN address, not `localhost`. See [Getting started](getting-started.md#find-your-computers-lan-ip).
@@ -2553,7 +2589,6 @@ When the folder is wrong:
 - On the web there is no `dart:io` capture. Use Dio with `logspy_dio`, or wrap your client in `LogSpyHttpClient`.
 - Add `LogSpyDioInterceptor` **last**.
 - `LogSpy.pause()` stops capture until `LogSpy.resume()`.
-- A server address with a path, such as `host/prefix`, is accepted by the app but `doctor` and the own-traffic filter use only the host and port.
 
 ## Every Talker line twice
 
@@ -2590,7 +2625,7 @@ Only when LOGSPY is on, and only to the server you configured:
 - Navigation: route names and paths, for pages, dialogs and sheets.
 - WebSocket messages, for sockets you wrap in `LogSpyWebSocketChannel`.
 - The user id and traits you pass to `LogSpy.identify`, and the names of your actions. Everyone who can open the device list sees them.
-- `SharedPreferences` values, when the panel opens the Storage view. Keys that start with `logspy.` are left out.
+- `SharedPreferences` values, when the panel opens the Storage view, with secrets hidden. Keys that start with `logspy.` are left out.
 - Device facts: device and OS names and versions, app name and version, screen size and locale.
 - A recording, when a person saves one on the device, in the panel, from the command line or through an agent. It holds console lines and finished requests.
 
@@ -2604,11 +2639,13 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change.
 
-**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A copied cURL command keeps them redacted.
 
-**Bodies.** The fields `password`, `passwd`, `pwd`, `secret`, `client_secret`, `access_token`, `refresh_token`, `id_token`, `token`, `api_key` and `apikey` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages.
+**Bodies.** The fields `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
 
-**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, and in error messages.
+**URLs.** The same names are replaced in query and fragment parameters, in URLs inside headers such as `Referer`, in route paths, and in Flutter and uncaught error messages. Passwords in URL user-info (`user:pass@host`) are always hidden too.
+
+**Stored values.** A `SharedPreferences` value is replaced when its name, or the last part of a name such as `auth.token`, is one of the names for bodies. In a value that holds JSON, the fields with such a name are replaced, and any custom `redactor` runs on stored values as well.
 
 Add your own:
 
@@ -2630,7 +2667,7 @@ capture: LogSpyCapture(
 
 If it throws, LOGSPY records `<redacted>` in place of the body.
 
-**What is not redacted:** console lines, values you pass as `data`, bodies that are neither JSON nor forms (XML, HTML, plain text, event streams), and a URL nested inside another URL's parameter. Protect those yourself:
+**What is not redacted:** console lines, values you pass as `data`, stored values with other names, bodies that are neither JSON nor forms (XML, HTML, plain text, event streams), and a URL nested inside another URL's parameter. Protect those yourself:
 
 - `ignoreUrls: ['/login', '/payment']` skips every request whose URL contains one of the strings.
 - `LogSpy.pause()` and `LogSpy.resume()` around a sensitive screen stop all recording and sending in between.
@@ -2645,7 +2682,7 @@ LogSpy.resume();
 
 ## Pause
 
-`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
+`LogSpy.pause()` stops new console lines, errors, requests and route steps from being recorded or sent, and the panel gets no answer when it asks for stored values. A request that started before the pause and ends during it is marked finished: its status is kept, its response headers and body are not. A request still running when you call `resume()` is recorded as usual. Messages already recorded stay in the device's buffer, in the viewer and in the server. Pause does not delete them.
 
 ## Remote control
 

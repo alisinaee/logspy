@@ -1,6 +1,24 @@
 # logspy_cli
 
+<p>
+  <a href="https://pub.dev/packages/logspy_cli"><img src="https://img.shields.io/pub/v/logspy_cli?label=pub&color=8B5CF6" alt="pub version"></a>
+  <a href="https://pub.dev/packages/logspy_cli/score"><img src="https://img.shields.io/pub/points/logspy_cli" alt="pub points"></a>
+  <a href="https://pub.dev/packages/logspy_cli/score"><img src="https://img.shields.io/pub/likes/logspy_cli" alt="pub likes"></a>
+  <a href="https://pub.dev/packages/logspy_cli/score"><img src="https://img.shields.io/pub/dm/logspy_cli?color=8B5CF6" alt="pub monthly downloads"></a>
+  <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
 The `logspy` command: read and control Flutter apps that run [LOGSPY](https://pub.dev/packages/logspy), from a terminal, a script or an AI agent.
+
+<p>
+  <b><a href="https://alisinaee.github.io/logspy/">Try the live demo</a></b>
+  &nbsp;&middot;&nbsp;
+  <b><a href="https://alisinaee.github.io/logspy/docs/">Documentation</a></b>
+</p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/cli.gif" alt="Streaming live Flutter device logs, errors and network requests from the terminal" width="680">
+</p>
 
 ```sh
 dart pub global activate logspy_cli
@@ -68,7 +86,21 @@ Results go to stdout, everything else to stderr.
 
 ## Safety
 
-Text from devices is untrusted. Terminal control codes are removed before printing. Passwords and room secrets are never printed or saved. Output can still hold personal data and tokens your app logs, so mind where you paste it.
+Text from devices is untrusted. Terminal control codes are removed before printing, generated cURL commands quote unusual HTTP methods and omit unsafe multipart filenames, and compressed recording items are capped at 16 MB when decoded. Passwords, room secrets, `Bearer`/`Basic` tokens, raw JWTs and secret header lines are scrubbed from errors and `logspy report`. Output can still hold personal data your app logs, so mind where you paste it.
+
+## LOGSPY package family
+
+| Package | What it is |
+| --- | --- |
+| [`logspy`](https://pub.dev/packages/logspy) | Core SDK: console, errors, network, navigation, on-device viewer, and recordings. |
+| [`logspy_dio`](https://pub.dev/packages/logspy_dio) | Read-only Dio interceptor. |
+| [`logspy_talker`](https://pub.dev/packages/logspy_talker) | Sends Talker logs, errors, and HTTP entries to LOGSPY. |
+| [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | MCP server for Claude Code, Codex, and Cursor. |
+| [`logspy_cli`](https://pub.dev/packages/logspy_cli) | The `logspy` command line for terminals, scripts, and agents (this package). |
+
+## Support LOGSPY
+
+If `logspy_cli` helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy_cli)** and a **star on [GitHub](https://github.com/alisinaee/logspy)**.
 
 ## Author & license
 

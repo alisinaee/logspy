@@ -11,6 +11,8 @@
   <a href="https://pub.dev/packages/logspy"><img src="https://img.shields.io/pub/v/logspy?label=pub&color=8B5CF6" alt="pub version"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/points/logspy" alt="pub points"></a>
   <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/likes/logspy" alt="pub likes"></a>
+  <a href="https://pub.dev/packages/logspy/score"><img src="https://img.shields.io/pub/dm/logspy?color=8B5CF6" alt="pub monthly downloads"></a>
+  <a href="https://github.com/alisinaee/logspy"><img src="https://img.shields.io/github/stars/alisinaee/logspy?style=flat&color=8B5CF6" alt="GitHub stars"></a>
   <a href="https://github.com/alisinaee/logspy/actions/workflows/ci.yml"><img src="https://github.com/alisinaee/logspy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/platforms-android%20%7C%20ios%20%7C%20web%20%7C%20macos%20%7C%20windows%20%7C%20linux-blue" alt="platforms">
   <a href="https://github.com/alisinaee/logspy/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
@@ -43,6 +45,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 ## Contents
 
 - [Features](#features)
+- [How LOGSPY compares](#how-logspy-compares)
 - [Platforms](#platforms)
 - [Packages](#packages)
 - [Quick start](#quick-start)
@@ -93,6 +96,19 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 Also: WebSocket messages, logs from a run that crashed, and secrets hidden before anything is sent. [All features, with clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
 
 And the rules it never breaks: **off unless you turn it on**, never in the way of Sentry, Crashlytics, Talker or Dio, and never crashes your app.
+
+## How LOGSPY compares
+
+| Capability | LOGSPY | On-device inspectors (Alice / Chucker) | Talker | Proxy tools (Charles / Proxyman) | Flutter DevTools |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Remote browser panel (no USB cable) | ✓ | – | – | – | – |
+| On-device viewer | ✓ | ✓ | ✓ | – | – |
+| No MITM SSL certificate setup | ✓ | ✓ | ✓ | – | ✓ |
+| Multi-device fleet & bug recordings | ✓ | – | – | – | – |
+| Console, HTTP, routes & storage in one place | ✓ | HTTP only | Logs / HTTP | HTTP only | Separate tabs |
+| AI agent MCP server & CLI | ✓ | – | – | – | – |
+
+Already using Talker? Keep it — attach [`logspy_talker`](https://pub.dev/packages/logspy_talker) to stream Talker logs, errors, and HTTP entries alongside your existing observers.
 
 ## Platforms
 
@@ -350,7 +366,7 @@ void main() {
 
 ### Routers and builders
 
-- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`.
+- **go_router:** `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before version 17, shells and tabs need [their own observers](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#routers-and-builders).
 - **auto_route:** `routerConfig: router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])`.
 - **Nested navigators:** one observer per navigator: `LogSpy.createNavigatorObserver()`.
 - **An existing `builder`:** `builder: LogSpy.wrapBuilder((context, child) => MyShell(child: child!))`.
@@ -402,9 +418,9 @@ LogSpy.run(
 | --------------------- | ------- | ------- |
 | `print`, `debugPrint`, `errors`, `network`, `routes`, `storage` | `true` | Turn each source off. |
 | `ioHttpClient` | `true` | Record `HttpClient` on native platforms. |
-| `redactHeaders` | auth, cookie and API key headers | Shown as `<redacted>`. |
-| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret` and similar | Shown as `<redacted>` in bodies and URLs. |
-| `redactor` | none | Your own function for anything else. |
+| `redactHeaders` | auth, cookie, API key, CSRF and session headers | Shown as `<redacted>`. |
+| `redactBodyKeys`, `redactQueryParams` | `password`, `token`, `secret`, `jwt`, `session_id`, `csrf_token`, `otp`, `pin`, `cvv` and similar | Shown as `<redacted>` in bodies, URLs, route paths, errors and stored values. |
+| `redactor` | none | Your own function for bodies, WebSocket messages and stored values. |
 | `maxBodyBytes` | 2 MB | Larger bodies are not kept. |
 | `ignoreUrls` | none | Requests whose URL contains any of these are skipped. |
 
@@ -501,9 +517,10 @@ logspy agent install        # Claude Code, Codex or Cursor; shows every file fir
 </p>
 
 - **What leaves the device:** log lines, request and response headers and bodies, route names, `SharedPreferences` values and device facts. They go only to the server you configure.
-- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and `X-Access-Token` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords and tokens in JSON and form bodies and in URLs are replaced too; add names with `redactBodyKeys`. Console lines are not: use `LogSpy.pause()` around sensitive screens.
+- **Redaction:** `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced with `<redacted>`. Add your own with `redactHeaders`. Passwords (including password-change fields), tokens, JWTs, cookies, session/CSRF tokens, OTP/PIN/CVV and private keys are replaced in JSON, form and multipart bodies, in URLs (including user-info passwords), in route paths, in Flutter/uncaught errors and in stored values; custom `redactor` callbacks run on bodies, WebSockets and `SharedPreferences` too. Console lines are not redacted: use `LogSpy.pause()` around sensitive screens.
+- **Safe exports:** **Copy cURL** keeps redacted headers hidden, shell-quotes unusual HTTP methods and omits multipart filenames that contain path traversal or curl option characters.
 - **Keep it out of store builds.** LOGSPY is off unless the flags are set. Set them only in debug, QA and internal builds.
-- **Keep the server private.** Run it on your network or VPN, or behind the panel password. Use `LOGSPY_SECRET` to lock single devices.
+- **Keep the server private.** Run it on your network or VPN behind TLS and the panel password. Use `LOGSPY_SECRET` to lock single devices. Full details in [Security and privacy](https://github.com/alisinaee/logspy/blob/main/docs/security.md).
 
 ## Versioning
 
@@ -561,6 +578,12 @@ logspy/
 └── llms.txt, llms-full.txt  docs for models
 ```
 
+## Support LOGSPY
+
+If LOGSPY helps you debug faster, consider giving it a **like on [pub.dev](https://pub.dev/packages/logspy)** and a **star on [GitHub](https://github.com/alisinaee/logspy)** — it helps other Flutter developers discover the project.
+
+You can also explore and like the companion packages: [`logspy_dio`](https://pub.dev/packages/logspy_dio), [`logspy_talker`](https://pub.dev/packages/logspy_talker), [`logspy_mcp`](https://pub.dev/packages/logspy_mcp), and [`logspy_cli`](https://pub.dev/packages/logspy_cli).
+
 ## Author
 
 Created and maintained by **Ali Sinaee** — Senior Flutter Developer & AI-agent engineering (`MCP`, Claude Code, Codex).
@@ -570,8 +593,6 @@ Created and maintained by **Ali Sinaee** — Senior Flutter Developer & AI-agent
   <a href="https://github.com/alisinaee"><img src="https://img.shields.io/badge/GitHub-alisinaee-181717?style=flat&logo=github&logoColor=white" alt="GitHub"></a>
   <a href="https://www.linkedin.com/in/alisinaee/"><img src="https://img.shields.io/badge/LinkedIn-Ali_Sinaee-0A66C2?style=flat" alt="LinkedIn"></a>
 </p>
-
-If LOGSPY helps you debug faster, consider giving it a **star on [GitHub](https://github.com/alisinaee/logspy)** and a **like on [pub.dev](https://pub.dev/packages/logspy)** — and check out the companion packages: [`logspy_dio`](https://pub.dev/packages/logspy_dio), [`logspy_talker`](https://pub.dev/packages/logspy_talker), [`logspy_mcp`](https://pub.dev/packages/logspy_mcp), and [`logspy_cli`](https://pub.dev/packages/logspy_cli).
 
 ## Contributing and license
 

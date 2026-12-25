@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logspy/src/capture/console.dart';
@@ -43,6 +45,9 @@ void main() {
     );
   }
 
+  void say(String text) =>
+      runtime.emitLog(level: LogSpyLevel.info, parts: [text], source: LogSpySource.api);
+
   group('print', () {
     test('is recorded and still reaches the parent zone', () async {
       inZone(() {
@@ -69,6 +74,53 @@ void main() {
       await _settle();
       expect(runtime.store.logs.map((e) => e.text), ['a', 'b', 'c']);
       expect(parentLines, ['a', 'b', 'c']);
+    });
+
+    test('keeps its place among everything else that is recorded', () async {
+      runtime.console.installDebugPrint();
+      inZone(() {
+        // ignore: avoid_print
+        print('1');
+        say('2');
+        debugPrint('3');
+        say('4');
+        say('5');
+      });
+      expect(runtime.store.logs, isEmpty);
+      await _settle();
+      expect(runtime.store.logs.map((e) => e.text), ['1', '2', '3', '4', '5']);
+      // Nothing is waiting now.
+      say('6');
+      expect(runtime.store.logs.last.text, '6');
+    });
+
+    test('has the time and the page of the moment it was printed', () async {
+      final sent = <Map<String, Object?>>[];
+      runtime.recorder.onItem = (type, time, json) => sent.add({
+            ...jsonDecode(json) as Map<String, Object?>,
+            'at': time,
+          });
+      runtime.currentRoute = '/list';
+      final before = DateTime.now();
+      inZone(() {
+        // ignore: avoid_print
+        print('opening the item');
+      });
+      runtime.emitRoute(
+        LogSpyRouteEntry(time: DateTime.now(), operation: 'push', kind: 'page', name: '/item'),
+        page: '/item',
+      );
+      final after = DateTime.now();
+      // Later than the clock's step.
+      final until = after.add(const Duration(milliseconds: 5));
+      while (DateTime.now().isBefore(until)) {}
+      await _settle();
+      expect(sent, hasLength(2));
+      expect(sent.first['url'], '/list');
+      expect(sent.last['url'], '/item');
+      final time = runtime.store.logs.single.time;
+      expect(time.isBefore(before) || time.isAfter(after), isFalse);
+      expect(sent.first['time'], time.millisecondsSinceEpoch);
     });
 
     test('capture.print false still prints but records nothing', () async {
@@ -207,6 +259,21 @@ void main() {
         expect(runtime.store.logs.single.text, 'line one\nline two');
       },
     );
+
+    test('a long text that Flutter prints bit by bit is recorded once', () {
+      final text = List.generate(5000, (i) => 'node $i of the widget tree').join('\n');
+      runtime.console.uninstallDebugPrint();
+      debugPrint = debugPrintThrottled;
+      runtime.console.installDebugPrint();
+      fakeAsync((async) {
+        inZone(() => debugPrint(text));
+        async.elapse(const Duration(seconds: 1));
+        expect(parentLines.length, lessThan(2000));
+        async.elapse(const Duration(minutes: 1));
+      });
+      expect(parentLines, hasLength(5000));
+      expect(runtime.store.logs.map((e) => e.text), [text]);
+    });
 
     test(
       'a wrapped debugPrint is recorded once',

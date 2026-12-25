@@ -136,6 +136,41 @@ void main() {
       expect(runtime.store.requests.single.error, contains('cut'));
     });
 
+    test('a cancelled stream is done, with the part that was read', () async {
+      // ignore: close_sinks
+      final source = StreamController<List<int>>();
+      final client = LogSpyHttpClient(
+        MockClient.streaming((_, __) async => http.StreamedResponse(source.stream, 200)),
+      );
+      final response = await client.send(http.Request('GET', Uri.parse('https://api.test/chat')));
+      final reading = response.stream.listen((_) {});
+      source.add(utf8.encode('{"token":"SECRET","text":"Hel'));
+      await _settle();
+      await reading.cancel();
+      expect(source.hasListener, isFalse);
+      final row = runtime.store.requests.single;
+      expect(row.isDone, isTrue);
+      expect(row.isFailed, isFalse);
+      expect(row.responseBody, '{"token":"<redacted>","text":"Hel');
+      expect(row.responseReason, 'The app stopped reading the response');
+    });
+
+    test('part of an image is not kept', () async {
+      // ignore: close_sinks
+      final source = StreamController<List<int>>();
+      final client = LogSpyHttpClient(
+        MockClient.streaming((_, __) async =>
+            http.StreamedResponse(source.stream, 200, headers: {'content-type': 'image/png'})),
+      );
+      final response = await client.send(http.Request('GET', Uri.parse('https://api.test/a.png')));
+      final reading = response.stream.listen((_) {});
+      source.add([1, 2, 3]);
+      await _settle();
+      await reading.cancel();
+      expect(runtime.store.requests.single.responseBody, '');
+      expect(runtime.store.requests.single.responseReason, isNotNull);
+    });
+
     test('binary bytes reach the caller untouched and are noted as binary', () async {
       final bytes = List<int>.generate(256, (i) => i);
       final client = LogSpyHttpClient(MockClient((_) async => http.Response.bytes(
@@ -172,6 +207,25 @@ void main() {
       expect(row.responseReason, 'Exceed maximum limit');
     });
 
+    test('a request body over maxBodyBytes is noted with its size', () async {
+      runtime = LogSpyRuntime.forTest(
+        const LogSpyConfig(
+          enabled: true,
+          server: 'srv:6752',
+          capture: LogSpyCapture(maxBodyBytes: 1024),
+        ),
+        activate: true,
+      );
+      late http.Request sent;
+      final client = LogSpyHttpClient(MockClient((request) async {
+        sent = request;
+        return http.Response('ok', 200);
+      }));
+      await client.post(Uri.parse('https://api.test/import'), body: 'x' * 2048);
+      expect(sent.body, hasLength(2048));
+      expect(runtime.store.requests.single.requestBody, '(text, 2.0 KB, over the limit)');
+    });
+
     test('multipart and streamed requests are described, not dumped', () async {
       final client = LogSpyHttpClient(MockClient((_) async => http.Response('ok', 200)));
       final multipart = http.MultipartRequest('POST', Uri.parse('https://api.test/up'))
@@ -183,6 +237,7 @@ void main() {
       await client.send(streamed).then((r) => r.stream.drain<void>());
       await _settle();
       expect(runtime.store.requests[0].requestBody, 'name=a\nfile=@f.bin (3 bytes)');
+      expect(runtime.store.requests[0].requestHeaders.single.value, 'multipart/form-data');
       expect(runtime.store.requests[1].requestBody, '(stream)');
     });
 

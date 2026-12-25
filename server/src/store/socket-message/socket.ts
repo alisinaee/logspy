@@ -34,6 +34,12 @@ export class SocketStore extends EventTarget {
   maxTimes = 4;
   maxDelay = (1 << this.maxTimes) * 1000;
   reconnectable = true;
+  // The device's page is gone: act on nothing and show nothing any more.
+  closed = false;
+  reconnectTimer = 0;
+  offlineTimer = 0;
+  // Keys of the notices about this device, to take them down with it.
+  notices = new Set<string>();
   // The `latestId` is designed to retrieve data correctly from the SDK message cache.
   // It is effective in the following two scenarios:
   // - the first is when the debugger reconnects after disconnection,`latestId` value
@@ -70,6 +76,7 @@ export class SocketStore extends EventTarget {
       const { MESSAGE, BROADCAST, CONNECT, LEAVE, JOIN, ERROR, CLOSE, PING } =
         SERVER_TYPE;
       this.socket.addEventListener('message', (evt: MessageEvent) => {
+        if (this.closed) return;
         const { data } = evt;
         let result = null;
         try {
@@ -142,16 +149,17 @@ export class SocketStore extends EventTarget {
       case ERROR_CODE.MessageContent:
         break;
     }
-    if (i18nKey) {
-      message.destroy(i18nKey);
-      message[messageType]({
-        content: getTranslation(i18nKey),
-        key: i18nKey,
-      });
-    }
+    if (i18nKey) this.notice(messageType, i18nKey);
+  }
+
+  notice(type: 'warning' | 'error' | 'info' | 'success', key: string) {
+    this.notices.add(key);
+    message[type]({ content: getTranslation(key), key });
   }
 
   triggerLazilyRefreshEvents() {
+    // Without a client, each of these would only say that there is none.
+    if (!this.clientConnection) return;
     // 以下指定的数据在客户端 SDK 中都不会缓存
     // 需要调试端发送 refresh 消息并携带对应数据类型，去获取最新的数据
     const refreshData = [
@@ -193,7 +201,7 @@ export class SocketStore extends EventTarget {
     this.socketConnection = null;
     this.clearPing();
     this.dispatchConnectStatus();
-    if (!this.reconnectable) {
+    if (this.closed || !this.reconnectable) {
       return;
     }
     this.tryReconnect();
@@ -212,7 +220,9 @@ export class SocketStore extends EventTarget {
 
   tryReconnect() {
     if (this.retryTimes > this.maxTimes) {
+      this.notices.add('socket.reconnect-fail');
       notification.warning({
+        key: 'socket.reconnect-fail',
         message: getTranslation('socket.reconnect-fail'),
         description: getTranslation('socket.reconnect-fail-desc'),
       });
@@ -220,7 +230,9 @@ export class SocketStore extends EventTarget {
       const delay = Math.min(this.maxDelay, (1 << this.retryTimes) * 1000);
       this.retryTimes += 1;
 
-      setTimeout(() => {
+      // 'error' and 'close' both end up here: one socket is enough.
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = window.setTimeout(() => {
         this.init();
       }, delay);
     }
@@ -228,10 +240,13 @@ export class SocketStore extends EventTarget {
 
   // Close socket manually
   close(code = 1000, reason = 'Close websocket') {
-    if (this.socket) {
-      this.reconnectable = false;
-      this.socket.close(code, reason);
-    }
+    this.closed = true;
+    this.reconnectable = false;
+    window.clearTimeout(this.reconnectTimer);
+    window.clearTimeout(this.offlineTimer);
+    this.clearPing();
+    this.notices.forEach((key) => message.destroy(key));
+    this.socket?.close(code, reason);
   }
 
   pingConnect() {
@@ -291,14 +306,16 @@ export class SocketStore extends EventTarget {
   }
 
   unicastMessage(data: any) {
+    // Still joining the room: who is there is not known yet.
+    if (this.closed || (this.socket && !this.socketConnection)) return;
     if (!this.clientConnection) {
       message.destroy();
-      message.warning(getTranslation('socket.client-not-found'));
+      this.notice('warning', 'socket.client-not-found');
       return;
     }
     if (!this.socket) {
       message.destroy();
-      message.error(getTranslation('socket.debug-offline'));
+      this.notice('error', 'socket.debug-offline');
       return;
     }
     const msg = this.makeUnicastMessage(data);
@@ -323,7 +340,7 @@ export class SocketStore extends EventTarget {
       this.clientConnection = client;
       this.getCacheQueueMessage();
     } else {
-      message.warning(getTranslation('socket.client-not-in-connection'));
+      this.notice('warning', 'socket.client-not-in-connection');
     }
   }
   handleNotification(
@@ -339,10 +356,13 @@ export class SocketStore extends EventTarget {
       } else if (address === clientAddress) {
         this.clientConnection = null;
         this.dispatchConnectStatus();
-        setTimeout(() => {
+        window.clearTimeout(this.offlineTimer);
+        this.offlineTimer = window.setTimeout(() => {
           if (!this.clientConnection) {
             // the message won't notify if the client reconnect successfully
+            this.notices.add('socket.client-offline');
             notification.warning({
+              key: 'socket.client-offline',
               message: getTranslation('socket.client-offline'),
               description: getTranslation('socket.client-fail'),
             });

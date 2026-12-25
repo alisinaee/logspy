@@ -7,17 +7,21 @@ import 'http_response_stub.dart' as plain;
 
 /// [original] with [body] as its stream. A response that knows its final URL
 /// (after redirects) still does, and an [IOStreamedResponse] stays one, so
-/// `detachSocket` keeps working.
-http.StreamedResponse wrapResponse(http.StreamedResponse original, Stream<List<int>> body) {
+/// `detachSocket` keeps working. [onDetach] is told when the app calls it.
+http.StreamedResponse wrapResponse(
+  http.StreamedResponse original,
+  Stream<List<int>> body, {
+  void Function()? onDetach,
+}) {
   if (original is! IOStreamedResponse) return plain.wrapResponse(original, body);
   if (original case http.BaseResponseWithUrl(:final url)) {
-    return _IoResponseWithUrl(original, body, url);
+    return _IoResponseWithUrl(original, body, onDetach, url);
   }
-  return _IoResponse(original, body);
+  return _IoResponse(original, body, onDetach);
 }
 
 class _IoResponse extends IOStreamedResponse {
-  _IoResponse(this._original, Stream<List<int>> body)
+  _IoResponse(this._original, Stream<List<int>> body, this._onDetach)
       : super(
           body,
           _original.statusCode,
@@ -30,13 +34,17 @@ class _IoResponse extends IOStreamedResponse {
         );
 
   final IOStreamedResponse _original;
+  final void Function()? _onDetach;
 
   @override
-  Future<Socket> detachSocket() => _original.detachSocket();
+  Future<Socket> detachSocket() {
+    _onDetach?.call();
+    return _original.detachSocket();
+  }
 }
 
 class _IoResponseWithUrl extends _IoResponse implements http.BaseResponseWithUrl {
-  _IoResponseWithUrl(super.original, super.body, this.url);
+  _IoResponseWithUrl(super.original, super.body, super.onDetach, this.url);
 
   @override
   final Uri url;

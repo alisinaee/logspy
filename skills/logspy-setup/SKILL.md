@@ -71,7 +71,9 @@ MaterialApp(
 )
 ```
 
-- go_router: `GoRouter(observers: [LogSpy.navigatorObserver], ...)`
+- go_router: `GoRouter(observers: [LogSpy.navigatorObserver], ...)`. Before
+  version 17, also `observers: [LogSpy.createNavigatorObserver()]` in each
+  `ShellRoute` and `StatefulShellBranch`.
 - auto_route: `router.config(navigatorObservers: () => [LogSpy.createNavigatorObserver()])`
 - Each extra navigator needs its own `LogSpy.createNavigatorObserver()`.
 

@@ -45,6 +45,7 @@ int? _duration(Map<String, Object?> r) =>
 Map<String, Object?> requestJson(Map<String, Object?> r) => {
   'id': '${r['id']}',
   'time': _iso(r['startTime']),
+  'type': r['requestType'],
   'method': '${r['method'] ?? '?'}',
   'url': '${r['url'] ?? ''}',
   'status': toInt(r['status']),
@@ -60,7 +61,6 @@ Map<String, Object?> requestDetailJson(Map<String, Object?> r) {
   ];
   return {
     ...requestJson(r),
-    'type': r['requestType'],
     'statusText': r['statusText'],
     'reason': r['responseReason'],
     'requestHeaders': headers(r['requestHeader']),

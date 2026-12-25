@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
@@ -8,8 +9,11 @@ import '../../core/ids.dart';
 import '../../core/runtime.dart';
 import '../../format/redact.dart';
 import '../../format/redact_body.dart';
+import '../../format/text.dart';
 import '../../model/entries.dart';
+import '../../model/form_field.dart';
 import '../../protocol/atoms.dart';
+import 'form_body.dart';
 
 /// Turns raw request and response data into panel updates. Shared by the
 /// `dart:io` capture, the `package:http` wrapper and add-ons such as
@@ -106,6 +110,14 @@ class NetworkRecorder {
     if (claimIo) claim(method, url);
     final capture = runtime.config.capture;
     final safeUrl = redactUrl(url, capture.redactQueryParams);
+    if (body is LogSpyFormBody) {
+      // Clients set this header, with the boundary, after LOGSPY has looked.
+      headers = [
+        for (final h in headers)
+          if (h.key.toLowerCase() != 'content-type') h,
+        const MapEntry('content-type', 'multipart/form-data'),
+      ];
+    }
     final entry = LogSpyNetworkEntry(
       id: randomId(),
       method: method.toUpperCase(),
@@ -114,26 +126,59 @@ class NetworkRecorder {
       source: source,
       requestHeaders:
           redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
-      requestBody: _safeBody(
-        describeBody(body,
-            contentType: _header(headers, 'content-type'), max: capture.maxBodyBytes),
-        safeUrl,
-        _header(headers, 'content-type'),
-      ),
     );
+    _setRequestBody(entry, body);
     runtime.emitNetwork(entry);
     return LogSpyNetworkCall._(this, entry);
   }
 
+  void _setRequestBody(LogSpyNetworkEntry entry, Object? body) {
+    final max = runtime.config.capture.maxBodyBytes;
+    final contentType = _header(entry.requestHeaders, 'content-type');
+    var form = body is LogSpyFormBody ? _formFields(body, entry.url) : null;
+    final lines = form?.join('\n');
+    final text = _safeBody(
+      describeBody(lines ?? body, contentType: contentType, max: max),
+      entry.url,
+      contentType,
+    );
+    if (lines != null && lines.length > max) form = null;
+    // What was hidden in the text, for example by the app's redactor, must not
+    // come back with the fields.
+    if (form != null && text != lines) form = LogSpyFormField.parse(text ?? '');
+    entry
+      ..requestBody = text
+      ..requestForm = form == null || form.isEmpty ? null : form;
+  }
+
+  // Hides the secret fields here and not in the joined text, where a value
+  // with line breaks in it looks like more fields.
+  List<LogSpyFormField> _formFields(LogSpyFormBody form, Uri url) {
+    final keys = runtime.config.capture.redactBodyKeys;
+    final secret = SecretNames(keys);
+    return [
+      for (final f in form.fields)
+        LogSpyFormField(
+          wellFormed(f.key),
+          secret.contains(f.key)
+              ? redacted
+              : wellFormed(redactBody(f.value, url: url, keys: keys) ?? ''),
+        ),
+      for (final f in form.files)
+        LogSpyFormField.file(wellFormed(f.field), wellFormed(f.filename ?? ''), f.length),
+    ];
+  }
+
   String? _safeBody(String? text, Uri url, String? contentType) {
     final capture = runtime.config.capture;
-    return redactBody(
+    final safe = redactBody(
       text,
       url: url,
       keys: capture.redactBodyKeys,
       redactor: capture.redactor,
       contentType: contentType,
     );
+    return safe == null ? null : wellFormed(safe);
   }
 
   static String? _header(Iterable<MapEntry<String, String>> headers, String name) {
@@ -167,9 +212,9 @@ class NetworkRecorder {
   /// size note.
   static String describeBytes(List<int> bytes, {String? contentType, required int max}) {
     final type = (contentType ?? '').toLowerCase();
-    if (bytes.length > max) return '';
+    final size = _size(bytes.length);
     if (type.startsWith('image/')) {
-      if (bytes.length > 512 * 1024) return '(image, ${_size(bytes.length)})';
+      if (bytes.length > math.min(max, 512 * 1024)) return '(image, $size)';
       final mime = type.split(';').first.trim();
       return 'data:$mime;base64,${base64Encode(bytes)}';
     }
@@ -180,13 +225,14 @@ class NetworkRecorder {
         type.contains('javascript') ||
         type.contains('urlencoded');
     if (textual) {
+      if (bytes.length > max) return '(text, $size, over the limit)';
       try {
         return utf8.decode(bytes);
       } catch (_) {
         if (type.isNotEmpty) return utf8.decode(bytes, allowMalformed: true);
       }
     }
-    return '(binary, ${_size(bytes.length)})';
+    return '(binary, $size)';
   }
 
   static String _size(int bytes) => bytes < 1024
@@ -211,16 +257,22 @@ class LogSpyNetworkCall {
   /// Replaces the request body once it is known (for streamed bodies).
   void requestBody(Object? body) {
     if (entry.isDone || entry.dropped || !_recorder.runtime.accepting) return;
-    final contentType = NetworkRecorder._header(entry.requestHeaders, 'content-type');
-    entry.requestBody = _recorder._safeBody(
-      NetworkRecorder.describeBody(
-        body,
-        contentType: contentType,
-        max: _recorder.runtime.config.capture.maxBodyBytes,
-      ),
-      entry.url,
-      contentType,
-    );
+    _recorder._setRequestBody(entry, body);
+  }
+
+  /// What the app sends, for a call that was started before that was known.
+  @internal
+  void sent({Iterable<MapEntry<String, String>> headers = const [], Object? body}) {
+    final runtime = _recorder.runtime;
+    if (entry.isDone || entry.dropped || !runtime.accepting) return;
+    final capture = runtime.config.capture;
+    entry.requestHeaders
+      ..clear()
+      ..addAll(
+        redactHeaders(headers, capture.redactHeaders, queryParams: capture.redactQueryParams),
+      );
+    _recorder._setRequestBody(entry, body);
+    runtime.emitNetwork(entry);
   }
 
   /// The status line and headers arrived.
@@ -250,12 +302,14 @@ class LogSpyNetworkCall {
   /// value.
   ///
   /// Set [oversize] when the body was larger than the limit and not kept.
+  /// [reason] says why the body is missing or only the part that was read.
   void complete({
     Object? body,
     int? status,
     String? statusText,
     Iterable<MapEntry<String, String>>? headers,
     bool oversize = false,
+    String? reason,
   }) {
     if (entry.isDone) return;
     if (status != null && entry.readyState < 2) {
@@ -274,15 +328,22 @@ class LogSpyNetworkCall {
     } else if (oversize || size > max) {
       entry
         ..responseBody = ''
-        ..responseReason = 'Exceed maximum limit';
+        ..responseReason = reason ?? 'Exceed maximum limit';
+    } else if (reason != null && entry.kind == LogSpyNetworkKind.image) {
+      // A part of an image cannot be shown.
+      entry
+        ..responseBody = ''
+        ..responseReason = reason;
     } else {
-      entry.responseBody = _recorder._safeBody(
-        body is List<int>
-            ? NetworkRecorder.describeBytes(body, contentType: entry.contentType, max: max)
-            : NetworkRecorder.describeBody(body, contentType: entry.contentType, max: max),
-        entry.url,
-        entry.contentType,
-      );
+      entry
+        ..responseReason = reason
+        ..responseBody = _recorder._safeBody(
+          body is List<int>
+              ? NetworkRecorder.describeBytes(body, contentType: entry.contentType, max: max)
+              : NetworkRecorder.describeBody(body, contentType: entry.contentType, max: max),
+          entry.url,
+          entry.contentType,
+        );
     }
     entry
       ..readyState = 4
@@ -293,10 +354,10 @@ class LogSpyNetworkCall {
   /// The request failed before a full response.
   void fail(Object error, {int? status}) {
     if (entry.isDone) return;
-    final text = redactUrlsInText(
+    final text = wellFormed(redactUrlsInText(
       safeToString(error),
       _recorder.runtime.config.capture.redactQueryParams,
-    );
+    ));
     entry
       ..error = text
       ..status = status ?? entry.status

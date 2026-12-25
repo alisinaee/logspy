@@ -38,7 +38,7 @@ class WaitCondition {
       if (request != null &&
           isFinished(data) &&
           _has(
-            '${data['method']} ${data['url']} ${statusLabel(data)}',
+            '${methodLabel(data)} ${data['url']} ${statusLabel(data)}',
             request!,
           )) {
         return 'request';

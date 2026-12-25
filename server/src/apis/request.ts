@@ -40,6 +40,22 @@ class ApiRequest {
     return this.request<T>('DELETE', path, options);
   }
 
+  isSameApiOrigin(targetUrl: string): boolean {
+    try {
+      const target = new URL(targetUrl, window.location.origin);
+      const api = new URL(this.defaultPrefix, window.location.origin);
+      const apiPath = api.pathname.replace(/\/+$/, '');
+      return (
+        (target.protocol === 'http:' || target.protocol === 'https:') &&
+        target.origin === api.origin &&
+        (target.pathname === apiPath ||
+          target.pathname.startsWith(`${apiPath}/`))
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
   private async request<T>(
     method: string,
     path: string,
@@ -60,7 +76,7 @@ class ApiRequest {
 
     const headers: Record<string, string> = {};
     const token = getAuthToken();
-    if (token) {
+    if (token && this.isSameApiOrigin(url)) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 

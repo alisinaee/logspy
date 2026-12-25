@@ -144,6 +144,18 @@ void main() {
     expect(out, isNot(contains('abc123')));
   });
 
+  test('an https:// address is tested over TLS', () async {
+    dir = await readyProject();
+    server = FakeServer();
+    await server!.start();
+    // This server has no TLS, so nothing may pass.
+    final (code, out) = await doctor(dir, ['--server', 'https://${server!.hostPort}']);
+    expect(code, 1);
+    expect(out, contains('✗ Server did not answer'));
+    expect(out, isNot(contains('✓ WebSocket')));
+    expect(server!.requests, isEmpty);
+  });
+
   test('accepts a CORS origin that echoes the request and honours --origin', () async {
     dir = await readyProject();
     server = FakeServer(corsOrigin: '__echo__');

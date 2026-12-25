@@ -1,17 +1,53 @@
 import { useTranslation } from 'react-i18next';
 import { PanelEmpty } from '@/components/panel';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PCFrame } from '../BrowserFrame';
 import { useSocketMessageStore } from '@/store/socket-message';
 import { useShallow } from 'zustand/react/shallow';
 import { FileQuestion, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-function insertStyle(doc: Document, text: string) {
+// The preview shows how the page looks, so its styles, images and fonts load.
+// Nothing in it runs.
+const PREVIEW_CSP = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline' http: https:",
+  'img-src data: blob: http: https:',
+  'font-src data: http: https:',
+].join('; ');
+
+const PREVIEW_STYLE = `
+  a {
+    pointer-events: none;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background: rgba(255, 255, 255, 0.25);
+  }
+`;
+
+/** The document for the frame. Its rules come first, before anything loads. */
+function previewDocument(html: string) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc
+    .querySelectorAll(
+      'script, iframe, object, embed, meta[http-equiv="refresh" i], meta[http-equiv="content-security-policy" i]',
+    )
+    .forEach((node) => node.remove());
+  const csp = doc.createElement('meta');
+  csp.setAttribute('http-equiv', 'Content-Security-Policy');
+  csp.setAttribute('content', PREVIEW_CSP);
+  doc.head.prepend(csp);
   const style = doc.createElement('style');
-  style.type = 'text/css';
-  style.appendChild(doc.createTextNode(text));
-  doc.head.appendChild(style);
+  style.textContent = PREVIEW_STYLE;
+  doc.head.append(style);
+  return `<!doctype html>${doc.documentElement.outerHTML}`;
 }
 
 const PagePanel = () => {
@@ -20,57 +56,13 @@ const PagePanel = () => {
   );
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
-  const parser = useRef<DOMParser>(new DOMParser());
-  const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const preview = useMemo(
+    () => (html ? previewDocument(html.toString()) : ''),
+    [html],
+  );
 
   useEffect(() => {
-    if (html) {
-      const frameDocument = frameRef.current!.contentDocument;
-      if (!frameDocument) return;
-
-      const newDoc = parser.current.parseFromString(
-        html.toString(),
-        'text/html',
-      );
-      const htmlAttrs = Array.from(newDoc.documentElement.attributes);
-
-      frameDocument.documentElement.innerHTML =
-        newDoc.documentElement.innerHTML;
-      htmlAttrs.forEach(({ name, value }) => {
-        frameDocument.documentElement.setAttribute(name, value);
-      });
-
-      insertStyle(
-        frameDocument!,
-        `
-        a {
-          pointer-events: none;
-        }
-        ::-webkit-scrollbar {
-          width: 10px;
-          height: 10px;
-        }
-        ::-webkit-scrollbar-thumb {
-          background: rgba(255, 255, 255, 0.15);
-        }
-        ::-webkit-scrollbar-thumb:active {
-          background: rgba(255, 255, 255, 0.25);
-        }
-      `,
-      );
-      const frameBody = frameDocument!.querySelector('body');
-      const stopClick = (event: Event) => {
-        event.stopPropagation();
-      };
-      frameBody?.addEventListener('click', stopClick, true);
-
-      setTimeout(() => {
-        setLoading(false);
-      }, 0);
-      return () => {
-        frameBody?.removeEventListener('click', stopClick, true);
-      };
-    }
+    if (html) setLoading(false);
   }, [html]);
 
   return (
@@ -104,7 +96,8 @@ const PagePanel = () => {
         >
           <iframe
             className="client-iframe block border-0"
-            ref={frameRef}
+            title={t('devtool.menu.Page') ?? 'Page'}
+            srcDoc={preview}
             width="100%"
             height="100%"
             sandbox="allow-same-origin"

@@ -156,22 +156,22 @@ void main() {
   });
 
   group('emitRoute', () {
-    test('page routes update currentRoute; pops and dialogs do not', () {
+    test('records the step and follows the page, also while paused', () {
       final r = LogSpyRuntime.forTest(_config);
-      LogSpyRouteEntry route(String op, String kind, String name, [String address = '']) =>
-          LogSpyRouteEntry(
-              time: DateTime(2024), operation: op, kind: kind, name: name, address: address);
-      r.emitRoute(route('push', 'page', 'Home', '/home'));
+      final step = LogSpyRouteEntry(
+          time: DateTime(2024), operation: 'push', kind: 'page', name: 'Home', address: '/home');
+      r.emitRoute(step, page: '/home');
       expect(r.currentRoute, '/home');
-      r.emitRoute(route('push', 'page', 'Unnamed'));
-      expect(r.currentRoute, 'Unnamed');
-      r.emitRoute(route('push', 'dialog', 'Dlg', '/dlg'));
-      expect(r.currentRoute, 'Unnamed');
-      r.emitRoute(route('pop', 'page', 'Unnamed'));
-      r.emitRoute(route('remove', 'page', 'X', '/x'));
-      expect(r.currentRoute, 'Unnamed');
-      expect(r.store.routes, hasLength(5));
-      expect(r.socket.historyLength, 5);
+      r.emitRoute(step);
+      expect(r.currentRoute, '/home');
+      expect(r.store.routes, hasLength(2));
+      expect(r.socket.historyLength, 2);
+
+      r.paused = true;
+      r.emitRoute(step, page: '/card');
+      expect(r.currentRoute, '/card');
+      expect(r.store.routes, hasLength(2));
+      expect(r.socket.historyLength, 2);
     });
   });
 
@@ -198,13 +198,42 @@ void main() {
       expect(lines.take('a'), isFalse);
     });
 
-    test('max drops the oldest', () {
-      final lines = RecentLines(max: 2)
+    test('above maxSize the oldest are dropped, never the newest', () {
+      final lines = RecentLines(maxSize: 2 * 33)
         ..add('1')
         ..add('2')
         ..add('3');
       expect(lines.take('1'), isFalse);
       expect(lines.take('3'), isTrue);
+      lines.add('x' * 1000);
+      expect(lines.take('2'), isFalse);
+      expect(lines.take('x' * 1000), isTrue);
+    });
+
+    test('several lines are taken together or not at all', () {
+      final lines = RecentLines()
+        ..add('a')
+        ..add('b')
+        ..add('b');
+      expect(lines.take('a\nc'), isFalse);
+      expect(lines.take('a\na'), isFalse);
+      expect(lines.take('b\na\nb'), isTrue);
+      expect(lines.take('a'), isFalse);
+      expect(lines.take('b'), isFalse);
+    });
+
+    test('lines stay while the ones before them keep coming', () {
+      var now = DateTime(2026);
+      final lines = RecentLines(now: () => now)..add('never printed');
+      now = now.add(const Duration(seconds: 1));
+      ['1', '2', '3', '4'].forEach(lines.add);
+      for (final line in ['1', '2', '3']) {
+        now = now.add(const Duration(seconds: 9));
+        expect(lines.take(line), isTrue, reason: line);
+      }
+      expect(lines.take('never printed'), isFalse);
+      now = now.add(const Duration(seconds: 11));
+      expect(lines.take('4'), isFalse);
     });
 
     test('expired lines are forgotten', () async {

@@ -111,6 +111,7 @@ export const routesFromConsole = (
   consoleMsg: {
     id?: string;
     time?: number;
+    url?: string;
     logs?: { value?: unknown }[];
     message?: unknown;
   }[],
@@ -120,6 +121,7 @@ export const routesFromConsole = (
       id: item.id,
       index,
       time: item.time || 0,
+      url: typeof item.url === 'string' ? item.url : '',
       text: consoleLineText(item),
     })),
   );

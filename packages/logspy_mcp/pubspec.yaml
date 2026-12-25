@@ -1,17 +1,23 @@
 name: logspy_mcp
 description: >-
-  MCP server for LOGSPY. Lets AI agents such as Claude Code, Codex and Cursor
-  read live console, errors, network calls and recordings from your devices.
+  Flutter debugging MCP server for LOGSPY. Lets AI agents (Claude Code, Codex,
+  Cursor) inspect live console logs, errors, HTTP requests, and routes from
+  real devices.
 version: 1.1.2
+homepage: https://alisinaee.github.io/logspy/
 repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_mcp
 issue_tracker: https://github.com/alisinaee/logspy/issues
-documentation: https://github.com/alisinaee/logspy/tree/main/docs
+documentation: https://alisinaee.github.io/logspy/docs/
 topics:
   - mcp
   - ai
   - debugging
   - logging
-  - remote-debugging
+  - devtools
+
+screenshots:
+  - description: AI agent inspecting a live Flutter device and writing a bug report via logspy_mcp.
+    path: screenshots/ai-agents.gif
 
 platforms:
   linux:

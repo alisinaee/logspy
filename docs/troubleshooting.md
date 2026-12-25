@@ -55,7 +55,7 @@ The app uses LOGSPY 1.0 or earlier, or sets `remoteControl: false`. Update the p
 
 ```text
 ✗ Server did not answer /api/v1/room/list with JSON success within 5 s
-  Fix: start the LOGSPY server, check host and port, and use --ssl only if the server speaks https
+  Fix: start the LOGSPY server, check host and port, and use --ssl or https:// only if the server speaks https
 ```
 
 - Use the computer's LAN address, not `localhost`. See [Getting started](getting-started.md#find-your-computers-lan-ip).
@@ -179,7 +179,6 @@ When the folder is wrong:
 - On the web there is no `dart:io` capture. Use Dio with `logspy_dio`, or wrap your client in `LogSpyHttpClient`.
 - Add `LogSpyDioInterceptor` **last**.
 - `LogSpy.pause()` stops capture until `LogSpy.resume()`.
-- A server address with a path, such as `host/prefix`, is accepted by the app but `doctor` and the own-traffic filter use only the host and port.
 
 ## Every Talker line twice
 

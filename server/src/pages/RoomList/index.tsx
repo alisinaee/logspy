@@ -373,7 +373,7 @@ const RoomList = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-background text-foreground">
-      <div className="sticky top-0 z-10 flex shrink-0 gap-2 border-b border-border bg-background p-3">
+      <div className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-border bg-background p-3">
         <div className="relative flex-1">
           <Search
             aria-hidden="true"
@@ -399,7 +399,7 @@ const RoomList = () => {
         <Button
           variant="outline"
           size="touch"
-          className="md:h-9 md:text-sm"
+          className="md:h-9 md:min-h-0 md:text-sm"
           onClick={() => openSheet(true)}
         >
           <ListFilter />

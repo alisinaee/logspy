@@ -10,6 +10,7 @@ import {
 import { useMiscStore } from '@/store/misc';
 import { VariableSizeList, ListProps, ListOnScrollProps } from 'react-window';
 import { ConsoleItem } from './components/ConsoleItem';
+import { readableRouteLine } from '@/utils/route-trace.js';
 
 export type GroupedConsoleItem = SpyConsole.DataItem & {
   isGroup?: boolean;
@@ -57,7 +58,7 @@ export function groupConsoleItems(
     let changed = false;
     const logs = item.logs.map((log) => {
       if (typeof log.value !== 'string') return log;
-      const value = log.value
+      const value = readableRouteLine(log.value)
         .replace(/\u001b\[[0-9;]*[a-zA-Z]/g, '')
         .replace(/^[ \t]*│ ?/, '')
         .replace(/ ?│[ \t]*$/, '');
@@ -162,6 +163,11 @@ export function groupConsoleItems(
   return result;
 }
 
+const ROW_HEIGHT = 44;
+
+const rowKey = (item: GroupedConsoleItem, index: number) =>
+  item.id || String(index);
+
 /** Measures synchronously on mount so the list never starts at 0x0. */
 const useBoxSize = (ref: React.RefObject<HTMLElement>) => {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -193,29 +199,61 @@ interface Props {
   onScroll: (props: ListOnScrollProps) => void;
   onActivate?: (item: SpyConsole.DataItem) => void;
   activeIndex?: number;
+  /** `true` stays at the newest row, `false` holds the text still. */
+  follow?: boolean;
 }
 
 export const ConsoleList = forwardRef<VariableSizeList, Props>(
-  ({ data, onScroll, onActivate, activeIndex }, ref) => {
+  ({ data, onScroll, onActivate, activeIndex, follow }, ref) => {
     const innerRef = useRef<VariableSizeList>(null);
     const listRef = ref ?? innerRef;
-    const heights = useRef<Map<number, number>>(new Map());
+    const outerRef = useRef<HTMLDivElement>(null);
+    // By row, not by place: old rows leave the top while new ones arrive.
+    const heights = useRef<Map<string, number>>(new Map());
+    const keys = useRef<string[]>([]);
+    const followRef = useRef(follow);
+    followRef.current = follow;
+    const [measured, setMeasured] = useState(0);
 
     const groupedData = useMemo(() => groupConsoleItems(data), [data]);
-    const groupedCount = useRef(0);
-    if (groupedData.length < groupedCount.current) {
-      heights.current.clear();
-      Object(listRef).current?.resetAfterIndex(0, true);
-    }
-    groupedCount.current = groupedData.length;
+    const rows = useRef(groupedData);
+    rows.current = groupedData;
 
-    const onHeightChange = (index: number, height: number) => {
-      heights.current.set(index, height);
-      Object(listRef).current?.resetAfterIndex(index, true);
-    };
+    // react-window remembers sizes by place, so drop those that have moved.
+    useLayoutEffect(() => {
+      const before = keys.current;
+      keys.current = groupedData.map(rowKey);
+      const moved = before.findIndex((key, i) => key !== keys.current[i]);
+      if (moved >= 0) Object(listRef).current?.resetAfterIndex(moved, true);
+    }, [groupedData, listRef]);
+
+    const onHeightChange = useCallback(
+      (index: number, height: number) => {
+        const item = rows.current[index];
+        if (!item) return;
+        const key = rowKey(item, index);
+        const known = heights.current.get(key);
+        if (known === height) return;
+        heights.current.set(key, height);
+        // A row above the reader turns out taller than guessed: move with it.
+        const outer = outerRef.current;
+        if (outer && followRef.current === false && known === undefined) {
+          const row = outer.querySelector<HTMLElement>(
+            `[data-index="${index}"]`,
+          );
+          if (row && row.offsetTop < outer.scrollTop) {
+            outer.scrollTop += height - ROW_HEIGHT;
+          }
+        }
+        Object(listRef).current?.resetAfterIndex(index, true);
+        if (followRef.current) setMeasured((count) => count + 1);
+      },
+      [listRef],
+    );
 
     const getItemSize = useCallback((index: number) => {
-      return heights.current.get(index) ?? 44;
+      const item = rows.current[index];
+      return (item && heights.current.get(rowKey(item, index))) || ROW_HEIGHT;
     }, []);
 
     const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
@@ -252,17 +290,25 @@ export const ConsoleList = forwardRef<VariableSizeList, Props>(
             </div>
           );
         },
-        [activeIndex, openIds, toggleOpen, onActivate],
+        [activeIndex, openIds, toggleOpen, onActivate, onHeightChange],
       );
 
     const wrapperRef = useRef<HTMLDivElement>(null);
     const size = useBoxSize(wrapperRef);
+
+    useLayoutEffect(() => {
+      if (!follow || !groupedData.length) return;
+      Object(listRef).current?.scrollToItem(groupedData.length - 1, 'end');
+    }, [follow, groupedData, listRef, measured, size]);
 
     return (
       <div ref={wrapperRef} className="h-full w-full overflow-hidden">
         {size.height > 0 && size.width > 0 && (
           <VariableSizeList
             ref={listRef}
+            outerRef={outerRef}
+            // The browser must not move the text on top of the above.
+            style={{ overflowAnchor: 'none' }}
             width={size.width}
             height={size.height}
             itemSize={getItemSize}

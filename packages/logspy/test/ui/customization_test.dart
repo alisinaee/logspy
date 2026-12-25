@@ -594,8 +594,8 @@ void main() {
       await settle(tester);
       expect(find.text('Copy cURL'), findsNothing);
       expect(embedded, findsOneWidget);
-      await _tap(tester, find.byTooltip('Clear'));
-      expect(find.text('Logs cleared'), findsOneWidget);
+      await _tap(tester, find.byTooltip('Clear all logs'));
+      expect(find.text('All logs cleared'), findsOneWidget);
       LogSpy.setUi(const LogSpyUi(title: 'Changed'));
       await settle(tester);
       expect(find.text('Changed'), findsOneWidget);

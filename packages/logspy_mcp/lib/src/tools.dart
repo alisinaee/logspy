@@ -307,6 +307,7 @@ class LogspyTools {
         ..writeln()
         ..writeln('fileId: ${oneLine(l.fileId)}')
         ..writeln('  title: ${oneLine(l.title)}')
+        ..writeln('  app: ${oneLine(l.app)}')
         ..writeln('  note: ${oneLine(l.note)}')
         ..writeln('  device: ${oneLine(l.device)}')
         ..writeln('  created: ${l.createdAt ?? '-'}')
@@ -337,16 +338,14 @@ class LogspyTools {
     }
     final meta = rec.meta;
     final out = StringBuffer();
-    if (meta != null) {
-      for (final k in ['title', 'remark', 'url', 'ua']) {
-        if ('${meta[k] ?? ''}'.isNotEmpty) out.writeln('$k: ${meta[k]}');
-      }
-      if (meta['startTime'] != null) {
-        out.writeln(
-          'time: ${formatTime(meta['startTime'])} to '
-          '${formatTime(meta['endTime'])}',
-        );
-      }
+    for (final (label, value) in rec.facts) {
+      out.writeln('$label: $value');
+    }
+    if (meta?['startTime'] != null) {
+      out.writeln(
+        'time: ${formatTime(meta?['startTime'])} to '
+        '${formatTime(meta?['endTime'])}',
+      );
     }
     final errors = rec.console.where((i) => i['logType'] == 'error').length;
     final failed = rec.requests.where(isFailed).length;

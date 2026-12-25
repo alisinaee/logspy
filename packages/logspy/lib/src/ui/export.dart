@@ -32,10 +32,18 @@ String formatDateTime(LogSpyRuntime runtime, DateTime time) {
   return '${d.year}-${_two(d.month)}-${_two(d.day)} ${_two(d.hour)}:${_two(d.minute)}:${_two(d.second)}';
 }
 
-/// `logspy-<yyyyMMdd-HHmmss>.txt`, or with another [extension].
-String exportFileName(LogSpyRuntime runtime, [DateTime? now, String extension = 'txt']) {
+/// `logspy-<yyyyMMdd-HHmmss>.txt`, or `logspy-<part>-<yyyyMMdd-HHmmss>.<ext>`.
+String exportFileName(
+  LogSpyRuntime runtime, [
+  DateTime? now,
+  String extension = 'txt',
+  String? part,
+]) {
   final d = runtime.config.timeZone.convert(now ?? DateTime.now());
-  return 'logspy-${d.year}${_two(d.month)}${_two(d.day)}-${_two(d.hour)}${_two(d.minute)}${_two(d.second)}.$extension';
+  final stamp =
+      '${d.year}${_two(d.month)}${_two(d.day)}-${_two(d.hour)}${_two(d.minute)}${_two(d.second)}';
+  final section = part == null || part.isEmpty ? '' : '$part-';
+  return 'logspy-$section$stamp.$extension';
 }
 
 /// Console lines as text, in the order given.
@@ -75,7 +83,7 @@ String storageText(Iterable<MapEntry<String, String>> items) =>
 
 /// Device facts as text.
 String systemText(LogSpyRuntime runtime) {
-  final system = runtime.system;
+  final system = runtime.system?.refreshed();
   final out = StringBuffer();
   if (system != null) {
     system.sections.forEach((title, values) {
@@ -125,9 +133,14 @@ String fullExport(LogSpyRuntime runtime, {List<MapEntry<String, String>> storage
 
 /// Saves or shares [content] as a text file, or as a HAR file with [har].
 /// Never throws.
-Future<void> exportToDevice(LogSpyController ui, String content, {bool har = false}) async {
+Future<void> exportToDevice(
+  LogSpyController ui,
+  String content, {
+  bool har = false,
+  String? part,
+}) async {
   final runtime = ui.runtime;
-  final fileName = exportFileName(runtime, null, har ? 'har' : 'txt');
+  final fileName = exportFileName(runtime, null, har ? 'har' : 'txt', part);
   final mimeType = har ? 'application/json' : 'text/plain';
   final s = runtime.look.strings;
   try {
