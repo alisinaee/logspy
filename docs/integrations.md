@@ -159,7 +159,7 @@ void main() {
 
 From version 17, go_router tells the observers of the router about its shells too. Observers in the branches do no harm then: LOGSPY records each step once.
 
-Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove. Every console line also carries the page on top. With nested navigators, that is the page of the inner one, such as the open tab's. Going back to a tab that is still loaded opens no page, so it is no step of its own, but the lines after it carry the page of that tab.
+Routes are recorded for pages, dialogs and bottom sheets: push, pop, replace and remove. Every console line also carries the page on top. With nested navigators, that is the page of the inner one, such as the open tab's. Going back to a tab that is still loaded opens no page. It is listed as a `replace` with the page that comes on display, and the lines after it carry that page.
 
 A page is listed by the name in its `RouteSettings`. With go_router, that is the name or path of the `GoRoute`, with its parameters filled in, as in `product/240`. A page without a name is listed by the widget of its `Page`, or as `Unnamed page`. Give dialogs and sheets a name with `routeSettings: RouteSettings(name: '/filter')`.
 

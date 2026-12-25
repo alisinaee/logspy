@@ -39,21 +39,25 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
       final stack = owner == null ? _loose : _Stack.of(owner);
       follow(stack, route);
       stack.step = ++_Stack._steps;
-      final shown = owner == null ? null : _Stack.routeOnDisplay();
-      if (owner != null) _Stack._shownRoute = shown;
-      runtime.emitRoute(
-        LogSpyRouteEntry(
-          time: DateTime.now(),
-          operation: operation,
-          kind: kindOf(route),
-          name: nameOf(route),
-          isNamed: isNamed(route),
-          address: addressOf(route),
-        ),
-        page: owner == null ? _loose.page : (shown == null ? null : _Stack._pageOf(shown)),
-      );
+      var page = _loose.page;
+      if (owner != null) {
+        final onDisplay = _Stack.onDisplay();
+        _Stack._shown = onDisplay?.topPage;
+        _Stack._stepped = route;
+        page = onDisplay?.page;
+      }
+      runtime.emitRoute(_entry(operation, route), page: page);
     });
   }
+
+  static LogSpyRouteEntry _entry(String operation, Route<dynamic> route) => LogSpyRouteEntry(
+        time: DateTime.now(),
+        operation: operation,
+        kind: kindOf(route),
+        name: nameOf(route),
+        isNamed: isNamed(route),
+        address: addressOf(route),
+      );
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
@@ -192,7 +196,12 @@ class _Stack {
   static final Map<NavigatorState, _Stack> _all = Map.identity();
   static int _steps = 0;
   static bool _watching = false;
-  static Route<dynamic>? _shownRoute;
+
+  // The page on display after the last step or frame, and the route of a step
+  // since that frame. They tell a switch of tabs from a step that an observer
+  // has recorded.
+  static Route<dynamic>? _shown;
+  static Route<dynamic>? _stepped;
 
   final NavigatorState? navigator;
   final List<Route<dynamic>> routes = [];
@@ -215,7 +224,8 @@ class _Stack {
     stack.parent = _all[outer];
     stack.holder = stack.parent?.routes.lastOrNull;
     _all[navigator] = stack;
-    if (stack.parent != null) _watch();
+    // Tabs can have observers of their own and none around them.
+    if (_all.length > 1) _watch();
     return stack;
   }
 
@@ -228,15 +238,18 @@ class _Stack {
 
   int get _topIndex => routes.lastIndexWhere((r) => LogSpyNavigatorObserver.kindOf(r) == 'page');
 
-  static String _pageOf(Route<dynamic> route) {
-    final address = LogSpyNavigatorObserver.addressOf(route);
-    return address.isNotEmpty ? address : LogSpyNavigatorObserver.nameOf(route);
+  /// The route of the page on top, below any dialogs and sheets.
+  Route<dynamic>? get topPage {
+    final index = _topIndex;
+    return index < 0 ? null : routes[index];
   }
 
-  /// The page on top, below any dialogs and sheets.
+  /// The address or name of [topPage].
   String? get page {
-    final index = _topIndex;
-    return index < 0 ? null : _pageOf(routes[index]);
+    final route = topPage;
+    if (route == null) return null;
+    final address = LogSpyNavigatorObserver.addressOf(route);
+    return address.isNotEmpty ? address : LogSpyNavigatorObserver.nameOf(route);
   }
 
   // Whether [route] is the page on top, or a dialog or sheet above it.
@@ -246,26 +259,34 @@ class _Stack {
   // kept in the tree like that.
   bool get _isOpen {
     var open = true;
-    navigator!.context.visitAncestorElements((element) {
-      if (element is StatefulElement && identical(element.state, parent?.navigator)) return false;
-      open = switch (element.widget) {
-        TickerMode(:final enabled) => enabled,
-        Offstage(:final offstage) => !offstage,
-        Visibility(:final visible) => visible,
-        _ => true,
-      };
-      return open;
-    });
+    try {
+      navigator!.context.visitAncestorElements((element) {
+        if (element is StatefulElement && identical(element.state, parent?.navigator)) return false;
+        open = switch (element.widget) {
+          TickerMode(:final enabled) => enabled,
+          Offstage(:final offstage) => !offstage,
+          Visibility(:final visible) => visible,
+          _ => true,
+        };
+        return open;
+      });
+    } catch (_) {
+      // A navigator that is being taken out of the tree cannot be asked. It is
+      // still counted as mounted while the one that takes its place pushes.
+      return false;
+    }
     return open;
   }
 
-  /// The route the user sees: that of the innermost navigator.
-  static Route<dynamic>? routeOnDisplay() {
+  // Drops the navigators that are gone, and with the last one the routes.
+  static void _prune() {
     _all.removeWhere((navigator, _) => !navigator.mounted);
-    if (_all.isEmpty) {
-      _shownRoute = null;
-      return null;
-    }
+    if (_all.isEmpty) _shown = _stepped = null;
+  }
+
+  /// The navigator with the page the user sees: the innermost one.
+  static _Stack? onDisplay() {
+    _prune();
     _Stack? at;
     while (true) {
       _Stack? next;
@@ -280,10 +301,7 @@ class _Stack {
           nextIsOpen = isOpen;
         }
       }
-      if (next == null) {
-        final index = at?._topIndex ?? -1;
-        return index < 0 ? null : at!.routes[index];
-      }
+      if (next == null) return at;
       at = next;
     }
   }
@@ -293,34 +311,36 @@ class _Stack {
   static void _watch() {
     if (_watching) return;
     _watching = true;
-    WidgetsBinding.instance.addPersistentFrameCallback((_) {
-      final runtime = LogSpyRuntime.instance;
-      if (runtime == null || _all.length < 2) return;
-      runtime.safely(() {
-        final route = routeOnDisplay();
-        if (route == null) return;
-        final page = _pageOf(route);
-        if (identical(route, _shownRoute)) {
-          runtime.currentRoute = page;
-          return;
-        }
-        _shownRoute = route;
-        if (runtime.config.capture.routes) {
-          runtime.emitRoute(
-            LogSpyRouteEntry(
-              time: DateTime.now(),
-              operation: 'open',
-              kind: LogSpyNavigatorObserver.kindOf(route),
-              name: LogSpyNavigatorObserver.nameOf(route),
-              isNamed: LogSpyNavigatorObserver.isNamed(route),
-              address: LogSpyNavigatorObserver.addressOf(route),
-            ),
-            page: page,
-          );
-        } else {
-          runtime.currentRoute = page;
-        }
-      });
+    WidgetsBinding.instance
+      ..addPersistentFrameCallback(_look)
+      // The frame that is being built does not run the one above, and there may
+      // be no other before the next switch.
+      ..addPostFrameCallback(_look);
+  }
+
+  // The listeners of the store are told by a timer, so a step can be added
+  // while the frame is still being made.
+  static void _look(Duration _) {
+    final runtime = LogSpyRuntime.instance;
+    if (runtime == null) return;
+    runtime.safely(() {
+      _prune();
+      if (_all.length < 2) return;
+      final stack = onDisplay();
+      final route = stack?.topPage;
+      if (stack == null || route == null) return;
+      final switched = _shown != null && !identical(route, _shown) && !identical(route, _stepped);
+      _shown = route;
+      _stepped = null;
+      // Being shown counts as used. While a page hides all tabs, this is what
+      // tells which of them was open.
+      stack.step = ++_steps;
+      // Also without a switch: the settings of a page can change.
+      if (switched && runtime.config.capture.routes) {
+        runtime.emitRoute(LogSpyNavigatorObserver._entry('replace', route), page: stack.page);
+      } else {
+        runtime.currentRoute = stack.page!;
+      }
     });
   }
 }
