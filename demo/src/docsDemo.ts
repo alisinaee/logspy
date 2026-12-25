@@ -999,7 +999,7 @@ export const DOC_DEMOS: Record<string, DocDemoSpec> = {
       ),
       f(
         'Layer 2 & 3: Global + Project',
-        'Global settings go to every app. A project's own settings replace them for that app. Limits set in the app's code always stay.',
+        'Global settings go to every app. The settings of a project replace them for that app. Limits set in the app code always stay.',
         'bridge',
         'App limit wins',
         'Server Policies',
