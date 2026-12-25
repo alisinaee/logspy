@@ -30,6 +30,17 @@ declare namespace I {
     [k: string]: any;
   }
 
+  export interface PrivacyPolicy {
+    /** 0 while nothing was saved. */
+    version: number;
+    headers: string[];
+    keys: string[];
+    patterns: string[];
+    maxBodyBytes: number | null;
+    /** False when the server has no panel password. */
+    editable: boolean;
+  }
+
   interface Response<T> {
     code: number | string;
     message: string;

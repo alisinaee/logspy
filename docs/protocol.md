@@ -71,6 +71,7 @@ Every frame is one JSON text message:
 | `user` | The id from `LogSpy.identify` | When set |
 | `traits` | A JSON object of strings | When set |
 | `actions` | A JSON array of action names, at most 20 | When the app added some |
+| `privacy` | The version of the server's privacy policy that the device applies, `0` for none | SDKs with that feature |
 
 With `remoteControl: false` the tags `tracking`, `recording` and `actions` are left out.
 
@@ -178,7 +179,9 @@ Rules:
 - A request body that was not kept is a note such as `(binary, 3 B)`, `(stream)` or `(text, 3.0 MB, over the limit)`.
 - `readyState` goes 1 (opened), 2 (headers received), 4 (done).
 - A request that failed has `status` 0, and `responseReason` holds the error. This is also so when the server had begun to answer. The reason then ends with that answer, such as `(after 200 OK)`.
-- A response over `maxBodyBytes` (2,097,152 by default) is sent with `responseReason: "Exceed maximum limit"` and no body.
+- Of a text body over `maxBodyBytes` (2,097,152 by default) only the start is sent, up to `bodyPreviewBytes` (204,800). `requestTruncated` or `responseTruncated` then holds `{ "kept": <bytes>, "total": <bytes or null> }`; the fields are absent otherwise. A cut response also has a `responseReason` such as `First 200 KB of 8.4 MB`.
+- A binary or media response over the limit, or any response when nothing of it can be kept, is sent with `responseReason: "Exceed maximum limit"` and no body.
+- On every connect the device asks `GET /api/v1/privacy-policy`, without a password, for `data: { version, headers, keys, patterns, maxBodyBytes }`. It only adds to the app's own rules. A server without it changes nothing.
 - When the app stops reading a response, the row is done, with the part that was read and `responseReason: "The app stopped reading the response"`.
 - The same `id` is sent again for each state change. The panel updates the row.
 

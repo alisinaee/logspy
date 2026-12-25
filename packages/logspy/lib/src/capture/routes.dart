@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/config.dart';
 import '../core/runtime.dart';
 import '../format/redact_body.dart';
+import '../format/scrubber.dart';
 import '../format/text.dart';
 import '../model/entries.dart';
 
@@ -164,11 +165,10 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
     return path.startsWith('/') ? wellFormed(_redactRoute(_filled(path, settings.arguments))) : '';
   }
 
-  static String _redactRoute(String value) {
-    final params = LogSpyRuntime.instance?.config.capture.redactQueryParams ??
-        LogSpyCapture.defaultRedactedQueryParams;
-    return redactUrlsInText(value, params);
-  }
+  static final LogSpyScrubber _defaults = LogSpyScrubber(const LogSpyCapture());
+
+  static String _redactRoute(String value) =>
+      (LogSpyRuntime.instance?.scrubber ?? _defaults).text(value);
 
   // As go_router writes a parameter: `:id`, or with a pattern `:id(\d+)`.
   static final RegExp _parameter = RegExp(r':(\w+)(\((?:\\.|[^\\()])+\))?');
@@ -177,7 +177,7 @@ class LogSpyNavigatorObserver extends NavigatorObserver {
   static String _filled(String path, Object? arguments) {
     if (arguments is! Map || !path.contains(':')) return path;
     final secret = SecretNames(
-      LogSpyRuntime.instance?.config.capture.redactQueryParams ?? const {},
+      LogSpyRuntime.instance?.capture.redactQueryParams ?? const {},
     );
     return path.replaceAllMapped(_parameter, (m) {
       final value = arguments[m[1]];

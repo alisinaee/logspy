@@ -180,6 +180,8 @@ class LogSpyStrings {
     this.noResponseBody = 'No response body.',
     this.waitingForResponse = 'Waiting for the response.',
     this.truncated = 'Showing the first {count} characters. Copy the body to get all of it.',
+    this.bodyCut = 'First {kept} of {total}',
+    this.bodyCutUnknown = 'First {kept}',
     this.badImage = 'This image could not be shown.',
     this.downloading = 'Downloading {name}',
     this.downloadFailed = 'Could not start the download.',
@@ -691,6 +693,18 @@ class LogSpyStrings {
 
   /// A request: `Showing the first {count} characters. Copy the body to get all of it.`
   final String truncated;
+
+  /// A body of which only the start was kept, with `{kept}` and `{total}`
+  /// sizes.
+  final String bodyCut;
+
+  /// As [bodyCut] when the whole size is not known, with `{kept}`.
+  final String bodyCutUnknown;
+
+  /// [bodyCut] or [bodyCutUnknown] with the sizes in it.
+  String cutBody(String kept, String? total) => total == null
+      ? bodyCutUnknown.replaceFirst('{kept}', kept)
+      : bodyCut.replaceFirst('{kept}', kept).replaceFirst('{total}', total);
 
   /// A request: `This image could not be shown.`
   final String badImage;

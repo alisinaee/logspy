@@ -4,16 +4,20 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { ColoredJson } from '../ColoredJson';
 import { LOST_REQUEST_BODIES } from '../body-codec';
-import { DetailSection, KeyValueList } from '../DetailParts';
+import { CutBody, DetailSection, KeyValueList } from '../DetailParts';
 
 export const RequestPayloadBlock = ({
   data,
   urlencoded = false,
+  cut,
 }: {
   data: string | [string, string][];
   urlencoded?: boolean;
+  /** What to say when only the start of the body was recorded. */
+  cut?: string | null;
 }) => {
   const content = useMemo(() => {
+    if (cut) return <CutBody note={cut} text={data} />;
     if (isString(data)) {
       if (LOST_REQUEST_BODIES.has(data)) {
         return (
@@ -33,6 +37,6 @@ export const RequestPayloadBlock = ({
       return <ColoredJson value={data} />;
     }
     return <KeyValueList data={data} />;
-  }, [data, urlencoded]);
+  }, [data, urlencoded, cut]);
   return <DetailSection label="Request Payload">{content}</DetailSection>;
 };

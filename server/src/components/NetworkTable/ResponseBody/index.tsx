@@ -8,7 +8,13 @@ import { EventsourceTable } from './MessageTable/EventsourceTable';
 import { WebsocketTable } from './MessageTable/WebsocketTable';
 import { isPlainObject } from 'lodash-es';
 import { PLACEHOLDER_RESPONSE } from '@/utils/constants';
-import { decodeDataUrl, isTextLike, parseMediaSummary } from '../body-codec';
+import {
+  cutText,
+  decodeDataUrl,
+  isTextLike,
+  parseMediaSummary,
+} from '../body-codec';
+import { CutBody } from '../DetailParts';
 import { message } from '@/utils/message';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -156,6 +162,18 @@ export const ResponseBody = ({ data }: ResponseBodyProps) => {
   const bodyContent = useMemo(() => {
     // response ==> DataURL
     const { response, responseType, responseReason, requestType } = data;
+
+    const isStream =
+      requestType === 'eventsource' || requestType === 'websocket';
+    const cut = cutText(data.responseTruncated);
+    if (cut && !isStream) {
+      return (
+        <CutBody
+          note={cut}
+          text={response === PLACEHOLDER_RESPONSE ? '' : response}
+        />
+      );
+    }
 
     if (!response || response === PLACEHOLDER_RESPONSE)
       return (

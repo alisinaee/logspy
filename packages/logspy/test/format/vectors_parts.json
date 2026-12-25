@@ -1,0 +1,180 @@
+[
+ {
+  "in": [
+   "token:",
+   "abc123xyz"
+  ],
+  "out": [
+   "token:",
+   "<redacted>"
+  ]
+ },
+ {
+  "in": [
+   "token",
+   "abc123xyz"
+  ],
+  "out": [
+   "token",
+   "<redacted>"
+  ]
+ },
+ {
+  "in": [
+   "my password =",
+   "hunter2"
+  ],
+  "out": [
+   "my password =",
+   "<redacted>"
+  ]
+ },
+ {
+  "in": [
+   "got accessToken: ",
+   "abc",
+   7
+  ],
+  "out": [
+   "got accessToken: ",
+   "<redacted>",
+   7
+  ]
+ },
+ {
+  "in": [
+   "otp:",
+   123456
+  ],
+  "out": [
+   "otp:",
+   "<redacted>"
+  ]
+ },
+ {
+  "in": [
+   "token:",
+   {
+    "a": "b"
+   }
+  ],
+  "out": [
+   "token:",
+   "<redacted>"
+  ]
+ },
+ {
+  "in": [
+   "auth.token:",
+   "abc"
+  ],
+  "out": [
+   "auth.token:",
+   "<redacted>"
+  ]
+ },
+ {
+  "in": [
+   "auth.token=abc"
+  ],
+  "out": [
+   "auth.token=<redacted>"
+  ]
+ },
+ {
+  "in": [
+   "token:",
+   null
+  ],
+  "out": [
+   "token:",
+   null
+  ]
+ },
+ {
+  "in": [
+   "token:",
+   true
+  ],
+  "out": [
+   "token:",
+   true
+  ]
+ },
+ {
+  "in": [
+   "token:",
+   ""
+  ],
+  "out": [
+   "token:",
+   ""
+  ]
+ },
+ {
+  "in": [
+   "the token expired",
+   "at noon"
+  ],
+  "out": [
+   "the token expired",
+   "at noon"
+  ]
+ },
+ {
+  "in": [
+   "refresh the token",
+   "now"
+  ],
+  "out": [
+   "refresh the token",
+   "now"
+  ]
+ },
+ {
+  "in": [
+   "count:",
+   "5"
+  ],
+  "out": [
+   "count:",
+   "5"
+  ]
+ },
+ {
+  "in": [
+   "tokenizer:",
+   "fast"
+  ],
+  "out": [
+   "tokenizer:",
+   "fast"
+  ]
+ },
+ {
+  "in": [
+   "%cuser %s token: %s",
+   "color:red",
+   "ali",
+   "abc123"
+  ],
+  "out": [
+   "%cuser %s token: %s",
+   "color:red",
+   "ali",
+   "<redacted>"
+  ],
+  "web": true
+ },
+ {
+  "in": [
+   "100%% token=%s",
+   "abc"
+  ],
+  "out": [
+   "100%% token=%s",
+   "<redacted>"
+  ],
+  "web": true
+ }
+]

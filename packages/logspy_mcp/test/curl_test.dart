@@ -1,4 +1,5 @@
 import 'package:logspy_mcp/src/format.dart';
+import 'package:logspy_mcp/src/views.dart';
 import 'package:test/test.dart';
 
 String _curl(Object? payload, {String? type, String method = 'POST'}) =>
@@ -83,5 +84,27 @@ void main() {
       curl.split('\n').first,
       '# File not captured: x=@/etc/passwd;b, c rm x.',
     );
+  });
+
+  test('a body the device cut is not sent and is said to be cut', () {
+    final request = <String, Object?>{
+      'id': '1',
+      'method': 'POST',
+      'url': 'https://api.test/x',
+      'postData': '{"a":"',
+      'requestTruncated': {'kept': 6, 'total': 9000},
+      'response': 'abc',
+      'responseTruncated': {'kept': 3, 'total': null},
+    };
+    final curl = curlFor(request);
+    expect(curl, startsWith('# body incomplete'));
+    expect(curl, isNot(contains('--data-raw')));
+    final text = describeRequest(request);
+    expect(text, contains('--- Request body (cut: First 6 of 9000 bytes)'));
+    expect(text, contains('--- Response body (cut: First 3 bytes)'));
+    expect(requestDetailJson(request)['requestTruncated'], {
+      'kept': 6,
+      'total': 9000,
+    });
   });
 }
