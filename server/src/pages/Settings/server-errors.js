@@ -5,6 +5,7 @@
 import { ALL_SETTING_KEYS } from './settings-model.js';
 
 const TABS = {
+  reports: 'reports',
   privacy: 'privacy',
   capture: 'capture',
   tracking: 'tracking',

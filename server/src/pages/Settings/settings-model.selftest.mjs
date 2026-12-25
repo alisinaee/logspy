@@ -100,7 +100,10 @@ assert.equal(hist.length, 1);
 assert.equal(hist[0].savedAt, '2026-01-02T00:00:00Z');
 assert.equal(hist[0].summary, 'Added iban');
 assert.equal(
-  readHistoryResponse({ success: true, data: { entries: [{ version: 1, settings: {} }] } }).length,
+  readHistoryResponse({
+    success: true,
+    data: { entries: [{ version: 1, settings: {} }] },
+  }).length,
   1,
 );
 assert.throws(() => readHistoryResponse({ success: false, data: [] }));
@@ -139,7 +142,10 @@ assert.equal(isValidTimeZone('America/New_York'), false);
 
 // 4. Full settings validation
 assert.equal(validateSettings(createEmptySettings()).valid, true);
-assert.equal(validateSettings(partial, { shop: { ui: { title: 'Shop' } } }).valid, true);
+assert.equal(
+  validateSettings(partial, { shop: { ui: { title: 'Shop' } } }).valid,
+  true,
+);
 
 const badSettings = createEmptySettings();
 badSettings.privacy.headers = ['x-a', 'X-A'];
@@ -224,7 +230,11 @@ const globalCfg = normalizeSettings({
     hiddenMenuItems: ['debugLink'],
   },
   theme: { preset: 'dark', accent: '#111111' },
-  strings: { textDirection: 'ltr', overrides: { search: 'Find', clear: 'Reset' }, terms: { page: 'Page' } },
+  strings: {
+    textDirection: 'ltr',
+    overrides: { search: 'Find', clear: 'Reset' },
+    terms: { page: 'Page' },
+  },
 });
 
 const overrideCfg = normalizeSettings({
@@ -253,7 +263,11 @@ const overrideCfg = normalizeSettings({
     hiddenMenuItems: ['upload'],
   },
   theme: { preset: 'light', accent: '#2563EB' },
-  strings: { textDirection: 'rtl', overrides: { search: 'جستجو' }, terms: { push: 'ورود' } },
+  strings: {
+    textDirection: 'rtl',
+    overrides: { search: 'جستجو' },
+    terms: { push: 'ورود' },
+  },
 });
 
 const merged = mergeProjectSettings(globalCfg, overrideCfg);
@@ -286,8 +300,14 @@ assert.deepEqual(merged.strings.terms, { page: 'Page', push: 'ورود' });
 
 // Verify reverse direction: global null/true, override false
 const merged2 = mergeProjectSettings(
-  normalizeSettings({ capture: { storage: true }, tracking: { remoteControl: true } }),
-  normalizeSettings({ capture: { storage: false }, tracking: { remoteControl: false } }),
+  normalizeSettings({
+    capture: { storage: true },
+    tracking: { remoteControl: true },
+  }),
+  normalizeSettings({
+    capture: { storage: false },
+    tracking: { remoteControl: false },
+  }),
 );
 assert.equal(merged2.capture.storage, false);
 assert.equal(merged2.tracking.remoteControl, false);
@@ -305,23 +325,40 @@ const m1 = setFieldValue(empty, 'ui.hiddenMenuItems', ['upload', 'tracking']);
 const m2 = setFieldValue(empty, 'ui.hiddenMenuItems', ['tracking', 'upload']);
 assert.equal(diffSettings(m1, m2).length, 0);
 
-const allDiff = diffAllSettings(
-  empty,
-  { oldProj: empty },
-  updated,
-  { newProj: setFieldValue(empty, 'theme.preset', 'light'), emptyProj: empty },
-);
+const allDiff = diffAllSettings(empty, { oldProj: empty }, updated, {
+  newProj: setFieldValue(empty, 'theme.preset', 'light'),
+  emptyProj: empty,
+});
 assert.ok(allDiff.some((c) => c.key === 'ui.button.size' && c.after === 60));
-assert.ok(allDiff.some((c) => c.key === '[oldProj] (project override)' && c.after === 'removed'));
-assert.ok(allDiff.some((c) => c.key === '[newProj] theme.preset' && c.after === 'light'));
-assert.ok(allDiff.some((c) => c.key === '[emptyProj] (project override)' && c.after === 'added'));
+assert.ok(
+  allDiff.some(
+    (c) => c.key === '[oldProj] (project override)' && c.after === 'removed',
+  ),
+);
+assert.ok(
+  allDiff.some(
+    (c) => c.key === '[newProj] theme.preset' && c.after === 'light',
+  ),
+);
+assert.ok(
+  allDiff.some(
+    (c) => c.key === '[emptyProj] (project override)' && c.after === 'added',
+  ),
+);
 
 // 7. CLI command generation
 assert.equal(settingsToCliCommand(empty), 'logspy settings get');
-assert.equal(settingsToCliCommand(empty, 'shop'), 'logspy settings get --project shop');
+assert.equal(
+  settingsToCliCommand(empty, 'shop'),
+  'logspy settings get --project shop',
+);
 const cli = settingsToCliCommand(
   normalizeSettings({
-    privacy: { headers: ['x-a', 'x-b'], patterns: ['jwt', 'phone'], urlLimits: { '/pay': 0 } },
+    privacy: {
+      headers: ['x-a', 'x-b'],
+      patterns: ['jwt', 'phone'],
+      urlLimits: { '/pay': 0 },
+    },
     ui: { title: 'QA Inspector' },
   }),
   'shop',

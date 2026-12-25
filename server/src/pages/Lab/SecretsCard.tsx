@@ -37,6 +37,8 @@ interface SecretsCardProps {
   onChange: (next: I.RemoteSettingsData) => void;
 }
 
+const FIRST = 5;
+
 export const SecretsCard = ({
   results,
   own,
@@ -50,6 +52,7 @@ export const SecretsCard = ({
 }: SecretsCardProps) => {
   const { t } = useTranslation();
   const [note, setNote] = useState('');
+  const [showAll, setShowAll] = useState(false);
   const [added, setAdded] = useState<Array<{ scope: string; rules: Rule[] }>>(
     [],
   );
@@ -81,12 +84,12 @@ export const SecretsCard = ({
 
   return (
     <Card
-      className={`gap-2 border p-4 ${
+      className={`gap-2 border p-4 ring-0 ${
         visible.length ? 'border-destructive/60' : 'border-success/60'
       }`}
     >
       <h2
-        className={`m-0 flex items-center gap-2 text-base font-semibold ${
+        className={`m-0 flex items-center gap-2 text-sm font-semibold ${
           visible.length ? 'text-destructive' : 'text-success'
         }`}
       >
@@ -106,8 +109,8 @@ export const SecretsCard = ({
       )}
 
       {visible.length > 0 && (
-        <ul className="m-0 max-h-72 list-none divide-y divide-border overflow-y-auto p-0">
-          {visible.map((secret) => {
+        <ul className="m-0 list-none divide-y divide-border/40 p-0">
+          {(showAll ? visible : visible.slice(0, FIRST)).map((secret) => {
             const id = `${secret.scenario}/${secret.id}`;
             const rules = found[id];
             return (
@@ -145,6 +148,23 @@ export const SecretsCard = ({
             );
           })}
         </ul>
+      )}
+      {visible.length > FIRST && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="touch"
+          className="self-start"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((value) => !value)}
+        >
+          {showAll
+            ? t('lab.secrets.fewer', { defaultValue: 'Show fewer' })
+            : t('lab.secrets.all', {
+                total: visible.length,
+                defaultValue: 'Show all {{total}}',
+              })}
+        </Button>
       )}
 
       {note && <p className="m-0 text-sm">{note}</p>}

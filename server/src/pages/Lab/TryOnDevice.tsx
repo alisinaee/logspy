@@ -83,9 +83,9 @@ export const TryOnDevice = ({ draft }: { draft: I.RemoteSettingsData }) => {
   if (room?.useSecret && secret) query.set('secret', secret);
 
   return (
-    <Card className="gap-3 p-4">
+    <Card className="gap-3 p-4 border border-border/40 ring-0">
       <div>
-        <h2 className="m-0 text-base font-semibold">{t('lab.try.title')}</h2>
+        <h2 className="m-0 text-sm font-semibold">{t('lab.try.title')}</h2>
         <p className="m-0 text-xs text-muted-foreground">
           {t('lab.try.intro')}
         </p>

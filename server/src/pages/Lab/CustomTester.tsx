@@ -32,12 +32,12 @@ export const CustomTester = ({
 }: CustomTesterProps) => {
   const { t } = useTranslation();
   return (
-    <Card id="test-own" className="gap-3 p-4">
+    <Card id="test-own" className="gap-3 p-4 border border-border/40 ring-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2
             tabIndex={-1}
-            className="m-0 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="m-0 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Test your own data
           </h2>

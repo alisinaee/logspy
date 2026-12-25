@@ -53,6 +53,7 @@ A tester's phone shows a red screen. With LOGSPY you open a link on your laptop 
 - [Platform setup](#platform-setup)
 - [Works with Dio, Talker, Sentry and friends](#works-with-dio-talker-sentry-and-friends)
 - [Configuration](#configuration)
+- [Admin panel](#admin-panel)
 - [Control a device](#control-a-device)
 - [On-device viewer](#on-device-viewer)
 - [Command line](#command-line)
@@ -440,7 +441,15 @@ Every setting is in [Configuration](https://github.com/alisinaee/logspy/blob/mai
 
 ### From the server
 
-The server's Settings page (`/#/settings`) changes what apps capture, hide and show, without a new build. What the app's own code limits, the panel cannot open. Everything else the panel decides. [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) shows what a device would send before you publish. To keep the app's code free of settings, see [Set up with no settings in code](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#set-up-with-no-settings-in-code). This comes with the next release.
+The server's Settings page (`/#/settings`) changes what apps capture, hide and show, without a new build. What the app's own code limits, the panel cannot open. Everything else the panel decides. [LOGSPY Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) shows what a device would send before you publish. To keep the app's code free of settings, see [Set up with no settings in code](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#set-up-with-no-settings-in-code). This is available since 1.2.0.
+
+## Admin panel
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/demo/public/media/admin-overview.webp" alt="The admin panel's Overview page with figures, a chart of errors and failed requests, and the issues that need attention" width="840">
+</p>
+
+The server's web panel has an Overview, Issues, Devices, Recordings, Settings and Lab. Switch [reports](https://github.com/alisinaee/logspy/blob/main/docs/reports.md) on and errors and failed requests are kept and grouped into issues, on your own server. They are off by default, and need a newer server and a LOGSPY newer than 1.2.0 in the app. See [Admin Panel](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md), or try the [live demo](https://alisinaee.github.io/logspy/panel/#/overview).
 
 ## Control a device
 

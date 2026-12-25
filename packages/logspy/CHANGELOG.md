@@ -3,7 +3,11 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.3.0 - 2026-12-25
+
+- Added: reports. Once an admin switches them on in the panel, errors and failed requests (no answer, or status 500 and above) are sent to the server with the steps before them, secrets hidden and never with bodies or headers. Off by default; `LogSpyConfig(allowReports: false)` forbids them.
+
+## 1.2.0 - 2026-12-25
 
 - Added: settings from the server. The Settings page of the panel, the CLI and agents can change what an app captures, hides and shows, without a new build: capture switches, privacy rules and limits, tracking, the floating button, tabs, colours, every text and the device's name. Connected devices take a change within about two seconds, others when they next connect or start. See [Admin Panel](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md).
 - What the app's own code limits, the server cannot open: a `capture` switch the app turned off stays off, byte limits only go down, redaction names and patterns are only added, and an `onDemand` app is never started from the server.
@@ -12,9 +16,6 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Fixed: in an app that logs a lot, whoever connected later saw no page steps and no errors from before. The device now keeps them, up to 500 messages and about 4 MB, after other messages have pushed them out of its history ([#72](https://github.com/alisinaee/logspy/issues/72)).
 - Fixed: Undo after clearing twice now restores both batches, works in an embedded `LogSpyViewer`, and can be reached with Tab. The focus ring shows only during keyboard use.
 - Fixed: `dart run logspy:setup` and `doctor` now treat a missing `LogSpy.overlay` or `LogSpy.navigatorObserver` as a hint instead of a failure, and ignore commented-out lines.
-
-## 1.2.0 - 2026-12-25
-
 - Fixed: keyboard focus on buttons, switches, checkboxes and list rows was barely visible. Focused controls now show a high-contrast ring and focus tint matching the filter chips ([#71](https://github.com/alisinaee/logspy/issues/71)).
 - Fixed: errors disappeared from the Errors tab and full export once 2,000 newer console lines arrived. Errors are now kept in their own buffer (up to 500) so ordinary logs cannot push them out ([#69](https://github.com/alisinaee/logspy/issues/69)).
 - Fixed: switching back to an already-open tab in a `StatefulShellRoute.indexedStack` or `IndexedStack` added no step to Routes. LOGSPY now records a `replace` step when the displayed tab changes ([#62](https://github.com/alisinaee/logspy/issues/62)).

@@ -10,6 +10,8 @@ How this file is kept (see [docs/versioning.md](docs/versioning.md)):
 
 ## Unreleased
 
+## 1.2.0
+
 Nothing breaks. Two things look different after you upgrade:
 
 - **Passwords and tokens in bodies and URLs now show as `<redacted>`.** To see them again in a local build, pass empty sets: `LogSpyCapture(redactBodyKeys: {}, redactQueryParams: {})`.

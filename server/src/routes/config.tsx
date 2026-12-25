@@ -6,6 +6,9 @@ import { Page404, To404 } from '@/404';
 import { Layouts } from '@/pages/Layouts';
 import ProtectedRoute from '@/components/ProtectedRoute';
 
+const Overview = React.lazy(() => import('@/pages/Overview'));
+const Issues = React.lazy(() => import('@/pages/Issues'));
+const IssueDetail = React.lazy(() => import('@/pages/Issues/Detail'));
 const Devtools = React.lazy(() => import('@/pages/Devtools'));
 const RoomList = React.lazy(() => import('@/pages/RoomList'));
 const Recordings = React.lazy(() => import('@/pages/Recordings'));
@@ -28,7 +31,31 @@ const routes: RouteObject[] = [
     children: [
       {
         index: true,
-        element: <Navigate to="room-list" replace />,
+        element: <Navigate to="overview" replace />,
+      },
+      {
+        path: 'overview',
+        element: (
+          <ProtectedRoute>
+            <Overview />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'issues',
+        element: (
+          <ProtectedRoute>
+            <Issues />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'issues/:id',
+        element: (
+          <ProtectedRoute>
+            <IssueDetail />
+          </ProtectedRoute>
+        ),
       },
       {
         path: 'devtools',

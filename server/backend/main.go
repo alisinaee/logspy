@@ -33,6 +33,7 @@ func main() {
 		store.hub = roomHub{rooms, rpcs}
 		registerSettings(e, cfg, store)
 		registerPrivacyPolicyWithStore(e, cfg, store)
+		registerReports(e, cfg, store, newReportStore(reportsFile, reportKeepDays()))
 	})
 	if err != nil {
 		log.Fatal(err)

@@ -70,7 +70,13 @@ const DOC_SPECS: DocSpec[] = [
     slug: 'admin-panel',
     group: 'Features',
     file: '../docs/admin-panel.md',
-    summary: 'Change what apps capture, hide and show from the server, with no settings in code.',
+    summary: 'The pages of the web panel, and settings that change what apps do without a new build.',
+  },
+  {
+    slug: 'reports',
+    group: 'Features',
+    file: '../docs/reports.md',
+    summary: 'Errors and failed requests kept on your server and grouped into issues.',
   },
   {
     slug: 'lab',
@@ -142,6 +148,7 @@ const DOC_SPECS: DocSpec[] = [
 
 const FILE_TO_SLUG: Record<string, string> = {
   'features.md': 'features',
+  'reports.md': 'reports',
   'getting-started.md': 'getting-started',
   'remote-control.md': 'remote-control',
   'customization.md': 'customization',

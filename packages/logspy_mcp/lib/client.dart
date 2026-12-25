@@ -38,6 +38,14 @@ export 'src/lab.dart'
         labScenarios,
         labVisible,
         runLab;
+export 'src/issues.dart'
+    show
+        describeIssue,
+        issueKinds,
+        issueRanges,
+        issueStatusLabel,
+        issueStatuses,
+        splitStack;
 export 'src/recording.dart' show LogspyRecording, Recording;
 export 'src/report.dart' show buildBugReport;
 export 'src/session.dart' show DeviceSession;
@@ -53,6 +61,7 @@ export 'src/settings.dart'
         defaultValueForSetting,
         diffSettings,
         draftSettings,
+        dropUnsupportedReports,
         flattenSettings,
         formatSettingValue,
         getSettingPath,

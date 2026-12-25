@@ -1,11 +1,13 @@
 import {
   FormEvent,
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import copy from 'copy-to-clipboard';
 import {
@@ -21,10 +23,10 @@ import {
   Upload,
 } from 'lucide-react';
 import { getRemoteSettings, saveRemoteSettings } from '@/apis';
+import { PageHeader } from '@/components/PageHeader';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -51,7 +53,6 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { isDemo } from '@/utils/constants';
 import { message } from '@/utils/message';
@@ -61,16 +62,23 @@ import { carryDraft } from './draft-rebase';
 import { DiffList } from './DiffList';
 import { ScrollRow } from './ScrollRow';
 import { downloadText } from './download';
-import { getSettingsReferenceUrl, RULE } from './FieldDocLink';
+import { getSettingsReferenceUrl, SCHEMA_FIELDS } from './FieldDocLink';
 import { HistoryPanel } from './HistoryPanel';
 import { CaptureTab, PrivacyTab } from './PrivacyCaptureTabs';
 import { ThemeTab, TrackingTab, UiTab } from './TrackingUiThemeTabs';
+import { ReportsSettings, ReportsTab } from './ReportsTab';
+import { searchSettings, SECTIONS } from './search-model';
+import { Rows, RowState, SURFACE } from './SettingRow';
 import { clearLabDraft, loadLabDraft, saveLabDraft } from './draft-bridge';
 import { describeSaveError, ServerFieldError } from './save-errors';
 import {
   cloneSettings,
   createEmptySettings,
   diffAllSettings,
+  diffSettings,
+  EMPTY_SETTINGS,
+  getFieldValue,
+  setFieldValue,
   normalizeProjectsMap,
   normalizeSettings,
   projectNameProblem,
@@ -79,24 +87,7 @@ import {
   validateSettings,
 } from './settings-model';
 
-const TAB_IDS = [
-  'privacy',
-  'capture',
-  'tracking',
-  'ui',
-  'theme',
-  'devices',
-] as const;
-type TabId = (typeof TAB_IDS)[number];
-
-const TAB_LABELS: Record<TabId, string> = {
-  privacy: 'Privacy',
-  capture: 'Capture',
-  tracking: 'Tracking',
-  ui: 'UI',
-  theme: 'Theme',
-  devices: 'Devices',
-};
+const TAB_IDS = SECTIONS.map((section) => section.id);
 
 interface AddProjectDialogProps {
   open: boolean;
@@ -306,7 +297,6 @@ interface SaveBarProps {
   changes: Array<{ key: string; before: unknown; after: unknown }>;
   note: string;
   saving: boolean;
-  savedVersion: number | null;
   saveError: string | null;
   invalidCount: number;
   onNoteChange: (note: string) => void;
@@ -319,7 +309,6 @@ const SaveBar = ({
   changes,
   note,
   saving,
-  savedVersion,
   saveError,
   invalidCount,
   onNoteChange,
@@ -332,82 +321,80 @@ const SaveBar = ({
 
   return (
     <div className="shrink-0 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 p-3">
+      <div className="flex w-full max-w-5xl flex-col gap-2 p-3">
         {saveError && (
-            <p role="alert" className="m-0 text-xs text-destructive">
-              {saveError}
-            </p>
-          )}
-          {invalidCount > 0 && dirty && (
-            <p role="alert" className="m-0 text-xs text-destructive">
-              Fix {invalidCount} validation error
-              {invalidCount === 1 ? '' : 's'} before publishing.
-            </p>
-          )}
-          {expanded && dirty && <DiffList changes={changes} />}
-          <div className="flex flex-col gap-2 md:flex-row md:items-center">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <span role="status" className="text-sm font-medium">
-                {dirty
-                  ? `${changes.length} field${
-                      changes.length === 1 ? '' : 's'
-                    } changed`
-                  : savedVersion !== null
-                  ? `Published v${savedVersion}. Connected devices get it now; others when they next connect or start.`
-                  : ''}
-              </span>
-              {dirty && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="touch"
-                  onClick={() => setExpanded((v) => !v)}
-                >
-                  {expanded ? <ChevronDown /> : <ChevronUp />}
-                  {expanded ? 'Hide diff' : 'Show diff'}
-                </Button>
-              )}
-              {dirty && (
-                <Input
-                  placeholder="Optional change note"
-                  value={note}
-                  onChange={(e) => onNoteChange(e.target.value)}
-                  className="h-11 min-w-44 flex-1 text-xs md:max-w-xs"
-                />
-              )}
-            </div>
+          <p role="alert" className="m-0 text-xs text-destructive">
+            {saveError}
+          </p>
+        )}
+        {invalidCount > 0 && dirty && (
+          <p role="alert" className="m-0 text-xs text-destructive">
+            Fix {invalidCount} validation error
+            {invalidCount === 1 ? '' : 's'} before publishing.
+          </p>
+        )}
+        {expanded && dirty && <DiffList changes={changes} />}
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <span role="status" className="text-sm font-medium">
+              {dirty
+                ? `${changes.length} field${
+                    changes.length === 1 ? '' : 's'
+                  } changed`
+                : ''}
+            </span>
             {dirty && (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="touch"
-                  onClick={onTestLab}
-                >
-                  <FlaskConical />
-                  Test draft in Lab
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="touch"
-                  disabled={saving}
-                  onClick={onDiscard}
-                >
-                  Discard
-                </Button>
-                <Button
-                  type="button"
-                  size="touch"
-                  disabled={saving || invalidCount > 0}
-                  onClick={onSave}
-                >
-                  {saving && <Spinner className="size-4" />}
-                  Save & Publish
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="touch"
+                onClick={() => setExpanded((v) => !v)}
+              >
+                {expanded ? <ChevronDown /> : <ChevronUp />}
+                {expanded ? 'Hide diff' : 'Show diff'}
+              </Button>
+            )}
+            {dirty && (
+              <Input
+                placeholder="Optional change note"
+                value={note}
+                onChange={(e) => onNoteChange(e.target.value)}
+                className="h-11 min-w-44 flex-1 text-xs md:max-w-xs"
+              />
             )}
           </div>
+          {dirty && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="touch"
+                onClick={onTestLab}
+              >
+                <FlaskConical />
+                Test draft in Lab
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="touch"
+                disabled={saving}
+                onClick={onDiscard}
+              >
+                Discard
+              </Button>
+              <Button
+                type="button"
+                size="touch"
+                disabled={saving || invalidCount > 0}
+                onClick={onSave}
+              >
+                {saving && <Spinner className="size-4" />}
+                Save & Publish
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -420,8 +407,8 @@ const LoadState = ({
   error: string | null;
   onRetry: () => void;
 }) => (
-  <div className="min-h-0 flex-1 overflow-y-auto">
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 p-3 sm:p-4">
+  <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+    <div className="flex w-full max-w-5xl flex-col gap-3 p-3 sm:p-4">
       {error === null ? (
         <div aria-busy="true" className="flex flex-col gap-3">
           <Skeleton className="h-12 w-full" />
@@ -452,10 +439,10 @@ const LoadState = ({
 const Settings = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const rawTab = searchParams.get('tab') || 'privacy';
-  const activeTab: TabId = TAB_IDS.includes(rawTab as TabId)
-    ? (rawTab as TabId)
-    : 'privacy';
+  const { t } = useTranslation();
+  const rawTab = searchParams.get('tab') || TAB_IDS[0];
+  const activeTab = TAB_IDS.includes(rawTab) ? rawTab : TAB_IDS[0];
+  const [query, setQuery] = useState('');
 
   const [serverState, setServerState] =
     useState<I.RemoteSettingsResponse | null>(null);
@@ -559,6 +546,7 @@ const Settings = () => {
   }, [dirty]);
 
   const setTab = (next: string) => {
+    setQuery('');
     const params = new URLSearchParams(searchParams);
     params.set('tab', next);
     setSearchParams(params, { replace: true });
@@ -731,119 +719,225 @@ const Settings = () => {
     message.success('CLI command copied');
   };
 
+  const published = isProjectScope
+    ? serverState.projects[activeScope]
+    : serverState.settings;
+  const keysBetween = (before: unknown, after: unknown) =>
+    new Set<string>(
+      diffSettings(before, after).map((change: { key: string }) => change.key),
+    );
+  const found = searchSettings(SCHEMA_FIELDS, query) as Set<string> | null;
+  const rows: RowState = {
+    changed: keysBetween(EMPTY_SETTINGS, activeSettings),
+    unsaved: keysBetween(published ?? EMPTY_SETTINGS, activeSettings),
+    visible: found,
+    disabled,
+    onReset: (key) =>
+      patchActiveSettings(
+        setFieldValue(
+          activeSettings,
+          key,
+          getFieldValue(createEmptySettings(), key),
+        ) as I.RemoteSettingsData,
+      ),
+  };
+  const tabProps = {
+    settings: activeSettings,
+    disabled,
+    errorPrefix,
+    onPatch: patchActiveSettings,
+  };
+
   const invalidCount = Object.keys(validation.errors).length;
   const fieldErrors = serverField
     ? { ...validation.errors, [serverField.errorKey]: serverField.message }
     : validation.errors;
 
+  const sectionNode = (id: string) => {
+    const props = { ...tabProps, errors: fieldErrors };
+    if (id === 'reports') {
+      const settings = activeSettings as I.RemoteSettingsData & {
+        reports: ReportsSettings;
+      };
+      return (
+        <ReportsTab
+          reports={settings.reports}
+          project={isProjectScope}
+          disabled={disabled}
+          errors={fieldErrors}
+          errorPrefix={errorPrefix}
+          onChange={(reports) =>
+            patchActiveSettings({
+              ...settings,
+              reports,
+            } as I.RemoteSettingsData)
+          }
+        />
+      );
+    }
+    if (id === 'privacy') return <PrivacyTab {...props} />;
+    if (id === 'capture') return <CaptureTab {...props} />;
+    if (id === 'tracking') return <TrackingTab {...props} />;
+    if (id === 'ui') return <UiTab {...props} />;
+    if (id === 'theme') return <ThemeTab {...props} />;
+    return (
+      <>
+        <section className={`${SURFACE} flex flex-col gap-3 p-4`}>
+          <h2 className="m-0 text-sm font-semibold">Import, Export & CLI</h2>
+          <p className="m-0 text-xs text-muted-foreground">
+            Backup the full JSON config, import a file or snippet into your
+            draft, or copy a ready-to-run CLI command for the current scope.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
+              onClick={handleExportJson}
+            >
+              <Download />
+              Export JSON
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
+              disabled={disabled}
+              onClick={() => setImportOpen(true)}
+            >
+              <Upload />
+              Import JSON
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
+              onClick={handleCopyCli}
+            >
+              <Copy />
+              Copy CLI command
+            </Button>
+          </div>
+          <pre className="m-0 overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">
+            {settingsToCliCommand(
+              activeSettings,
+              isProjectScope ? activeScope : '',
+            )}
+          </pre>
+        </section>
+
+        <DeviceAdoption version={serverState.version} />
+
+        <HistoryPanel
+          currentVersion={serverState.version}
+          editable={!readOnly}
+          onRolledBack={(res) => {
+            applyServerResponse(res);
+            setSavedVersion(res.version);
+            message.success(`Rolled back (now v${res.version})`);
+          }}
+          onConflict={takeLatest}
+        />
+      </>
+    );
+  };
+
+  const shownSections = found
+    ? SECTIONS.filter((section) =>
+        SCHEMA_FIELDS.some(
+          (field) =>
+            found.has(field.key) && section.groups.includes(field.group),
+        ),
+      )
+    : SECTIONS.filter((section) => section.id === activeTab);
+  const sectionLabel = (section: { id: string; label: string }) =>
+    t(`settings.section.${section.id}`, { defaultValue: section.label });
+  const searchLabel = String(
+    t('settings.search.label', { defaultValue: 'Search settings' }),
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 p-3 sm:p-4">
-          {/* Header */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="m-0 text-lg font-semibold">Admin Settings</h1>
-                <Badge variant="outline">v{serverState.version}</Badge>
-                {isDemo && (
-                  <Badge variant="secondary">Demo relay (local)</Badge>
-                )}
-              </div>
-              <p className="m-0 text-sm text-muted-foreground">
-                Change what connected devices capture, hide and show, without a
-                new build.
-              </p>
-              <p className="m-0 text-sm">
-                {RULE} A switch that is on means &quot;allowed if the app allows
-                it&quot;.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                onClick={openInLab}
+      <PageHeader
+        className="max-sm:[&_p]:hidden"
+        title={t('settings.title', { defaultValue: 'Settings' })}
+        description="Change what connected devices capture, hide and show, without a new build."
+        badge={
+          <>
+            <Badge variant="outline">v{serverState.version}</Badge>
+            {isDemo && <Badge variant="secondary">Demo relay (local)</Badge>}
+          </>
+        }
+        actions={
+          <>
+            <Select
+              value={isProjectScope ? activeScope : '__global__'}
+              onValueChange={(val) => {
+                if (val === '__add__') setAddProjectOpen(true);
+                else setActiveScope(!val || val === '__global__' ? '' : val);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Scope"
+                className="min-w-48 data-[size=default]:h-11"
               >
-                <FlaskConical />
-                Test in Lab
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="touch"
-                nativeButton={false}
-                render={
-                  <a
-                    href={getSettingsReferenceUrl()}
-                    target="_blank"
-                    rel="noreferrer"
-                  />
-                }
-              >
-                Docs Reference
-                <ExternalLink />
-              </Button>
-            </div>
-          </div>
-
-          {/* Scope selector */}
-          <Card className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-muted-foreground">
-                Scope
-              </span>
-              <Select
-                value={isProjectScope ? activeScope : '__global__'}
-                onValueChange={(val) =>
-                  setActiveScope(!val || val === '__global__' ? '' : val)
-                }
-              >
-                <SelectTrigger className="min-w-48 data-[size=default]:h-11">
-                  <SelectValue>
-                    {isProjectScope
-                      ? `Project: ${activeScope}`
-                      : 'Global defaults'}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__global__">Global defaults</SelectItem>
-                  {projectNames.map((name) => (
-                    <SelectItem key={name} value={name}>
-                      Project: {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                disabled={disabled}
-                onClick={() => setAddProjectOpen(true)}
-              >
-                <Plus />
-                Add project override
-              </Button>
-              {isProjectScope && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="touch"
-                  disabled={disabled}
-                  onClick={handleRemoveProject}
-                >
-                  <Trash2 />
-                  Remove override
-                </Button>
-              )}
-            </div>
-          </Card>
-
+                <SelectValue>
+                  {isProjectScope
+                    ? `Project: ${activeScope}`
+                    : 'Global defaults'}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__global__">Global defaults</SelectItem>
+                {projectNames.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    Project: {name}
+                  </SelectItem>
+                ))}
+                <SelectItem value="__add__" disabled={disabled}>
+                  {t('settings.scope.add', { defaultValue: 'Add project…' })}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
+              onClick={openInLab}
+            >
+              <FlaskConical />
+              Test in Lab
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="touch"
+              className="text-muted-foreground"
+              nativeButton={false}
+              render={
+                <a
+                  href={getSettingsReferenceUrl()}
+                  target="_blank"
+                  rel="noreferrer"
+                />
+              }
+            >
+              Docs
+              <ExternalLink />
+            </Button>
+          </>
+        }
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="flex w-full max-w-5xl flex-col gap-4 p-3 sm:p-4">
           {notice && <DraftNotice notice={notice} onDiscard={handleDiscard} />}
+
+          {!dirty && savedVersion !== null && (
+            <p role="status" className="m-0 text-sm text-success">
+              Published v{savedVersion}. Connected devices get it now; others
+              when they next connect or start.
+            </p>
+          )}
 
           {isProjectScope && (
             <Alert>
@@ -853,6 +947,17 @@ const Settings = () => {
                 Privacy rules, ignored URLs, storage and remote control are
                 joined with Global instead: the stricter value wins.
               </AlertDescription>
+              <Button
+                type="button"
+                variant="destructive"
+                size="touch"
+                className="mt-2 justify-self-start"
+                disabled={disabled}
+                onClick={handleRemoveProject}
+              >
+                <Trash2 />
+                Remove override
+              </Button>
             </Alert>
           )}
 
@@ -866,148 +971,92 @@ const Settings = () => {
             </Alert>
           )}
 
-          {/* Tabs */}
-          <Tabs value={activeTab} onValueChange={setTab} className="w-full">
-            <ScrollRow>
-              <TabsList
-                activateOnFocus
-                className="h-auto! w-max min-w-full justify-start sm:w-full"
-              >
-                {TAB_IDS.map((tab) => (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                    className="min-h-11 px-3 sm:flex-1"
-                  >
-                    {TAB_LABELS[tab]}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </ScrollRow>
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5">
+            <Input
+              type="search"
+              aria-label={searchLabel}
+              placeholder={searchLabel}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-11 w-full lg:col-start-2 lg:row-start-1"
+            />
+            <nav
+              aria-label={String(
+                t('settings.section.nav', {
+                  defaultValue: 'Settings sections',
+                }),
+              )}
+              className="min-w-0 lg:sticky lg:top-4 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+            >
+              <ScrollRow>
+                <ul className="m-0 flex w-max list-none gap-1 p-0 lg:w-full lg:flex-col">
+                  {SECTIONS.map((section) => {
+                    const active = !found && section.id === activeTab;
+                    return (
+                      <li key={section.id}>
+                        <Button
+                          type="button"
+                          variant={active ? 'secondary' : 'ghost'}
+                          size="touch"
+                          aria-current={active ? 'page' : undefined}
+                          className="w-full justify-start px-3 text-sm"
+                          onClick={() => setTab(section.id)}
+                        >
+                          {sectionLabel(section)}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </ScrollRow>
+            </nav>
 
-            <TabsContent value="privacy" className="mt-2">
-              <PrivacyTab
-                settings={activeSettings}
-                disabled={disabled}
-                errors={fieldErrors}
-                errorPrefix={errorPrefix}
-                onPatch={patchActiveSettings}
-              />
-            </TabsContent>
-
-            <TabsContent value="capture" className="mt-2">
-              <CaptureTab
-                settings={activeSettings}
-                disabled={disabled}
-                errors={fieldErrors}
-                errorPrefix={errorPrefix}
-                onPatch={patchActiveSettings}
-              />
-            </TabsContent>
-
-            <TabsContent value="tracking" className="mt-2">
-              <TrackingTab
-                settings={activeSettings}
-                disabled={disabled}
-                errors={fieldErrors}
-                errorPrefix={errorPrefix}
-                onPatch={patchActiveSettings}
-              />
-            </TabsContent>
-
-            <TabsContent value="ui" className="mt-2">
-              <UiTab
-                settings={activeSettings}
-                disabled={disabled}
-                errors={fieldErrors}
-                errorPrefix={errorPrefix}
-                onPatch={patchActiveSettings}
-              />
-            </TabsContent>
-
-            <TabsContent value="theme" className="mt-2">
-              <ThemeTab
-                settings={activeSettings}
-                disabled={disabled}
-                errors={fieldErrors}
-                errorPrefix={errorPrefix}
-                onPatch={patchActiveSettings}
-              />
-            </TabsContent>
-
-            <TabsContent value="devices" className="mt-2">
-              <div className="flex flex-col gap-3">
-                <Card className="gap-3 p-4">
-                  <h2 className="m-0 text-base font-semibold">
-                    Import, Export & CLI
-                  </h2>
-                  <p className="m-0 text-xs text-muted-foreground">
-                    Backup the full JSON config, import a file or snippet into
-                    your draft, or copy a ready-to-run CLI command for the
-                    current scope.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
+            <Rows state={rows}>
+              <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
+                <p role="status" className="sr-only">
+                  {found
+                    ? t('settings.search.count', {
+                        count: found.size,
+                        defaultValue: '{{count}} settings found',
+                      })
+                    : ''}
+                </p>
+                {found && !shownSections.length && (
+                  <div className={`${SURFACE} flex flex-col items-start p-4`}>
+                    <p className="m-0 text-sm">
+                      {t('settings.search.none', {
+                        defaultValue: 'No setting matches.',
+                      })}
+                    </p>
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="link"
                       size="touch"
-                      onClick={handleExportJson}
+                      className="px-0"
+                      onClick={() => setQuery('')}
                     >
-                      <Download />
-                      Export JSON
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="touch"
-                      disabled={disabled}
-                      onClick={() => setImportOpen(true)}
-                    >
-                      <Upload />
-                      Import JSON
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="touch"
-                      onClick={handleCopyCli}
-                    >
-                      <Copy />
-                      Copy CLI command
+                      {t('settings.search.clear', {
+                        defaultValue: 'Clear search',
+                      })}
                     </Button>
                   </div>
-                  <pre className="m-0 overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs">
-                    {settingsToCliCommand(
-                      activeSettings,
-                      isProjectScope ? activeScope : '',
-                    )}
-                  </pre>
-                </Card>
-
-                <DeviceAdoption version={serverState.version} />
-
-                <HistoryPanel
-                  currentVersion={serverState.version}
-                  editable={!readOnly}
-                  onRolledBack={(res) => {
-                    applyServerResponse(res);
-                    setSavedVersion(res.version);
-                    message.success(`Rolled back (now v${res.version})`);
-                  }}
-                  onConflict={takeLatest}
-                />
+                )}
+                {shownSections.map((section) => (
+                  <Fragment key={section.id}>
+                    {sectionNode(section.id)}
+                  </Fragment>
+                ))}
               </div>
-            </TabsContent>
-          </Tabs>
+            </Rows>
+          </div>
         </div>
       </div>
 
-      {!readOnly && (dirty || savedVersion !== null || saveError !== null) && (
+      {!readOnly && (dirty || saveError !== null) && (
         <SaveBar
           changes={changes}
           note={note}
           saving={saving}
-          savedVersion={savedVersion}
           saveError={saveError}
           invalidCount={invalidCount}
           onNoteChange={setNote}

@@ -12,7 +12,8 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [On-device viewer](viewer.md): the floating button, the sheets and the six viewer tabs.
 - [Track, record and act from the panel](remote-control.md): switch tracking on per device, record a bug, run the app's actions.
 - [Customize the UI](customization.md): colours, light or dark, texts and languages, the button, tabs and menu items.
-- [Admin Panel](admin-panel.md): change what apps capture, hide and show from the server, set up with no settings in code, project overrides, history and the HTTP API.
+- [Admin Panel](admin-panel.md): the pages of the web panel, and how to change what apps capture, hide and show from the server, set up with no settings in code, project overrides, history and the HTTP API.
+- [Reports](reports.md): keep errors and failed requests on the server, grouped into issues.
 - [LOGSPY Lab](lab.md): see what a device would send before you publish, also in CI.
 - [Settings reference](settings-reference.md): every server setting with its limits and merge rule.
 - [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
