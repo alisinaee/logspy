@@ -64,7 +64,21 @@ export const readableRouteLine = (value) => {
 
 export function buildRouteTrace(entries) {
   const nodes = [];
+  const seenIds = new Map();
   let page = null;
+
+  // Derived from the entry itself so an open page stays open when older
+  // lines are dropped or prepended and array positions shift.
+  const makeId = (patch) => {
+    const base = patch.entryId
+      ? `route-id-${patch.entryId}`
+      : `route-${patch.time || 0}-${patch.operation || 'open'}-${
+          patch.kind || 'page'
+        }-${patch.address || patch.name || ''}`;
+    const count = seenIds.get(base) || 0;
+    seenIds.set(base, count + 1);
+    return count === 0 ? base : `${base}#${count}`;
+  };
 
   const absorb = (patch) => {
     const last = nodes[nodes.length - 1];
@@ -101,7 +115,7 @@ export function buildRouteTrace(entries) {
       return last;
     }
     const node = {
-      id: `route-${nodes.length}-${patch.time || 0}-${patch.sourceIndex || 0}`,
+      id: makeId(patch),
       time: patch.time || 0,
       operation: patch.operation || 'open',
       kind: patch.kind || 'page',
@@ -131,6 +145,7 @@ export function buildRouteTrace(entries) {
     );
     if (marker) {
       const node = absorb({
+        entryId: entry.id,
         time: Number(marker[6]) || entry.time,
         operation: marker[1] || 'open',
         kind: marker[2] || 'page',
@@ -157,6 +172,7 @@ export function buildRouteTrace(entries) {
         const address = blank(go[2]);
         const name = blank(go[3]);
         const node = absorb({
+          entryId: entry.id,
           time: entry.time,
           operation,
           kind: 'page',
@@ -176,6 +192,7 @@ export function buildRouteTrace(entries) {
       const address = uri || path;
       if (!address && !name) return;
       const node = absorb({
+        entryId: entry.id,
         time: entry.time,
         operation: page ? 'fill' : 'open',
         kind: 'page',
@@ -193,6 +210,7 @@ export function buildRouteTrace(entries) {
     const label = nav[2].replace(/\s*Arguments:[\s\S]*$/, '').trim();
     const kind = kindOf(label);
     const node = absorb({
+      entryId: entry.id,
       time: entry.time,
       operation,
       kind,

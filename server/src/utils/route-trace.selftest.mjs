@@ -122,4 +122,44 @@ const log = (text, time, index, url = '') => ({
   ]);
 }
 
+// 6. Node IDs stay stable when earlier lines or route steps shift positions.
+{
+  const withIds = (list) => list.map((item, index) => ({ ...item, index }));
+  const full = withIds([
+    route('push', 'page', '/login', '/login', 100, 0),
+    log('old', 120, 1, '/login'),
+    route('push', 'page', '/home', '/home', 200, 2),
+    log('home 1', 220, 3, '/home'),
+  ]);
+  const homeFull = buildRouteTrace(full).find((n) => n.address === '/home');
+
+  const trimmed = withIds([
+    log('still old', 150, 0, '/login'),
+    route('push', 'page', '/home', '/home', 200, 1),
+    log('home 1', 220, 2, '/home'),
+    log('home 2', 240, 3, '/home'),
+  ]);
+  const homeTrimmed = buildRouteTrace(trimmed).find(
+    (n) => n.address === '/home',
+  );
+  assert.equal(homeTrimmed.id, homeFull.id);
+  assert.deepEqual(routeSpans(buildRouteTrace(trimmed), homeFull.id), [
+    {
+      start: 200,
+      end: Number.POSITIVE_INFINITY,
+      startIndex: 1,
+      endIndex: Number.POSITIVE_INFINITY,
+    },
+  ]);
+
+  // Distinct entry.id keeps identical same-ms steps distinguishable after trimming.
+  const pair = withIds([
+    { ...route('push', 'page', '/dup', '/dup', 500, 0), id: 'a' },
+    { ...route('push', 'page', '/dup', '/dup', 500, 1), id: 'b' },
+  ]);
+  const secondFull = buildRouteTrace(pair)[1];
+  const afterDrop = buildRouteTrace(withIds([pair[1]]));
+  assert.equal(afterDrop[0].id, secondFull.id);
+}
+
 console.log('route-trace selftest passed');
