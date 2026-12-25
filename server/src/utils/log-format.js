@@ -127,13 +127,41 @@ export const lostRequestBody = (payload, contentType) => {
   return null;
 };
 
+const byteText = (bytes) => {
+  if (bytes < 1024) return `${bytes} B`;
+  const inKb = bytes < 1024 * 1024;
+  const value = bytes / (inKb ? 1024 : 1024 * 1024);
+  return `${Number(value.toFixed(1))} ${inKb ? 'KB' : 'MB'}`;
+};
+
+const isBytes = (value) => Number.isFinite(value) && value >= 0;
+
+/**
+ * What to say about a body the device did not keep whole, from
+ * `requestTruncated` / `responseTruncated`. `null` for a whole body, and for
+ * devices that do not send these fields.
+ *
+ * @param {{kept?: number, total?: number | null} | null | undefined} cut
+ * @returns {string | null}
+ */
+export const cutText = (cut) => {
+  if (!cut || typeof cut !== 'object' || !isBytes(cut.kept)) return null;
+  const total = isBytes(cut.total) ? byteText(cut.total) : '';
+  if (cut.kept === 0) return `Body not kept${total ? ` (${total})` : ''}`;
+  return `First ${byteText(cut.kept)} ${
+    total ? `of ${total}` : '(full size unknown)'
+  }`;
+};
+
 export const buildCurlCommand = (row, cookie) => {
   const { url, method, requestHeader, requestPayload, withCredentials } =
     row || {};
   // With -X HEAD, curl waits for a body that never comes.
   const isHead = String(method || '').toUpperCase() === 'HEAD';
   const lines = [
-    `curl ${isHead ? '--head' : `-X ${safeMethod(method)}`} ${shellQuote(url || '')}`,
+    `curl ${isHead ? '--head' : `-X ${safeMethod(method)}`} ${shellQuote(
+      url || '',
+    )}`,
   ];
   const contentType = contentTypeOf(requestHeader);
   const isMultipart = contentType.includes('multipart/form-data');
@@ -149,7 +177,11 @@ export const buildCurlCommand = (row, cookie) => {
 
   const notes = [];
   const lost = lostRequestBody(requestPayload, contentType);
-  if (isHead) {
+  const cut = cutText(row?.requestTruncated);
+  if (cut) {
+    // Only the start was recorded. Sending it would pass for the whole body.
+    notes.push(`body incomplete: ${cut}, left out`);
+  } else if (isHead) {
     if (requestPayload?.length) {
       notes.push('body left out: curl sends none with --head');
     }

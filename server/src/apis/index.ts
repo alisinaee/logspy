@@ -59,3 +59,13 @@ export const requestGetLogFileContent = async (url: string) => {
   }
   return request.get<any>(url);
 };
+
+/** Readable without a password. */
+export const getPrivacyPolicy = () => {
+  return request.get<I.Response<I.PrivacyPolicy>>('/privacy-policy');
+};
+
+/** `version` must be the stored one, else the server answers 409. */
+export const savePrivacyPolicy = (data: Omit<I.PrivacyPolicy, 'editable'>) => {
+  return request.put<I.Response<I.PrivacyPolicy>>('/privacy-policy', { data });
+};

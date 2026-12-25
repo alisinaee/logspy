@@ -122,6 +122,17 @@ class LogSpyRecorder extends ChangeNotifier {
     }
   }
 
+  /// Replaces the data of every kept item with what [change] makes of it.
+  void rewrite(Object? Function(Object? data) change) {
+    final kept = [
+      for (final i in _items) _Item(i.type, i.timestamp, jsonEncode(change(jsonDecode(i.json)))),
+    ];
+    _items
+      ..clear()
+      ..addAll(kept);
+    _chars = _items.fold(0, (sum, i) => sum + i.json.length);
+  }
+
   /// Forgets everything and starts a new recording.
   void clear() {
     _items.clear();
@@ -190,6 +201,8 @@ class LogSpyRecorder extends ChangeNotifier {
     required DateTime end,
     required String url,
   }) async {
+    title = runtime.scrubber.text(title);
+    note = runtime.scrubber.text(note);
     final items = <Map<String, Object?>>[
       for (final item in source)
         {'type': item.type, 'timestamp': item.timestamp, 'data': _pack(item.json)},

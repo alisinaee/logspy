@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../capture/network/body_limit.dart';
 import '../core/config.dart';
 import 'form_field.dart';
 
@@ -119,6 +120,12 @@ class LogSpyNetworkEntry {
   /// Request body as text, or a description for binary bodies.
   String? requestBody;
 
+  /// Set when [requestBody] is only the start of the body.
+  LogSpyCut? requestTruncated;
+
+  /// Set when [responseBody] is only the start of the body.
+  LogSpyCut? responseTruncated;
+
   /// The fields of a multipart form. [requestBody] has them as lines.
   List<LogSpyFormField>? requestForm;
 
@@ -221,6 +228,8 @@ class LogSpyNetworkEntry {
       'statusText': brokeOff ? 'Failed' : statusText,
       'readyState': readyState,
       'response': responseBody ?? '',
+      if (requestTruncated case final cut?) 'requestTruncated': cut.toWire(),
+      if (responseTruncated case final cut?) 'responseTruncated': cut.toWire(),
       'responseReason': brokeOff
           ? '$responseReason (after ${'$status $statusText'.trimRight()})'
           : responseReason,

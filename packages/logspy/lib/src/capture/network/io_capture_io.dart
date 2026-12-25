@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import '../../core/runtime.dart';
+import 'body_limit.dart';
 import 'recorder.dart';
 import 'response_tap.dart';
 
@@ -68,7 +68,7 @@ class _CapturingClient implements HttpClient {
     }
     if (call == null) return opening;
     return opening.then(
-      (request) => _CapturingRequest(request, call, _recorder.runtime.config.capture.maxBodyBytes),
+      (request) => _CapturingRequest(request, call),
       onError: (Object error, StackTrace stack) {
         call.fail(error);
         Error.throwWithStackTrace(error, stack);
@@ -203,26 +203,16 @@ class _CapturingClient implements HttpClient {
 }
 
 class _CapturingRequest implements HttpClientRequest {
-  _CapturingRequest(this._inner, this._call, this._max);
+  _CapturingRequest(this._inner, this._call) : _body = CappedBytes(_call.maxBody);
 
   final HttpClientRequest _inner;
   final LogSpyNetworkCall _call;
-  final int _max;
-  final BytesBuilder _body = BytesBuilder();
-  bool _bodyOver = false;
+  final CappedBytes _body;
   bool _bodyStreamed = false;
   bool _sent = false;
   Future<HttpClientResponse>? _response;
 
-  void _record(List<int> bytes) {
-    if (_bodyOver) return;
-    if (_body.length + bytes.length > _max) {
-      _bodyOver = true;
-      _body.clear();
-      return;
-    }
-    _body.add(bytes);
-  }
+  void _record(List<int> bytes) => _body.add(bytes);
 
   void _recordText(Object? value) {
     try {
@@ -240,7 +230,7 @@ class _CapturingRequest implements HttpClientRequest {
         if (hasNoBody(_inner.method, response.statusCode, response.contentLength)) {
           _call.complete();
         }
-        return _CapturingResponse(response, _call, _max);
+        return _CapturingResponse(response, _call);
       } catch (_) {
         return response;
       }
@@ -257,10 +247,10 @@ class _CapturingRequest implements HttpClientRequest {
       final headers = <MapEntry<String, String>>[];
       _inner.headers.forEach((name, values) => headers.add(MapEntry(name, values.join(', '))));
       Object? body;
-      if (_bodyOver) {
-        body = '(body over the ${_max ~/ 1024} KB limit)';
-      } else if (_body.isNotEmpty) {
-        body = _body.toBytes();
+      if (_body.isCut) {
+        body = LogSpyPartialBody(_body.bytes, _body.total);
+      } else if (_body.total > 0) {
+        body = _body.bytes;
       } else if (_bodyStreamed) {
         body = '(stream)';
       }
@@ -373,13 +363,17 @@ class _CapturingRequest implements HttpClientRequest {
 }
 
 class _CapturingResponse extends Stream<List<int>> implements HttpClientResponse {
-  _CapturingResponse(this._inner, this._call, this._max);
+  _CapturingResponse(this._inner, this._call);
 
   final HttpClientResponse _inner;
   final LogSpyNetworkCall _call;
-  final int _max;
 
-  late final Stream<List<int>> _stream = tapResponse(_inner, _call, _max);
+  late final Stream<List<int>> _stream = tapResponse(
+    _inner,
+    _call,
+    _call.maxBody,
+    length: _inner.contentLength,
+  );
 
   @override
   StreamSubscription<List<int>> listen(

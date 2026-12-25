@@ -67,7 +67,7 @@ class LogSpyHttpClient extends http.BaseClient {
     return wrapResponse(
       response,
       http.ByteStream(
-        tapResponse(response.stream, call, recorder.runtime.config.capture.maxBodyBytes),
+        tapResponse(response.stream, call, call.maxBody, length: response.contentLength),
       ),
       onDetach: () => call.complete(reason: tookConnection),
     );

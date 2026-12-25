@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
+- `logspy network` shows when the device cut a body, with its real size, and leaves a cut request body out of the cURL command.
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added a screenshot, and expanded the README with badges, a live preview, and package family links.
 - Fixed: `logspy recordings` showed the name of the app as the title of a recording. It now shows the title it was saved with, and the app in a column of its own ([#20](https://github.com/alisinaee/logspy/issues/20)).
 - Fixed: `logspy setup` and `logspy doctor` did not use the server saved with `logspy use` ([#19](https://github.com/alisinaee/logspy/issues/19)).

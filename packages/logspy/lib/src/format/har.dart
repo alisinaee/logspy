@@ -100,6 +100,7 @@ Map<String, Object?> _request(LogSpyNetworkEntry e) {
         else
           'text': note == null ? body : '',
         if (note != null) 'comment': 'Not captured: $note',
+        if (e.requestTruncated case final cut?) 'comment': 'Body incomplete: ${cut.label}',
       },
     'headersSize': -1,
     'bodySize': -1,
@@ -123,7 +124,7 @@ Map<String, Object?> _response(LogSpyNetworkEntry e) {
     'cookies': <Object>[],
     'headers': _headers(e.responseHeaders),
     'content': {
-      'size': body.length,
+      'size': e.responseTruncated?.total ?? body.length,
       'mimeType': e.contentType ?? '',
       if (body.isNotEmpty) 'text': body,
       if (base64) 'encoding': 'base64',

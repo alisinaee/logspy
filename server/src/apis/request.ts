@@ -32,6 +32,10 @@ class ApiRequest {
     return this.request<T>('GET', path, options);
   }
 
+  put<T>(path: string, options?: Options) {
+    return this.request<T>('PUT', path, options);
+  }
+
   post<T>(path: string, options?: Options) {
     return this.request<T>('POST', path, options);
   }

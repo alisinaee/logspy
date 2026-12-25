@@ -78,7 +78,7 @@ const formatResponseLog = (row: ResolvedNetworkInfo) => {
     '# Response',
     `status: ${row.status ?? ''}`,
     headerText,
-    responseLogText(row.response, row.responseReason),
+    responseLogText(row.response, row.responseReason, row.responseTruncated),
   ]
     .filter(Boolean)
     .join('\n');

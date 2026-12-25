@@ -67,6 +67,10 @@ Map<String, Object?> requestDetailJson(Map<String, Object?> r) {
     'requestBody': truncateBody(bodyText(r['postData'] ?? r['requestPayload'])),
     'responseHeaders': headers(r['responseHeader']),
     'responseBody': truncateBody(bodyText(r['response'])),
+    if (r['requestTruncated'] != null)
+      'requestTruncated': r['requestTruncated'],
+    if (r['responseTruncated'] != null)
+      'responseTruncated': r['responseTruncated'],
     'curl': curlFor(r),
   };
 }

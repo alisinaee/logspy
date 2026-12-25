@@ -27,7 +27,8 @@ class SecretNames {
   bool contains(String name) => _known[name] ??= _plain.contains(_plainOf(name));
 }
 
-/// [body] with the values of [keys] replaced, then passed through [redactor].
+/// [body] with the values of [keys] replaced, then passed through [patterns]
+/// and [redactor].
 ///
 /// [keys] match names in any spelling, see [SecretNames].
 ///
@@ -38,6 +39,7 @@ String? redactBody(
   String? body, {
   required Uri url,
   required Set<String> keys,
+  String Function(String body)? patterns,
   LogSpyRedactor? redactor,
   String? contentType,
 }) {
@@ -46,6 +48,13 @@ String? redactBody(
   if (keys.isNotEmpty) {
     try {
       out = _redactKeys(body, SecretNames(keys), contentType);
+    } catch (_) {
+      return redacted;
+    }
+  }
+  if (patterns != null) {
+    try {
+      out = patterns(out);
     } catch (_) {
       return redacted;
     }

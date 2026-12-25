@@ -60,7 +60,7 @@ class ErrorHooks {
     _ourFlutter = (FlutterErrorDetails details) {
       try {
         if (_isNew(details, way)) {
-          final params = runtime.config.capture.redactQueryParams;
+          final params = runtime.capture.redactQueryParams;
           runtime.emitLog(
             level: LogSpyLevel.error,
             parts: [redactUrlsInText(_describe(details), params)],
@@ -119,7 +119,7 @@ class ErrorHooks {
   void _recordUncaught(Object error, StackTrace stack, Object way) {
     try {
       if (!_isNew(error, way)) return;
-      final params = runtime.config.capture.redactQueryParams;
+      final params = runtime.capture.redactQueryParams;
       runtime.emitLog(
         level: LogSpyLevel.error,
         parts: [redactUrlsInText(safeToString(error), params)],

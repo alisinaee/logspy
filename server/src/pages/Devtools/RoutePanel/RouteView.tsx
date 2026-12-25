@@ -123,7 +123,12 @@ const RouteMap = ({
 const networkBlock = (item: ResolvedNetworkInfo) => {
   const status =
     item.status == null || item.status === '' ? '' : String(item.status);
-  const body = responseLogText(item.response, item.responseReason) || '(empty)';
+  const body =
+    responseLogText(
+      item.response,
+      item.responseReason,
+      item.responseTruncated,
+    ) || '(empty)';
   const lines = [buildCurlCommand(item), ''];
   if (status) lines.push('# Status', status, '');
   lines.push('# Response', body);

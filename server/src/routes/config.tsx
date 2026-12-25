@@ -9,6 +9,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 const Devtools = React.lazy(() => import('@/pages/Devtools'));
 const RoomList = React.lazy(() => import('@/pages/RoomList'));
 const Recordings = React.lazy(() => import('@/pages/Recordings'));
+const Privacy = React.lazy(() => import('@/pages/Privacy'));
 const RecordingViewer = React.lazy(() => import('@/pages/Recordings/Viewer'));
 
 export interface RouteInfo {
@@ -49,6 +50,14 @@ const routes: RouteObject[] = [
         element: (
           <ProtectedRoute>
             <Recordings />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'privacy',
+        element: (
+          <ProtectedRoute>
+            <Privacy />
           </ProtectedRoute>
         ),
       },

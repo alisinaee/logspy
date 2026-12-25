@@ -55,3 +55,20 @@ export const KeyValueList = ({ data }: { data: [string, string][] }) => (
     ))}
   </div>
 );
+
+/** The start of a body that the device did not keep whole. */
+export const CutBody = ({ note, text }: { note: string; text: unknown }) => (
+  <div className="space-y-2">
+    <p
+      role="note"
+      className="m-0 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning"
+    >
+      {note}. The rest was not recorded.
+    </p>
+    {!!text && (
+      <pre className="m-0 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-3 font-mono text-xs leading-normal text-foreground md:text-sm">
+        {typeof text === 'string' ? text : JSON.stringify(text)}
+      </pre>
+    )}
+  </div>
+);

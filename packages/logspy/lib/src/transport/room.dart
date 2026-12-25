@@ -64,6 +64,9 @@ class LogSpyEndpoints {
         'secret': secret ?? '',
       });
 
+  /// `GET /api/v1/privacy-policy`.
+  Uri get privacyPolicy => Uri.parse('$httpBase/api/v1/privacy-policy');
+
   /// `POST /api/v1/log/upload`.
   Uri uploadLog(Map<String, String> query) =>
       Uri.parse('$httpBase/api/v1/log/upload').replace(queryParameters: query);
