@@ -1,6 +1,6 @@
 {
   "name": "@logspy/web",
-  "version": "1.2.0",
+  "version": "0.1.0",
   "description": "Browser adapter for LOGSPY JavaScript/TypeScript remote debugging.",
   "type": "module",
   "main": "./src/index.ts",

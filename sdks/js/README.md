@@ -5,7 +5,7 @@ Monorepo workspace for the JS/TS LOGSPY clients targeting Wire Protocol v1:
 - `@logspy/core` (`packages/core`): Framework-agnostic client, redaction, atoms, history buffer, and WebSocket transport.
 - `@logspy/web` (`packages/web`): Browser adapter (`console`, `error`/`unhandledrejection`, `fetch`, `localStorage`/`sessionStorage`).
 
-All packages share the root LOGSPY version via `dart run tool/version.dart`.
+Packages in this workspace are versioned and released independently from Flutter/Dart via `js-v*` tags (`dart run tool/version.dart set-sdk js <version>`).
 
 ## Quick test
 

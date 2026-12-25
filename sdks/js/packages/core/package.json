@@ -1,6 +1,6 @@
 {
   "name": "@logspy/core",
-  "version": "1.2.0",
+  "version": "0.1.0",
   "description": "Framework-agnostic LOGSPY remote debugging client implementing Wire Protocol v1.",
   "type": "module",
   "main": "./src/index.ts",
