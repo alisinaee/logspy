@@ -19,6 +19,18 @@
 
 const HOST = 'relay.logspy.demo';
 const KEY = 'logspy-relay:';
+const SETTINGS_KEY = 'logspy-relay-settings:v1';
+const SETTINGS_SCHEMA_VERSION = 1;
+const SETTINGS_PATTERNS = [
+  'jwt',
+  'auth_scheme',
+  'named_value',
+  'url_userinfo',
+  'card',
+  'phone',
+  'iran_national_id',
+];
+const MAX_SETTINGS_HISTORY = 50;
 const CHANNEL = 'logspy-relay';
 /** A room or connection without a heartbeat for this long is gone. */
 const STALE_MS = 10_000;
@@ -638,6 +650,470 @@ async function fileId(content: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
+// Remote settings & privacy policy in localStorage (outside GC prefix)
+
+interface DemoSettingsData {
+  privacy: {
+    headers: string[];
+    keys: string[];
+    patterns: string[];
+    maxBodyBytes: number | null;
+    bodyPreviewBytes: number | null;
+    urlLimits: Record<string, number>;
+  };
+  capture: {
+    print: boolean | null;
+    debugPrint: boolean | null;
+    errors: boolean | null;
+    network: boolean | null;
+    ioHttpClient: boolean | null;
+    routes: boolean | null;
+    storage: boolean | null;
+    ignoreUrls: string[];
+  };
+  tracking: {
+    mode: 'always' | 'on-demand' | null;
+    keepLastRun: boolean | null;
+    remoteControl: boolean | null;
+    timeZone: string | null;
+    title: string | null;
+  };
+  ui: {
+    showButton: boolean | null;
+    title: string | null;
+    followAppTheme: boolean | null;
+    openWithTwoFingerHold: boolean | null;
+    button: {
+      label: string | null;
+      size: number | null;
+      idleOpacity: number | null;
+      alignment: string | null;
+    };
+    tabs: string[] | null;
+    hiddenMenuItems: string[];
+  };
+  theme: {
+    preset: 'dark' | 'light' | 'app' | null;
+    accent: string | null;
+    colors: Record<string, string>;
+    radius: number | null;
+    fontFamily: string | null;
+    monoFontFamily: string | null;
+  };
+  strings: {
+    textDirection: 'auto' | 'ltr' | 'rtl' | null;
+    overrides: Record<string, string>;
+    terms: Record<string, string>;
+  };
+}
+
+interface DemoHistoryEntry {
+  version: number;
+  savedAt: string;
+  note: string;
+  settings: DemoSettingsData;
+  projects: Record<string, DemoSettingsData>;
+  changedKeys: string[];
+  summary: string;
+}
+
+interface DemoSettingsStore {
+  schemaVersion: number;
+  version: number;
+  updatedAt: string;
+  note: string;
+  settings: DemoSettingsData;
+  projects: Record<string, DemoSettingsData>;
+  history: DemoHistoryEntry[];
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  v !== null && typeof v === 'object' && !Array.isArray(v);
+const strArr = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+const nBool = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
+const nNum = (v: unknown): number | null =>
+  typeof v === 'number' && !Number.isNaN(v) ? v : null;
+const nStr = (v: unknown): string | null =>
+  typeof v === 'string' && v !== '' ? v : null;
+const numRec = (v: unknown): Record<string, number> => {
+  const out: Record<string, number> = {};
+  if (!isObj(v)) return out;
+  for (const [k, val] of Object.entries(v)) {
+    if (typeof val === 'number' && !Number.isNaN(val)) out[k] = val;
+  }
+  return out;
+};
+const strRec = (v: unknown): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (!isObj(v)) return out;
+  for (const [k, val] of Object.entries(v)) {
+    if (typeof val === 'string') out[k] = val;
+  }
+  return out;
+};
+
+function normSettings(raw: unknown): DemoSettingsData {
+  const s = isObj(raw) ? raw : {};
+  const p = isObj(s.privacy) ? s.privacy : {};
+  const c = isObj(s.capture) ? s.capture : {};
+  const tr = isObj(s.tracking) ? s.tracking : {};
+  const u = isObj(s.ui) ? s.ui : {};
+  const b = isObj(u.button) ? u.button : {};
+  const th = isObj(s.theme) ? s.theme : {};
+  const st = isObj(s.strings) ? s.strings : {};
+  const mode = nStr(tr.mode);
+  const preset = nStr(th.preset);
+  const dir = nStr(st.textDirection);
+  return {
+    privacy: {
+      headers: strArr(p.headers),
+      keys: strArr(p.keys),
+      patterns: strArr(p.patterns),
+      maxBodyBytes: nNum(p.maxBodyBytes),
+      bodyPreviewBytes: nNum(p.bodyPreviewBytes),
+      urlLimits: numRec(p.urlLimits),
+    },
+    capture: {
+      print: nBool(c.print),
+      debugPrint: nBool(c.debugPrint),
+      errors: nBool(c.errors),
+      network: nBool(c.network),
+      ioHttpClient: nBool(c.ioHttpClient),
+      routes: nBool(c.routes),
+      storage: nBool(c.storage),
+      ignoreUrls: strArr(c.ignoreUrls),
+    },
+    tracking: {
+      mode: mode === 'always' || mode === 'on-demand' ? mode : null,
+      keepLastRun: nBool(tr.keepLastRun),
+      remoteControl: nBool(tr.remoteControl),
+      timeZone: nStr(tr.timeZone),
+      title: nStr(tr.title)?.trim() || null,
+    },
+    ui: {
+      showButton: nBool(u.showButton),
+      title: nStr(u.title),
+      followAppTheme: nBool(u.followAppTheme),
+      openWithTwoFingerHold: nBool(u.openWithTwoFingerHold),
+      button: {
+        label: nStr(b.label),
+        size: nNum(b.size),
+        idleOpacity: nNum(b.idleOpacity),
+        alignment: nStr(b.alignment),
+      },
+      tabs: Array.isArray(u.tabs) ? strArr(u.tabs) : null,
+      hiddenMenuItems: strArr(u.hiddenMenuItems),
+    },
+    theme: {
+      preset: preset === 'dark' || preset === 'light' || preset === 'app' ? preset : null,
+      accent: nStr(th.accent),
+      colors: strRec(th.colors),
+      radius: nNum(th.radius),
+      fontFamily: nStr(th.fontFamily),
+      monoFontFamily: nStr(th.monoFontFamily),
+    },
+    strings: {
+      textDirection: dir === 'auto' || dir === 'ltr' || dir === 'rtl' ? dir : null,
+      overrides: strRec(st.overrides),
+      terms: strRec(st.terms),
+    },
+  };
+}
+
+function normProjects(raw: unknown): Record<string, DemoSettingsData> {
+  const out: Record<string, DemoSettingsData> = {};
+  if (!isObj(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) out[k] = normSettings(v);
+  return out;
+}
+
+const unionCI = (a: string[], b: string[]): string[] => {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of [...a, ...b]) {
+    const key = item.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
+};
+const minNN = (a: number | null, b: number | null): number | null =>
+  a === null ? b : b === null ? a : Math.min(a, b);
+const strictBool = (a: boolean | null, b: boolean | null): boolean | null =>
+  a === false || b === false ? false : b !== null ? b : a;
+const pick = <T>(g: T, o: T | null): T => (o !== null ? o : g);
+
+function mergeDemoProject(globalRaw: DemoSettingsData, overRaw: DemoSettingsData): DemoSettingsData {
+  const g = normSettings(globalRaw);
+  const o = normSettings(overRaw);
+  const urlLimits: Record<string, number> = { ...g.privacy.urlLimits };
+  for (const [k, v] of Object.entries(o.privacy.urlLimits)) {
+    urlLimits[k] = k in urlLimits ? Math.min(urlLimits[k], v) : v;
+  }
+  return {
+    privacy: {
+      headers: unionCI(g.privacy.headers, o.privacy.headers),
+      keys: unionCI(g.privacy.keys, o.privacy.keys),
+      patterns: SETTINGS_PATTERNS.filter((id) => g.privacy.patterns.includes(id) || o.privacy.patterns.includes(id)),
+      maxBodyBytes: minNN(g.privacy.maxBodyBytes, o.privacy.maxBodyBytes),
+      bodyPreviewBytes: minNN(g.privacy.bodyPreviewBytes, o.privacy.bodyPreviewBytes),
+      urlLimits,
+    },
+    capture: {
+      print: pick(g.capture.print, o.capture.print),
+      debugPrint: pick(g.capture.debugPrint, o.capture.debugPrint),
+      errors: pick(g.capture.errors, o.capture.errors),
+      network: pick(g.capture.network, o.capture.network),
+      ioHttpClient: pick(g.capture.ioHttpClient, o.capture.ioHttpClient),
+      routes: pick(g.capture.routes, o.capture.routes),
+      storage: strictBool(g.capture.storage, o.capture.storage),
+      ignoreUrls: Array.from(new Set([...g.capture.ignoreUrls, ...o.capture.ignoreUrls])),
+    },
+    tracking: {
+      mode: pick(g.tracking.mode, o.tracking.mode),
+      keepLastRun: pick(g.tracking.keepLastRun, o.tracking.keepLastRun),
+      remoteControl: strictBool(g.tracking.remoteControl, o.tracking.remoteControl),
+      timeZone: pick(g.tracking.timeZone, o.tracking.timeZone),
+      title: pick(g.tracking.title, o.tracking.title),
+    },
+    ui: {
+      showButton: pick(g.ui.showButton, o.ui.showButton),
+      title: pick(g.ui.title, o.ui.title),
+      followAppTheme: pick(g.ui.followAppTheme, o.ui.followAppTheme),
+      openWithTwoFingerHold: pick(g.ui.openWithTwoFingerHold, o.ui.openWithTwoFingerHold),
+      button: {
+        label: pick(g.ui.button.label, o.ui.button.label),
+        size: pick(g.ui.button.size, o.ui.button.size),
+        idleOpacity: pick(g.ui.button.idleOpacity, o.ui.button.idleOpacity),
+        alignment: pick(g.ui.button.alignment, o.ui.button.alignment),
+      },
+      tabs: o.ui.tabs !== null ? [...o.ui.tabs] : g.ui.tabs !== null ? [...g.ui.tabs] : null,
+      hiddenMenuItems: [...(o.ui.hiddenMenuItems.length ? o.ui.hiddenMenuItems : g.ui.hiddenMenuItems)],
+    },
+    theme: {
+      preset: pick(g.theme.preset, o.theme.preset),
+      accent: pick(g.theme.accent, o.theme.accent),
+      colors: { ...g.theme.colors, ...o.theme.colors },
+      radius: pick(g.theme.radius, o.theme.radius),
+      fontFamily: pick(g.theme.fontFamily, o.theme.fontFamily),
+      monoFontFamily: pick(g.theme.monoFontFamily, o.theme.monoFontFamily),
+    },
+    strings: {
+      textDirection: pick(g.strings.textDirection, o.strings.textDirection),
+      overrides: { ...g.strings.overrides, ...o.strings.overrides },
+      terms: { ...g.strings.terms, ...o.strings.terms },
+    },
+  };
+}
+
+function readSettingsStore(): DemoSettingsStore {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<DemoSettingsStore>;
+      if (parsed && Number.isInteger(parsed.version) && (parsed.version ?? -1) >= 0) {
+        return {
+          schemaVersion: SETTINGS_SCHEMA_VERSION,
+          version: parsed.version!,
+          updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
+          note: typeof parsed.note === 'string' ? parsed.note : '',
+          settings: normSettings(parsed.settings),
+          projects: normProjects(parsed.projects),
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+        };
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return {
+    schemaVersion: SETTINGS_SCHEMA_VERSION,
+    version: 0,
+    updatedAt: '',
+    note: '',
+    settings: normSettings({}),
+    projects: {},
+    history: [],
+  };
+}
+
+function writeSettingsStore(next: DemoSettingsStore): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+}
+
+function collectChangedKeys(
+  prev: DemoSettingsData,
+  next: DemoSettingsData,
+  prevProjects: Record<string, DemoSettingsData>,
+  nextProjects: Record<string, DemoSettingsData>,
+): string[] {
+  const keys: string[] = [];
+  const walk = (a: unknown, b: unknown, prefix: string) => {
+    if (JSON.stringify(a) === JSON.stringify(b)) return;
+    if (isObj(a) && isObj(b) && !prefix.endsWith('urlLimits') && !prefix.endsWith('overrides') && !prefix.endsWith('terms')) {
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        walk(a[k], b[k], prefix ? `${prefix}.${k}` : k);
+      }
+      return;
+    }
+    keys.push(prefix);
+  };
+  walk(prev, next, '');
+  const projNames = Array.from(new Set([...Object.keys(prevProjects), ...Object.keys(nextProjects)])).sort();
+  for (const name of projNames) {
+    if (!(name in prevProjects)) keys.push(`[${name}] added`);
+    else if (!(name in nextProjects)) keys.push(`[${name}] removed`);
+    else if (JSON.stringify(prevProjects[name]) !== JSON.stringify(nextProjects[name])) {
+      walk(prevProjects[name], nextProjects[name], `[${name}]`);
+    }
+  }
+  return keys;
+}
+
+function toSettingsResponse(state: DemoSettingsStore, project?: string) {
+  // A project view has the merged values and the version, nothing else.
+  if (project) {
+    const override = state.projects[project];
+    return {
+      version: state.version,
+      settings: override ? mergeDemoProject(state.settings, override) : state.settings,
+    };
+  }
+  return {
+    schemaVersion: SETTINGS_SCHEMA_VERSION,
+    version: state.version,
+    updatedAt: state.updatedAt,
+    note: state.note,
+    editable: true,
+    historyCount: state.history.length,
+    settings: state.settings,
+    projects: state.projects,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// What a save refuses, as in server/backend.
+
+const SETTINGS_GROUPS = ['privacy', 'capture', 'tracking', 'ui', 'theme', 'strings'];
+/** Objects whose keys are data, not field names. */
+const SETTINGS_MAPS = ['urlLimits', 'colors', 'overrides', 'terms'];
+const THEME_COLORS = [
+  'background', 'card', 'popover', 'muted', 'foreground', 'mutedForeground', 'border',
+  'accent', 'accentForeground', 'accentText', 'success', 'warning', 'destructive', 'info',
+];
+
+function unknownField(path: string, value: unknown, shape: unknown): string | null {
+  if (!isObj(shape)) return null;
+  if (!isObj(value)) return `${path} must be an object`;
+  for (const [key, child] of Object.entries(value)) {
+    const at = `${path}.${key}`;
+    if (!Object.prototype.hasOwnProperty.call(shape, key)) return `unknown field ${at}`;
+    if (SETTINGS_MAPS.includes(key)) continue;
+    const problem = unknownField(at, child, shape[key]);
+    if (problem) return problem;
+  }
+  return null;
+}
+
+function valueProblem(path: string, raw: unknown): string | null {
+  const s = isObj(raw) ? raw : {};
+  const tracking = isObj(s.tracking) ? s.tracking : {};
+  if (typeof tracking.title === 'string' && [...tracking.title.trim()].length > 60) {
+    return `${path}tracking.title must be at most 60 characters`;
+  }
+  const theme = isObj(s.theme) ? s.theme : {};
+  for (const [name, color] of Object.entries(isObj(theme.colors) ? theme.colors : {})) {
+    if (!THEME_COLORS.includes(name)) return `${path}theme.colors: unknown color "${name}"`;
+    if (typeof color !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(color)) {
+      return `${path}theme.colors.${name} must be a #RRGGBB hex color`;
+    }
+  }
+  const strings = isObj(s.strings) ? s.strings : {};
+  for (const [name, text] of Object.entries(isObj(strings.overrides) ? strings.overrides : {})) {
+    // The demo has no list of text names; it checks their shape only.
+    if (!/^[a-z][A-Za-z0-9]{0,63}$/.test(name)) return `${path}strings.overrides: unknown text "${name}"`;
+    if (typeof text !== 'string' || [...text].length > 500) {
+      return `${path}strings.overrides: values must be at most 500 characters`;
+    }
+  }
+  return null;
+}
+
+function saveProblem(body: Record<string, unknown>): string | null {
+  const unknown = Object.keys(body).find((k) => !['version', 'note', 'settings', 'projects'].includes(k));
+  if (unknown) return `unknown field ${unknown}`;
+  const shape = normSettings({});
+  const settings = body.settings;
+  if (!isObj(settings)) return 'version and settings are required';
+  const missing = SETTINGS_GROUPS.find((g) => !isObj(settings[g]));
+  if (missing) return `settings.${missing} is required`;
+  if (!isObj(body.projects)) return 'projects is required';
+  const entries: [string, string, unknown][] = [['settings', '', settings]];
+  for (const [name, project] of Object.entries(body.projects)) {
+    entries.push([`projects.${name}`, `projects.${name}.`, project]);
+  }
+  for (const [at, prefix, value] of entries) {
+    const problem = unknownField(at, value, shape) ?? valueProblem(prefix, value);
+    if (problem) return problem;
+  }
+  return null;
+}
+
+/** A device keeps only so many entries, and gets global and project joined. */
+function limitProblem(settings: DemoSettingsData, projects: Record<string, DemoSettingsData>): string | null {
+  for (const name of Object.keys(projects).sort()) {
+    const m = mergeDemoProject(settings, projects[name]);
+    const counts: [string, number, number][] = [
+      ['privacy.headers', m.privacy.headers.length, 100],
+      ['privacy.keys', m.privacy.keys.length, 100],
+      ['privacy.urlLimits', Object.keys(m.privacy.urlLimits).length, 50],
+      ['capture.ignoreUrls', m.capture.ignoreUrls.length, 100],
+      ['strings.overrides', Object.keys(m.strings.overrides).length, 250],
+      ['strings.terms', Object.keys(m.strings.terms).length, 40],
+    ];
+    const over = counts.find(([, count, max]) => count > max);
+    if (over) return `projects.${name}.${over[0]}: global and project together have more than ${over[2]} entries`;
+  }
+  return null;
+}
+
+/** Tell the rooms that get different settings to read them again. */
+function broadcastSettings(before: DemoSettingsStore, after: DemoSettingsStore): void {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const changed = same(before.settings, after.settings)
+    ? Array.from(new Set([...Object.keys(before.projects), ...Object.keys(after.projects)])).filter(
+        (name) => !same(before.projects[name], after.projects[name]),
+      )
+    : [];
+  const data = { type: 'settings', data: { version: after.version } };
+  for (const key of store.keys('room:')) {
+    const entry = store.get<RoomEntry>(key);
+    if (!entry || !fresh(entry.beat)) continue;
+    if (changed.length && !changed.includes(entry.info.group)) continue;
+    const from: Connection = { address: newAddress(), createdAt: nowIso(), userId: '', name: '' };
+    post({ k: 'room', room: entry.info.address, frame: frame('broadcast', { data, from, includeSelf: false }) });
+  }
+}
+
+function toPrivacyPolicy(state: DemoSettingsStore) {
+  return {
+    version: state.version,
+    headers: state.settings.privacy.headers,
+    keys: state.settings.privacy.keys,
+    patterns: state.settings.privacy.patterns,
+    maxBodyBytes: state.settings.privacy.maxBodyBytes,
+    editable: true,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // REST
 
 const json = (status: number, body: unknown): HttpResult => ({
@@ -647,6 +1123,7 @@ const json = (status: number, body: unknown): HttpResult => ({
 });
 const ok = (data: unknown) => json(200, { code: 'success', data, success: true, message: '' });
 const fail = (message: string, code = 'error') => json(400, { code, data: null, success: false, message });
+const conflict = (message: string) => json(409, { code: 'VERSION_CONFLICT', data: null, success: false, message });
 
 async function route(method: string, url: URL, request: Request | null): Promise<HttpResult> {
   const path = url.pathname.replace(/\/+$/, '');
@@ -773,6 +1250,161 @@ async function route(method: string, url: URL, request: Request | null): Promise
     return ok(true);
   }
 
+  if (m === 'GET' && endpoint === '/settings') {
+    const project = url.searchParams.get('project')?.trim() || undefined;
+    return ok(toSettingsResponse(readSettingsStore(), project));
+  }
+
+  if (m === 'PUT' && endpoint === '/settings') {
+    if (!request) return fail('Missing request body');
+    let body: { version?: unknown; settings?: unknown; projects?: unknown; note?: unknown };
+    try {
+      body = JSON.parse(await request.text());
+    } catch (e) {
+      return fail(`Invalid JSON: ${String(e)}`);
+    }
+    const current = readSettingsStore();
+    const problem = isObj(body) ? saveProblem(body) : 'The request is not valid settings JSON';
+    if (problem) return fail(problem, 'INVALID_SETTINGS');
+    if (!Number.isInteger(body.version) || body.version !== current.version) {
+      return conflict('The settings changed since you loaded them');
+    }
+    const nextSettings = normSettings(body.settings);
+    const nextProjects = normProjects(body.projects);
+    const limit = limitProblem(nextSettings, nextProjects);
+    if (limit) return fail(limit, 'INVALID_SETTINGS');
+    const savedAt = nowIso();
+    const note = typeof body.note === 'string' ? body.note.trim().slice(0, 200) : '';
+    const changedKeys = collectChangedKeys(current.settings, nextSettings, current.projects, nextProjects);
+    const nextVersion = current.version + 1;
+    const entry: DemoHistoryEntry = {
+      version: nextVersion,
+      savedAt,
+      note,
+      settings: nextSettings,
+      projects: nextProjects,
+      changedKeys,
+      summary: changedKeys.length ? `${changedKeys.length} field(s) updated` : 'Saved without field changes',
+    };
+    const nextState: DemoSettingsStore = {
+      schemaVersion: SETTINGS_SCHEMA_VERSION,
+      version: nextVersion,
+      updatedAt: savedAt,
+      note,
+      settings: nextSettings,
+      projects: nextProjects,
+      history: [entry, ...current.history].slice(0, MAX_SETTINGS_HISTORY),
+    };
+    writeSettingsStore(nextState);
+    broadcastSettings(current, nextState);
+    return ok(toSettingsResponse(nextState));
+  }
+
+  if (m === 'GET' && endpoint === '/settings/history') {
+    return ok(readSettingsStore().history);
+  }
+
+  if (m === 'POST' && endpoint === '/settings/rollback') {
+    if (!request) return fail('Missing request body');
+    let body: { version?: unknown; targetVersion?: unknown; note?: unknown };
+    try {
+      body = JSON.parse(await request.text());
+    } catch (e) {
+      return fail(`Invalid JSON: ${String(e)}`);
+    }
+    const current = readSettingsStore();
+    if (!Number.isInteger(body.version) || body.version !== current.version) {
+      return conflict('The settings changed since you loaded them');
+    }
+    const target = current.history.find((h) => h.version === body.targetVersion);
+    if (!target) {
+      return json(404, { code: 'VERSION_NOT_FOUND', data: null, success: false, message: 'The requested settings version was not found in history' });
+    }
+    const limit = limitProblem(normSettings(target.settings), normProjects(target.projects));
+    if (limit) return fail(limit, 'INVALID_SETTINGS');
+    const savedAt = nowIso();
+    const note = typeof body.note === 'string' && body.note.trim()
+      ? body.note.trim().slice(0, 200)
+      : `Rolled back to v${target.version}`;
+    const changedKeys = collectChangedKeys(current.settings, target.settings, current.projects, target.projects);
+    const nextVersion = current.version + 1;
+    const entry: DemoHistoryEntry = {
+      version: nextVersion,
+      savedAt,
+      note,
+      settings: normSettings(target.settings),
+      projects: normProjects(target.projects),
+      changedKeys,
+      summary: `Rolled back to v${target.version}`,
+    };
+    const nextState: DemoSettingsStore = {
+      schemaVersion: SETTINGS_SCHEMA_VERSION,
+      version: nextVersion,
+      updatedAt: savedAt,
+      note,
+      settings: entry.settings,
+      projects: entry.projects,
+      history: [entry, ...current.history].slice(0, MAX_SETTINGS_HISTORY),
+    };
+    writeSettingsStore(nextState);
+    broadcastSettings(current, nextState);
+    return ok(toSettingsResponse(nextState));
+  }
+
+  if (m === 'GET' && endpoint === '/privacy-policy') {
+    return ok(toPrivacyPolicy(readSettingsStore()));
+  }
+
+  if (m === 'PUT' && endpoint === '/privacy-policy') {
+    if (!request) return fail('Missing request body');
+    let body: { version?: unknown; headers?: unknown; keys?: unknown; patterns?: unknown; maxBodyBytes?: unknown };
+    try {
+      body = JSON.parse(await request.text());
+    } catch (e) {
+      return fail(`Invalid JSON: ${String(e)}`);
+    }
+    const current = readSettingsStore();
+    if (!Number.isInteger(body.version) || body.version !== current.version) {
+      return conflict('The rules changed since you loaded them');
+    }
+    const nextSettings = normSettings({
+      ...current.settings,
+      privacy: {
+        ...current.settings.privacy,
+        headers: strArr(body.headers),
+        keys: strArr(body.keys),
+        patterns: strArr(body.patterns),
+        maxBodyBytes: body.maxBodyBytes === null ? null : nNum(body.maxBodyBytes),
+      },
+    });
+    const limit = limitProblem(nextSettings, current.projects);
+    if (limit) return fail(limit, 'INVALID_POLICY');
+    const savedAt = nowIso();
+    const changedKeys = collectChangedKeys(current.settings, nextSettings, current.projects, current.projects);
+    const nextVersion = current.version + 1;
+    const entry: DemoHistoryEntry = {
+      version: nextVersion,
+      savedAt,
+      note: 'Updated via /privacy-policy',
+      settings: nextSettings,
+      projects: current.projects,
+      changedKeys,
+      summary: changedKeys.length ? `${changedKeys.length} privacy field(s) updated` : 'Privacy policy saved',
+    };
+    const nextState: DemoSettingsStore = {
+      schemaVersion: SETTINGS_SCHEMA_VERSION,
+      version: nextVersion,
+      updatedAt: savedAt,
+      note: entry.note,
+      settings: nextSettings,
+      projects: current.projects,
+      history: [entry, ...current.history].slice(0, MAX_SETTINGS_HISTORY),
+    };
+    writeSettingsStore(nextState);
+    broadcastSettings(current, nextState);
+    return ok(toPrivacyPolicy(nextState));
+  }
+
   return json(404, { message: 'Not Found' });
 }
 
@@ -785,7 +1417,7 @@ async function respond(method: string, url: URL, request: Request | null): Promi
 }
 
 const statusText = (status: number) =>
-  ({ 200: 'OK', 204: 'No Content', 400: 'Bad Request', 404: 'Not Found', 500: 'Internal Server Error' })[status] ?? '';
+  ({ 200: 'OK', 204: 'No Content', 400: 'Bad Request', 404: 'Not Found', 409: 'Conflict', 500: 'Internal Server Error' })[status] ?? '';
 
 // ---------------------------------------------------------------------------
 // fetch

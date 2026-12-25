@@ -127,7 +127,13 @@ flutter analyze
 ```
 
 Then report: files changed, which integrations were wired, the run command, and
-the panel address `http://<host:port>`. If no server runs yet, suggest:
+the panel address `http://<host:port>`. Point out that the server's Settings page
+(`http://<host:port>/#/settings`, needs `AUTH_PASSWORD` to save) can change what
+the app captures, hides and shows without a rebuild, and LOGSPY Lab (`/#/lab`)
+tests it. What the app's code limits, the panel cannot open, so add no limits in
+code when the user wants to manage them on the server. See docs/admin-panel.md.
+If no server runs yet,
+suggest:
 
 ```bash
 docker run -d -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest

@@ -90,7 +90,40 @@ logspy recordings show <fileId> --json
 `logspy run <device> "Clear cache"` runs one. Run an action only when the user
 asks.
 
-## 4. Report
+## 4. Server settings and Lab
+
+The server can change what apps capture, hide and show. What the app's own code
+limits, the panel cannot open. Apps with LOGSPY 1.2.0 or older read no settings.
+
+```bash
+logspy settings get --json                   # --project <name> for one project
+logspy settings schema --group privacy --json
+logspy lab run --scenario payment-pii --set privacy.keys=iban --compare
+logspy lab run --offline --text "session 12345abc" --secret 12345abc
+```
+
+`lab run` exits with 1 when a planted secret is visible, and with 2 on an error.
+`--offline` needs no server; `--project <name>` starts from what that project gets.
+
+A trial changes one device only, in memory, for 60 minutes:
+
+```bash
+logspy settings try <device> theme.accent=#2563EB
+logspy settings try <device> --stop
+```
+
+Saving changes every device (or one project) and needs `LOGSPY_PASSWORD`; ask the
+user first. Connected devices read a saved change by themselves.
+
+```bash
+logspy settings set privacy.keys=iban --note "Hide IBAN"   # replaces the list
+logspy settings history --json
+logspy settings rollback <version> --yes
+```
+
+A change does not arrive? Type `/settings` in the device's console in the panel.
+
+## 5. Report
 
 Say what happened, show the evidence (log lines, method, URL, status, times), name
 the likely cause and where to look in the code. Do not paste tokens, cookies,

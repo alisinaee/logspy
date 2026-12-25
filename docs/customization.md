@@ -60,7 +60,7 @@ LogSpyUi(
 )
 ```
 
-`state` has the connection, the number of errors, whether the device is tracked, and whether it is recording and since when.
+`state` has the connection, the number of errors kept on the device (`errorCount`) and of those not seen on the Errors tab yet (`newErrorCount`, the number on the built-in button), whether the device is tracked, and whether it is recording and since when.
 
 ## No button
 
