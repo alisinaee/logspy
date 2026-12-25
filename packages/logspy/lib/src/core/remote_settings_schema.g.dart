@@ -130,6 +130,12 @@ const List<LogSpySettingGroupMeta> logspySettingGroups = [
     title: 'Strings & Language',
     summary: 'Reading direction and the words of the on-device screens.',
   ),
+  LogSpySettingGroupMeta(
+    id: 'reports',
+    title: 'Reports',
+    summary:
+        'Let devices report errors and failed requests to the server, where they are stored and listed as issues. Off until you switch it on.',
+  ),
 ];
 
 /// Every text of the on-device UI by its `LogSpyStrings` name, in English.
@@ -856,5 +862,43 @@ const List<LogSpySettingMeta> logspySettingsCatalog = [
     cliExample: 'logspy settings set \'strings.terms={"page":"Screen"}\'',
     maxItems: 40,
     maxLength: 80,
+  ),
+  LogSpySettingMeta(
+    key: 'reports.errors',
+    group: 'reports',
+    label: 'Store errors',
+    type: 'nullable_bool',
+    applies: 'live',
+    security: 'app_limit_wins',
+    description:
+        'Store every error on this server and list it under Issues. A report has the message, stack trace, screen, app version, device, the id from identify and the steps before it, with secrets hidden. Leave it empty to keep it off. If the app\'s code switched reports off, it stays off. Needs an app with a LOGSPY newer than 1.2.0. In code: LogSpyConfig.allowReports.',
+    docsAnchor: 'setting-reports-errors',
+    cliExample: 'logspy settings set reports.errors=true',
+  ),
+  LogSpySettingMeta(
+    key: 'reports.requests',
+    group: 'reports',
+    label: 'Store failed requests',
+    type: 'nullable_bool',
+    applies: 'live',
+    security: 'app_limit_wins',
+    description:
+        'Store every request that got no answer or a status of 500 and above, and list it under Issues. A report has the method, address, status, time taken, screen, app version, device, the id from identify and the steps before it, with secrets hidden. Bodies and headers are never sent. Leave it empty to keep it off. If the app\'s code switched reports off, it stays off. Needs an app with a LOGSPY newer than 1.2.0. In code: LogSpyConfig.allowReports.',
+    docsAnchor: 'setting-reports-requests',
+    cliExample: 'logspy settings set reports.requests=true',
+  ),
+  LogSpySettingMeta(
+    key: 'reports.breadcrumbs',
+    group: 'reports',
+    label: 'Steps before an error',
+    type: 'nullable_int',
+    applies: 'live',
+    security: 'panel_decides',
+    description:
+        'How many steps before the error go along with a report, 0 to 50. A step is a log line, a screen, a request or an earlier error, with secrets hidden. 0 sends none. Leave it empty for 20. It does nothing while both kinds of report are off.',
+    docsAnchor: 'setting-reports-breadcrumbs',
+    cliExample: 'logspy settings set reports.breadcrumbs=30',
+    min: 0,
+    max: 50,
   ),
 ];

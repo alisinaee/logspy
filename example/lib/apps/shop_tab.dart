@@ -214,15 +214,10 @@ class _ShopTabState extends State<ShopTab> {
     }
   }
 
-  void _simulateCrash() {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: StateError('Payment sheet failed to initialize (demo)'),
-        stack: StackTrace.current,
-        library: 'shop',
-      ),
-    );
-  }
+  // Uncaught on purpose, thrown from the app's own code so the stack names it.
+  void _simulateCrash() => scheduleMicrotask(_openPaymentSheet);
+
+  void _openPaymentSheet() => throw StateError('Payment sheet failed to initialize (demo)');
 
   @override
   Widget build(BuildContext context) {
