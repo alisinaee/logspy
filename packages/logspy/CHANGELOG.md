@@ -3,7 +3,7 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
 - Fixed: keyboard focus on buttons, switches, checkboxes and list rows was barely visible. Focused controls now show a high-contrast ring and focus tint matching the filter chips ([#71](https://github.com/alisinaee/logspy/issues/71)).
 - Fixed: errors disappeared from the Errors tab and full export once 2,000 newer console lines arrived. Errors are now kept in their own buffer (up to 500) so ordinary logs cannot push them out ([#69](https://github.com/alisinaee/logspy/issues/69)).

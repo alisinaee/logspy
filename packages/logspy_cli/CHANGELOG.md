@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-12-25
 
 - `logspy network` shows when the device cut a body, with its real size, and leaves a cut request body out of the cURL command.
 - Updated pub.dev metadata (`homepage`, `documentation`, `description`, `topics`), added a screenshot, and expanded the README with badges, a live preview, and package family links.
