@@ -142,15 +142,9 @@ All packages share one version number and are released together.
 
 ## Quick start
 
-**1. Run a server** on a machine the phone can reach (your laptop is fine):
+### On the device, no server
 
-```bash
-docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
-```
-
-The LOGSPY server shows everything LOGSPY sends, with Flutter device icons, a System tab and app storage. To build it yourself, see [the server folder](https://github.com/alisinaee/logspy/tree/main/server).
-
-**2. Add the package** and let it set up the platform files:
+**1. Add the package** and let it set up the platform files:
 
 ```bash
 flutter pub add logspy
@@ -159,7 +153,7 @@ dart run logspy:setup
 
 `setup` shows each change and asks before writing. See [Platform setup](#platform-setup).
 
-**3. Wire it in** with three lines:
+**2. Wire it in** with three lines:
 
 ```dart
 import 'package:logspy/logspy.dart';
@@ -174,13 +168,31 @@ MaterialApp(
 );
 ```
 
-**4. Run with LOGSPY on.** Use your computer's LAN address, not `localhost`, on a phone:
+**3. Run with LOGSPY on:**
+
+```bash
+flutter run --dart-define=LOGSPY_ENABLED=true
+```
+
+Tap the floating **LS** button, then **View logs**. Console, errors, requests and screens are there, and nothing leaves the device.
+
+### Live in your browser
+
+**4. Run a server** on a machine the phone can reach (your laptop is fine):
+
+```bash
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
+```
+
+The LOGSPY server shows everything LOGSPY sends, with Flutter device icons, a System tab and app storage. To build it yourself, see [the server folder](https://github.com/alisinaee/logspy/tree/main/server).
+
+**5. Add its address.** Use your computer's LAN address, not `localhost`, on a phone:
 
 ```bash
 flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
-**5. Open the panel** at `http://192.168.1.20:6752`, pick your device, and watch the logs arrive. Tap the floating button on the device for a direct link.
+**6. Open the panel** at `http://192.168.1.20:6752`, pick your device, and watch the logs arrive. The floating button also has a direct link to the device.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-console.png" alt="The web panel showing a device's console with logs, warnings and errors" width="760">
@@ -193,7 +205,7 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
   </tr>
 </table>
 
-Without the two flags LOGSPY is off: no hooks, no socket, no button. Your release builds stay exactly as they were.
+Without `LOGSPY_ENABLED=true` LOGSPY is off: no hooks, no socket, no button. Your release builds stay exactly as they were.
 
 > If `main` calls `WidgetsFlutterBinding.ensureInitialized()`, call it **inside** `LogSpy.run`. Taps and other events run in the zone where the binding was created, so `print()` calls from them are captured only when that zone is LOGSPY's. `debugPrint`, `LogSpy.log` and Talker are captured either way.
 
@@ -379,7 +391,7 @@ void main() {
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. `https://` in front turns TLS on. Required. |
+| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. `https://` in front turns TLS on. Without it LOGSPY runs on the device only. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
 | `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on when the server starts with `https://`, and for web pages served over `https`. |
 | `LOGSPY_SECRET` | – | The panel asks for it before opening the device. |

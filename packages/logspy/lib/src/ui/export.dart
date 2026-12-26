@@ -112,7 +112,7 @@ String fullExport(LogSpyRuntime runtime, {List<MapEntry<String, String>> storage
     ..writeln('LOGSPY export')
     ..writeln('Time: ${formatDateTime(runtime, DateTime.now())}$zoneLabel')
     ..writeln('Project: ${runtime.config.project}')
-    ..writeln('Server: ${runtime.endpoints.server}')
+    ..writeln('Server: ${runtime.endpoints.hasServer ? runtime.endpoints.server : 'none'}')
     ..writeln('LOGSPY: $logspyVersion');
   void section(String title, String body) {
     out

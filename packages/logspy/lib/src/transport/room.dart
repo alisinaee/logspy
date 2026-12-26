@@ -34,6 +34,9 @@ class LogSpyEndpoints {
   /// `host[:port][/path]` with any scheme and trailing slash removed.
   final String server;
 
+  /// Whether there is a server at all. Without one LOGSPY sends nothing.
+  bool get hasServer => server.isNotEmpty;
+
   /// Use https/wss.
   final bool ssl;
 

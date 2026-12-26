@@ -178,11 +178,19 @@ void main() {
     expect(out, contains('✓ CORS allows http://app.test:3000'));
   });
 
-  test('fails without a server address', () async {
+  test('without a server address it checks the rest and says so', () async {
     dir = await readyProject();
     final (code, out) = await doctor(dir, []);
+    expect(code, 0);
+    expect(out, contains('! No server address given, so the server was not checked'));
+    expect(out, contains('All checks passed.'));
+  });
+
+  test('fails on a bad server address', () async {
+    dir = await readyProject();
+    final (code, out) = await doctor(dir, ['--server', 'http://']);
     expect(code, 1);
-    expect(out, contains('✗ No server address given'));
+    expect(out, contains('✗ Server address is not valid'));
     expect(out, contains('Fix: pass --server host:port or set LOGSPY_SERVER'));
   });
 
