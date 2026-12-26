@@ -164,7 +164,8 @@ class _LogSpyFloatingButtonState extends State<LogSpyFloatingButton> {
                     LogSpyConnection.online => s.buttonOnline,
                     LogSpyConnection.connecting => s.buttonConnecting,
                     LogSpyConnection.offline => s.buttonOffline,
-                    LogSpyConnection.off => s.buttonOff,
+                    LogSpyConnection.off =>
+                      runtime.endpoints.hasServer ? s.buttonOff : s.buttonOnDevice,
                   };
                   final opacity = look.button.idleOpacity;
                   Widget face = _faceFor(context, t, button);

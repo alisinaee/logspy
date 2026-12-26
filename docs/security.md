@@ -140,7 +140,7 @@ From 1.1.0, someone in the panel can turn tracking on and off, start and save re
 
 ## Release builds
 
-LOGSPY is off unless both `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` are set at build time. A store build without the flags has no hooks, no socket and no button.
+LOGSPY is off unless `LOGSPY_ENABLED=true` is set at build time. With that flag and no `LOGSPY_SERVER` it opens no connection, but anyone with the app can open the viewer and read its logs. A store build without the flags has no hooks, no socket and no button.
 
 - Set the flags only in debug, QA and internal builds. Keep the `--dart-define-from-file` file out of your release pipeline.
 - Flags are compiled into the app. `LOGSPY_SECRET` and the server address can be read from a build that has them. Do not ship such a build to the public.

@@ -28,9 +28,16 @@ Flutter errors and uncaught errors, with stack traces. Sentry and Crashlytics st
 
 ### Screens
 
-Each page, dialog and sheet the user opened and closed, with times.
+The **Routes** tab draws the user's path through the app as a map: each page, dialog and sheet, with its times, requests and errors. Click a screen, a request or an error to open it in its own tab.
 
-![The timeline of screens in the panel](assets/features/routes.gif)
+- **Minimap:** drag it to move around a long session. On a phone, press **Minimap** to show it.
+- **Filters:** show only errors, failed requests or dialogs, or search by screen, request or error.
+- **Replay:** play the session step by step, at the speed you choose.
+- **List:** the same steps as a plain list.
+
+The map needs a LOGSPY server 1.4.0 or newer. The app needs no change.
+
+![The user flow map with its minimap in the panel](assets/flow-map.png)
 
 ### Storage and system
 

@@ -144,15 +144,9 @@ All packages share one version number and are released together.
 
 ## Quick start
 
-**1. Run a server** on a machine the phone can reach (your laptop is fine):
+### On the device, no server
 
-```bash
-docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
-```
-
-The LOGSPY server shows everything LOGSPY sends, with Flutter device icons, a System tab and app storage. To build it yourself, see [the server folder](https://github.com/alisinaee/logspy/tree/main/server).
-
-**2. Add the package** and let it set up the platform files:
+**1. Add the package** and let it set up the platform files:
 
 ```bash
 flutter pub add logspy
@@ -161,7 +155,7 @@ dart run logspy:setup
 
 `setup` shows each change and asks before writing. See [Platform setup](#platform-setup).
 
-**3. Wire it in** with three lines:
+**2. Wire it in** with three lines:
 
 ```dart
 import 'package:logspy/logspy.dart';
@@ -176,13 +170,31 @@ MaterialApp(
 );
 ```
 
-**4. Run with LOGSPY on.** Use your computer's LAN address, not `localhost`, on a phone:
+**3. Run with LOGSPY on:**
+
+```bash
+flutter run --dart-define=LOGSPY_ENABLED=true
+```
+
+Tap the floating **LS** button, then **View logs**. Console, errors, requests and screens are there, and nothing leaves the device.
+
+### Live in your browser
+
+**4. Run a server** on a machine the phone can reach (your laptop is fine):
+
+```bash
+docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
+```
+
+The LOGSPY server shows everything LOGSPY sends, with Flutter device icons, a System tab and app storage. To build it yourself, see [the server folder](https://github.com/alisinaee/logspy/tree/main/server).
+
+**5. Add its address.** Use your computer's LAN address, not `localhost`, on a phone:
 
 ```bash
 flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
-**5. Open the panel** at `http://192.168.1.20:6752`, pick your device, and watch the logs arrive. Tap the floating button on the device for a direct link.
+**6. Open the panel** at `http://192.168.1.20:6752`, pick your device, and watch the logs arrive. The floating button also has a direct link to the device.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-console.png" alt="The web panel showing a device's console with logs, warnings and errors" width="760">
@@ -195,7 +207,7 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
   </tr>
 </table>
 
-Without the two flags LOGSPY is off: no hooks, no socket, no button. Your release builds stay exactly as they were.
+Without `LOGSPY_ENABLED=true` LOGSPY is off: no hooks, no socket, no button. Your release builds stay exactly as they were.
 
 > If `main` calls `WidgetsFlutterBinding.ensureInitialized()`, call it **inside** `LogSpy.run`. Taps and other events run in the zone where the binding was created, so `print()` calls from them are captured only when that zone is LOGSPY's. `debugPrint`, `LogSpy.log` and Talker are captured either way.
 
@@ -381,7 +393,7 @@ void main() {
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. `https://` in front turns TLS on. Required. |
+| `LOGSPY_SERVER` | – | `host[:port]`, or `host[:port]/path` behind a reverse proxy. `https://` in front turns TLS on. Without it LOGSPY runs on the device only. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
 | `LOGSPY_SSL` | auto | `true` for `https`/`wss`. Auto: on when the server starts with `https://`, and for web pages served over `https`. |
 | `LOGSPY_SECRET` | – | The panel asks for it before opening the device. |
@@ -687,9 +699,16 @@ Flutter errors and uncaught errors, with stack traces. Sentry and Crashlytics st
 
 ### Screens
 
-Each page, dialog and sheet the user opened and closed, with times.
+The **Routes** tab draws the user's path through the app as a map: each page, dialog and sheet, with its times, requests and errors. Click a screen, a request or an error to open it in its own tab.
 
-![The timeline of screens in the panel](assets/features/routes.gif)
+- **Minimap:** drag it to move around a long session. On a phone, press **Minimap** to show it.
+- **Filters:** show only errors, failed requests or dialogs, or search by screen, request or error.
+- **Replay:** play the session step by step, at the speed you choose.
+- **List:** the same steps as a plain list.
+
+The map needs a LOGSPY server 1.4.0 or newer. The app needs no change.
+
+![The user flow map with its minimap in the panel](assets/flow-map.png)
 
 ### Storage and system
 
@@ -796,6 +815,8 @@ Claude Code, Codex and Cursor can find a bug on a real device and write the repo
 
 This page takes a Flutter app from nothing to live logs in the LOGSPY panel. It needs a server, the package, three lines of code and two run flags.
 
+Just want to look first? Skip step 1, do steps 2 to 4, and run `flutter run --dart-define=LOGSPY_ENABLED=true`. The logs are then [on the device only](viewer.md#without-a-server), behind the floating button. This needs a LOGSPY newer than 1.3.0.
+
 ![LOGSPY end-to-end architecture: Flutter app hooks, server on port 6752, web panel, CLI, and AI agents](assets/architecture.svg)
 
 ## 1. Run a server
@@ -868,7 +889,7 @@ flutter run \
   --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
-Without both flags LOGSPY is off. It adds no hooks, opens no socket and shows no button.
+Without `LOGSPY_ENABLED=true` LOGSPY is off. It adds no hooks, opens no socket and shows no button. Without `LOGSPY_SERVER` it runs on the device only.
 
 `LOGSPY_SERVER` is `host[:port]`, or `host[:port]/path` for a server behind a reverse-proxy path. A scheme is optional and stripped; add `https://` (or `wss://`) in front to turn TLS on unless `LOGSPY_SSL` says otherwise.
 
@@ -1300,7 +1321,7 @@ Pass them with `--dart-define`. They are read at compile time.
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`. A scheme is optional; `https://` or `wss://` turns TLS on unless `LOGSPY_SSL` says otherwise. Required. |
+| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`. A scheme is optional; `https://` or `wss://` turns TLS on unless `LOGSPY_SSL` says otherwise. Without it LOGSPY runs on the device only. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
 | `LOGSPY_SSL` | auto | `true` for `https` and `wss`. An explicit `true` or `false` wins over the scheme. Auto: on when `LOGSPY_SERVER` starts with `https://` or `wss://`, or for a web page served over `https`; off elsewhere. |
 | `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
@@ -1308,7 +1329,7 @@ Pass them with `--dart-define`. They are read at compile time.
 | `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until a tester turns tracking on. See [Track, record and act](remote-control.md). |
 | `LOGSPY_KEEP_LAST_RUN` | `false` | `true`: keep the end of each run on the device, so it can be uploaded after a crash. See [Recordings](recordings.md#logs-from-the-last-run). |
 
-LOGSPY is on only when `LOGSPY_ENABLED` is `true` **and** `LOGSPY_SERVER` is not empty. Anything else leaves it off.
+LOGSPY is on only when `LOGSPY_ENABLED` is `true`. Without `LOGSPY_SERVER` it runs [on the device only](viewer.md#without-a-server): the viewer works and nothing is sent. LOGSPY 1.3.0 and older stay off without a server.
 
 ```bash
 flutter run \
@@ -1367,7 +1388,7 @@ void main() => LogSpy.run(
 | Field | Default | Meaning |
 | ----- | ------- | ------- |
 | `enabled` | from `LOGSPY_ENABLED` | Master switch. When false LOGSPY adds no hooks, socket or widgets. |
-| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed; `https://` or `wss://` turns TLS on when `ssl` is `null`. |
+| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed; `https://` or `wss://` turns TLS on when `ssl` is `null`. Empty: on the device only. |
 | `project` | `default` | Groups devices in the panel's room list. |
 | `ssl` | `null` (auto) | `https` and `wss`. When `null`: true when `server` starts with `https://` or `wss://`, or on a web page served over `https`; false elsewhere. |
 | `secret` | `null` | Room secret. |
@@ -1502,6 +1523,10 @@ When LOGSPY is off, every member does nothing and costs nothing. [Track, record 
 
 The viewer shows what LOGSPY recorded on the phone itself, so a tester can read logs and send them without a laptop. It needs `LogSpy.overlay` as the app's `builder`, and LOGSPY turned on.
 
+## Without a server
+
+`LOGSPY_ENABLED=true` is enough for the viewer. With no `LOGSPY_SERVER`, LOGSPY opens no connection and sends nothing. The sheet says **On this device only**, and leaves out what needs a server: recording, uploads, the room and the debug link. Add `LOGSPY_SERVER` to get them back and to watch the device in a browser. See [Getting started](getting-started.md).
+
 ## The back button
 
 The system back button goes back one step in LOGSPY first: from Settings or Upload to the sheet, from a request or from selecting lines to the list, then out of the viewer. Only then it goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
@@ -1523,7 +1548,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 
 | Item | What it does |
 | ---- | ------------ |
-| Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying` or `LOGSPY is not connected`. |
+| Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying`, `LOGSPY is not connected`, or `On this device only` when no server is set. |
 | Project, Room, LOGSPY | Your project name, the room id on the server and the LOGSPY version. |
 | Copy debug link | Copies the panel link for this device. Disabled until the room exists. The link stays the same when the app restarts, for 24 hours. On the web this goes for a reload of the tab. With a room secret it opens the device list, which asks for the secret. |
 | Track this device | Switch. The same one the panel has. Off means nothing is captured. |
@@ -2975,7 +3000,7 @@ It keeps up to 500 items, written every few seconds and at once after an error. 
 
 ## Where it appears
 
-Open the panel and go to the **Recordings** page. Recordings are listed with their title and note. Open one to replay the console, network, routes and system details as the device saw them. An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
+Open the panel and go to the **Recordings** page. Recordings are listed with their title and note. Open one to replay the console, network, routes and system details as the device saw them. The play button goes through the recording step by step on the [flow map](features.md#screens), and **Sync to step** shows only the logs and requests up to that step. An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
 
 ## What is kept
 
@@ -3656,7 +3681,7 @@ Each failure prints `✗`, then an indented `Fix:` line. The last line says `N c
 
 ## Nothing in the panel
 
-Both flags must be set: `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`. Then do a **full restart**. Flags are read at compile time, so hot reload and hot restart do not apply them.
+Both flags must be set: `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`. If the LOGSPY sheet on the device says **On this device only**, the server address is missing. Then do a **full restart**. Flags are read at compile time, so hot reload and hot restart do not apply them.
 
 `doctor` shows no failure for a missing flag. To confirm, call `LogSpy.isEnabled` in your app, or open the on-device viewer: with LOGSPY off there is no floating button.
 
@@ -3711,14 +3736,14 @@ Reports are off until you turn them on, and only an app with a LOGSPY newer than
 - Check the container: `docker ps` shows `logspy` and `0.0.0.0:6752->6752/tcp`.
 - Open `http://<ip>:6752/api/v1/room/list` in the phone's browser. You should see JSON.
 
-If you passed no server:
+If you passed no server, `doctor` skips the server checks and says so:
 
 ```text
-✗ No server address given
-  Fix: pass --server host:port or set LOGSPY_SERVER, for example 192.168.1.4:6752
+! No server address given, so the server was not checked
+  LOGSPY shows its logs on the device only. To check a server, pass --server host:port or set LOGSPY_SERVER
 ```
 
-and for a bad one:
+For a bad address:
 
 ```text
 ✗ Server address is not valid
@@ -3989,7 +4014,7 @@ From 1.1.0, someone in the panel can turn tracking on and off, start and save re
 
 ## Release builds
 
-LOGSPY is off unless both `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` are set at build time. A store build without the flags has no hooks, no socket and no button.
+LOGSPY is off unless `LOGSPY_ENABLED=true` is set at build time. With that flag and no `LOGSPY_SERVER` it opens no connection, but anyone with the app can open the viewer and read its logs. A store build without the flags has no hooks, no socket and no button.
 
 - Set the flags only in debug, QA and internal builds. Keep the `--dart-define-from-file` file out of your release pipeline.
 - Flags are compiled into the app. `LOGSPY_SECRET` and the server address can be read from a build that has them. Do not ship such a build to the public.

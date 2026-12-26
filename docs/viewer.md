@@ -2,6 +2,10 @@
 
 The viewer shows what LOGSPY recorded on the phone itself, so a tester can read logs and send them without a laptop. It needs `LogSpy.overlay` as the app's `builder`, and LOGSPY turned on.
 
+## Without a server
+
+`LOGSPY_ENABLED=true` is enough for the viewer. With no `LOGSPY_SERVER`, LOGSPY opens no connection and sends nothing. The sheet says **On this device only**, and leaves out what needs a server: recording, uploads, the room and the debug link. Add `LOGSPY_SERVER` to get them back and to watch the device in a browser. See [Getting started](getting-started.md).
+
 ## The back button
 
 The system back button goes back one step in LOGSPY first: from Settings or Upload to the sheet, from a request or from selecting lines to the list, then out of the viewer. Only then it goes to your app. One limit: with Android's predictive back gesture, on a page you pushed, the page's own transition takes the gesture and pops that page while the viewer stays open.
@@ -23,7 +27,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 
 | Item | What it does |
 | ---- | ------------ |
-| Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying` or `LOGSPY is not connected`. |
+| Status line | `Connected to <server>`, `Connecting…`, `Offline, retrying`, `LOGSPY is not connected`, or `On this device only` when no server is set. |
 | Project, Room, LOGSPY | Your project name, the room id on the server and the LOGSPY version. |
 | Copy debug link | Copies the panel link for this device. Disabled until the room exists. The link stays the same when the app restarts, for 24 hours. On the web this goes for a reload of the tab. With a room secret it opens the device list, which asks for the secret. |
 | Track this device | Switch. The same one the panel has. Off means nothing is captured. |

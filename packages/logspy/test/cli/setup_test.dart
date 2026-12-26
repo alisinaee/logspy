@@ -53,10 +53,8 @@ void main() {
     expect(out, contains("import 'package:logspy/logspy.dart';"));
     expect(out, contains('LogSpy.run(() => runApp(const MyApp()));'));
     expect(out, contains('served over https'));
-    expect(
-        out,
-        contains(
-            'flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=<host:port>'));
+    expect(out, contains('Run: flutter run --dart-define=LOGSPY_ENABLED=true\n'));
+    expect(out, contains('add --dart-define=LOGSPY_SERVER=<host:port>'));
     expect(snapshot(dir), before);
   });
 

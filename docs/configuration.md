@@ -9,7 +9,7 @@ Pass them with `--dart-define`. They are read at compile time.
 | Flag | Default | Meaning |
 | ---- | ------- | ------- |
 | `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
-| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`. A scheme is optional; `https://` or `wss://` turns TLS on unless `LOGSPY_SSL` says otherwise. Required. |
+| `LOGSPY_SERVER` | none | `host[:port]` or `host[:port]/path`. A scheme is optional; `https://` or `wss://` turns TLS on unless `LOGSPY_SSL` says otherwise. Without it LOGSPY runs on the device only. |
 | `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
 | `LOGSPY_SSL` | auto | `true` for `https` and `wss`. An explicit `true` or `false` wins over the scheme. Auto: on when `LOGSPY_SERVER` starts with `https://` or `wss://`, or for a web page served over `https`; off elsewhere. |
 | `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
@@ -17,7 +17,7 @@ Pass them with `--dart-define`. They are read at compile time.
 | `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until a tester turns tracking on. See [Track, record and act](remote-control.md). |
 | `LOGSPY_KEEP_LAST_RUN` | `false` | `true`: keep the end of each run on the device, so it can be uploaded after a crash. See [Recordings](recordings.md#logs-from-the-last-run). |
 
-LOGSPY is on only when `LOGSPY_ENABLED` is `true` **and** `LOGSPY_SERVER` is not empty. Anything else leaves it off.
+LOGSPY is on only when `LOGSPY_ENABLED` is `true`. Without `LOGSPY_SERVER` it runs [on the device only](viewer.md#without-a-server): the viewer works and nothing is sent. LOGSPY 1.3.0 and older stay off without a server.
 
 ```bash
 flutter run \
@@ -76,7 +76,7 @@ void main() => LogSpy.run(
 | Field | Default | Meaning |
 | ----- | ------- | ------- |
 | `enabled` | from `LOGSPY_ENABLED` | Master switch. When false LOGSPY adds no hooks, socket or widgets. |
-| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed; `https://` or `wss://` turns TLS on when `ssl` is `null`. |
+| `server` | from `LOGSPY_SERVER` | `host[:port][/path]`, for example `192.168.1.4:6752`, `logspy.example.com` or `example.com/logspy`. A scheme and trailing slashes are removed; `https://` or `wss://` turns TLS on when `ssl` is `null`. Empty: on the device only. |
 | `project` | `default` | Groups devices in the panel's room list. |
 | `ssl` | `null` (auto) | `https` and `wss`. When `null`: true when `server` starts with `https://` or `wss://`, or on a web page served over `https`; false elsewhere. |
 | `secret` | `null` | Room secret. |
