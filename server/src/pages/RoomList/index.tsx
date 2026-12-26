@@ -68,14 +68,14 @@ const sortConnections = (data: ClientRoomInfo[]) => {
     [[], []] as I.SpyRoom[][],
   );
 
-  // 有效房间再按创建时间升序
+  // Sort active rooms by creation time (oldest first).
   const ascWithCreatedAtForInvalid = valid.sort((a, b) => {
     if (a.createdAt < b.createdAt) {
       return -1;
     }
     return 1;
   });
-  // 失效房间再按活动时间降序
+  // Sort inactive rooms by last activity time (newest first).
   const ascWithActiveAtForInvalid = invalid.sort((a, b) => {
     if (a.activeAt > b.activeAt) {
       return -1;

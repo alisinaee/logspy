@@ -1,10 +1,21 @@
 import { SpyStorage } from '@huolala-tech/page-spy-types';
 import copy from 'copy-to-clipboard';
-import { Braces, Copy, Terminal } from 'lucide-react';
-import { memo, useState } from 'react';
+import { Braces, Copy, FlaskConical, Terminal } from 'lucide-react';
+import { memo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useDevice } from '@/pages/Devtools/device-context';
 import { ResolvedNetworkInfo } from '@/utils';
 import { message } from '@/utils/message';
 import { StatusCode } from '../StatusCode';
@@ -103,7 +114,41 @@ const PayloadTab = ({ data }: { data: ResolvedNetworkInfo }) => {
 
 export const NetworkDetail = memo(({ data, cookie }: Props) => {
   const { t } = useTranslation();
+  const device = useDevice();
   const [tab, setTab] = useState('headers');
+  const [mockOpen, setMockOpen] = useState(false);
+  const [mockPattern, setMockPattern] = useState('');
+  const [mockStatus, setMockStatus] = useState('503');
+  const [mockDelay, setMockDelay] = useState('0');
+  const [mockBody, setMockBody] = useState('{"error":"mocked"}');
+
+  const openMock = () => {
+    try {
+      const u = new URL(data.url);
+      setMockPattern(u.pathname);
+    } catch {
+      setMockPattern(data.url);
+    }
+    setMockOpen(true);
+  };
+
+  const submitMock = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!device) return;
+    const rule = {
+      urlContains: mockPattern.trim(),
+      statusCode: Number.parseInt(mockStatus, 10) || 503,
+      delayMs: Math.max(0, Number.parseInt(mockDelay, 10) || 0),
+      body: mockBody,
+    };
+    const reply = await device.control.sendSlash(
+      `/mock add ${JSON.stringify(rule)}`,
+    );
+    if (reply) {
+      message.success(reply);
+      setMockOpen(false);
+    }
+  };
 
   const isStream =
     data.requestType === 'websocket' || data.requestType === 'eventsource';
@@ -181,6 +226,17 @@ export const NetworkDetail = memo(({ data, cookie }: Props) => {
           <Copy />
           {t('network.copy-full', { defaultValue: 'Copy full' })}
         </Button>
+        {device && (
+          <Button
+            variant="outline"
+            size="touch"
+            className="md:h-8 md:min-h-0 md:text-sm"
+            onClick={openMock}
+          >
+            <FlaskConical />
+            Mock URL
+          </Button>
+        )}
       </div>
       <TabsList
         variant="line"
@@ -210,6 +266,57 @@ export const NetworkDetail = memo(({ data, cookie }: Props) => {
       <TabsContent value="messages">
         <ResponseBody data={data} />
       </TabsContent>
+      <Dialog open={mockOpen} onOpenChange={(o) => !o && setMockOpen(false)}>
+        <DialogContent>
+          <form onSubmit={submitMock} className="flex flex-col gap-3">
+            <DialogHeader>
+              <DialogTitle>Mock URL rule</DialogTitle>
+              <DialogDescription>
+                Push an opt-in mock/fault rule to this device via{' '}
+                <code>/mock add</code> (requires <code>allowNetworkMock</code>).
+              </DialogDescription>
+            </DialogHeader>
+            <Input
+              required
+              placeholder="URL contains (e.g. /v1/checkout)"
+              value={mockPattern}
+              onChange={(e) => setMockPattern(e.target.value)}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                type="number"
+                placeholder="Status (e.g. 503)"
+                value={mockStatus}
+                onChange={(e) => setMockStatus(e.target.value)}
+              />
+              <Input
+                type="number"
+                min={0}
+                max={30000}
+                placeholder="Delay ms"
+                value={mockDelay}
+                onChange={(e) => setMockDelay(e.target.value)}
+              />
+            </div>
+            <Textarea
+              rows={3}
+              className="font-mono text-xs"
+              value={mockBody}
+              onChange={(e) => setMockBody(e.target.value)}
+            />
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setMockOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Push mock rule</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Tabs>
   );
 });

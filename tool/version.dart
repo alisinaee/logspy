@@ -15,9 +15,19 @@
 import 'dart:io';
 
 const packages = [
+  'logspy_core',
   'logspy',
   'logspy_dio',
   'logspy_talker',
+  'logspy_logger',
+  'logspy_logging',
+  'logspy_bloc',
+  'logspy_riverpod',
+  'logspy_graphql',
+  'logspy_grpc',
+  'logspy_chopper',
+  'logspy_hive',
+  'logspy_drift',
   'logspy_mcp',
   'logspy_cli',
 ];
@@ -26,6 +36,15 @@ const packages = [
 const dependencies = {
   'logspy_dio': 'logspy',
   'logspy_talker': 'logspy',
+  'logspy_logger': 'logspy',
+  'logspy_logging': 'logspy',
+  'logspy_bloc': 'logspy',
+  'logspy_riverpod': 'logspy',
+  'logspy_graphql': 'logspy',
+  'logspy_grpc': 'logspy',
+  'logspy_chopper': 'logspy',
+  'logspy_hive': 'logspy',
+  'logspy_drift': 'logspy',
   'logspy_cli': 'logspy_mcp',
 };
 

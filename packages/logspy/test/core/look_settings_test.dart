@@ -34,7 +34,7 @@ void main() {
     expect(logspyStringDefaults['consoleEmpty'], own.consoleEmpty);
     expect(logspyStringDefaults['storageOff'], own.storageOff);
     for (final name in names) {
-      expect(source, matches(RegExp("\\b$name: pick\\(\\s*'$name',")), reason: name);
+      expect(source, matches(RegExp("\\b$name:\\s*pick\\(\\s*'$name',")), reason: name);
     }
   }, testOn: 'vm');
 

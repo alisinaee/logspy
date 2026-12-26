@@ -24,6 +24,8 @@ export interface Issue {
   count: number;
   devices: number;
   lastVersion: string;
+  resolvedVersion?: string;
+  screenshots?: number;
   spark: number[];
   /** Set by the demo relay only. */
   sample?: boolean;
@@ -59,10 +61,12 @@ export interface ReportEvent {
   device?: { id?: string; name?: string; os?: string; osVersion?: string };
   user?: string;
   sdk?: { name?: string; version?: string };
+  tags?: Record<string, string>;
+  screenshotId?: string;
 }
 
 export interface ReportSummary {
-  enabled: { errors: boolean; requests: boolean };
+  enabled: { errors: boolean; requests: boolean; autoScreenshot?: boolean };
   range: ReportRange;
   from: number;
   to: number;
@@ -88,6 +92,9 @@ export interface IssueQuery {
   q?: string;
   version?: string;
   os?: string;
+  user?: string;
+  tag?: string;
+  regressed?: boolean;
   range?: ReportRange;
   sort?: IssueSort;
   offset?: number;
@@ -107,6 +114,7 @@ export interface IssueDetail {
   versions: Named[];
   systems: Named[];
   deviceNames: Named[];
+  tags?: Record<string, Named[]>;
   events: Array<{
     id: string;
     time: number;
@@ -160,11 +168,94 @@ export const getIssueEvent = async (id: string, eventId: string) =>
     )
   ).data;
 
-export const setIssueStatus = async (ids: string[], status: IssueStatus) =>
+export const setIssueStatus = async (
+  ids: string[],
+  status: IssueStatus,
+  resolvedVersion?: string,
+) =>
   (
     await request.post<I.Response<{ changed: number }>>(
       '/reports/issues/status',
-      { data: { ids, status } },
+      {
+        data: resolvedVersion
+          ? { ids, status, resolvedVersion }
+          : { ids, status },
+      },
+    )
+  ).data;
+
+export interface ReleaseSummary {
+  version: string;
+  events: number;
+  devices: number;
+  issues: number;
+  openIssues: number;
+  newIssues: number;
+  regressedIssues: number;
+  firstSeen: number;
+  lastSeen: number;
+  spark: number[];
+}
+
+export const getReleases = async (params: {
+  project?: string;
+  range: ReportRange;
+}) =>
+  (
+    await request.get<
+      I.Response<{
+        range: ReportRange;
+        project: string;
+        releases: ReleaseSummary[];
+      }>
+    >('/reports/releases', { params: clean(params) })
+  ).data;
+
+export const mergeIssues = async (primaryId: string, mergeIds: string[]) =>
+  (
+    await request.post<I.Response<{ primaryId: string; merged: number }>>(
+      '/reports/issues/merge',
+      { data: { primaryId, mergeIds } },
+    )
+  ).data;
+
+export interface IssueScreenshot {
+  id: string;
+  issueId: string;
+  eventId?: string;
+  source: 'auto' | 'manual' | 'panel' | string;
+  caption?: string;
+  mimeType: string;
+  bytes: number;
+  time: number;
+  dataUrl?: string;
+}
+
+export const getIssueScreenshots = async (id: string) =>
+  (
+    await request.get<I.Response<IssueScreenshot[]>>(
+      `/reports/issues/${encodeURIComponent(id)}/screenshots`,
+      { params: { inline: '1' } },
+    )
+  ).data;
+
+export const uploadIssueScreenshot = async (
+  id: string,
+  body: { dataUrl: string; source?: string; caption?: string },
+) =>
+  (
+    await request.post<I.Response<IssueScreenshot>>(
+      `/reports/issues/${encodeURIComponent(id)}/screenshots`,
+      { data: body },
+    )
+  ).data;
+
+export const deleteIssueScreenshot = async (id: string, shotId: string) =>
+  (
+    await request.delete<I.Response<{ deleted: boolean }>>(
+      `/reports/issues/${encodeURIComponent(
+        id,
+      )}/screenshots/${encodeURIComponent(shotId)}`,
     )
   ).data;
 

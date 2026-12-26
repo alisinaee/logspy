@@ -34,6 +34,8 @@ Map<String, Object?> scrubEvent(Map<String, Object?> event, LogSpyScrubber rules
     if (event['message'] != null) 'message': text(event['message'], maxMessage),
     if (event['stack'] != null) 'stack': text(event['stack'], maxStack),
     if (event['route'] != null) 'route': text(event['route'], maxRoute),
+    if (event['screenshotCaption'] != null)
+      'screenshotCaption': text(event['screenshotCaption'], maxCrumbText),
     if (request is Map)
       'request': {
         ...request,

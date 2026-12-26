@@ -88,7 +88,8 @@ In the panel, move in the list with the arrow keys or `j` and `k`, open with Ent
 | Days kept | 30. Set `REPORTS_KEEP_DAYS` on the server, 1 to 365. |
 | Stored events | 100 per issue and 20,000 in all. The oldest are removed first; the counts stay right. |
 | Issues | 5,000 in all. Over that, the largest project loses its oldest ones first, resolved and ignored before open. |
-| Posts | 600 a minute from one address. Behind a reverse proxy all devices share this. |
+| Posts | 600 a minute from one address. Set `TRUST_PROXY=true` or a comma-separated IP/CIDR allowlist when running behind a reverse proxy so `X-Forwarded-For` is resolved safely. |
+| Ingest auth | Optional. Set `LOGSPY_INGEST_KEY` (global) or `LOGSPY_INGEST_KEYS=shop=key1,ops=key2` (per project) on the server, and `--dart-define=LOGSPY_INGEST_KEY=...` on the app. |
 | One post | 256 KB and 20 events. |
 | Text | Message 4,000 characters, stack 32,000, URL 2,000, route 500, each step 500, type and names 200. Longer text is cut. |
 

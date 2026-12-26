@@ -1,0 +1,42 @@
+name: logspy_graphql
+description: >-
+  Read-only GraphQL Link adapter for LOGSPY. Captures operation names,
+  variables, responses, and flags GraphQL errors even on HTTP 200.
+version: 1.4.0
+homepage: https://alisinaee.github.io/logspy/
+repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_graphql
+issue_tracker: https://github.com/alisinaee/logspy/issues
+documentation: https://alisinaee.github.io/logspy/docs/
+topics:
+  - graphql
+  - debugging
+  - inspector
+  - logging
+  - devtools
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  gql: '>=1.0.0 <2.0.0'
+  gql_exec: '>=1.0.0 <2.0.0'
+  gql_link: '>=1.0.0 <2.0.0'
+  logspy: ^1.4.0
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter
