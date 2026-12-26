@@ -570,6 +570,20 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
                   ),
                 ),
               ),
+            if (context.runtime.config.allowReports && context.runtime.endpoints.hasServer)
+              IconButton(
+                key: const ValueKey('logspy-viewer-report-issue'),
+                icon: const Icon(Icons.add_a_photo_outlined),
+                tooltip: s.reportIssue,
+                onPressed: () {
+                  final runtime = context.runtime;
+                  if (_tab == ViewerTab.errors && runtime.store.errors.isNotEmpty) {
+                    runtime.pendingIssueTitle =
+                        runtime.store.errors.last.text.split('\n').first.trim();
+                  }
+                  ui.openSheet(LogSpySheet.reportIssue);
+                },
+              ),
             if (!LogSpyScope.of(context).embedded)
               IconButton(
                   icon: const Icon(Icons.close), tooltip: s.close, onPressed: ui.closeViewer),

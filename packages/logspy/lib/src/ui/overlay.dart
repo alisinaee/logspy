@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import '../core/runtime.dart';
 import 'connection_sheet.dart';
 import 'floating_button.dart';
+import 'issue_report_sheet.dart';
 import 'mask.dart';
 import 'surroundings.dart';
 import 'settings_sheet.dart';
@@ -97,6 +98,7 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
     _sheetWasOpen = false;
     _theme = LogSpyThemeCache();
     widget.runtime.openViewerRequests.addListener(_onOpenRequest);
+    widget.runtime.openIssueReporterRequests.addListener(_onOpenIssueReporter);
     widget.runtime.lookChanges.addListener(_onLook);
     widget.runtime.screenshotCapture = _captureScreenshot;
     _listenForShortcuts();
@@ -107,6 +109,7 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
       runtime.screenshotCapture = null;
     }
     runtime.openViewerRequests.removeListener(_onOpenRequest);
+    runtime.openIssueReporterRequests.removeListener(_onOpenIssueReporter);
     runtime.lookChanges.removeListener(_onLook);
     _ui.dispose();
   }
@@ -140,6 +143,8 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
   }
 
   void _onOpenRequest() => _ui.openViewer();
+
+  void _onOpenIssueReporter() => _ui.openSheet(LogSpySheet.reportIssue);
 
   void _onLook() {
     _listenForShortcuts();
@@ -293,6 +298,8 @@ class _LogSpyLayer extends StatelessWidget {
                         const ConnectionSheet(key: ValueKey('logspy-connection')),
                       LogSpySheet.settings => const SettingsSheet(key: ValueKey('logspy-settings')),
                       LogSpySheet.upload => const UploadSheet(key: ValueKey('logspy-upload')),
+                      LogSpySheet.reportIssue =>
+                        const IssueReportSheet(key: ValueKey('logspy-report-issue')),
                     },
                     if (toastInFront) toast!,
                   ],

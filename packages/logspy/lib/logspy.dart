@@ -23,6 +23,7 @@ export 'src/core/logspy.dart' show LogSpy;
 export 'src/core/remote_settings.dart' show LogSpyRemoteSettings;
 export 'src/recording/last_run.dart' show LogSpyLastRun;
 export 'src/recording/test_bundle.dart' show LogSpyTestBundle;
+export 'src/reports/reporter.dart' show LogSpyIssueReportResult;
 export 'src/transport/socket.dart' show LogSpyConnection;
 export 'src/ui/customization.dart'
     show LogSpyBuiltInItem, LogSpyButton, LogSpyButtonState, LogSpyMenuItem, LogSpyTab, LogSpyUi;

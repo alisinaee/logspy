@@ -14,7 +14,7 @@ const _allowed = <String>{
   'monospace', 'Menlo', 'Consolas', 'Roboto Mono', 'Courier New', 'en', 'US',
   'data:image', 'text/plain', 'application/json', 'txt', 'har',
   // Keys, ids, placeholder names and words that come with the data.
-  'logspy.button.v1', 'left', 'data', 'name', 'count', 'time', 'error', 'server', 'title', 'status',
+  'logspy.button.v1', 'left', 'data', 'id', 'name', 'count', 'time', 'error', 'server', 'title', 'status',
   'path', 'pop', 'remove', 'close', 'console', 'network', 'routes', 'errors', 'storage',
   'system', 'all', '{count}', '{code}', ' : runtime.config.timeZone.label}',
   r'LOGSPY: $logspyVersion',

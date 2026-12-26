@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS issues (
 	title TEXT NOT NULL, culprit TEXT NOT NULL, message TEXT NOT NULL,
 	status TEXT NOT NULL DEFAULT 'open', regressed INTEGER NOT NULL DEFAULT 0,
 	first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,
-	first_version TEXT NOT NULL, last_version TEXT NOT NULL
+	first_version TEXT NOT NULL, last_version TEXT NOT NULL,
+	resolved_version TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS issues_project ON issues(project, status);
 CREATE INDEX IF NOT EXISTS issues_first ON issues(first_seen);
@@ -67,6 +68,18 @@ CREATE TABLE IF NOT EXISTS issue_notes (
 	id TEXT PRIMARY KEY, issue_id TEXT NOT NULL, text TEXT NOT NULL, time INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS issue_notes_issue ON issue_notes(issue_id, time);
+CREATE TABLE IF NOT EXISTS issue_screenshots (
+	id TEXT PRIMARY KEY, issue_id TEXT NOT NULL, event_id TEXT NOT NULL DEFAULT '',
+	source TEXT NOT NULL DEFAULT 'auto', caption TEXT NOT NULL DEFAULT '',
+	mime_type TEXT NOT NULL DEFAULT 'image/png', bytes INTEGER NOT NULL DEFAULT 0,
+	time INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS issue_screenshots_issue ON issue_screenshots(issue_id, time);
+CREATE TABLE IF NOT EXISTS event_tags (
+	issue_id TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, n INTEGER NOT NULL,
+	PRIMARY KEY (issue_id, k, v)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS event_tags_kv ON event_tags(k, v, issue_id);
 `
 
 type reportStore struct {
@@ -113,6 +126,8 @@ func (s *reportStore) open() (*sql.DB, *sql.DB, error) {
 			writer.Close()
 			return nil, nil, err
 		}
+		// Idempotent migration for existing databases created before resolved_version.
+		_, _ = writer.Exec(`ALTER TABLE issues ADD COLUMN resolved_version TEXT NOT NULL DEFAULT ''`)
 		reader, err := sql.Open("sqlite", dsn)
 		if err != nil {
 			writer.Close()
@@ -123,8 +138,14 @@ func (s *reportStore) open() (*sql.DB, *sql.DB, error) {
 	}
 	if now := s.now(); now.Sub(s.pruned) >= time.Hour {
 		// A failed prune (full or read-only disk) must not stop reading.
-		if err := write(s.writer, s.prune); err == nil {
+		var removedShots []string
+		if err := write(s.writer, func(tx *sql.Tx) error {
+			var pErr error
+			removedShots, pErr = s.prune(tx)
+			return pErr
+		}); err == nil {
 			s.pruned = now
+			s.cleanupScreenshotFiles(removedShots)
 			vacuum(s.writer)
 		}
 	}
@@ -169,12 +190,24 @@ func (s *reportStore) cutoff() int64 {
 	return s.now().Add(-time.Duration(s.keepDays) * 24 * time.Hour).UnixMilli()
 }
 
-func (s *reportStore) prune(tx *sql.Tx) error {
+func (s *reportStore) prune(tx *sql.Tx) ([]string, error) {
 	cutoff := s.cutoff()
+	var removedShots []string
+	rows, err := tx.Query("SELECT id FROM issue_screenshots WHERE time < ?", cutoff)
+	if err == nil {
+		for rows.Next() {
+			var id string
+			if scanErr := rows.Scan(&id); scanErr == nil {
+				removedShots = append(removedShots, id)
+			}
+		}
+		rows.Close()
+	}
 	for _, q := range []struct {
 		sql string
 		arg int64
 	}{
+		{"DELETE FROM issue_screenshots WHERE time < ?", cutoff},
 		{"DELETE FROM events WHERE time < ?", cutoff},
 		{"DELETE FROM stats WHERE hour < ?", cutoff / hourMs},
 		{"DELETE FROM devices WHERE hour < ?", cutoff / hourMs},
@@ -182,26 +215,35 @@ func (s *reportStore) prune(tx *sql.Tx) error {
 		{"DELETE FROM issues WHERE last_seen < ?", cutoff},
 	} {
 		if _, err := tx.Exec(q.sql, q.arg); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return nil
+	return removedShots, nil
 }
 
 // add stores the events and returns how many were taken; a repeated id is taken
 // (the device may drop it) but not counted again.
 func (s *reportStore) add(events []storedEvent) (int, error) {
-	accepted, _, err := s.addWithAlerts(events)
+	accepted, _, _, err := s.addWithAlertsAndIDs(events)
 	return accepted, err
 }
 
 func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, error) {
+	accepted, alerts, _, err := s.addWithAlertsAndIDs(events)
+	return accepted, alerts, err
+}
+
+func (s *reportStore) addWithAlertsAndIDs(events []storedEvent) (int, []issueAlert, []string, error) {
 	writer, _, err := s.open()
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	accepted := 0
 	var alerts []issueAlert
+	var issueIDs []string
+	seenIssues := map[string]bool{}
+	var removedShots []string
+	var createdShots []string
 	err = write(writer, func(tx *sql.Tx) error {
 		touched := map[string]bool{}
 		var rows int
@@ -217,13 +259,23 @@ func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, er
 				return err
 			}
 			accepted++
+			g := groupEvent(e.Project, e.reportEvent)
+			if !seenIssues[g.id] {
+				seenIssues[g.id] = true
+				issueIDs = append(issueIDs, g.id)
+			}
 			if n, _ := res.RowsAffected(); n == 0 {
 				continue
 			}
-			g := groupEvent(e.Project, e.reportEvent)
 			touched[g.id] = true
-			var prevStatus string
-			prevErr := tx.QueryRow("SELECT status FROM issues WHERE id = ?", g.id).Scan(&prevStatus)
+			var prevStatus, prevResolvedVer string
+			prevErr := tx.QueryRow("SELECT status, resolved_version FROM issues WHERE id = ?", g.id).Scan(&prevStatus, &prevResolvedVer)
+			shouldReopen := true
+			if prevErr == nil && prevStatus == "resolved" && prevResolvedVer != "" && e.App.Version != "" {
+				if compareVersions(e.App.Version, prevResolvedVer) <= 0 {
+					shouldReopen = false
+				}
+			}
 			if errors.Is(prevErr, sql.ErrNoRows) {
 				alerts = append(alerts, issueAlert{
 					Event:   "issue.new",
@@ -234,7 +286,7 @@ func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, er
 					Message: e.Message,
 					Version: e.App.Version,
 				})
-			} else if prevErr == nil && prevStatus == "resolved" {
+			} else if prevErr == nil && prevStatus == "resolved" && shouldReopen {
 				alerts = append(alerts, issueAlert{
 					Event:   "issue.regressed",
 					IssueID: g.id,
@@ -245,7 +297,12 @@ func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, er
 					Version: e.App.Version,
 				})
 			}
-			// The newest event describes the issue; a resolved one comes back.
+			reopenFlag := 0
+			if shouldReopen {
+				reopenFlag = 1
+			}
+			// The newest event describes the issue; a resolved one comes back unless
+			// resolved in a version newer than or equal to the event's app version.
 			if _, err := tx.Exec(`INSERT INTO issues
 				(id, project, kind, title, culprit, message, first_seen, last_seen, first_version, last_version)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -257,12 +314,33 @@ func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, er
 					first_version = CASE WHEN excluded.first_seen < first_seen THEN excluded.first_version ELSE first_version END,
 					first_seen = MIN(first_seen, excluded.first_seen),
 					last_seen = MAX(last_seen, excluded.last_seen),
-					regressed = CASE WHEN status = 'resolved' THEN 1 ELSE regressed END,
-					status = CASE WHEN status = 'resolved' THEN 'open' ELSE status END`,
+					regressed = CASE WHEN status = 'resolved' AND ? = 1 THEN 1 ELSE regressed END,
+					status = CASE WHEN status = 'resolved' AND ? = 1 THEN 'open' ELSE status END,
+					resolved_version = CASE WHEN status = 'resolved' AND ? = 1 THEN '' ELSE resolved_version END`,
 				g.id, e.Project, e.Kind, g.title, g.culprit, e.Message, e.Time, e.Time,
-				e.App.Version, e.App.Version); err != nil {
+				e.App.Version, e.App.Version, reopenFlag, reopenFlag, reopenFlag); err != nil {
 				return err
 			}
+			var pendingShot *issueScreenshot
+			var pendingData []byte
+			if strings.TrimSpace(e.Screenshot) != "" {
+				if data, mime, decErr := decodeScreenshotDataURL(e.Screenshot); decErr == nil {
+					shot := issueScreenshot{
+						ID:       randomHexID(),
+						IssueID:  g.id,
+						EventID:  e.ID,
+						Source:   normalizeScreenshotSource(e.ScreenshotSource),
+						Caption:  cut(strings.TrimSpace(e.ScreenshotCaption), maxReportCrumbLen),
+						MimeType: mime,
+						Bytes:    len(data),
+						Time:     e.Time,
+					}
+					pendingShot = &shot
+					pendingData = data
+					e.ScreenshotID = shot.ID
+				}
+			}
+			e.Screenshot = ""
 			payload, err := json.Marshal(e)
 			if err != nil {
 				return err
@@ -274,7 +352,18 @@ func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, er
 				e.User, string(payload)); err != nil {
 				return err
 			}
+			if pendingShot != nil {
+				trimmed, err := s.insertScreenshotTx(tx, *pendingShot, pendingData)
+				if err != nil {
+					return err
+				}
+				createdShots = append(createdShots, pendingShot.ID)
+				removedShots = append(removedShots, trimmed...)
+			}
 			if err := s.count(tx, g.id, e, &rows); err != nil {
+				return err
+			}
+			if err := upsertTagsTx(tx, g.id, e.Tags, e.Count); err != nil {
 				return err
 			}
 		}
@@ -292,13 +381,17 @@ func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, er
 			ORDER BY rowid DESC LIMIT -1 OFFSET ?)`, s.seenIDs); err != nil {
 			return err
 		}
-		return s.capIssues(tx)
+		droppedShots, err := s.capIssues(tx)
+		removedShots = append(removedShots, droppedShots...)
+		return err
 	})
 	if err != nil {
-		return 0, nil, err
+		s.cleanupScreenshotFiles(createdShots)
+		return 0, nil, nil, err
 	}
+	s.cleanupScreenshotFiles(removedShots)
 	vacuum(writer)
-	return accepted, alerts, nil
+	return accepted, alerts, issueIDs, nil
 }
 
 // count adds an event to the hourly stats. Past the device cap of its issue a
@@ -346,10 +439,11 @@ func (s *reportStore) count(tx *sql.Tx, issueID string, e storedEvent, rows *int
 // capIssues removes issues over the cap, each from the project that has the
 // most, so one project cannot push the others out. Closed ones go first, then
 // the longest quiet.
-func (s *reportStore) capIssues(tx *sql.Tx) error {
+func (s *reportStore) capIssues(tx *sql.Tx) ([]string, error) {
 	var total int
+	var removedShots []string
 	if err := tx.QueryRow("SELECT COUNT(*) FROM issues").Scan(&total); err != nil {
-		return err
+		return nil, err
 	}
 	for ; total > s.issues; total-- {
 		var id string
@@ -357,51 +451,68 @@ func (s *reportStore) capIssues(tx *sql.Tx) error {
 			(SELECT project FROM issues GROUP BY project ORDER BY COUNT(*) DESC, project LIMIT 1)
 			ORDER BY status = 'open', last_seen, id LIMIT 1`).Scan(&id)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if _, err := dropIssue(tx, id); err != nil {
-			return err
+		_, shots, err := dropIssue(tx, id)
+		removedShots = append(removedShots, shots...)
+		if err != nil {
+			return nil, err
 		}
 	}
-	return nil
+	return removedShots, nil
 }
 
 // dropIssue reports whether there was such an issue. Its event ids stay in seen.
-func dropIssue(tx *sql.Tx, id string) (bool, error) {
-	for _, table := range []string{"events", "stats", "devices"} {
+func dropIssue(tx *sql.Tx, id string) (bool, []string, error) {
+	var removedShots []string
+	rows, err := tx.Query("SELECT id FROM issue_screenshots WHERE issue_id = ?", id)
+	if err == nil {
+		for rows.Next() {
+			var shotID string
+			if scanErr := rows.Scan(&shotID); scanErr == nil {
+				removedShots = append(removedShots, shotID)
+			}
+		}
+		rows.Close()
+	}
+	for _, table := range []string{"events", "stats", "devices", "issue_screenshots", "event_tags"} {
 		if _, err := tx.Exec("DELETE FROM "+table+" WHERE issue_id = ?", id); err != nil {
-			return false, err
+			return false, nil, err
 		}
 	}
 	res, err := tx.Exec("DELETE FROM issues WHERE id = ?", id)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	n, _ := res.RowsAffected()
-	return n > 0, nil
+	return n > 0, removedShots, nil
 }
 
 type reportFilter struct {
 	project, kind, q, version, os, status, sort, rangeName string
+	user, tagKey, tagVal                                   string
+	regressedOnly                                          bool
 	from, to, span, bucketMs                               int64
 	offset, limit                                          int
 }
 
 type reportIssue struct {
-	ID          string  `json:"id"`
-	Project     string  `json:"project"`
-	Kind        string  `json:"kind"`
-	Title       string  `json:"title"`
-	Culprit     string  `json:"culprit"`
-	Message     string  `json:"message"`
-	Status      string  `json:"status"`
-	Regressed   bool    `json:"regressed"`
-	FirstSeen   int64   `json:"firstSeen"`
-	LastSeen    int64   `json:"lastSeen"`
-	Count       int     `json:"count"`
-	Devices     int     `json:"devices"`
-	LastVersion string  `json:"lastVersion"`
-	Spark       [24]int `json:"spark"`
+	ID              string  `json:"id"`
+	Project         string  `json:"project"`
+	Kind            string  `json:"kind"`
+	Title           string  `json:"title"`
+	Culprit         string  `json:"culprit"`
+	Message         string  `json:"message"`
+	Status          string  `json:"status"`
+	Regressed       bool    `json:"regressed"`
+	FirstSeen       int64   `json:"firstSeen"`
+	LastSeen        int64   `json:"lastSeen"`
+	Count           int     `json:"count"`
+	Devices         int     `json:"devices"`
+	LastVersion     string  `json:"lastVersion"`
+	ResolvedVersion string  `json:"resolvedVersion,omitempty"`
+	Screenshots     int     `json:"screenshots"`
+	Spark           [24]int `json:"spark"`
 }
 
 type nameCount struct {
@@ -435,6 +546,22 @@ func (f reportFilter) scope(from, to int64) (string, []any) {
 			args = append(args, c.value)
 		}
 	}
+	if f.user != "" {
+		query += ` AND EXISTS (SELECT 1 FROM events e WHERE e.issue_id = i.id AND e.user = ?)`
+		args = append(args, f.user)
+	}
+	if f.tagKey != "" {
+		if f.tagVal != "" {
+			query += ` AND EXISTS (SELECT 1 FROM event_tags t WHERE t.issue_id = i.id AND t.k = ? AND t.v = ?)`
+			args = append(args, f.tagKey, f.tagVal)
+		} else {
+			query += ` AND EXISTS (SELECT 1 FROM event_tags t WHERE t.issue_id = i.id AND t.k = ?)`
+			args = append(args, f.tagKey)
+		}
+	}
+	if f.regressedOnly {
+		query += ` AND i.regressed = 1`
+	}
 	if f.q != "" {
 		like := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(f.q) + "%"
 		query += ` AND (i.title LIKE ? ESCAPE '\' OR i.culprit LIKE ? ESCAPE '\' OR i.message LIKE ? ESCAPE '\')`
@@ -444,11 +571,11 @@ func (f reportFilter) scope(from, to int64) (string, []any) {
 }
 
 const issueColumns = `i.id, i.project, i.kind, i.title, i.culprit, i.message, i.status, i.regressed,
-	i.first_seen, i.last_seen, i.last_version`
+	i.first_seen, i.last_seen, i.last_version, i.resolved_version`
 
 func scanIssue(row interface{ Scan(...any) error }, i *reportIssue, more ...any) error {
 	return row.Scan(append([]any{&i.ID, &i.Project, &i.Kind, &i.Title, &i.Culprit, &i.Message, &i.Status,
-		&i.Regressed, &i.FirstSeen, &i.LastSeen, &i.LastVersion}, more...)...)
+		&i.Regressed, &i.FirstSeen, &i.LastSeen, &i.LastVersion, &i.ResolvedVersion}, more...)...)
 }
 
 // each runs a query and hands every row to scan.
@@ -485,6 +612,17 @@ func issuesIn(db *sql.DB, f reportFilter, status, order string, limit, offset in
 	})
 	if err != nil {
 		return nil, err
+	}
+	if len(items) > 0 {
+		ids := make([]string, len(items))
+		for i, item := range items {
+			ids[i] = item.ID
+		}
+		if counts, cErr := screenshotCounts(db, ids); cErr == nil {
+			for i := range items {
+				items[i].Screenshots = counts[items[i].ID]
+			}
+		}
 	}
 	return items, sparks(db, f, items)
 }
@@ -691,14 +829,15 @@ type eventRow struct {
 }
 
 type reportDetail struct {
-	Issue        reportIssue     `json:"issue"`
-	FirstVersion string          `json:"firstVersion"`
-	Series       []countPoint    `json:"series"`
-	Versions     []nameCount     `json:"versions"`
-	Systems      []nameCount     `json:"systems"`
-	DeviceNames  []nameCount     `json:"deviceNames"`
-	Events       []eventRow      `json:"events"`
-	Latest       json.RawMessage `json:"latest"` // null when every event was pruned
+	Issue        reportIssue            `json:"issue"`
+	FirstVersion string                 `json:"firstVersion"`
+	Series       []countPoint           `json:"series"`
+	Versions     []nameCount            `json:"versions"`
+	Systems      []nameCount            `json:"systems"`
+	DeviceNames  []nameCount            `json:"deviceNames"`
+	Tags         map[string][]nameCount `json:"tags,omitempty"`
+	Events       []eventRow             `json:"events"`
+	Latest       json.RawMessage        `json:"latest"` // null when every event was pruned
 }
 
 func (s *reportStore) detail(id string, f reportFilter) (reportDetail, error) {
@@ -728,6 +867,9 @@ func (s *reportStore) detail(id string, f reportFilter) (reportDetail, error) {
 		return out, err
 	}
 	out.Issue = one[0]
+	if counts, cErr := screenshotCounts(db, []string{id}); cErr == nil {
+		out.Issue.Screenshots = counts[id]
+	}
 	for at := f.from; at < f.from+f.span; at += f.bucketMs {
 		out.Series = append(out.Series, countPoint{T: at})
 	}
@@ -749,6 +891,9 @@ func (s *reportStore) detail(id string, f reportFilter) (reportDetail, error) {
 		if *dst, err = names(db, column, where, args, 50); err != nil {
 			return out, err
 		}
+	}
+	if tags, tErr := loadIssueTags(db, id); tErr == nil && len(tags) > 0 {
+		out.Tags = tags
 	}
 	// The events are not cut to the range: an old issue still shows its last ones.
 	err = each(db, `SELECT id, time, count, version, os, device, device_id, user FROM events
@@ -790,6 +935,13 @@ func (s *reportStore) event(issueID, eventID string) (json.RawMessage, error) {
 
 // setStatus is what a person decided, so it also clears "came back".
 func (s *reportStore) setStatus(ids []string, status string) (int, error) {
+	return s.setStatusWithVersion(ids, status, "")
+}
+
+// setStatusWithVersion updates issue statuses. When status is "resolved",
+// resolvedVersion ("current" uses each issue's last_version) guards against
+// old offline devices reopening fixed issues.
+func (s *reportStore) setStatusWithVersion(ids []string, status, resolvedVersion string) (int, error) {
 	writer, _, err := s.open()
 	if err != nil {
 		return 0, err
@@ -797,9 +949,19 @@ func (s *reportStore) setStatus(ids []string, status string) (int, error) {
 	changed := 0
 	err = write(writer, func(tx *sql.Tx) error {
 		for _, id := range ids {
-			res, err := tx.Exec("UPDATE issues SET status = ?, regressed = 0 WHERE id = ? AND status != ?", status, id, status)
-			if err != nil {
-				return err
+			var res sql.Result
+			var execErr error
+			if status == "resolved" {
+				if resolvedVersion == "current" {
+					res, execErr = tx.Exec("UPDATE issues SET status = 'resolved', regressed = 0, resolved_version = last_version WHERE id = ?", id)
+				} else {
+					res, execErr = tx.Exec("UPDATE issues SET status = 'resolved', regressed = 0, resolved_version = ? WHERE id = ?", resolvedVersion, id)
+				}
+			} else {
+				res, execErr = tx.Exec("UPDATE issues SET status = ?, regressed = 0, resolved_version = '' WHERE id = ? AND status != ?", status, id, status)
+			}
+			if execErr != nil {
+				return execErr
 			}
 			n, _ := res.RowsAffected()
 			changed += int(n)
@@ -819,9 +981,11 @@ func (s *reportStore) delete(ids []string) (int, error) {
 		return 0, err
 	}
 	deleted := 0
+	var removedShots []string
 	err = write(writer, func(tx *sql.Tx) error {
 		for _, id := range ids {
-			found, err := dropIssue(tx, id)
+			found, shots, err := dropIssue(tx, id)
+			removedShots = append(removedShots, shots...)
 			if err != nil {
 				return err
 			}
@@ -834,6 +998,7 @@ func (s *reportStore) delete(ids []string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	s.cleanupScreenshotFiles(removedShots)
 	vacuum(writer)
 	return deleted, nil
 }

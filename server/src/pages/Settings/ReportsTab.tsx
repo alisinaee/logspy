@@ -6,10 +6,11 @@ import { MAX_BREADCRUMBS } from './settings-model';
 export interface ReportsSettings {
   errors: boolean | null;
   requests: boolean | null;
+  autoScreenshot: boolean | null;
   breadcrumbs: number | null;
 }
 
-const SWITCHES = ['errors', 'requests'] as const;
+const SWITCHES = ['errors', 'requests', 'autoScreenshot'] as const;
 
 export const ReportsTab = ({
   reports,
@@ -38,6 +39,11 @@ export const ReportsTab = ({
         defaultValue: 'Store failed requests',
       }),
     ),
+    autoScreenshot: String(
+      t('settings.reports.autoScreenshot', {
+        defaultValue: 'Auto-screenshot on issue',
+      }),
+    ),
   };
 
   return (
@@ -45,7 +51,12 @@ export const ReportsTab = ({
       title={t('settings.reports.title', {
         defaultValue: 'What devices report',
       })}
-      keys={['reports.errors', 'reports.requests', 'reports.breadcrumbs']}
+      keys={[
+        'reports.errors',
+        'reports.requests',
+        'reports.autoScreenshot',
+        'reports.breadcrumbs',
+      ]}
     >
       {SWITCHES.map((key) => (
         <SettingRow
