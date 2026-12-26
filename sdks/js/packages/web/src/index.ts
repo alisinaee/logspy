@@ -170,7 +170,7 @@ export function initLogSpyWeb(config: LogSpyWebConfig): LogSpyWebHandle {
   }
 
   if (config.captureRoutes !== false && typeof window !== 'undefined' && typeof history !== 'undefined') {
-    const emitRoute = (op: string) => {
+    const emitRoute = (op: 'push' | 'pop' | 'replace' | 'remove') => {
       try {
         client.route(op, 'page', location.pathname, location.pathname + location.search);
       } catch {
