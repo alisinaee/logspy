@@ -15,6 +15,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 - Added: collapsible **Tree / Raw** JSON viewer and inline search inside request and response body cards on the device.
 - Added: optional `LogSpyConfig.ingestKey` (`--dart-define=LOGSPY_INGEST_KEY=...`) sent as `X-LogSpy-Key` on settings fetches and report posts, and added `x-logspy-key` to default redacted headers.
 - Added: four companion packages sharing the workspace version: `logspy_logger`, `logspy_logging`, `logspy_bloc`, and `logspy_riverpod`.
+- Fixed: widened dependency lower bounds (`web_socket_channel >=2.4.0`, `share_plus >=7.2.0`, `package_info_plus >=4.0.0`, `device_info_plus >=9.0.0`, `web >=0.5.1`) so `flutter pub get` resolves in apps pinned to older major versions ([#88](https://github.com/alisinaee/logspy/issues/88)).
 
 ## 1.4.0 - 2026-12-26
 
