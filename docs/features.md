@@ -63,7 +63,12 @@ A device can stay silent until a tester switches it on. The device remembers the
 
 ### Recordings
 
-Start a recording, reproduce the bug, save it with a note. The team replays it later, even when the device is off. LOGSPY can also keep the logs of a run that crashed.
+There are two ways to send a bug to your team:
+
+- **Upload from the phone:** tap the **LS** button, then **Upload logs**, write a note and upload. The device already has its latest logs, so nothing has to be started before the bug.
+- **Record a bug:** start a recording, reproduce the bug, save it with a note.
+
+The team replays it later in the panel, even when the device is off, and can play it step by step on the [flow map](#screens). LOGSPY can also keep the logs of a run that crashed.
 
 ![A recording started, saved with a note and opened again](assets/features/recording.gif)
 

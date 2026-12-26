@@ -133,6 +133,8 @@ Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs
 
 On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. The link stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret.
 
+A tester can also send the logs with no panel open: **LS** button, then **Upload logs**. See [Recordings](recordings.md#in-short).
+
 To change what the app captures, hides and shows without a new build, open `/#/settings`. See [Admin Panel](admin-panel.md).
 
 To keep errors on the server after a device disconnects, open **Overview** and press **Turn on reports**. It needs a panel password, a newer server and a LOGSPY newer than 1.2.0 in the app. See [Reports](reports.md).
