@@ -91,6 +91,8 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
     final store = runtime.store;
     final s = context.ls;
     final look = context.look;
+    // Without a server there is nothing to record for, link to or upload to.
+    final hasServer = runtime.endpoints.hasServer;
     bool shows(LogSpyBuiltInItem item) => !look.hiddenMenuItems.contains(item);
     return LsSheet(
       title: look.title ?? 'LOGSPY',
@@ -136,7 +138,7 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
                     onChanged: runtime.setTracking,
                   ),
                 ),
-              if (shows(LogSpyBuiltInItem.recording)) ...[
+              if (shows(LogSpyBuiltInItem.recording) && (hasServer || started != null)) ...[
                 const SizedBox(height: 4),
                 if (started == null)
                   LsAction(
@@ -159,21 +161,29 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        _status(s, state, runtime.endpoints.server),
+                        hasServer ? _status(s, state, runtime.endpoints.server) : s.onDeviceOnly,
                         style: TextStyle(
                             color: t.foreground, fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
                 ),
+              if (!hasServer && shows(LogSpyBuiltInItem.status)) ...[
+                const SizedBox(height: 4),
+                Text(
+                  s.onDeviceOnlyHint,
+                  style: TextStyle(color: t.mutedForeground, fontSize: 12.5),
+                ),
+              ],
               if (shows(LogSpyBuiltInItem.details)) ...[
                 const SizedBox(height: 10),
                 LsKv(s.project, runtime.config.project),
-                LsKv(s.room, runtime.socket.room?.address ?? s.roomNotCreated,
-                    code: runtime.socket.room != null),
+                if (hasServer)
+                  LsKv(s.room, runtime.socket.room?.address ?? s.roomNotCreated,
+                      code: runtime.socket.room != null),
                 LsKv(s.version, logspyVersion),
               ],
-              if (shows(LogSpyBuiltInItem.debugLink)) ...[
+              if (hasServer && shows(LogSpyBuiltInItem.debugLink)) ...[
                 const SizedBox(height: 8),
                 LsAction(
                   icon: Icons.link,
@@ -240,7 +250,7 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
                   onPressed: () => ui.openSheet(LogSpySheet.settings),
                 ),
               ],
-              if (started == null && shows(LogSpyBuiltInItem.upload)) ...[
+              if (hasServer && started == null && shows(LogSpyBuiltInItem.upload)) ...[
                 const SizedBox(height: 8),
                 LsAction(
                   icon: Icons.cloud_upload_outlined,

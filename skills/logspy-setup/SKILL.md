@@ -7,7 +7,8 @@ description: Adds LOGSPY remote debugging to a Flutter app - dependencies, main.
 
 LOGSPY sends a Flutter app's console, errors, network calls and navigation to a
 LOGSPY server, where a browser panel shows them live. It is off unless
-the build sets `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`.
+the build sets `LOGSPY_ENABLED=true`. `LOGSPY_SERVER=host:port` adds the panel;
+without it (LOGSPY newer than 1.3.0) the logs stay in the on-device viewer.
 
 Work in the app's folder (the one with `pubspec.yaml` and `lib/main.dart`).
 

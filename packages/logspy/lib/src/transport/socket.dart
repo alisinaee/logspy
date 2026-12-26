@@ -158,10 +158,11 @@ class LogSpySocket {
 
   late final LogSpyMessageHistory _history = LogSpyMessageHistory(limit: historyLimit);
 
-  /// Connects with [deviceName] as the room name. Safe to call again.
+  /// Connects with [deviceName] as the room name. Safe to call again. Without
+  /// a server it stays [LogSpyConnection.off].
   void start(String deviceName) {
     _deviceName = deviceName;
-    if (!_stopped) return;
+    if (!_stopped || !endpoints.hasServer) return;
     _stopped = false;
     unawaited(_connect());
   }
@@ -205,6 +206,8 @@ class LogSpySocket {
   /// messages the panel asks for again anyway, such as `client-info`. An
   /// [important] one, a page step or an error, is not pushed out by the others.
   void broadcast(Map<String, Object?> message, {bool keep = true, bool important = false}) {
+    // Nobody can ever ask for it.
+    if (!endpoints.hasServer) return;
     final frame = broadcastFrame(message);
     if (keep) _history.add(frame, important: important);
     if (state.value == LogSpyConnection.online) _send(frame);

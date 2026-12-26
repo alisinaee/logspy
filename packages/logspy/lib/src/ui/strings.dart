@@ -29,6 +29,7 @@ class LogSpyStrings {
     this.buttonConnecting = 'connecting',
     this.buttonOffline = 'offline',
     this.buttonOff = 'off',
+    this.buttonOnDevice = 'on this device only',
     this.buttonRecording = 'recording',
     this.buttonTrackingOff = 'tracking off',
     this.trackDevice = 'Track this device',
@@ -41,6 +42,9 @@ class LogSpyStrings {
     this.connecting = 'Connecting…',
     this.offlineRetrying = 'Offline, retrying',
     this.notConnected = 'LOGSPY is not connected',
+    this.onDeviceOnly = 'On this device only',
+    this.onDeviceOnlyHint =
+        'To watch it in a browser, start a LOGSPY server and set LOGSPY_SERVER.',
     this.project = 'Project',
     this.room = 'Room',
     this.version = 'LOGSPY',
@@ -248,6 +252,9 @@ class LogSpyStrings {
   /// Floating button, read by screen readers: `off`
   final String buttonOff;
 
+  /// Read aloud for the button when no server is set.
+  final String buttonOnDevice;
+
   /// Floating button, read by screen readers: `recording`
   final String buttonRecording;
 
@@ -283,6 +290,12 @@ class LogSpyStrings {
 
   /// The sheet: `LOGSPY is not connected`
   final String notConnected;
+
+  /// The sheet, when no server is set: `On this device only`
+  final String onDeviceOnly;
+
+  /// The sheet, when no server is set: how to add one.
+  final String onDeviceOnlyHint;
 
   /// The sheet: `Project`
   final String project;
@@ -795,6 +808,7 @@ class LogSpyStrings {
       buttonConnecting: pick('buttonConnecting', buttonConnecting),
       buttonOffline: pick('buttonOffline', buttonOffline),
       buttonOff: pick('buttonOff', buttonOff),
+      buttonOnDevice: pick('buttonOnDevice', buttonOnDevice),
       buttonRecording: pick('buttonRecording', buttonRecording),
       buttonTrackingOff: pick('buttonTrackingOff', buttonTrackingOff),
       trackDevice: pick('trackDevice', trackDevice),
@@ -807,6 +821,8 @@ class LogSpyStrings {
       connecting: pick('connecting', connecting),
       offlineRetrying: pick('offlineRetrying', offlineRetrying),
       notConnected: pick('notConnected', notConnected),
+      onDeviceOnly: pick('onDeviceOnly', onDeviceOnly),
+      onDeviceOnlyHint: pick('onDeviceOnlyHint', onDeviceOnlyHint),
       project: pick('project', project),
       room: pick('room', room),
       version: pick('version', version),
