@@ -1,0 +1,40 @@
+name: logspy_hive
+description: >-
+  Read-only Hive storage provider for LOGSPY. Inspect Hive boxes in the
+  on-device viewer and web panel with automatic secret redaction.
+version: 1.4.0
+homepage: https://alisinaee.github.io/logspy/
+repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_hive
+issue_tracker: https://github.com/alisinaee/logspy/issues
+documentation: https://alisinaee.github.io/logspy/docs/
+topics:
+  - hive
+  - storage
+  - debugging
+  - devtools
+  - logging
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  hive: '>=2.2.3 <3.0.0'
+  logspy: ^1.4.0
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter

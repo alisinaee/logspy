@@ -80,6 +80,34 @@ LogSpyTalker.attach(talker);
 
 Logs from `talker_riverpod_logger` and `talker_bloc_logger` go through the same Talker, so they arrive the same way. Attach the Talker once and pass it to those loggers as usual.
 
+## `package:logger`, `package:logging`, Bloc and Riverpod
+
+If you do not use Talker, use the dedicated read-only adapters:
+
+These packages are new and come with the next release. They are not on pub.dev yet.
+
+```bash
+flutter pub add logspy_logger logspy_logging logspy_bloc logspy_riverpod
+```
+
+```dart
+// package:logger
+final logger = Logger(output: LogSpyLogOutput(inner: ConsoleOutput()));
+
+// package:logging
+final link = LogSpyLogging.attach(); // defaults to Logger.root
+
+// package:bloc
+Bloc.observer = LogSpyBlocObserver(inner: MyExistingObserver());
+
+// package:riverpod (2.x)
+ProviderScope(observers: const [LogSpyProviderObserver()], child: const MyApp());
+```
+
+## Custom storage providers & `SharedPreferencesAsync`
+
+By default LOGSPY inspects legacy `SharedPreferences`. To also read `SharedPreferencesAsync`, enable `LogSpyCapture(sharedPreferencesAsync: true)` or register `LogSpyAsyncSharedPreferencesProvider`. For other stores (Hive, Drift, custom caches), implement `LogSpyStorageProvider` and call `LogSpyIntegration.registerStorageProvider(provider)`. Every key and value is passed through LOGSPY's redaction rules automatically.
+
 ## Sentry
 
 `LogSpy.run` goes outermost. Sentry goes inside:

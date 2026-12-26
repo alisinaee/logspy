@@ -131,6 +131,124 @@ String fullExport(LogSpyRuntime runtime, {List<MapEntry<String, String>> storage
   return out.toString();
 }
 
+List<T> _tail<T>(Iterable<T> items, int max) {
+  final list = items is List<T> ? items : items.toList();
+  return list.length <= max ? list : list.sublist(list.length - max);
+}
+
+/// Concise Markdown bug report ready to paste into GitHub, Jira, or Slack.
+String markdownBugReport(
+  LogSpyRuntime runtime, {
+  List<MapEntry<String, String>> storage = const [],
+}) {
+  final store = runtime.store;
+  final zone = runtime.timeZone;
+  final zoneLabel = zone.isLocal ? '' : ' ${zone.label}';
+  final out = StringBuffer()
+    ..writeln('# Bug Report')
+    ..writeln()
+    ..writeln('- **Time:** ${formatDateTime(runtime, DateTime.now())}$zoneLabel')
+    ..writeln('- **Project:** ${runtime.config.project}')
+    ..writeln('- **LOGSPY:** $logspyVersion');
+
+  final system = runtime.system?.refreshed();
+  if (system != null) {
+    final app = system.sections['App'];
+    if (app != null && app.isNotEmpty) {
+      final summary = app.entries.map((e) => '${e.key}: ${e.value}').join(', ');
+      out.writeln('- **App:** $summary');
+    }
+    final device = system.sections['Device'];
+    if (device != null && device.isNotEmpty) {
+      final summary = device.entries
+          .where((e) => e.key == 'Model' || e.key == 'OS' || e.key == 'Brand')
+          .map((e) => e.value)
+          .join(' ');
+      if (summary.isNotEmpty) out.writeln('- **Device:** $summary');
+    }
+    if (system.os.isNotEmpty) {
+      out.writeln('- **OS:** ${system.os} ${system.osVersion}'.trimRight());
+    }
+  }
+
+  final errors = _tail(store.errors, 10);
+  out
+    ..writeln()
+    ..writeln('## Recent Errors (${errors.length})');
+  if (errors.isEmpty) {
+    out.writeln('_None_');
+  } else {
+    for (final e in errors) {
+      final tag = e.tag == null ? '' : ' [${e.tag}]';
+      out.writeln('- `[${formatClock(runtime, e.time)}]`$tag ${e.text}');
+      final stack = e.stackTrace;
+      if (stack != null && stack.isNotEmpty) {
+        out
+          ..writeln('```')
+          ..writeln(stack.trimRight())
+          ..writeln('```');
+      }
+    }
+  }
+
+  final failed = _tail(
+    store.requests.where((r) => store.showsRequest(r) && r.isFailed),
+    15,
+  );
+  out
+    ..writeln()
+    ..writeln('## Failed Requests (${failed.length})');
+  if (failed.isEmpty) {
+    out.writeln('_None_');
+  } else {
+    for (final r in failed) {
+      final status = r.status > 0 ? '${r.status}' : (r.error ?? 'failed');
+      final ms = r.duration == null ? '-' : '${r.duration!.inMilliseconds}ms';
+      out.writeln('- `${r.method}` `${r.url}` — **$status** ($ms)');
+    }
+  }
+
+  final routes = _tail(store.routes, 20);
+  out
+    ..writeln()
+    ..writeln('## Navigation Trail (${routes.length})');
+  if (routes.isEmpty) {
+    out.writeln('_None_');
+  } else {
+    for (final r in routes) {
+      final address = r.address.isEmpty ? '' : ' `${r.address}`';
+      out.writeln(
+          '- `[${formatClock(runtime, r.time)}]` ${r.operation} ${r.kind} ${r.name}$address');
+    }
+  }
+
+  final logs = _tail(store.logs, 30);
+  out
+    ..writeln()
+    ..writeln('## Recent Console (${logs.length})');
+  if (logs.isEmpty) {
+    out.writeln('_None_');
+  } else {
+    out.writeln('```');
+    for (final l in logs) {
+      final tag = l.tag == null ? '' : ' [${l.tag}]';
+      out.writeln('[${formatClock(runtime, l.time)}] ${l.level.name.toUpperCase()}$tag ${l.text}');
+    }
+    out.writeln('```');
+  }
+
+  if (storage.isNotEmpty) {
+    out
+      ..writeln()
+      ..writeln('## Storage (${storage.length})');
+    for (final entry in _tail(storage, 25)) {
+      out.writeln('- `${entry.key}`: `${entry.value}`');
+    }
+  }
+
+  return out.toString().trimRight();
+}
+
 /// Saves or shares [content] as a text file, or as a HAR file with [har].
 /// Never throws.
 Future<void> exportToDevice(

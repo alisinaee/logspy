@@ -242,12 +242,33 @@ class _ConnectionSheetState extends State<ConnectionSheet> {
                     primary: true,
                     onPressed: ui.openViewer),
               ],
-              if (shows(LogSpyBuiltInItem.settings)) ...[
+              if (shows(LogSpyBuiltInItem.settings) ||
+                  (hasServer && runtime.config.allowReports)) ...[
                 const SizedBox(height: 8),
-                LsAction(
-                  icon: Icons.tune,
-                  label: s.settings,
-                  onPressed: () => ui.openSheet(LogSpySheet.settings),
+                Row(
+                  children: [
+                    if (shows(LogSpyBuiltInItem.settings))
+                      Expanded(
+                        child: LsAction(
+                          icon: Icons.tune,
+                          label: s.settings,
+                          onPressed: () => ui.openSheet(LogSpySheet.settings),
+                        ),
+                      ),
+                    if (shows(LogSpyBuiltInItem.settings) &&
+                        hasServer &&
+                        runtime.config.allowReports)
+                      const SizedBox(width: 8),
+                    if (hasServer && runtime.config.allowReports)
+                      Expanded(
+                        child: LsAction(
+                          key: const ValueKey('logspy-open-report-issue'),
+                          icon: Icons.add_a_photo_outlined,
+                          label: s.reportIssue,
+                          onPressed: () => ui.openSheet(LogSpySheet.reportIssue),
+                        ),
+                      ),
+                  ],
                 ),
               ],
               if (hasServer && started == null && shows(LogSpyBuiltInItem.upload)) ...[

@@ -919,6 +919,7 @@ function mergeDemoProject(globalRaw: DemoSettingsData, overRaw: DemoSettingsData
     reports: {
       errors: pick(g.reports.errors, o.reports.errors),
       requests: pick(g.reports.requests, o.reports.requests),
+      autoScreenshot: pick(g.reports.autoScreenshot, o.reports.autoScreenshot),
       breadcrumbs: pick(g.reports.breadcrumbs, o.reports.breadcrumbs),
     },
   };
@@ -1059,7 +1060,7 @@ function valueProblem(path: string, raw: unknown): string | null {
     }
   }
   const reports = isObj(s.reports) ? s.reports : {};
-  for (const key of ['errors', 'requests']) {
+  for (const key of ['errors', 'requests', 'autoScreenshot']) {
     if (reports[key] != null && typeof reports[key] !== 'boolean') return `${path}reports.${key} must be true, false or null`;
   }
   const steps = reports.breadcrumbs;

@@ -187,9 +187,10 @@ type RemoteStringsSettings struct {
 }
 
 type RemoteReportsSettings struct {
-	Errors      *bool `json:"errors"`
-	Requests    *bool `json:"requests"`
-	Breadcrumbs *int  `json:"breadcrumbs"`
+	Errors         *bool `json:"errors"`
+	Requests       *bool `json:"requests"`
+	AutoScreenshot *bool `json:"autoScreenshot"`
+	Breadcrumbs    *int  `json:"breadcrumbs"`
 }
 
 type RemoteSettingsData struct {
@@ -565,6 +566,7 @@ func normalizeSettingsData(in RemoteSettingsData) (RemoteSettingsData, error) {
 	// Reports
 	out.Reports.Errors = cloneBoolPtr(in.Reports.Errors)
 	out.Reports.Requests = cloneBoolPtr(in.Reports.Requests)
+	out.Reports.AutoScreenshot = cloneBoolPtr(in.Reports.AutoScreenshot)
 	if in.Reports.Breadcrumbs != nil {
 		v := *in.Reports.Breadcrumbs
 		if v < 0 || v > maxReportCrumbs {
@@ -687,6 +689,7 @@ func mergeSettings(global, override RemoteSettingsData) RemoteSettingsData {
 
 	out.Reports.Errors = overrideBool(global.Reports.Errors, override.Reports.Errors)
 	out.Reports.Requests = overrideBool(global.Reports.Requests, override.Reports.Requests)
+	out.Reports.AutoScreenshot = overrideBool(global.Reports.AutoScreenshot, override.Reports.AutoScreenshot)
 	out.Reports.Breadcrumbs = cloneIntPtr(global.Reports.Breadcrumbs)
 	if override.Reports.Breadcrumbs != nil {
 		out.Reports.Breadcrumbs = cloneIntPtr(override.Reports.Breadcrumbs)
@@ -756,9 +759,10 @@ func cloneSettingsData(in RemoteSettingsData) RemoteSettingsData {
 
 func cloneReports(in RemoteReportsSettings) RemoteReportsSettings {
 	return RemoteReportsSettings{
-		Errors:      cloneBoolPtr(in.Errors),
-		Requests:    cloneBoolPtr(in.Requests),
-		Breadcrumbs: cloneIntPtr(in.Breadcrumbs),
+		Errors:         cloneBoolPtr(in.Errors),
+		Requests:       cloneBoolPtr(in.Requests),
+		AutoScreenshot: cloneBoolPtr(in.AutoScreenshot),
+		Breadcrumbs:    cloneIntPtr(in.Breadcrumbs),
 	}
 }
 
@@ -1271,6 +1275,10 @@ func requireSettingsPassword(cfg *config.Config) echo.MiddlewareFunc {
 }
 
 func registerSettings(e *echo.Echo, cfg *config.Config, store *settingsStore) {
+	registerSettingsWithIngest(e, cfg, store, ingestAuth{})
+}
+
+func registerSettingsWithIngest(e *echo.Echo, cfg *config.Config, store *settingsStore, ingest ingestAuth) {
 	requirePassword := requireSettingsPassword(cfg)
 
 	readSettings := func(c echo.Context) error {
@@ -1307,7 +1315,17 @@ func registerSettings(e *echo.Echo, cfg *config.Config, store *settingsStore) {
 	// The upstream Auth lets everyone through when no password is set.
 	readWithLogin := selfMiddleware.Auth(cfg)(readSettings)
 	e.GET(settingsRoute, func(c echo.Context) error {
-		if strings.TrimSpace(c.QueryParam("project")) != "" {
+		project := strings.TrimSpace(c.QueryParam("project"))
+		if project != "" {
+			if ingest.enabledFor(project) {
+				if !ingest.allowed(project, c.Request().Header.Get("X-LogSpy-Key")) {
+					if c.Request().Header.Get("Authorization") != "" {
+						return readWithLogin(c)
+					}
+					return settingsError(c, http.StatusUnauthorized, "INGEST_KEY_REQUIRED",
+						"A valid X-LogSpy-Key header is required for this project")
+				}
+			}
 			return readSettings(c)
 		}
 		return readWithLogin(c)

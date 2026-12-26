@@ -1639,7 +1639,7 @@ void main() {
         [for (final c in commands) c['name']],
         [for (final (w, _) in leaves) w.join(' ')],
       );
-      expect(commands, hasLength(50));
+      expect(commands, hasLength(54));
       for (final (words, command) in leaves) {
         final entry = commands.firstWhere((c) => c['name'] == words.join(' '));
         expect(

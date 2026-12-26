@@ -144,6 +144,7 @@ const saved = JSON.parse(
 assert.deepEqual(saved.settings.reports, {
   errors: true,
   requests: null,
+  autoScreenshot: null,
   breadcrumbs: 30,
 });
 assert.deepEqual(

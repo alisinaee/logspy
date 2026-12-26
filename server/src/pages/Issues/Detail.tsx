@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Copy,
   Ellipsis,
+  ExternalLink,
   Trash2,
 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
@@ -52,6 +53,8 @@ import { useRooms, hasClient } from '../Layouts/useRooms';
 import { DebugButton } from '../RoomList/DebugButton';
 import { appText, deviceText, readFilters, toMarkdown } from './issues-model';
 import { EventView } from './EventView';
+import { IssueNotesCard } from './IssueNotesCard';
+import { IssueScreenshotsCard } from './IssueScreenshotsCard';
 import { IssueLabels, POLL, RetryButton, Stale, State, When } from './shared';
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -402,6 +405,23 @@ const Detail = () => {
                 <Copy />
                 {t('common.copy', 'Copy')}
               </Button>
+              <Button
+                variant="outline"
+                className="h-11 md:h-8"
+                nativeButton={false}
+                render={
+                  <a
+                    href={`https://github.com/alisinaee/logspy/issues/new?title=${encodeURIComponent(
+                      issue.title,
+                    )}&body=${encodeURIComponent(toMarkdown(issue, event))}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
+              >
+                <ExternalLink />
+                Open in GitHub
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -477,6 +497,12 @@ const Detail = () => {
               </div>
             )}
             {eventArea()}
+            <IssueScreenshotsCard
+              issueId={issue.id}
+              room={room}
+              onChanged={() => void issueRequest.refresh()}
+            />
+            <IssueNotesCard issueId={issue.id} />
           </div>
           <Side data={data} event={event} room={room} />
         </div>

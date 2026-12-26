@@ -148,6 +148,7 @@ export const QA_STRING_PRESET = {
 export const ALL_SETTING_KEYS = [
   'reports.errors',
   'reports.requests',
+  'reports.autoScreenshot',
   'reports.breadcrumbs',
   'privacy.headers',
   'privacy.keys',
@@ -319,6 +320,7 @@ export function normalizeSettings(raw) {
     reports: {
       errors: nullableBool(reports.errors),
       requests: nullableBool(reports.requests),
+      autoScreenshot: nullableBool(reports.autoScreenshot),
       breadcrumbs: nullableNum(reports.breadcrumbs),
     },
     privacy: {
@@ -508,6 +510,10 @@ export function mergeProjectSettings(globalRaw, overrideRaw) {
     reports: {
       errors: overrideValue(g.reports.errors, o.reports.errors),
       requests: overrideValue(g.reports.requests, o.reports.requests),
+      autoScreenshot: overrideValue(
+        g.reports.autoScreenshot,
+        o.reports.autoScreenshot,
+      ),
       breadcrumbs: overrideValue(g.reports.breadcrumbs, o.reports.breadcrumbs),
     },
     privacy: {

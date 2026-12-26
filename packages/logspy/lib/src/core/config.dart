@@ -87,6 +87,7 @@ class LogSpyConfig {
     this.project = 'default',
     this.ssl,
     this.secret,
+    this.ingestKey,
     this.title,
     this.timeZone = LogSpyTimeZone.local,
     this.theme,
@@ -97,12 +98,17 @@ class LogSpyConfig {
     this.remoteControl = true,
     this.ui,
     this.allowReports = true,
+    this.allowScreenshot = false,
+    this.allowNetworkMock = false,
+    this.allowStorageEdit = false,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
-  /// `LOGSPY_SECRET`, `LOGSPY_TITLE`, `LOGSPY_TRACKING` and
-  /// `LOGSPY_KEEP_LAST_RUN` from `--dart-define`. `LOGSPY_TRACKING=on-demand`
-  /// (or `onDemand`) gives [LogSpyTracking.onDemand].
+  /// `LOGSPY_SECRET`, `LOGSPY_INGEST_KEY`, `LOGSPY_TITLE`, `LOGSPY_TRACKING`,
+  /// `LOGSPY_KEEP_LAST_RUN`, `LOGSPY_ALLOW_SCREENSHOT`,
+  /// `LOGSPY_ALLOW_NETWORK_MOCK` and `LOGSPY_ALLOW_STORAGE_EDIT` from
+  /// `--dart-define`. `LOGSPY_TRACKING=on-demand` (or `onDemand`) gives
+  /// [LogSpyTracking.onDemand].
   ///
   /// LOGSPY stays off unless `LOGSPY_ENABLED=true`. Without `LOGSPY_SERVER` it
   /// runs on this device only: the viewer works and nothing is sent.
@@ -114,12 +120,16 @@ class LogSpyConfig {
     bool remoteControl = true,
     LogSpyUi? ui,
     bool allowReports = true,
+    bool allowScreenshot = false,
+    bool allowNetworkMock = false,
+    bool allowStorageEdit = false,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
     const project = String.fromEnvironment('LOGSPY_PROJECT');
     const ssl = String.fromEnvironment('LOGSPY_SSL');
     const secret = String.fromEnvironment('LOGSPY_SECRET');
+    const ingestKey = String.fromEnvironment('LOGSPY_INGEST_KEY');
     const title = String.fromEnvironment('LOGSPY_TITLE');
     const tracking = String.fromEnvironment('LOGSPY_TRACKING');
     return LogSpyConfig(
@@ -128,6 +138,7 @@ class LogSpyConfig {
       project: project == '' ? 'default' : project,
       ssl: ssl == '' ? null : ssl == 'true',
       secret: secret == '' ? null : secret,
+      ingestKey: ingestKey == '' ? null : ingestKey,
       title: title == '' ? null : title,
       timeZone: timeZone,
       theme: theme,
@@ -139,6 +150,9 @@ class LogSpyConfig {
           : LogSpyTracking.always,
       remoteControl: remoteControl,
       allowReports: allowReports,
+      allowScreenshot: allowScreenshot || const bool.fromEnvironment('LOGSPY_ALLOW_SCREENSHOT'),
+      allowNetworkMock: allowNetworkMock || const bool.fromEnvironment('LOGSPY_ALLOW_NETWORK_MOCK'),
+      allowStorageEdit: allowStorageEdit || const bool.fromEnvironment('LOGSPY_ALLOW_STORAGE_EDIT'),
     );
   }
 
@@ -164,6 +178,10 @@ class LogSpyConfig {
 
   /// Room secret. When set, the panel asks for it before opening the device.
   final String? secret;
+
+  /// Optional per-project or global key sent as `X-LogSpy-Key` when fetching
+  /// remote settings and posting error/request reports.
+  final String? ingestKey;
 
   /// Label in the panel's room list. Defaults to the app name.
   final String? title;
@@ -202,6 +220,19 @@ class LogSpyConfig {
   /// is false, nothing is ever sent and the panel cannot turn it on.
   final bool allowReports;
 
+  /// Allow capturing downscaled PNG screenshots of the app via
+  /// `LogSpy.takeScreenshot()` or the `/screenshot` remote command. Off by
+  /// default. Never captures while `LogSpy.pause()` is active.
+  final bool allowScreenshot;
+
+  /// Allow opt-in network mocking and fault injection via `LogSpy.addMockRule`
+  /// or `/mock add`. Off by default so LOGSPY stays strictly read-only.
+  final bool allowNetworkMock;
+
+  /// Allow editing/deleting `SharedPreferences` keys via `/storage set|del`.
+  /// Off by default; `logspy.*` internal keys are always protected.
+  final bool allowStorageEdit;
+
   /// Whether this config can connect to a server. LOGSPY also runs without
   /// one, see [server].
   bool get canConnect => enabled && server.trim().isNotEmpty;
@@ -213,6 +244,7 @@ class LogSpyConfig {
     String? project,
     bool? ssl,
     String? secret,
+    String? ingestKey,
     String? title,
     LogSpyTimeZone? timeZone,
     LogSpyTheme? theme,
@@ -223,6 +255,9 @@ class LogSpyConfig {
     bool? remoteControl,
     LogSpyUi? ui,
     bool? allowReports,
+    bool? allowScreenshot,
+    bool? allowNetworkMock,
+    bool? allowStorageEdit,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -230,6 +265,7 @@ class LogSpyConfig {
       project: project ?? this.project,
       ssl: ssl ?? this.ssl,
       secret: secret ?? this.secret,
+      ingestKey: ingestKey ?? this.ingestKey,
       title: title ?? this.title,
       timeZone: timeZone ?? this.timeZone,
       theme: theme ?? this.theme,
@@ -240,6 +276,9 @@ class LogSpyConfig {
       remoteControl: remoteControl ?? this.remoteControl,
       ui: ui ?? this.ui,
       allowReports: allowReports ?? this.allowReports,
+      allowScreenshot: allowScreenshot ?? this.allowScreenshot,
+      allowNetworkMock: allowNetworkMock ?? this.allowNetworkMock,
+      allowStorageEdit: allowStorageEdit ?? this.allowStorageEdit,
     );
   }
 }
