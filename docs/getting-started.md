@@ -11,6 +11,15 @@ Just want to look first? Skip step 1, do steps 2 to 4, and run `flutter run --da
 The server relays messages between the app and the panel in your browser. It also stores recordings that devices upload. Run it on a machine the phone can reach. Your laptop is fine.
 
 ```bash
+dart pub global activate logspy_cli
+logspy server run
+```
+
+It downloads the server for your system once, checks it and runs it until you press Ctrl+C. It prints the address of the panel, and the `flutter run` command with your computer's address in it. See [the server without Docker](cli.md#run-a-server). This needs a `logspy_cli` newer than 1.3.0.
+
+With Docker, for a server that keeps running:
+
+```bash
 docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
 ```
 
@@ -28,7 +37,7 @@ Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.1.0
+  logspy: ^1.3.0
 ```
 
 ## 3. Let setup fix the platform files

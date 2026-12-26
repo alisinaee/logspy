@@ -133,8 +133,16 @@ the panel address `http://<host:port>`. Point out that the server's Settings pag
 the app captures, hides and shows without a rebuild, and LOGSPY Lab (`/#/lab`)
 tests it. What the app's code limits, the panel cannot open, so add no limits in
 code when the user wants to manage them on the server. See docs/admin-panel.md.
-If no server runs yet,
-suggest:
+If no server runs yet, tell the user to run this in a terminal that stays open
+(needs a `logspy_cli` newer than 1.3.0, no Docker). It prints the panel address
+and the `flutter run` command:
+
+```bash
+dart pub global activate logspy_cli
+logspy server run
+```
+
+With Docker instead:
 
 ```bash
 docker run -d -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
