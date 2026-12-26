@@ -60,7 +60,8 @@
   <rect class="chipV" x="40" y="355" width="94" height="22" rx="5"/><text class="mono" x="87" y="369.5" text-anchor="middle" fill="#DDD6FE" font-size="9.2">logspy-setup</text>
   <rect class="chipV" x="142" y="355" width="96" height="22" rx="5"/><text class="mono" x="190" y="369.5" text-anchor="middle" fill="#DDD6FE" font-size="9.2">logspy-debug</text>
   <rect class="chipV" x="40" y="384" width="198" height="22" rx="5"/><text class="mono" x="139" y="398.5" text-anchor="middle" fill="#DDD6FE" font-size="9.2">logspy-cli</text>
-  <text class="sans muted" x="40" y="427">Prompts: diagnose_device · write_bug_report</text>
+  <text class="sans muted" x="40" y="427">Prompts: diagnose_device,</text>
+  <text class="sans muted" x="40" y="443">write_bug_report</text>
 
   <!-- Col 2: Shared Tool Surface & Guardrails (x=290..612, w=322; inner x=304, w=294) -->
   <rect class="card" x="290" y="76" width="322" height="432" rx="13"/>

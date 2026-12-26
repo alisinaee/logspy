@@ -59,7 +59,7 @@ const DOC_SPECS: DocSpec[] = [
     slug: 'recordings',
     group: 'Features',
     file: '../docs/recordings.md',
-    summary: 'Record a bug, save it with a note and replay it later in the panel.',
+    summary: 'Upload the logs from the phone or record a bug, then replay it later in the panel.',
   },
   {
     slug: 'customization',
