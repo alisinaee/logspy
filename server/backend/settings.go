@@ -1271,6 +1271,10 @@ func requireSettingsPassword(cfg *config.Config) echo.MiddlewareFunc {
 }
 
 func registerSettings(e *echo.Echo, cfg *config.Config, store *settingsStore) {
+	registerSettingsWithIngest(e, cfg, store, ingestAuth{})
+}
+
+func registerSettingsWithIngest(e *echo.Echo, cfg *config.Config, store *settingsStore, ingest ingestAuth) {
 	requirePassword := requireSettingsPassword(cfg)
 
 	readSettings := func(c echo.Context) error {
@@ -1307,7 +1311,17 @@ func registerSettings(e *echo.Echo, cfg *config.Config, store *settingsStore) {
 	// The upstream Auth lets everyone through when no password is set.
 	readWithLogin := selfMiddleware.Auth(cfg)(readSettings)
 	e.GET(settingsRoute, func(c echo.Context) error {
-		if strings.TrimSpace(c.QueryParam("project")) != "" {
+		project := strings.TrimSpace(c.QueryParam("project"))
+		if project != "" {
+			if ingest.enabledFor(project) {
+				if !ingest.allowed(project, c.Request().Header.Get("X-LogSpy-Key")) {
+					if c.Request().Header.Get("Authorization") != "" {
+						return readWithLogin(c)
+					}
+					return settingsError(c, http.StatusUnauthorized, "INGEST_KEY_REQUIRED",
+						"A valid X-LogSpy-Key header is required for this project")
+				}
+			}
 			return readSettings(c)
 		}
 		return readWithLogin(c)

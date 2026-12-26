@@ -5,6 +5,12 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Added: pluggable read-only storage API (`LogSpyStorageProvider`, `LogSpyIntegration.registerStorageProvider`, `unregisterStorageProvider`) and opt-in `SharedPreferencesAsync` support (`LogSpyCapture.sharedPreferencesAsync` and `LogSpyAsyncSharedPreferencesProvider`). Every provider's keys and values pass through LOGSPY's redaction pipeline.
+- Added: `LogSpyLogEntry.sourceName` preserving the specific integration source (e.g. `logger`, `logging`, `bloc`, `riverpod`, `talker`).
+- Added: **Copy bug report** action in the on-device viewer to copy a paste-ready Markdown summary (device facts, recent errors, failed requests, navigation trail, console, and storage).
+- Added: collapsible **Tree / Raw** JSON viewer and inline search inside request and response body cards on the device.
+- Added: optional `LogSpyConfig.ingestKey` (`--dart-define=LOGSPY_INGEST_KEY=...`) sent as `X-LogSpy-Key` on settings fetches and report posts, and added `x-logspy-key` to default redacted headers.
+- Added: four companion packages sharing the workspace version: `logspy_logger`, `logspy_logging`, `logspy_bloc`, and `logspy_riverpod`.
 - Added: LOGSPY works without a server. With `LOGSPY_ENABLED=true` and no `LOGSPY_SERVER`, the floating button and the viewer show the logs on the device, and nothing is sent. `dart run logspy:doctor` without a server address now skips the server checks instead of failing.
 - Changed: a build that sets `LOGSPY_ENABLED=true` but no `LOGSPY_SERVER`, or `LogSpyConfig(enabled: true, server: '')`, used to leave LOGSPY off. It now shows the button and the viewer. Leave `LOGSPY_ENABLED` out to keep it off.
 - Changed: a much shorter README that starts with a two-minute try. The details are in the docs.

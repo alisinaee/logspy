@@ -20,6 +20,8 @@ const _allowed = <String>{
   r'LOGSPY: $logspyVersion',
   // In place of a method, for a WebSocket.
   'WS',
+  // JSON literal rendered in the tree viewer.
+  'null',
   // Methods, and what a request was made with.
   'POST', 'PUT', 'PATCH', 'io', 'dio', 'http', 'websocket',
   'HttpClient (dart:io)', 'Dio', 'package:http', 'WebSocket',
@@ -42,6 +44,17 @@ const _exportFile = <String>{
   'Storage',
   'System',
   'LOGSPY messages',
+  '# Bug Report',
+  '_None_',
+  'failed',
+  'App',
+  'Device',
+  'Model',
+  'OS',
+  'Brand',
+  r'- **LOGSPY:** $logspyVersion',
+  r'- **App:** $summary',
+  r'- **Device:** $summary',
 };
 
 void main() {

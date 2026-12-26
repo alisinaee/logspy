@@ -18,6 +18,10 @@ const packages = [
   'logspy',
   'logspy_dio',
   'logspy_talker',
+  'logspy_logger',
+  'logspy_logging',
+  'logspy_bloc',
+  'logspy_riverpod',
   'logspy_mcp',
   'logspy_cli',
 ];
@@ -26,6 +30,10 @@ const packages = [
 const dependencies = {
   'logspy_dio': 'logspy',
   'logspy_talker': 'logspy',
+  'logspy_logger': 'logspy',
+  'logspy_logging': 'logspy',
+  'logspy_bloc': 'logspy',
+  'logspy_riverpod': 'logspy',
   'logspy_cli': 'logspy_mcp',
 };
 

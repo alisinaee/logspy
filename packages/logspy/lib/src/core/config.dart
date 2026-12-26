@@ -87,6 +87,7 @@ class LogSpyConfig {
     this.project = 'default',
     this.ssl,
     this.secret,
+    this.ingestKey,
     this.title,
     this.timeZone = LogSpyTimeZone.local,
     this.theme,
@@ -100,7 +101,7 @@ class LogSpyConfig {
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
-  /// `LOGSPY_SECRET`, `LOGSPY_TITLE`, `LOGSPY_TRACKING` and
+  /// `LOGSPY_SECRET`, `LOGSPY_INGEST_KEY`, `LOGSPY_TITLE`, `LOGSPY_TRACKING` and
   /// `LOGSPY_KEEP_LAST_RUN` from `--dart-define`. `LOGSPY_TRACKING=on-demand`
   /// (or `onDemand`) gives [LogSpyTracking.onDemand].
   ///
@@ -120,6 +121,7 @@ class LogSpyConfig {
     const project = String.fromEnvironment('LOGSPY_PROJECT');
     const ssl = String.fromEnvironment('LOGSPY_SSL');
     const secret = String.fromEnvironment('LOGSPY_SECRET');
+    const ingestKey = String.fromEnvironment('LOGSPY_INGEST_KEY');
     const title = String.fromEnvironment('LOGSPY_TITLE');
     const tracking = String.fromEnvironment('LOGSPY_TRACKING');
     return LogSpyConfig(
@@ -128,6 +130,7 @@ class LogSpyConfig {
       project: project == '' ? 'default' : project,
       ssl: ssl == '' ? null : ssl == 'true',
       secret: secret == '' ? null : secret,
+      ingestKey: ingestKey == '' ? null : ingestKey,
       title: title == '' ? null : title,
       timeZone: timeZone,
       theme: theme,
@@ -164,6 +167,10 @@ class LogSpyConfig {
 
   /// Room secret. When set, the panel asks for it before opening the device.
   final String? secret;
+
+  /// Optional per-project or global key sent as `X-LogSpy-Key` when fetching
+  /// remote settings and posting error/request reports.
+  final String? ingestKey;
 
   /// Label in the panel's room list. Defaults to the app name.
   final String? title;
@@ -213,6 +220,7 @@ class LogSpyConfig {
     String? project,
     bool? ssl,
     String? secret,
+    String? ingestKey,
     String? title,
     LogSpyTimeZone? timeZone,
     LogSpyTheme? theme,
@@ -230,6 +238,7 @@ class LogSpyConfig {
       project: project ?? this.project,
       ssl: ssl ?? this.ssl,
       secret: secret ?? this.secret,
+      ingestKey: ingestKey ?? this.ingestKey,
       title: title ?? this.title,
       timeZone: timeZone ?? this.timeZone,
       theme: theme ?? this.theme,

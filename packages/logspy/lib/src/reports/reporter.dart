@@ -344,8 +344,14 @@ class LogSpyReporter {
       String? retryAfter;
       try {
         // No content type of our own: a plain text post needs no preflight.
+        final ingestKey = runtime.config.ingestKey;
         final response = await _client
-            .post(runtime.endpoints.reports, body: post)
+            .post(
+              runtime.endpoints.reports,
+              headers:
+                  (ingestKey != null && ingestKey.isNotEmpty) ? {'X-LogSpy-Key': ingestKey} : null,
+              body: post,
+            )
             .timeout(const Duration(seconds: 10));
         status = response.statusCode;
         retryAfter = response.headers['retry-after'];
