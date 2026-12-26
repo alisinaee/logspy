@@ -64,6 +64,31 @@ public final class LogSpy: @unchecked Sendable {
         shared.route(operation: operation, kind: kind, name: name, address: address)
     }
 
+    /// Records an HTTP network call summary in LOGSPY (used by `LogSpyURLProtocol`
+    /// or custom `URLSession` wrappers).
+    public static func recordNetwork(
+        method: String,
+        url: String,
+        status: Int,
+        durationMs: Int,
+        requestHeaders: [String: String] = [:],
+        error: String? = nil
+    ) {
+        shared.recordNetwork(
+            method: method,
+            url: url,
+            status: status,
+            durationMs: durationMs,
+            requestHeaders: requestHeaders,
+            error: error
+        )
+    }
+
+    /// Fetches remote settings (`GET /api/v1/settings?project=...`) asynchronously.
+    public static func refreshRemoteSettings() {
+        shared.refreshRemoteSettings()
+    }
+
     public var isEnabled: Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -102,8 +127,84 @@ public final class LogSpy: @unchecked Sendable {
         lock.unlock()
 
         queue.async { [weak self] in
+            self?.refreshRemoteSettings()
             self?.connect()
         }
+    }
+
+    public func recordNetwork(
+        method: String,
+        url: String,
+        status: Int,
+        durationMs: Int,
+        requestHeaders: [String: String] = [:],
+        error: String? = nil
+    ) {
+        lock.lock()
+        guard let cfg = self.config else {
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+        let safeUrl = LogSpyRedactor.redactURL(url, blocked: cfg.redactQueryParams)
+        let note = error.map { " — \($0)" } ?? ""
+        log("\(method.uppercased()) \(status) \(safeUrl) (\(durationMs)ms)\(note)",
+            level: (status == 0 || status >= 400 || error != nil) ? .error : .info,
+            tag: "network")
+    }
+
+    public func refreshRemoteSettings() {
+        lock.lock()
+        guard let cfg = self.config, cfg.enabled else {
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+        let trimmed = cfg.server.replacingOccurrences(of: #"^https?://"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let scheme = (cfg.ssl == true) ? "https" : "http"
+        let project = cfg.project.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "default"
+        guard let url = URL(string: "\(scheme)://\(trimmed)/api/v1/settings?project=\(project)") else { return }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 8
+        if let key = cfg.ingestKey, !key.isEmpty {
+            req.setValue(key, forHTTPHeaderField: "X-LogSpy-Key")
+        }
+        URLSession.shared.dataTask(with: req) { [weak self] data, response, _ in
+            guard let self,
+                  let http = response as? HTTPURLResponse,
+                  http.statusCode == 200,
+                  let data,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let payload = json["data"] as? [String: Any],
+                  let settings = payload["settings"] as? [String: Any],
+                  let privacy = settings["privacy"] as? [String: Any] else { return }
+            let extraHeaders = (privacy["headers"] as? [String]) ?? []
+            let extraKeys = (privacy["keys"] as? [String]) ?? []
+            if extraHeaders.isEmpty && extraKeys.isEmpty { return }
+            self.lock.lock()
+            if let current = self.config {
+                let merged = LogSpyConfig(
+                    enabled: current.enabled,
+                    server: current.server,
+                    project: current.project,
+                    ssl: current.ssl,
+                    secret: current.secret,
+                    ingestKey: current.ingestKey,
+                    title: current.title,
+                    tracking: current.tracking,
+                    remoteControl: current.remoteControl,
+                    redactHeaders: current.redactHeaders.union(extraHeaders),
+                    redactBodyKeys: current.redactBodyKeys.union(extraKeys),
+                    redactQueryParams: current.redactQueryParams.union(extraKeys),
+                    redactPatterns: current.redactPatterns,
+                    maxBodyBytes: current.maxBodyBytes
+                )
+                self.config = merged
+                self.scrubber = LogSpyScrubber(config: merged)
+            }
+            self.lock.unlock()
+        }.resume()
     }
 
     public func stop() {

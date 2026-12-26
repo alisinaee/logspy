@@ -337,9 +337,10 @@ logspy/
 │   ├── logspy_dio/      Dio interceptor
 │   ├── logspy_talker/   Talker bridge
 │   ├── logspy_cli/      the logspy command
-│   └── logspy_mcp/      MCP server for agents
+│   ├── logspy_mcp/      MCP server for agents
+│   └── ...              adapters for Bloc, Riverpod, GraphQL and more, not released yet
 ├── server/              the server (Go) and its web panel (React)
-├── sdks/                JavaScript and Swift SDKs, versioned on their own
+├── sdks/                JavaScript, Swift and Android SDKs, versioned on their own
 ├── protocol/            the wire protocol contract for every SDK
 ├── example/             a Flutter app for six platforms
 ├── demo/                the website and the in-browser live demo

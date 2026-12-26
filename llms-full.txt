@@ -339,9 +339,10 @@ logspy/
 │   ├── logspy_dio/      Dio interceptor
 │   ├── logspy_talker/   Talker bridge
 │   ├── logspy_cli/      the logspy command
-│   └── logspy_mcp/      MCP server for agents
+│   ├── logspy_mcp/      MCP server for agents
+│   └── ...              adapters for Bloc, Riverpod, GraphQL and more, not released yet
 ├── server/              the server (Go) and its web panel (React)
-├── sdks/                JavaScript and Swift SDKs, versioned on their own
+├── sdks/                JavaScript, Swift and Android SDKs, versioned on their own
 ├── protocol/            the wire protocol contract for every SDK
 ├── example/             a Flutter app for six platforms
 ├── demo/                the website and the in-browser live demo
@@ -939,6 +940,34 @@ LogSpyTalker.attach(talker);
 ### Riverpod and Bloc
 
 Logs from `talker_riverpod_logger` and `talker_bloc_logger` go through the same Talker, so they arrive the same way. Attach the Talker once and pass it to those loggers as usual.
+
+## `package:logger`, `package:logging`, Bloc and Riverpod
+
+If you do not use Talker, use the dedicated read-only adapters:
+
+These packages are new and come with the next release. They are not on pub.dev yet.
+
+```bash
+flutter pub add logspy_logger logspy_logging logspy_bloc logspy_riverpod
+```
+
+```dart
+// package:logger
+final logger = Logger(output: LogSpyLogOutput(inner: ConsoleOutput()));
+
+// package:logging
+final link = LogSpyLogging.attach(); // defaults to Logger.root
+
+// package:bloc
+Bloc.observer = LogSpyBlocObserver(inner: MyExistingObserver());
+
+// package:riverpod (2.x)
+ProviderScope(observers: const [LogSpyProviderObserver()], child: const MyApp());
+```
+
+## Custom storage providers & `SharedPreferencesAsync`
+
+By default LOGSPY inspects legacy `SharedPreferences`. To also read `SharedPreferencesAsync`, enable `LogSpyCapture(sharedPreferencesAsync: true)` or register `LogSpyAsyncSharedPreferencesProvider`. For other stores (Hive, Drift, custom caches), implement `LogSpyStorageProvider` and call `LogSpyIntegration.registerStorageProvider(provider)`. Every key and value is passed through LOGSPY's redaction rules automatically.
 
 ## Sentry
 
@@ -1771,6 +1800,10 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 | **Floating button & UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
+| **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
+| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Optional `LOGSPY_USERS` multi-user config. |
+| **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
+| **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |
 
 Every setting, with its limits, is in the [Settings reference](settings-reference.md). A field you leave unset goes back to what the app does.
 
@@ -2071,7 +2104,8 @@ In the panel, move in the list with the arrow keys or `j` and `k`, open with Ent
 | Days kept | 30. Set `REPORTS_KEEP_DAYS` on the server, 1 to 365. |
 | Stored events | 100 per issue and 20,000 in all. The oldest are removed first; the counts stay right. |
 | Issues | 5,000 in all. Over that, the largest project loses its oldest ones first, resolved and ignored before open. |
-| Posts | 600 a minute from one address. Behind a reverse proxy all devices share this. |
+| Posts | 600 a minute from one address. Set `TRUST_PROXY=true` or a comma-separated IP/CIDR allowlist when running behind a reverse proxy so `X-Forwarded-For` is resolved safely. |
+| Ingest auth | Optional. Set `LOGSPY_INGEST_KEY` (global) or `LOGSPY_INGEST_KEYS=shop=key1,ops=key2` (per project) on the server, and `--dart-define=LOGSPY_INGEST_KEY=...` on the app. |
 | One post | 256 KB and 20 events. |
 | Text | Message 4,000 characters, stack 32,000, URL 2,000, route 500, each step 500, type and names 200. Longer text is cut. |
 
@@ -2698,6 +2732,7 @@ Let devices report errors and failed requests to the server, where they are stor
 | --- | --- | --- | --- | --- |
 | [`reports.errors`](#setting-reports-errors) | `nullable_bool` | Live | app limit wins | Store errors |
 | [`reports.requests`](#setting-reports-requests) | `nullable_bool` | Live | app limit wins | Store failed requests |
+| [`reports.autoScreenshot`](#setting-reports-autoscreenshot) | `nullable_bool` | Live | app limit wins | Auto-screenshot on issue |
 | [`reports.breadcrumbs`](#setting-reports-breadcrumbs) | `nullable_int` | Live | panel decides | Steps before an error |
 
 <a id="setting-reports-errors"></a>
@@ -2715,6 +2750,14 @@ Store every request that got no answer or a status of 500 and above, and list it
 
 - **Label:** Store failed requests · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
 - **CLI:** `logspy settings set reports.requests=true`
+
+<a id="setting-reports-autoscreenshot"></a>
+### `reports.autoScreenshot`
+
+Automatically attach a masked screenshot (with LogSpyMask applied) when an error or failed request is reported to Issues. Leave it empty to keep it off. Requires LogSpyConfig.allowReports and LogSpyConfig.allowScreenshot to be enabled in the app. In code: LogSpyConfig.allowScreenshot.
+
+- **Label:** Auto-screenshot on issue · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set reports.autoScreenshot=true`
 
 <a id="setting-reports-breadcrumbs"></a>
 ### `reports.breadcrumbs`
@@ -3696,6 +3739,15 @@ FlutterError.onError was replaced after LOGSPY started (for example by Crashlyti
 ```
 
 Start the reporter before `runApp`, inside `LogSpy.run`, or chain the old handler yourself. See [Integrations](integrations.md#crashlytics).
+
+## pub get fails
+
+If `flutter pub get` fails when adding LOGSPY:
+
+- **SDK version mismatch**: `logspy`, `logspy_dio`, and `logspy_talker` require Flutter `>=3.27.0` (Dart `>=3.6.0`). `logspy_cli` and `logspy_mcp` require Dart `>=3.7.0` (required by `dart_mcp`).
+- **Installing CLI or MCP tools**: install `logspy_cli` and `logspy_mcp` globally with `dart pub global activate logspy_cli` or `dart pub global activate logspy_mcp` rather than adding them to a Flutter app's `dev_dependencies`. That avoids conflicts with your app's Dart SDK constraint or dependencies such as `web_socket_channel` and `http`.
+- **`Found no workspace root` (`resolution: workspace`)**: do not copy `resolution: workspace` from this monorepo's package `pubspec.yaml` files into a standalone app.
+- **Dependency version conflict**: if an app still pins an older major version of a shared package (such as `web_socket_channel`, `share_plus`, `package_info_plus`, `device_info_plus`, `web`, `http`, `shared_preferences`, or `dio`), upgrade to the latest compatible `logspy` release, which supports wider dependency ranges, or upgrade the conflicting package.
 
 ## Still stuck
 

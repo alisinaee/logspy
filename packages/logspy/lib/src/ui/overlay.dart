@@ -1,14 +1,20 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../core/runtime.dart';
 import 'connection_sheet.dart';
 import 'floating_button.dart';
+import 'issue_report_sheet.dart';
+import 'mask.dart';
 import 'surroundings.dart';
 import 'settings_sheet.dart';
 import 'upload_sheet.dart';
@@ -38,6 +44,7 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
 
   late LogSpyController _ui;
   LogSpyThemeCache _theme = LogSpyThemeCache();
+  final GlobalKey _boundaryKey = GlobalKey();
   late final OverlayEntry _entry;
   bool _viewerWasOpen = false;
   bool _sheetWasOpen = false;
@@ -91,17 +98,53 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
     _sheetWasOpen = false;
     _theme = LogSpyThemeCache();
     widget.runtime.openViewerRequests.addListener(_onOpenRequest);
+    widget.runtime.openIssueReporterRequests.addListener(_onOpenIssueReporter);
     widget.runtime.lookChanges.addListener(_onLook);
+    widget.runtime.screenshotCapture = _captureScreenshot;
     _listenForShortcuts();
   }
 
   void _detach(LogSpyRuntime runtime) {
+    if (identical(runtime.screenshotCapture, _captureScreenshot)) {
+      runtime.screenshotCapture = null;
+    }
     runtime.openViewerRequests.removeListener(_onOpenRequest);
+    runtime.openIssueReporterRequests.removeListener(_onOpenIssueReporter);
     runtime.lookChanges.removeListener(_onLook);
     _ui.dispose();
   }
 
+  Future<String?> _captureScreenshot() async {
+    if (!mounted || !widget.runtime.config.allowScreenshot || widget.runtime.paused) {
+      return null;
+    }
+    LogSpyMask.capturing.value = true;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final object = _boundaryKey.currentContext?.findRenderObject();
+      if (object is! RenderRepaintBoundary) return null;
+      final size = object.size;
+      if (size.isEmpty) return null;
+      final longest = math.max(size.width, size.height);
+      final ratio = longest > 720 ? 720 / longest : 1.0;
+      final image = await object.toImage(pixelRatio: ratio);
+      try {
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null) return null;
+        return 'data:image/png;base64,${base64Encode(data.buffer.asUint8List())}';
+      } finally {
+        image.dispose();
+      }
+    } catch (_) {
+      return null;
+    } finally {
+      LogSpyMask.capturing.value = false;
+    }
+  }
+
   void _onOpenRequest() => _ui.openViewer();
+
+  void _onOpenIssueReporter() => _ui.openSheet(LogSpySheet.reportIssue);
 
   void _onLook() {
     _listenForShortcuts();
@@ -199,7 +242,7 @@ class _LogSpyOverlayState extends State<LogSpyOverlay> with WidgetsBindingObserv
         textDirection: direction,
         fit: StackFit.expand,
         children: [
-          widget.child,
+          RepaintBoundary(key: _boundaryKey, child: widget.child),
           Positioned.fill(child: layer),
         ],
       ),
@@ -255,6 +298,8 @@ class _LogSpyLayer extends StatelessWidget {
                         const ConnectionSheet(key: ValueKey('logspy-connection')),
                       LogSpySheet.settings => const SettingsSheet(key: ValueKey('logspy-settings')),
                       LogSpySheet.upload => const UploadSheet(key: ValueKey('logspy-upload')),
+                      LogSpySheet.reportIssue =>
+                        const IssueReportSheet(key: ValueKey('logspy-report-issue')),
                     },
                     if (toastInFront) toast!,
                   ],

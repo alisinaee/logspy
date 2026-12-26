@@ -6,6 +6,17 @@ All LOGSPY packages share one version. Breaking changes are listed in
 ## Unreleased
 
 - Changed: the README is in layers: a short start on the first screen, then features, screenshots, how it works, integrations and configuration.
+- Added: opt-in network mocking/fault injection (`LogSpyConfig.allowNetworkMock`, `LogSpyMockRule`, `LogSpy.addMockRule`, `/mock`) and editable `SharedPreferences` (`LogSpyConfig.allowStorageEdit`, `/storage set|del`; `logspy.*` protected).
+- Added: opt-in performance telemetry (`LogSpyCapture.performance`, `LogSpy.markStartup`, `/perf` with FPS, p95 build/raster, jank count, and native RSS memory).
+- Added: opt-in screenshot capture (`LogSpyConfig.allowScreenshot`, `LogSpyMask`, `LogSpy.takeScreenshot`, `/screenshot`), shake hook (`LogSpyUi.openOnShake`, `LogSpy.triggerShake`), `LogSpyTestBundle`, and SSE (`EventSource`) capture (`LogSpyIntegration.startEventStream`).
+- Added: companion packages `logspy_core` (pure Dart), `logspy_graphql`, `logspy_grpc`, `logspy_chopper`, `logspy_hive`, `logspy_drift`, plus `logspy_logger`, `logspy_logging`, `logspy_bloc`, and `logspy_riverpod`.
+- Added: pluggable read-only storage API (`LogSpyStorageProvider`, `LogSpyIntegration.registerStorageProvider`, `unregisterStorageProvider`) and opt-in `SharedPreferencesAsync` support (`LogSpyCapture.sharedPreferencesAsync` and `LogSpyAsyncSharedPreferencesProvider`). Every provider's keys and values pass through LOGSPY's redaction pipeline.
+- Added: `LogSpyLogEntry.sourceName` preserving the specific integration source (e.g. `logger`, `logging`, `bloc`, `riverpod`, `talker`).
+- Added: **Copy bug report** action in the on-device viewer to copy a paste-ready Markdown summary (device facts, recent errors, failed requests, navigation trail, console, and storage).
+- Added: collapsible **Tree / Raw** JSON viewer and inline search inside request and response body cards on the device.
+- Added: optional `LogSpyConfig.ingestKey` (`--dart-define=LOGSPY_INGEST_KEY=...`) sent as `X-LogSpy-Key` on settings fetches and report posts, and added `x-logspy-key` to default redacted headers.
+- Added: four companion packages sharing the workspace version: `logspy_logger`, `logspy_logging`, `logspy_bloc`, and `logspy_riverpod`.
+- Fixed: widened dependency lower bounds (`web_socket_channel >=2.4.0`, `share_plus >=7.2.0`, `package_info_plus >=4.0.0`, `device_info_plus >=9.0.0`, `web >=0.5.1`) so `flutter pub get` resolves in apps pinned to older major versions ([#88](https://github.com/alisinaee/logspy/issues/88)).
 
 ## 1.4.0 - 2026-12-26
 
