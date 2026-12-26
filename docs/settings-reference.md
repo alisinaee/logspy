@@ -430,6 +430,7 @@ Let devices report errors and failed requests to the server, where they are stor
 | --- | --- | --- | --- | --- |
 | [`reports.errors`](#setting-reports-errors) | `nullable_bool` | Live | app limit wins | Store errors |
 | [`reports.requests`](#setting-reports-requests) | `nullable_bool` | Live | app limit wins | Store failed requests |
+| [`reports.autoScreenshot`](#setting-reports-autoscreenshot) | `nullable_bool` | Live | app limit wins | Auto-screenshot on issue |
 | [`reports.breadcrumbs`](#setting-reports-breadcrumbs) | `nullable_int` | Live | panel decides | Steps before an error |
 
 <a id="setting-reports-errors"></a>
@@ -447,6 +448,14 @@ Store every request that got no answer or a status of 500 and above, and list it
 
 - **Label:** Store failed requests · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
 - **CLI:** `logspy settings set reports.requests=true`
+
+<a id="setting-reports-autoscreenshot"></a>
+### `reports.autoScreenshot`
+
+Automatically attach a masked screenshot (with LogSpyMask applied) when an error or failed request is reported to Issues. Leave it empty to keep it off. Requires LogSpyConfig.allowReports and LogSpyConfig.allowScreenshot to be enabled in the app. In code: LogSpyConfig.allowScreenshot.
+
+- **Label:** Auto-screenshot on issue · **Type:** `nullable_bool` · **Applies:** Live · **Rule:** app limit wins
+- **CLI:** `logspy settings set reports.autoScreenshot=true`
 
 <a id="setting-reports-breadcrumbs"></a>
 ### `reports.breadcrumbs`

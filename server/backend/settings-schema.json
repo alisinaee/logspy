@@ -618,6 +618,18 @@
       "docsAnchor": "setting-reports-requests"
     },
     {
+      "key": "reports.autoScreenshot",
+      "group": "reports",
+      "label": "Auto-screenshot on issue",
+      "type": "nullable_bool",
+      "default": null,
+      "applies": "live",
+      "security": "app_limit_wins",
+      "description": "Automatically attach a masked screenshot (with LogSpyMask applied) when an error or failed request is reported to Issues. Leave it empty to keep it off. Requires LogSpyConfig.allowReports and LogSpyConfig.allowScreenshot to be enabled in the app. In code: LogSpyConfig.allowScreenshot.",
+      "cliExample": "logspy settings set reports.autoScreenshot=true",
+      "docsAnchor": "setting-reports-autoscreenshot"
+    },
+    {
       "key": "reports.breadcrumbs",
       "group": "reports",
       "label": "Steps before an error",
@@ -822,6 +834,30 @@
     "messageSent": "Sent",
     "messageReceived": "Received",
     "noWebSocketMessages": "No messages yet.",
-    "messageCopied": "Message copied"
+    "messageCopied": "Message copied",
+    "reportIssue": "Report issue",
+    "reportIssueTitle": "Title",
+    "reportIssueTitleHint": "Short summary of the problem",
+    "reportIssueNote": "Details",
+    "reportIssueNoteHint": "Steps to reproduce or extra context (optional)",
+    "reportIssueSeverity": "Severity",
+    "severityLow": "Low",
+    "severityMedium": "Medium",
+    "severityHigh": "High",
+    "severityCritical": "Critical",
+    "reportIssueIncludeScreenshot": "Attach screenshot",
+    "reportIssueSend": "Upload issue",
+    "reportIssueSending": "Uploading…",
+    "reportIssueSent": "Issue uploaded",
+    "reportIssueSentWithId": "Issue uploaded (#{id})",
+    "reportIssueFailed": "Could not upload issue: {error}",
+    "reportIssueNoServer": "Connect a LOGSPY server to upload issues.",
+    "reportIssueScreenshotOff": "Screenshots are disabled in LogSpyConfig.",
+    "reportIssueTitleRequired": "Enter a short title first.",
+    "annotatePen": "Draw",
+    "annotateBox": "Highlight",
+    "annotateMask": "Mask",
+    "annotateClear": "Clear",
+    "annotateRetake": "Retake"
   }
 }

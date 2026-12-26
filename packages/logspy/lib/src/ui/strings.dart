@@ -212,6 +212,30 @@ class LogSpyStrings {
     this.messageReceived = 'Received',
     this.noWebSocketMessages = 'No messages yet.',
     this.messageCopied = 'Message copied',
+    this.reportIssue = 'Report issue',
+    this.reportIssueTitle = 'Title',
+    this.reportIssueTitleHint = 'Short summary of the problem',
+    this.reportIssueNote = 'Details',
+    this.reportIssueNoteHint = 'Steps to reproduce or extra context (optional)',
+    this.reportIssueSeverity = 'Severity',
+    this.severityLow = 'Low',
+    this.severityMedium = 'Medium',
+    this.severityHigh = 'High',
+    this.severityCritical = 'Critical',
+    this.reportIssueIncludeScreenshot = 'Attach screenshot',
+    this.reportIssueSend = 'Upload issue',
+    this.reportIssueSending = 'Uploading…',
+    this.reportIssueSent = 'Issue uploaded',
+    this.reportIssueSentWithId = 'Issue uploaded (#{id})',
+    this.reportIssueFailed = 'Could not upload issue: {error}',
+    this.reportIssueNoServer = 'Connect a LOGSPY server to upload issues.',
+    this.reportIssueScreenshotOff = 'Screenshots are disabled in LogSpyConfig.',
+    this.reportIssueTitleRequired = 'Enter a short title first.',
+    this.annotatePen = 'Draw',
+    this.annotateBox = 'Highlight',
+    this.annotateMask = 'Mask',
+    this.annotateClear = 'Clear',
+    this.annotateRetake = 'Retake',
   });
 
   /// The direction of LOGSPY's UI. Null follows the app. Logs, URLs and code
@@ -804,6 +828,78 @@ class LogSpyStrings {
   /// Network detail: `{count} matches`
   final String bodyMatches;
 
+  /// Issue reporter: `Report issue`
+  final String reportIssue;
+
+  /// Issue reporter: `Title`
+  final String reportIssueTitle;
+
+  /// Issue reporter: `Short summary of the problem`
+  final String reportIssueTitleHint;
+
+  /// Issue reporter: `Details`
+  final String reportIssueNote;
+
+  /// Issue reporter: `Steps to reproduce or extra context (optional)`
+  final String reportIssueNoteHint;
+
+  /// Issue reporter: `Severity`
+  final String reportIssueSeverity;
+
+  /// Issue severity: `Low`
+  final String severityLow;
+
+  /// Issue severity: `Medium`
+  final String severityMedium;
+
+  /// Issue severity: `High`
+  final String severityHigh;
+
+  /// Issue severity: `Critical`
+  final String severityCritical;
+
+  /// Issue reporter: `Attach screenshot`
+  final String reportIssueIncludeScreenshot;
+
+  /// Issue reporter: `Upload issue`
+  final String reportIssueSend;
+
+  /// Issue reporter: `Uploading…`
+  final String reportIssueSending;
+
+  /// Issue reporter: `Issue uploaded`
+  final String reportIssueSent;
+
+  /// Issue reporter: `Issue uploaded (#{id})`
+  final String reportIssueSentWithId;
+
+  /// Issue reporter: `Could not upload issue: {error}`
+  final String reportIssueFailed;
+
+  /// Issue reporter: `Connect a LOGSPY server to upload issues.`
+  final String reportIssueNoServer;
+
+  /// Issue reporter: `Screenshots are disabled in LogSpyConfig.`
+  final String reportIssueScreenshotOff;
+
+  /// Issue reporter: `Enter a short title first.`
+  final String reportIssueTitleRequired;
+
+  /// Screenshot annotator: `Draw`
+  final String annotatePen;
+
+  /// Screenshot annotator: `Highlight`
+  final String annotateBox;
+
+  /// Screenshot annotator: `Mask`
+  final String annotateMask;
+
+  /// Screenshot annotator: `Clear`
+  final String annotateClear;
+
+  /// Screenshot annotator: `Retake`
+  final String annotateRetake;
+
   /// Returns a copy with [overrides] by field name, merged [terms], and an
   /// optional [textDirection]. Unknown keys in [overrides] are ignored.
   LogSpyStrings withOverrides({
@@ -1009,6 +1105,30 @@ class LogSpyStrings {
       messageReceived: pick('messageReceived', messageReceived),
       noWebSocketMessages: pick('noWebSocketMessages', noWebSocketMessages),
       messageCopied: pick('messageCopied', messageCopied),
+      reportIssue: pick('reportIssue', reportIssue),
+      reportIssueTitle: pick('reportIssueTitle', reportIssueTitle),
+      reportIssueTitleHint: pick('reportIssueTitleHint', reportIssueTitleHint),
+      reportIssueNote: pick('reportIssueNote', reportIssueNote),
+      reportIssueNoteHint: pick('reportIssueNoteHint', reportIssueNoteHint),
+      reportIssueSeverity: pick('reportIssueSeverity', reportIssueSeverity),
+      severityLow: pick('severityLow', severityLow),
+      severityMedium: pick('severityMedium', severityMedium),
+      severityHigh: pick('severityHigh', severityHigh),
+      severityCritical: pick('severityCritical', severityCritical),
+      reportIssueIncludeScreenshot: pick('reportIssueIncludeScreenshot', reportIssueIncludeScreenshot),
+      reportIssueSend: pick('reportIssueSend', reportIssueSend),
+      reportIssueSending: pick('reportIssueSending', reportIssueSending),
+      reportIssueSent: pick('reportIssueSent', reportIssueSent),
+      reportIssueSentWithId: pick('reportIssueSentWithId', reportIssueSentWithId),
+      reportIssueFailed: pick('reportIssueFailed', reportIssueFailed),
+      reportIssueNoServer: pick('reportIssueNoServer', reportIssueNoServer),
+      reportIssueScreenshotOff: pick('reportIssueScreenshotOff', reportIssueScreenshotOff),
+      reportIssueTitleRequired: pick('reportIssueTitleRequired', reportIssueTitleRequired),
+      annotatePen: pick('annotatePen', annotatePen),
+      annotateBox: pick('annotateBox', annotateBox),
+      annotateMask: pick('annotateMask', annotateMask),
+      annotateClear: pick('annotateClear', annotateClear),
+      annotateRetake: pick('annotateRetake', annotateRetake),
       undo: pick('undo', undo),
     );
   }

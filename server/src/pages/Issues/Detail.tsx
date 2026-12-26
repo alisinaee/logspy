@@ -54,6 +54,7 @@ import { DebugButton } from '../RoomList/DebugButton';
 import { appText, deviceText, readFilters, toMarkdown } from './issues-model';
 import { EventView } from './EventView';
 import { IssueNotesCard } from './IssueNotesCard';
+import { IssueScreenshotsCard } from './IssueScreenshotsCard';
 import { IssueLabels, POLL, RetryButton, Stale, State, When } from './shared';
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -496,6 +497,11 @@ const Detail = () => {
               </div>
             )}
             {eventArea()}
+            <IssueScreenshotsCard
+              issueId={issue.id}
+              room={room}
+              onChanged={() => void issueRequest.refresh()}
+            />
             <IssueNotesCard issueId={issue.id} />
           </div>
           <Side data={data} event={event} room={room} />

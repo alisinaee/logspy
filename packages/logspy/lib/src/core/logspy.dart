@@ -7,6 +7,7 @@ import '../capture/network/mock.dart';
 import '../capture/routes.dart';
 import '../model/entries.dart';
 import '../recording/last_run.dart';
+import '../reports/reporter.dart';
 import '../transport/socket.dart';
 import '../ui/customization.dart';
 import '../ui/overlay.dart';
@@ -288,6 +289,33 @@ abstract final class LogSpy {
   /// and capture is not paused. Returns null otherwise.
   static Future<String?> takeScreenshot() =>
       LogSpyRuntime.instance?.takeScreenshot() ?? Future.value(null);
+
+  /// Opens the on-device issue screenshot reporter sheet when `LogSpy.overlay`
+  /// is mounted.
+  static void openIssueReporter({String? title, String? note}) =>
+      LogSpyRuntime.instance?.openIssueReporter(title: title, note: note);
+
+  /// Captures a masked screenshot (when allowed) and uploads a manual issue
+  /// report directly to the connected LOGSPY server.
+  static Future<LogSpyIssueReportResult> reportIssue({
+    required String title,
+    String? note,
+    String severity = 'medium',
+    String? screenshotDataUrl,
+    String? screenshotCaption,
+    bool includeScreenshot = true,
+    bool includeBreadcrumbs = true,
+  }) =>
+      LogSpyRuntime.instance?.reportIssue(
+        title: title,
+        note: note,
+        severity: severity,
+        screenshotDataUrl: screenshotDataUrl,
+        screenshotCaption: screenshotCaption,
+        includeScreenshot: includeScreenshot,
+        includeBreadcrumbs: includeBreadcrumbs,
+      ) ??
+      Future.value(const LogSpyIssueReportResult(ok: false, error: 'LOGSPY is disabled.'));
 
   /// Signals a shake gesture from the host app's accelerometer listener.
   /// Runs `LogSpyUi.onShake` when set, or opens the viewer when

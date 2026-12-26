@@ -34,6 +34,7 @@ class LogSpyUi {
     this.openShortcut,
     this.openWithTwoFingerHold = false,
     this.openOnShake = false,
+    this.reportIssueOnShake = false,
     this.onShake,
   });
 
@@ -85,6 +86,10 @@ class LogSpyUi {
   /// (or calls [onShake] when provided). Lets apps wire any accelerometer
   /// plugin without adding a native sensor dependency to `logspy`.
   final bool openOnShake;
+
+  /// When true, calling `LogSpy.triggerShake()` opens the issue screenshot
+  /// reporter sheet instead of the log viewer (unless [onShake] is set).
+  final bool reportIssueOnShake;
 
   /// Optional callback invoked by `LogSpy.triggerShake()`. When null and
   /// [openOnShake] is true, opens the on-device viewer.

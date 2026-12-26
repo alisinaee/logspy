@@ -106,6 +106,46 @@ class LogSpyRuntime {
   /// `data:image/png;base64,...` URI, or null when unavailable/blocked.
   Future<String?> Function()? screenshotCapture;
 
+  /// Notifier incremented when the overlay should open the issue reporter sheet.
+  final ValueNotifier<int> openIssueReporterRequests = ValueNotifier<int>(0);
+
+  /// Optional title prefill consumed once by `IssueReportSheet`.
+  String? pendingIssueTitle;
+
+  /// Optional note prefill consumed once by `IssueReportSheet`.
+  String? pendingIssueNote;
+
+  /// Opens the on-device issue screenshot reporter sheet.
+  void openIssueReporter({String? title, String? note}) {
+    pendingIssueTitle = title;
+    pendingIssueNote = note;
+    openIssueReporterRequests.value++;
+  }
+
+  /// Captures a masked screenshot (when allowed) and uploads a manual issue report.
+  Future<LogSpyIssueReportResult> reportIssue({
+    required String title,
+    String? note,
+    String severity = 'medium',
+    String? screenshotDataUrl,
+    String? screenshotCaption,
+    bool includeScreenshot = true,
+    bool includeBreadcrumbs = true,
+  }) async {
+    String? shot = screenshotDataUrl;
+    if (shot == null && includeScreenshot && config.allowScreenshot) {
+      shot = await takeScreenshot();
+    }
+    return reporter.submitManualReport(
+      title: title,
+      note: note,
+      severity: severity,
+      screenshotDataUrl: shot,
+      screenshotCaption: screenshotCaption,
+      includeBreadcrumbs: includeBreadcrumbs,
+    );
+  }
+
   /// Frame timings, jank, startup marks, and memory RSS tracker.
   final PerformanceCapture performance = PerformanceCapture();
 
@@ -126,6 +166,10 @@ class LogSpyRuntime {
     final cb = look.onShake;
     if (cb != null) {
       safely(cb);
+      return;
+    }
+    if (look.reportIssueOnShake) {
+      openIssueReporter();
       return;
     }
     if (look.openOnShake) openViewerRequests.value++;
@@ -307,6 +351,8 @@ class LogSpyRuntime {
       if (s.theme.colors.isNotEmpty) 'theme.colors (${s.theme.colors.length})',
       if (s.reports.errors != null) 'reports.errors=${s.reports.errors}',
       if (s.reports.requests != null) 'reports.requests=${s.reports.requests}',
+      if (s.reports.autoScreenshot != null)
+        'reports.autoScreenshot=${s.reports.autoScreenshot}',
       if (s.reports.breadcrumbs != null) 'reports.breadcrumbs=${s.reports.breadcrumbs}',
       if (s.strings.textDirection != null) 'strings.textDirection=${s.strings.textDirection!.name}',
       if (s.strings.overrides.isNotEmpty) 'strings.overrides (${s.strings.overrides.length})',

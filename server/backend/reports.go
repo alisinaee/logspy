@@ -32,7 +32,7 @@ const (
 
 	reportsFile = "data/reports.db"
 
-	maxReportRequestBytes = 256 * 1024
+	maxReportRequestBytes = 2 * 1024 * 1024
 	maxReportEvents       = 20
 	maxReportCrumbs       = 50
 	maxReportIDs          = 200
@@ -94,9 +94,14 @@ type reportEvent struct {
 	Type    string         `json:"type"`
 	Message string         `json:"message"`
 	Stack   string         `json:"stack"`
-	Route   string         `json:"route"`
-	Request *reportRequest `json:"request,omitempty"`
-	Crumbs  []reportCrumb  `json:"crumbs"`
+	Route             string         `json:"route"`
+	Request           *reportRequest `json:"request,omitempty"`
+	Crumbs            []reportCrumb  `json:"crumbs"`
+	Screenshot        string            `json:"screenshot,omitempty"`
+	ScreenshotSource  string            `json:"screenshotSource,omitempty"`
+	ScreenshotCaption string            `json:"screenshotCaption,omitempty"`
+	ScreenshotID      string            `json:"screenshotId,omitempty"`
+	Tags              map[string]string `json:"tags,omitempty"`
 }
 
 type reportBatch struct {
@@ -177,6 +182,7 @@ func cleanEvent(e *reportEvent, now int64) bool {
 		cutAll(maxReportNameLen, &e.Crumbs[i].Kind, &e.Crumbs[i].Level)
 		e.Crumbs[i].Text = cut(e.Crumbs[i].Text, maxReportCrumbLen)
 	}
+	e.Tags = cleanTags(e.Tags)
 	return true
 }
 
@@ -251,18 +257,20 @@ func reportsFor(doc settingsDocument, project string) RemoteReportsSettings {
 }
 
 type reportsEnabled struct {
-	Errors   bool `json:"errors"`
-	Requests bool `json:"requests"`
+	Errors         bool `json:"errors"`
+	Requests       bool `json:"requests"`
+	AutoScreenshot bool `json:"autoScreenshot"`
 }
 
 func enabledReports(doc settingsDocument, project string) reportsEnabled {
 	r := reportsFor(doc, project)
-	out := reportsEnabled{isOn(r.Errors), isOn(r.Requests)}
+	out := reportsEnabled{isOn(r.Errors), isOn(r.Requests), isOn(r.AutoScreenshot)}
 	if project == "" {
 		for name := range doc.Projects {
 			r := reportsFor(doc, name)
 			out.Errors = out.Errors || isOn(r.Errors)
 			out.Requests = out.Requests || isOn(r.Requests)
+			out.AutoScreenshot = out.AutoScreenshot || isOn(r.AutoScreenshot)
 		}
 	}
 	return out
@@ -281,7 +289,13 @@ func reportFilterFrom(q url.Values, now time.Time) (reportFilter, error) {
 		project: q.Get("project"), kind: q.Get("kind"), q: strings.TrimSpace(q.Get("q")),
 		version: q.Get("version"), os: q.Get("os"), status: q.Get("status"),
 		sort: q.Get("sort"), rangeName: q.Get("range"), limit: 50,
+		user:          strings.TrimSpace(q.Get("user")),
+		regressedOnly: q.Get("regressed") == "true" || q.Get("regressed") == "1",
 	}
+	if rawTag := q.Get("tag"); rawTag != "" {
+		setTagFilter(&f, rawTag)
+	}
+	applyInlineQuery(&f)
 	if f.rangeName == "" {
 		f.rangeName = "7d"
 	}
@@ -384,7 +398,7 @@ func registerReportsWithDeps(
 			return invalid(c, "Could not read the request")
 		}
 		if len(body) > maxReportRequestBytes {
-			return tooLarge(c, "The request is larger than 256 KB")
+			return tooLarge(c, "The request is larger than 2 MB")
 		}
 		var in reportBatch
 		if err := json.Unmarshal(body, &in); err != nil {
@@ -414,7 +428,8 @@ func registerReportsWithDeps(
 		events := make([]storedEvent, 0, len(in.Events))
 		off := 0
 		for _, ev := range in.Events {
-			if (ev.Kind == "error" && !isOn(on.Errors)) || (ev.Kind == "request" && !isOn(on.Requests)) {
+			isManual := ev.Kind == "error" && ev.Source == "manual"
+			if !isManual && ((ev.Kind == "error" && !isOn(on.Errors)) || (ev.Kind == "request" && !isOn(on.Requests))) {
 				off++
 				continue
 			}
@@ -430,15 +445,20 @@ func registerReportsWithDeps(
 		}
 		accepted := 0
 		var alerts []issueAlert
+		var issueIDs []string
 		if len(events) > 0 {
-			if accepted, alerts, err = reports.addWithAlerts(events); err != nil {
+			if accepted, alerts, issueIDs, err = reports.addWithAlertsAndIDs(events); err != nil {
 				return unavailable(c, err)
 			}
 			for _, alert := range alerts {
 				webhooks.emitIssue(alert)
 			}
+			webhooks.evaluateThresholds(issueIDs, in.Project, reports.recentEventCount)
 		}
-		return answer(c, map[string]int{"accepted": accepted, "dropped": len(in.Events) - accepted}, nil)
+		if issueIDs == nil {
+			issueIDs = []string{}
+		}
+		return answer(c, map[string]any{"accepted": accepted, "dropped": len(in.Events) - accepted, "issueIds": issueIDs}, nil)
 	})
 
 	e.GET(reportsSummaryRoute, func(c echo.Context) error {
@@ -478,36 +498,37 @@ func registerReportsWithDeps(
 		return answer(c, out, err)
 	}, auth)
 
-	// idsFrom reads {ids, status} of the two bulk actions.
-	idsFrom := func(c echo.Context) ([]string, string, error) {
+	// idsFrom reads {ids, status, resolvedVersion} of the two bulk actions.
+	idsFrom := func(c echo.Context) ([]string, string, string, error) {
 		var in struct {
-			IDs    []string `json:"ids"`
-			Status string   `json:"status"`
+			IDs             []string `json:"ids"`
+			Status          string   `json:"status"`
+			ResolvedVersion string   `json:"resolvedVersion"`
 		}
 		body, err := io.ReadAll(io.LimitReader(c.Request().Body, maxReportRequestBytes))
 		if err != nil || json.Unmarshal(body, &in) != nil {
-			return nil, "", errors.New("The request is not valid JSON")
+			return nil, "", "", errors.New("The request is not valid JSON")
 		}
 		if len(in.IDs) == 0 || len(in.IDs) > maxReportIDs {
-			return nil, "", errors.New("ids must hold 1 to 200 issue ids")
+			return nil, "", "", errors.New("ids must hold 1 to 200 issue ids")
 		}
-		return in.IDs, in.Status, nil
+		return in.IDs, in.Status, strings.TrimSpace(in.ResolvedVersion), nil
 	}
 
 	e.POST(reportsStatusRoute, func(c echo.Context) error {
-		ids, status, err := idsFrom(c)
+		ids, status, resolvedVersion, err := idsFrom(c)
 		if err != nil {
 			return invalid(c, err.Error())
 		}
 		if !reportStatuses[status] {
 			return invalid(c, "status must be open, resolved, or ignored")
 		}
-		n, err := reports.setStatus(ids, status)
+		n, err := reports.setStatusWithVersion(ids, status, cut(resolvedVersion, maxReportNameLen))
 		return answer(c, map[string]int{"changed": n}, err)
 	}, auth)
 
 	e.DELETE(reportsIssuesRoute, func(c echo.Context) error {
-		ids, _, err := idsFrom(c)
+		ids, _, _, err := idsFrom(c)
 		if err != nil {
 			return invalid(c, err.Error())
 		}
@@ -516,4 +537,6 @@ func registerReportsWithDeps(
 	}, auth)
 
 	registerIssueNotesRoutes(e, reports, auth)
+	registerIssueScreenshotRoutes(e, reports, auth)
+	registerReportFeatureRoutes(e, reports, auth)
 }
