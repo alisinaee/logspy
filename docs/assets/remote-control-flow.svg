@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="466" viewBox="0 0 880 466" role="img" aria-label="LOGSPY remote control and recordings flow: on-demand fleet tracking persisted across restarts, manual bug recordings and keepLastRun crash uploads, whitelisted app actions, and precedence ladder where LogSpy.pause always wins">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="466" viewBox="0 0 880 466" role="img" aria-label="LOGSPY remote control and recordings flow: on-demand fleet tracking persisted across restarts, manual bug recordings, Upload logs from the phone and keepLastRun crash uploads, whitelisted app actions, and precedence ladder where LogSpy.pause always wins">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#110F1A"/>
@@ -57,24 +57,23 @@
   <!-- Card 2: Recordings & Crash Recovery (x=308..572, w=264) -->
   <rect class="card" x="308" y="76" width="264" height="254" rx="13"/>
   <text class="sans h" x="324" y="100">2. Recordings &amp; Crash Recovery</text>
-  <text class="sans muted" x="324" y="116">Two paths to shareable team replays</text>
+  <text class="sans muted" x="324" y="116">Three ways to a shareable team replay</text>
 
-  <rect class="step" x="324" y="128" width="232" height="50" rx="8"/>
-  <text class="mono" x="336" y="145" fill="#7DD3FC" font-size="9.8" font-weight="700">A. /record start → /record save</text>
-  <text class="sans muted" x="336" y="160">Reproduce bug, attach note; auto-enables</text>
-  <text class="sans muted" x="336" y="172">tracking and trims earlier noise</text>
+  <rect x="324" y="126" width="232" height="40" rx="8" fill="#1E1A2D" stroke="#352F4D" stroke-width="1.2"/>
+  <text class="mono" x="336" y="143" fill="#7DD3FC" font-size="9.8" font-weight="700">A. /record start → /record save</text>
+  <text class="sans muted" x="336" y="158">Only the reproduction, saved with a note</text>
+  <rect x="324" y="170" width="232" height="40" rx="8" fill="#0F241E" stroke="#10B981" stroke-width="1.2"/>
+  <text class="mono" x="336" y="187" fill="#6EE7B7" font-size="9.8" font-weight="700">B. Phone: LS → Upload logs</text>
+  <text class="sans muted" x="336" y="202">The latest logs, with a note</text>
+  <rect x="324" y="214" width="232" height="40" rx="8" fill="#29131B" stroke="#F43F5E" stroke-width="1.2"/>
+  <text class="mono" x="336" y="231" fill="#FDA4AF" font-size="9.8" font-weight="700">C. keepLastRun: true  (500 items)</text>
+  <text class="sans muted" x="336" y="246">After a crash: upload on the next start</text>
+  <path d="M440 254 V262" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
 
-  <rect x="324" y="186" width="232" height="52" rx="8" fill="#29131B" stroke="#F43F5E" stroke-width="1.2"/>
-  <text class="mono" x="336" y="203" fill="#FDA4AF" font-size="9.8" font-weight="700">B. keepLastRun: true  (500 items)</text>
-  <text class="sans muted" x="336" y="218">Writes redacted tail to disk on errors</text>
-  <text class="sans muted" x="336" y="231">Upload or discard on the next launch</text>
-
-  <path d="M440 238 V254" stroke="#A78BFA" stroke-width="1.6" fill="none" marker-end="url(#arrV)"/>
-
-  <rect x="324" y="258" width="232" height="56" rx="8" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.2"/>
-  <text class="mono" x="336" y="276" fill="#7DD3FC" font-size="10" font-weight="700">POST /api/v1/log/upload</text>
-  <text class="sans muted" x="336" y="292">Native: zlib compressed · Web: plain JSON</text>
-  <text class="sans muted" x="336" y="305">Team replays anytime in Recordings page</text>
+  <rect x="324" y="266" width="232" height="54" rx="8" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.2"/>
+  <text class="mono" x="336" y="283" fill="#7DD3FC" font-size="10" font-weight="700">POST /api/v1/log/upload</text>
+  <text class="sans muted" x="336" y="298">Native: zlib compressed · Web: plain JSON</text>
+  <text class="sans muted" x="336" y="311">Team replays anytime in Recordings page</text>
 
   <!-- Card 3: Whitelisted Actions (x=592..856, w=264) -->
   <rect class="card" x="592" y="76" width="264" height="254" rx="13"/>

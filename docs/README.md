@@ -16,7 +16,7 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [Reports](reports.md): keep errors and failed requests on the server, grouped into issues.
 - [LOGSPY Lab](lab.md): see what a device would send before you publish, also in CI.
 - [Settings reference](settings-reference.md): every server setting with its limits and merge rule.
-- [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
+- [Recordings](recordings.md): upload logs from the phone, replay them in the panel, what is kept and how it is packed.
 - [Command line](cli.md): read, control and wait for devices from a terminal or a script.
 - [AI agents](agents.md): set up Claude Code, Codex or Cursor, what they can read, and how to let them control a device.
 - [Wire protocol](protocol.md): what the device sends, for people who write another client.

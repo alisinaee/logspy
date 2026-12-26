@@ -84,6 +84,8 @@ Logs from `talker_riverpod_logger` and `talker_bloc_logger` go through the same 
 
 If you do not use Talker, use the dedicated read-only adapters:
 
+These packages are new and come with the next release. They are not on pub.dev yet.
+
 ```bash
 flutter pub add logspy_logger logspy_logging logspy_bloc logspy_riverpod
 ```
