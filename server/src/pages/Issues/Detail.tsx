@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Copy,
   Ellipsis,
+  ExternalLink,
   Trash2,
 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
@@ -402,6 +403,23 @@ const Detail = () => {
               >
                 <Copy />
                 {t('common.copy', 'Copy')}
+              </Button>
+              <Button
+                variant="outline"
+                className="h-11 md:h-8"
+                nativeButton={false}
+                render={
+                  <a
+                    href={`https://github.com/alisinaee/logspy/issues/new?title=${encodeURIComponent(
+                      issue.title,
+                    )}&body=${encodeURIComponent(toMarkdown(issue, event))}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
+              >
+                <ExternalLink />
+                Open in GitHub
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
