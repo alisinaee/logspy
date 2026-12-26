@@ -185,7 +185,7 @@ Passwords and secrets are never printed or saved.
 logspy setup                   # prepare the Flutter app in this folder
 logspy doctor                  # check the app and the server
 logspy agent install           # give Claude Code, Codex or Cursor the tools
-logspy completion zsh          # shell completion: bash, zsh or fish
+logspy completion zsh          # shell completion: bash, zsh, fish or powershell
 ```
 
 `agent install` shows what it will write and asks first. See [AI agents](agents.md).

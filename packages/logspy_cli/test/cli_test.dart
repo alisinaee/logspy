@@ -1664,7 +1664,7 @@ void main() {
     });
 
     test('completion for each shell, valid where the shell exists', () async {
-      for (final shell in ['bash', 'zsh', 'fish']) {
+      for (final shell in ['bash', 'zsh', 'fish', 'powershell']) {
         final script = (await ok(['completion', shell])).out;
         expect(script, contains('logspy'));
         expect(script, contains('devices'));
@@ -1676,6 +1676,38 @@ void main() {
                 'COMP_CWORD=2; _logspy; echo "\${COMPREPLY[*]}"',
           ]);
           expect(run.stdout.toString().trim(), 'start save');
+        }
+        if (shell == 'powershell') {
+          expect(script, contains('Register-ArgumentCompleter'));
+          expect(script, contains("-Native -CommandName 'logspy'"));
+          expect(script, contains("'record' = @("));
+          expect(script, contains("'powershell'"));
+          final hasPwsh = () {
+            try {
+              return Process.runSync('pwsh', ['--version']).exitCode == 0;
+            } on ProcessException {
+              return false;
+            }
+          }();
+          if (hasPwsh) {
+            final file = h.file('c.ps1')..writeAsStringSync(script);
+            final quoted = file.path.replaceAll("'", "''");
+            final run = Process.runSync('pwsh', [
+              '-NoProfile',
+              '-NonInteractive',
+              '-Command',
+              ". '$quoted'; "
+                  "(TabExpansion2 -inputScript 'logspy record s' -cursorColumn 15).CompletionMatches.CompletionText -join ' '; "
+                  "(TabExpansion2 -inputScript 'logspy logs --f' -cursorColumn 15).CompletionMatches.CompletionText -join ' '; "
+                  "(TabExpansion2 -inputScript 'logspy completion p' -cursorColumn 19).CompletionMatches.CompletionText -join ' '",
+            ]);
+            expect(run.exitCode, 0, reason: '${run.stderr}');
+            expect(run.stdout.toString().trim().split(RegExp(r'\r?\n')), [
+              'start save',
+              '--follow',
+              'powershell',
+            ]);
+          }
         }
       }
       expect((await h.call(['completion', 'tcsh'])).code, 64);
