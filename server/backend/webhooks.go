@@ -49,17 +49,20 @@ var validWebhookProviders = map[string]bool{
 var validWebhookEvents = map[string]bool{
 	"issue.new":          true,
 	"issue.regressed":    true,
+	"issue.threshold":    true,
 	"recording.uploaded": true,
 }
 
 type issueAlert struct {
-	Event   string `json:"event"`
-	IssueID string `json:"id"`
-	Project string `json:"project"`
-	Kind    string `json:"kind"`
-	Title   string `json:"title"`
-	Message string `json:"message"`
-	Version string `json:"version"`
+	Event              string `json:"event"`
+	IssueID            string `json:"id"`
+	Project            string `json:"project"`
+	Kind               string `json:"kind"`
+	Title              string `json:"title"`
+	Message            string `json:"message"`
+	Version            string `json:"version"`
+	ThresholdCount     int    `json:"thresholdCount,omitempty"`
+	ThresholdWindowMin int    `json:"thresholdWindowMin,omitempty"`
 }
 
 type recordingAlert struct {
@@ -69,63 +72,71 @@ type recordingAlert struct {
 }
 
 type webhookRecord struct {
-	ID             string   `json:"id"`
-	Name           string   `json:"name"`
-	Enabled        bool     `json:"enabled"`
-	Provider       string   `json:"provider"`
-	URL            string   `json:"url"`
-	TelegramChatID string   `json:"telegramChatId,omitempty"`
-	Secret         string   `json:"secret,omitempty"`
-	Events         []string `json:"events"`
-	Projects       []string `json:"projects"`
-	CooldownSec    int      `json:"cooldownSec"`
-	CreatedAt      int64    `json:"createdAt"`
-	UpdatedAt      int64    `json:"updatedAt"`
+	ID                 string   `json:"id"`
+	Name               string   `json:"name"`
+	Enabled            bool     `json:"enabled"`
+	Provider           string   `json:"provider"`
+	URL                string   `json:"url"`
+	TelegramChatID     string   `json:"telegramChatId,omitempty"`
+	Secret             string   `json:"secret,omitempty"`
+	Events             []string `json:"events"`
+	Projects           []string `json:"projects"`
+	CooldownSec        int      `json:"cooldownSec"`
+	ThresholdCount     int      `json:"thresholdCount,omitempty"`
+	ThresholdWindowMin int      `json:"thresholdWindowMin,omitempty"`
+	CreatedAt          int64    `json:"createdAt"`
+	UpdatedAt          int64    `json:"updatedAt"`
 }
 
 type webhookPublicView struct {
-	ID             string   `json:"id"`
-	Name           string   `json:"name"`
-	Enabled        bool     `json:"enabled"`
-	Provider       string   `json:"provider"`
-	URL            string   `json:"url"`
-	TelegramChatID string   `json:"telegramChatId,omitempty"`
-	HasSecret      bool     `json:"hasSecret"`
-	Events         []string `json:"events"`
-	Projects       []string `json:"projects"`
-	CooldownSec    int      `json:"cooldownSec"`
-	CreatedAt      int64    `json:"createdAt"`
-	UpdatedAt      int64    `json:"updatedAt"`
+	ID                 string   `json:"id"`
+	Name               string   `json:"name"`
+	Enabled            bool     `json:"enabled"`
+	Provider           string   `json:"provider"`
+	URL                string   `json:"url"`
+	TelegramChatID     string   `json:"telegramChatId,omitempty"`
+	HasSecret          bool     `json:"hasSecret"`
+	Events             []string `json:"events"`
+	Projects           []string `json:"projects"`
+	CooldownSec        int      `json:"cooldownSec"`
+	ThresholdCount     int      `json:"thresholdCount,omitempty"`
+	ThresholdWindowMin int      `json:"thresholdWindowMin,omitempty"`
+	CreatedAt          int64    `json:"createdAt"`
+	UpdatedAt          int64    `json:"updatedAt"`
 }
 
 func (w webhookRecord) publicView() webhookPublicView {
 	return webhookPublicView{
-		ID:             w.ID,
-		Name:           w.Name,
-		Enabled:        w.Enabled,
-		Provider:       w.Provider,
-		URL:            w.URL,
-		TelegramChatID: w.TelegramChatID,
-		HasSecret:      w.Secret != "",
-		Events:         append([]string{}, w.Events...),
-		Projects:       append([]string{}, w.Projects...),
-		CooldownSec:    w.CooldownSec,
-		CreatedAt:      w.CreatedAt,
-		UpdatedAt:      w.UpdatedAt,
+		ID:                 w.ID,
+		Name:               w.Name,
+		Enabled:            w.Enabled,
+		Provider:           w.Provider,
+		URL:                w.URL,
+		TelegramChatID:     w.TelegramChatID,
+		HasSecret:          w.Secret != "",
+		Events:             append([]string{}, w.Events...),
+		Projects:           append([]string{}, w.Projects...),
+		CooldownSec:        w.CooldownSec,
+		ThresholdCount:     w.ThresholdCount,
+		ThresholdWindowMin: w.ThresholdWindowMin,
+		CreatedAt:          w.CreatedAt,
+		UpdatedAt:          w.UpdatedAt,
 	}
 }
 
 type webhookInput struct {
-	Name           string   `json:"name"`
-	Enabled        *bool    `json:"enabled"`
-	Provider       string   `json:"provider"`
-	URL            string   `json:"url"`
-	TelegramChatID string   `json:"telegramChatId"`
-	Secret         string   `json:"secret"`
-	ClearSecret    bool     `json:"clearSecret"`
-	Events         []string `json:"events"`
-	Projects       []string `json:"projects"`
-	CooldownSec    *int     `json:"cooldownSec"`
+	Name               string   `json:"name"`
+	Enabled            *bool    `json:"enabled"`
+	Provider           string   `json:"provider"`
+	URL                string   `json:"url"`
+	TelegramChatID     string   `json:"telegramChatId"`
+	Secret             string   `json:"secret"`
+	ClearSecret        bool     `json:"clearSecret"`
+	Events             []string `json:"events"`
+	Projects           []string `json:"projects"`
+	CooldownSec        *int     `json:"cooldownSec"`
+	ThresholdCount     *int     `json:"thresholdCount"`
+	ThresholdWindowMin *int     `json:"thresholdWindowMin"`
 }
 
 type webhookDelivery struct {
@@ -347,20 +358,45 @@ func normalizeWebhookInput(in webhookInput, existing *webhookRecord) (webhookRec
 		return webhookRecord{}, errors.New("secret must be at most 256 characters")
 	}
 
+	thresholdCount := 0
+	thresholdWindow := 0
+	if seenEvents["issue.threshold"] {
+		thresholdCount = 10
+		thresholdWindow = 5
+		if in.ThresholdCount != nil {
+			thresholdCount = *in.ThresholdCount
+		} else if existing != nil && existing.ThresholdCount > 0 {
+			thresholdCount = existing.ThresholdCount
+		}
+		if in.ThresholdWindowMin != nil {
+			thresholdWindow = *in.ThresholdWindowMin
+		} else if existing != nil && existing.ThresholdWindowMin > 0 {
+			thresholdWindow = existing.ThresholdWindowMin
+		}
+		if thresholdCount < 1 || thresholdCount > 100000 {
+			return webhookRecord{}, errors.New("thresholdCount must be between 1 and 100000")
+		}
+		if thresholdWindow < 1 || thresholdWindow > 1440 {
+			return webhookRecord{}, errors.New("thresholdWindowMin must be between 1 and 1440")
+		}
+	}
+
 	now := time.Now().UnixMilli()
 	rec := webhookRecord{
-		ID:             randomHexID(),
-		Name:           name,
-		Enabled:        enabled,
-		Provider:       provider,
-		URL:            cleanURL,
-		TelegramChatID: chatID,
-		Secret:         secret,
-		Events:         events,
-		Projects:       projects,
-		CooldownSec:    cooldown,
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		ID:                 randomHexID(),
+		Name:               name,
+		Enabled:            enabled,
+		Provider:           provider,
+		URL:                cleanURL,
+		TelegramChatID:     chatID,
+		Secret:             secret,
+		Events:             events,
+		Projects:           projects,
+		CooldownSec:        cooldown,
+		ThresholdCount:     thresholdCount,
+		ThresholdWindowMin: thresholdWindow,
+		CreatedAt:          now,
+		UpdatedAt:          now,
 	}
 	if existing != nil {
 		rec.ID = existing.ID
@@ -379,6 +415,114 @@ func (m *webhookManager) emitIssue(alert issueAlert) {
 		Project:   alert.Project,
 		Issue:     &alert,
 	}, alert.Event+":"+alert.IssueID)
+}
+
+func (m *webhookManager) evaluateThresholds(
+	issueIDs []string,
+	project string,
+	lookup func(issueID string, windowMin int) (int, reportIssue, error),
+) {
+	if m == nil || len(issueIDs) == 0 || lookup == nil {
+		return
+	}
+	m.mu.Lock()
+	if err := m.loadLocked(); err != nil {
+		m.mu.Unlock()
+		return
+	}
+	var matching []webhookRecord
+	for _, h := range m.hooks {
+		if matchesWebhook(h, "issue.threshold", project) {
+			matching = append(matching, h)
+		}
+	}
+	m.mu.Unlock()
+	if len(matching) == 0 {
+		return
+	}
+	type cacheKey struct {
+		issueID string
+		window  int
+	}
+	type cacheVal struct {
+		total int
+		issue reportIssue
+		err   error
+	}
+	cache := map[cacheKey]cacheVal{}
+	for _, issueID := range issueIDs {
+		for _, h := range matching {
+			cnt, win := h.ThresholdCount, h.ThresholdWindowMin
+			if cnt <= 0 {
+				cnt = 10
+			}
+			if win <= 0 {
+				win = 5
+			}
+			ck := cacheKey{issueID, win}
+			val, ok := cache[ck]
+			if !ok {
+				total, issue, err := lookup(issueID, win)
+				val = cacheVal{total, issue, err}
+				cache[ck] = val
+			}
+			if val.err != nil || val.total < cnt {
+				continue
+			}
+			m.start()
+			m.mu.Lock()
+			now := m.now()
+			skip := false
+			if h.CooldownSec > 0 {
+				dedupe := h.ID + "|issue.threshold:" + val.issue.ID
+				if last, exists := m.cooldowns[dedupe]; exists && now.Sub(last) < time.Duration(h.CooldownSec)*time.Second {
+					skip = true
+				} else {
+					if len(m.cooldowns) > 2000 {
+						m.cooldowns = map[string]time.Time{}
+					}
+					m.cooldowns[dedupe] = now
+				}
+			}
+			m.mu.Unlock()
+			if skip {
+				continue
+			}
+			job := webhookJob{
+				hook: h,
+				payload: webhookPayload{
+					Event:     "issue.threshold",
+					Timestamp: now.UnixMilli(),
+					Project:   val.issue.Project,
+					Issue: &issueAlert{
+						Event:              "issue.threshold",
+						IssueID:            val.issue.ID,
+						Project:            val.issue.Project,
+						Kind:               val.issue.Kind,
+						Title:              val.issue.Title,
+						Message:            val.issue.Message,
+						Version:            val.issue.LastVersion,
+						ThresholdCount:     val.total,
+						ThresholdWindowMin: win,
+					},
+				},
+			}
+			select {
+			case m.queue <- job:
+			default:
+				m.recordDelivery(webhookDelivery{
+					ID:          randomHexID(),
+					WebhookID:   h.ID,
+					WebhookName: h.Name,
+					Event:       "issue.threshold",
+					Project:     val.issue.Project,
+					OK:          false,
+					Error:       "webhook queue full, dropped",
+					Time:        now.UnixMilli(),
+				})
+			}
+		}
+	}
 }
 
 func (m *webhookManager) emitRecording(alert recordingAlert) {
@@ -468,7 +612,7 @@ func formatWebhookSummary(p webhookPayload) (title, body string, color int) {
 		return "LOGSPY Test Notification", "Webhook delivery test succeeded.", 0x8B5CF6
 	}
 	switch p.Event {
-	case "issue.new", "issue.regressed":
+	case "issue.new", "issue.regressed", "issue.threshold":
 		if p.Issue == nil {
 			return "LOGSPY Issue Event", p.Event, 0xEF4444
 		}
@@ -477,6 +621,9 @@ func formatWebhookSummary(p webhookPayload) (title, body string, color int) {
 		if p.Event == "issue.regressed" {
 			label = "Issue came back"
 			color = 0xF59E0B
+		} else if p.Event == "issue.threshold" {
+			label = fmt.Sprintf("Spike alert (%d events in %dm)", p.Issue.ThresholdCount, p.Issue.ThresholdWindowMin)
+			color = 0xF43F5E
 		}
 		title = fmt.Sprintf("[%s] %s: %s", p.Project, label, p.Issue.Title)
 		body = strings.TrimSpace(p.Issue.Message)
