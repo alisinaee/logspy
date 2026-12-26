@@ -292,4 +292,7 @@ abstract final class LogSpy {
   /// Runs `LogSpyUi.onShake` when set, or opens the viewer when
   /// `LogSpyUi.openOnShake` is true.
   static void triggerShake() => LogSpyRuntime.instance?.triggerShake();
+
+  /// Records a named startup milestone (ms since LOGSPY initialized).
+  static int? markStartup(String name) => LogSpyRuntime.instance?.performance.markStartup(name);
 }

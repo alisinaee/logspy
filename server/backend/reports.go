@@ -338,7 +338,12 @@ func registerReportsWithDeps(
 	ingest ingestAuth,
 	trust proxyTrust,
 	webhooks *webhookManager,
+	symbols ...*symbolStore,
 ) {
+	var sym *symbolStore
+	if len(symbols) > 0 {
+		sym = symbols[0]
+	}
 	limiter := newRateLimiter(maxReportPostsPerMin)
 	auth := selfMiddleware.Auth(cfg)
 
@@ -414,6 +419,9 @@ func registerReportsWithDeps(
 				continue
 			}
 			if cleanEvent(&ev, now) {
+				if sym != nil && ev.Stack != "" {
+					ev.Stack = sym.symbolicate(in.Project, in.App.Version, strings.ToLower(in.Device.OS), ev.Stack)
+				}
 				events = append(events, storedEvent{ev, in.Project, in.App, in.Device, in.User, in.SDK})
 			}
 		}

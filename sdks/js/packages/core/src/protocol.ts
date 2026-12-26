@@ -19,6 +19,7 @@ export interface LogSpyConfig {
   project?: string;
   ssl?: boolean;
   secret?: string;
+  ingestKey?: string;
   title?: string;
   os?: LogSpyOs;
   osVersion?: string;

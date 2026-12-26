@@ -76,10 +76,13 @@ test('fetch, console, errors and storage are sent without secrets', async () => 
       assert.ok(all.includes(kept), kept);
     }
     // The app itself sends and prints what it always did.
-    assert.deepEqual(seen, [
-      { url: '/login?token=hunter2', body },
-      { url: '/down?token=hunter2', body },
-    ]);
+    assert.deepEqual(
+      seen.filter((r) => !String(r.url).includes('/api/v1/settings')),
+      [
+        { url: '/login?token=hunter2', body },
+        { url: '/down?token=hunter2', body },
+      ],
+    );
     assert.deepEqual(printed, [['token:', 'hunter2', { password: 'hunter2', user: 'reza' }]]);
   } finally {
     spy.dispose();

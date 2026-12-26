@@ -13,6 +13,7 @@ import 'commands/read.dart';
 import 'commands/recordings.dart';
 import 'commands/settings.dart';
 import 'commands/server_run.dart';
+import 'commands/symbols.dart';
 import 'commands/system.dart';
 import 'io.dart';
 import 'schema.dart';
@@ -81,6 +82,10 @@ class LogspyRunner extends CommandRunner<int> {
       LogspyBranch(cli, 'lab', 'Try redaction, limits and capture rules.', [
         LabRunCommand(cli),
         LabOpenCommand(cli),
+      ]),
+      LogspyBranch(cli, 'symbols', 'Upload and list stack trace symbol maps.', [
+        SymbolsListCommand(cli),
+        SymbolsUploadCommand(cli),
       ]),
       ReportCommand(cli),
       WaitCommand(cli),

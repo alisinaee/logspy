@@ -37,6 +37,7 @@ func main() {
 		trust := loadProxyTrust()
 		webhooks := newWebhookManager(webhooksFile)
 		webhooks.start()
+		symbols := newSymbolStore(symbolsDir)
 
 		e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 			return func(c echo.Context) error {
@@ -58,8 +59,9 @@ func main() {
 
 		registerSettingsWithIngest(e, cfg, store, ingest)
 		registerPrivacyPolicyWithStore(e, cfg, store)
-		registerReportsWithDeps(e, cfg, store, newReportStore(reportsFile, reportKeepDays()), ingest, trust, webhooks)
+		registerReportsWithDeps(e, cfg, store, newReportStore(reportsFile, reportKeepDays()), ingest, trust, webhooks, symbols)
 		registerWebhooks(e, cfg, webhooks)
+		registerSymbols(e, cfg, symbols)
 		registerAdminSystem(e, cfg, rooms)
 	})
 	if err != nil {
