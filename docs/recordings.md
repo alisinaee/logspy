@@ -21,8 +21,6 @@ In the panel, later:
 2. Read its console, network, routes and system details.
 3. Press **Play** to go through it step by step.
 
-![Manual recordings and keepLastRun crash uploads flowing to POST /api/v1/log/upload for team replay](assets/remote-control-flow.svg)
-
 There are two ways to make one:
 
 - **Record a bug.** Start a recording, reproduce the bug, save it. The recording holds only that part. Do it from the panel, from the LOGSPY sheet on the device, or in code. See [Track, record and act](remote-control.md#record-a-bug).
@@ -74,7 +72,7 @@ To replay it, use the bar above the tabs, and open **Routes** to follow it on th
 
 - **Play** goes through the recording step by step. **Previous step** and **Next step** move one step.
 - The speed button switches between 0.5x, 1x, 2x and 4x.
-- **Sync to step**, on Console and Network, shows only the logs and requests up to the current step.
+- **Sync to step**, on Console and Network, shows only the logs and requests up to the current step. The button appears when you are before the last step.
 
 The flow map and its replay need a LOGSPY server 1.4.0 or newer.
 
