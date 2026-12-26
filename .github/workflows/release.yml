@@ -33,7 +33,7 @@ jobs:
           test "$expected" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match $expected"; exit 1; }
       - name: Publish core first, then add-ons
         run: |
-          for pkg in logspy logspy_dio logspy_talker logspy_logger logspy_logging logspy_bloc logspy_riverpod logspy_graphql logspy_grpc logspy_chopper logspy_hive logspy_drift logspy_mcp logspy_cli; do
+          for pkg in logspy_core logspy logspy_dio logspy_talker logspy_logger logspy_logging logspy_bloc logspy_riverpod logspy_graphql logspy_grpc logspy_chopper logspy_hive logspy_drift logspy_mcp logspy_cli; do
             (cd packages/$pkg && dart pub publish --force)
           done
 

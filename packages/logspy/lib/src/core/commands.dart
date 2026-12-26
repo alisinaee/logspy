@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../capture/network/mock.dart';
 import '../protocol/messages.dart';
 import '../rules/body_limit.dart' show utf8Length;
 import '../ui/widgets.dart' show plainError;
@@ -53,7 +56,7 @@ class LogSpyCommands {
       }
       final match = RegExp(r'^(\S+)\s*([\s\S]*)$').firstMatch(text)!;
       final rest = match[2]!;
-      const changes = {'/tracking', '/record', '/run', '/screenshot'};
+      const changes = {'/tracking', '/record', '/run', '/screenshot', '/mock', '/storage'};
       final isSettingsReload = match[1] == '/settings' && rest == 'reload';
       if (!runtime.remoteControl && (changes.contains(match[1]) || isSettingsReload)) {
         return _fail(from, _readOnly);
@@ -83,6 +86,10 @@ class LogSpyCommands {
           unawaited(_screenshot(from));
         case '/perf' when rest.isEmpty:
           _reply(from, runtime.performance.summary());
+        case '/mock':
+          _mock(rest, from);
+        case '/storage':
+          unawaited(_storage(rest, from));
         case '/run' when rest.isNotEmpty:
           final found = runtime.actions.run(
             rest,
@@ -175,6 +182,68 @@ class LogSpyCommands {
     runtime.safely(() => _reply(from, dataUrl));
   }
 
+  void _mock(String rest, Object? from) {
+    if (rest == 'list') {
+      final rules = runtime.mocks.rules;
+      if (rules.isEmpty) return _reply(from, 'No active mock rules.');
+      return _reply(from, rules.map((r) => jsonEncode(r.toJson())).join('\n'));
+    }
+    if (!runtime.config.allowNetworkMock) {
+      return _fail(from, 'Network mocking is turned off (set allowNetworkMock: true).');
+    }
+    if (rest == 'clear') {
+      runtime.mocks.clear();
+      return _reply(from, 'Cleared all mock rules.');
+    }
+    if (rest.startsWith('add ')) {
+      try {
+        final decoded = jsonDecode(rest.substring(4).trim());
+        if (decoded is! Map) return _fail(from, 'Expected JSON object: /mock add {...}');
+        final rule = LogSpyMockRule.fromJson(decoded);
+        runtime.mocks.add(rule);
+        return _reply(from, 'Added mock rule ${rule.id} for "${rule.urlContains}".');
+      } catch (e) {
+        return _fail(from, 'Invalid mock rule: ${plainError(e)}');
+      }
+    }
+    if (rest.startsWith('remove ')) {
+      final id = rest.substring(7).trim();
+      final ok = runtime.mocks.remove(id);
+      return ok ? _reply(from, 'Removed mock rule $id.') : _fail(from, 'No mock rule "$id".');
+    }
+    return _fail(from, 'Usage: /mock list | add <json> | remove <id> | clear');
+  }
+
+  Future<void> _storage(String rest, Object? from) async {
+    if (!runtime.config.allowStorageEdit) {
+      return _fail(from, 'Storage editing is turned off (set allowStorageEdit: true).');
+    }
+    final match = RegExp(r'^(\S+)\s+(\S+)(?:\s+([\s\S]*))?$').firstMatch(rest);
+    if (match == null) {
+      return _fail(from, 'Usage: /storage set <key> <value> | /storage del <key>');
+    }
+    final action = match[1]!;
+    final key = match[2]!;
+    final value = match[3] ?? '';
+    if (key.startsWith('logspy.')) {
+      return _fail(from, 'Internal logspy.* keys cannot be edited.');
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (action == 'set') {
+        await prefs.setString(key, value);
+        runtime.safely(() => _reply(from, 'Set "$key".'));
+      } else if (action == 'del') {
+        await prefs.remove(key);
+        runtime.safely(() => _reply(from, 'Deleted "$key".'));
+      } else {
+        runtime.safely(() => _fail(from, 'Usage: /storage set <key> <value> | /storage del <key>'));
+      }
+    } catch (e) {
+      runtime.safely(() => _fail(from, 'Storage update failed: ${plainError(e)}'));
+    }
+  }
+
   String _help() {
     final names = runtime.actions.names;
     return [
@@ -192,6 +261,8 @@ class LogSpyCommands {
       '/record cancel - end the recording without uploading',
       '/screenshot - capture a PNG screenshot (when allowed)',
       '/perf - show latest FPS, jank, memory and startup marks',
+      '/mock list|add <json>|remove <id>|clear - manage opt-in mock rules',
+      '/storage set <key> <value> | del <key> - edit SharedPreferences (opt-in)',
       '/actions - list the app\'s actions',
       '/run <action name> - run an action',
       names.isEmpty ? 'This app has no actions.' : 'Actions: ${names.join(', ')}',

@@ -5,6 +5,10 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Added: opt-in network mocking/fault injection (`LogSpyConfig.allowNetworkMock`, `LogSpyMockRule`, `LogSpy.addMockRule`, `/mock`) and editable `SharedPreferences` (`LogSpyConfig.allowStorageEdit`, `/storage set|del`; `logspy.*` protected).
+- Added: opt-in performance telemetry (`LogSpyCapture.performance`, `LogSpy.markStartup`, `/perf` with FPS, p95 build/raster, jank count, and native RSS memory).
+- Added: opt-in screenshot capture (`LogSpyConfig.allowScreenshot`, `LogSpyMask`, `LogSpy.takeScreenshot`, `/screenshot`), shake hook (`LogSpyUi.openOnShake`, `LogSpy.triggerShake`), `LogSpyTestBundle`, and SSE (`EventSource`) capture (`LogSpyIntegration.startEventStream`).
+- Added: companion packages `logspy_core` (pure Dart), `logspy_graphql`, `logspy_grpc`, `logspy_chopper`, `logspy_hive`, `logspy_drift`, plus `logspy_logger`, `logspy_logging`, `logspy_bloc`, and `logspy_riverpod`.
 - Added: pluggable read-only storage API (`LogSpyStorageProvider`, `LogSpyIntegration.registerStorageProvider`, `unregisterStorageProvider`) and opt-in `SharedPreferencesAsync` support (`LogSpyCapture.sharedPreferencesAsync` and `LogSpyAsyncSharedPreferencesProvider`). Every provider's keys and values pass through LOGSPY's redaction pipeline.
 - Added: `LogSpyLogEntry.sourceName` preserving the specific integration source (e.g. `logger`, `logging`, `bloc`, `riverpod`, `talker`).
 - Added: **Copy bug report** action in the on-device viewer to copy a paste-ready Markdown summary (device facts, recent errors, failed requests, navigation trail, console, and storage).

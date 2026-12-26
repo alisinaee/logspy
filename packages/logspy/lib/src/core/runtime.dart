@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../capture/console.dart';
 import '../capture/errors.dart';
 import '../capture/network/io_capture.dart';
+import '../capture/network/mock.dart';
 import '../capture/network/recorder.dart';
 import '../capture/performance.dart';
 import '../capture/storage.dart';
@@ -107,6 +108,10 @@ class LogSpyRuntime {
 
   /// Frame timings, jank, startup marks, and memory RSS tracker.
   final PerformanceCapture performance = PerformanceCapture();
+
+  /// Opt-in mock / fault-injection rule registry. Active only when
+  /// `config.allowNetworkMock` is true.
+  final LogSpyMockRegistry mocks = LogSpyMockRegistry();
 
   /// Captures a PNG screenshot when allowed and not paused.
   Future<String?> takeScreenshot() async {

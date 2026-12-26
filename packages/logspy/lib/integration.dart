@@ -4,6 +4,7 @@
 library;
 
 import 'src/capture/network/event_source.dart';
+import 'src/capture/network/mock.dart';
 import 'src/capture/network/recorder.dart';
 import 'src/capture/storage.dart' as storage;
 import 'src/core/config.dart';
@@ -12,6 +13,7 @@ import 'src/model/entries.dart';
 
 export 'src/capture/network/event_source.dart' show LogSpyEventSourceCall;
 export 'src/capture/network/form_body.dart';
+export 'src/capture/network/mock.dart' show LogSpyMockRule;
 export 'src/capture/network/recorder.dart' show LogSpyNetworkCall;
 export 'src/capture/storage.dart' show LogSpyStorageProvider;
 export 'src/core/config.dart' show LogSpyLevel;
@@ -60,6 +62,14 @@ abstract final class LogSpyIntegration {
     final runtime = LogSpyRuntime.instance;
     if (runtime == null) return null;
     return LogSpyEventSourceCall.start(runtime, url: url, source: source, headers: headers);
+  }
+
+  /// Returns a matching [LogSpyMockRule] when `LogSpyConfig.allowNetworkMock`
+  /// is enabled; returns null otherwise.
+  static LogSpyMockRule? matchMock(String method, Uri url) {
+    final runtime = LogSpyRuntime.instance;
+    if (runtime == null || !runtime.config.allowNetworkMock) return null;
+    return runtime.mocks.match(method, url);
   }
 
   /// Registers a read-only [storage.LogSpyStorageProvider] so its entries

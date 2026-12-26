@@ -69,6 +69,7 @@ import { CaptureTab, PrivacyTab } from './PrivacyCaptureTabs';
 import { ThemeTab, TrackingTab, UiTab } from './TrackingUiThemeTabs';
 import { ReportsSettings, ReportsTab } from './ReportsTab';
 import { WebhooksTab } from './WebhooksTab';
+import { TokensAuditTab } from './TokensAuditTab';
 import { searchSettings, SECTIONS } from './search-model';
 import { Rows, RowState, SURFACE } from './SettingRow';
 import { clearLabDraft, loadLabDraft, saveLabDraft } from './draft-bridge';
@@ -783,6 +784,7 @@ const Settings = () => {
     if (id === 'ui') return <UiTab {...props} />;
     if (id === 'theme') return <ThemeTab {...props} />;
     if (id === 'webhooks') return <WebhooksTab disabled={disabled} />;
+    if (id === 'access') return <TokensAuditTab disabled={disabled} />;
     return (
       <>
         <section className={`${SURFACE} flex flex-col gap-3 p-4`}>
