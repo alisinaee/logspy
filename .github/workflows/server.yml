@@ -1,9 +1,17 @@
-name: Server image
+name: Server
 
+# A tag like server-v1.4.0 publishes the Docker image and a GitHub release with
+# the server as a plain program for each system. `logspy server run` downloads
+# those. Their names and SHA256SUMS.txt are part of what the CLI relies on.
 on:
   push:
     tags: ["server-v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Build only the programs of this existing server tag, for example server-v1.3.0
+        required: false
+        type: string
 
 env:
   REGISTRY: ghcr.io
@@ -11,6 +19,7 @@ env:
 
 jobs:
   build-and-push-image:
+    if: ${{ !inputs.tag }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,3 +67,85 @@ jobs:
             VITE_BRAND_NAME=LOGSPY
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  programs:
+    if: ${{ github.event_name == 'push' || inputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Only server tags
+        run: |
+          [[ "$TAG" =~ ^server-v[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.-]*$ ]] || { echo "Not a server tag: $TAG"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/backend/go.mod
+          cache-dependency-path: server/backend/go.sum
+
+      - name: Build the panel
+        working-directory: server
+        env:
+          VITE_BRAND_NAME: LOGSPY
+        run: |
+          yarn install --frozen-lockfile
+          yarn build:client
+          rm -rf backend/dist
+          cp -r dist backend/dist
+
+      - name: Build the server for each system
+        working-directory: server/backend
+        env:
+          CGO_ENABLED: 0
+        run: |
+          mkdir -p "$RUNNER_TEMP/programs"
+          for target in macos-arm64 macos-x64 linux-arm64 linux-x64 windows-arm64 windows-x64; do
+            os="${target%-*}"; arch="${target#*-}"; ext=""
+            [ "$os" = macos ] && os=darwin
+            [ "$os" = windows ] && ext=.exe
+            [ "$arch" = x64 ] && arch=amd64
+            GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/programs/logspy-server-$target$ext" .
+          done
+          cd "$RUNNER_TEMP/programs"
+          sha256sum logspy-server-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: The Linux one starts and shows the panel
+        run: |
+          mkdir -p "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          "$RUNNER_TEMP/programs/logspy-server-linux-x64" > server.log 2>&1 &
+          for _ in $(seq 1 20); do
+            curl -fsS http://localhost:6752/ | grep -qi '<title>' && exit 0
+            sleep 1
+          done
+          cat server.log
+          exit 1
+
+      - name: Put them on the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="${TAG#server-v}"
+          pre=""
+          case "$version" in *-*) pre="--prerelease" ;; esac
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            printf '%s\n' \
+              "The LOGSPY server $version, for running it without Docker." \
+              "" \
+              "The easy way is \`logspy server run\`, which picks the right file and checks it. To do it by hand, download the file for your system, make it runnable and start it in an empty folder. It keeps its data there." \
+              "" \
+              "Docker: \`docker run -d -p 6752:6752 ghcr.io/alisinaee/logspy-server:$version\`" > "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" --verify-tag --latest=false $pre --title "Server $version" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          gh release upload "$TAG" "$RUNNER_TEMP"/programs/* --clobber
