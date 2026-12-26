@@ -7,6 +7,7 @@
 export interface ReportSettings {
   errors: boolean | null;
   requests: boolean | null;
+  autoScreenshot?: boolean | null;
   breadcrumbs: number | null;
 }
 
