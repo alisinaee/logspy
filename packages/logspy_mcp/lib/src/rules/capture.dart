@@ -27,6 +27,7 @@ class LogSpyCapture {
     this.routes = true,
     this.storage = true,
     this.sharedPreferencesAsync = false,
+    this.performance = false,
     this.redactHeaders = defaultRedactedHeaders,
     this.maxBodyBytes = 2 * 1024 * 1024,
     this.ignoreUrls = const [],
@@ -136,6 +137,10 @@ class LogSpyCapture {
   /// Off by default because apps that never use `SharedPreferencesAsync` do
   /// not need the extra platform channel call.
   final bool sharedPreferencesAsync;
+
+  /// Record frame timings, jank spikes, startup milestones, and native RSS
+  /// memory via `/perf` and `LogSpy.markStartup`. Off by default.
+  final bool performance;
 
   /// Header names to redact. Compared case-insensitively.
   final Set<String> redactHeaders;

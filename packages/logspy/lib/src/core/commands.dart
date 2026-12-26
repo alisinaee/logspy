@@ -81,6 +81,8 @@ class LogSpyCommands {
           _reply(from, _actionList());
         case '/screenshot' when rest.isEmpty:
           unawaited(_screenshot(from));
+        case '/perf' when rest.isEmpty:
+          _reply(from, runtime.performance.summary());
         case '/run' when rest.isNotEmpty:
           final found = runtime.actions.run(
             rest,
@@ -189,6 +191,7 @@ class LogSpyCommands {
       '/record save <note> - upload the recording',
       '/record cancel - end the recording without uploading',
       '/screenshot - capture a PNG screenshot (when allowed)',
+      '/perf - show latest FPS, jank, memory and startup marks',
       '/actions - list the app\'s actions',
       '/run <action name> - run an action',
       names.isEmpty ? 'This app has no actions.' : 'Actions: ${names.join(', ')}',

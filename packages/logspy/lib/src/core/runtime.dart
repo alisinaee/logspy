@@ -11,6 +11,7 @@ import '../capture/console.dart';
 import '../capture/errors.dart';
 import '../capture/network/io_capture.dart';
 import '../capture/network/recorder.dart';
+import '../capture/performance.dart';
 import '../capture/storage.dart';
 import '../capture/system.dart';
 import '../format/scrubber.dart';
@@ -66,6 +67,7 @@ class LogSpyRuntime {
     console = ConsoleCapture(this);
     recorder = LogSpyRecorder(this);
     reporter = LogSpyReporter(this, _http, reportStore);
+    if (config.capture.performance) performance.start();
     socket = LogSpySocket(
       endpoints: endpoints,
       project: config.project,
@@ -102,6 +104,9 @@ class LogSpyRuntime {
   /// Optional screenshot provider registered by `LogSpyOverlay`. Returns a
   /// `data:image/png;base64,...` URI, or null when unavailable/blocked.
   Future<String?> Function()? screenshotCapture;
+
+  /// Frame timings, jank, startup marks, and memory RSS tracker.
+  final PerformanceCapture performance = PerformanceCapture();
 
   /// Captures a PNG screenshot when allowed and not paused.
   Future<String?> takeScreenshot() async {
@@ -688,6 +693,7 @@ class LogSpyRuntime {
 
   void _uninstall() {
     _disposed = true;
+    performance.dispose();
     _readyTimer?.cancel();
     _draftTimer?.cancel();
     _reloadTimer?.cancel();

@@ -77,7 +77,9 @@ void main() {
           if (!RegExp('[A-Za-z]{2}').hasMatch(text.replaceAll(interpolation, ''))) continue;
           if (_allowed.contains(text) ||
               text.startsWith('logspy-') ||
-              text.startsWith('data:image/')) continue;
+              text.startsWith('data:image/')) {
+            continue;
+          }
           if (name == 'export.dart' && _exportFile.contains(text)) continue;
           // Messages that are only values put together, or go to diagnostics.
           final words = text.replaceAll(interpolation, '');

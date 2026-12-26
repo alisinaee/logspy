@@ -92,6 +92,41 @@ export class LogSpyClient {
     this.#storageProvider = provider;
   }
 
+  /** Fetches remote settings (privacy rules) from the server when available. */
+  async refreshRemoteSettings(): Promise<boolean> {
+    if (!this.isEnabled || typeof fetch !== 'function') return false;
+    try {
+      const scheme = this.#config.ssl ? 'https' : 'http';
+      const base = this.#config.server.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      const project = encodeURIComponent(this.#config.project ?? 'default');
+      const headers: Record<string, string> = {};
+      if (this.#config.ingestKey) {
+        headers['X-LogSpy-Key'] = this.#config.ingestKey;
+      }
+      const res = await fetch(`${scheme}://${base}/api/v1/settings?project=${project}`, { headers });
+      if (!res.ok) return false;
+      const body = (await res.json()) as {
+        data?: { settings?: { privacy?: { headers?: string[]; keys?: string[] } } };
+      };
+      const privacy = body?.data?.settings?.privacy;
+      if (privacy?.headers?.length) {
+        this.#config.redactHeaders = [
+          ...(this.#config.redactHeaders ?? []),
+          ...privacy.headers,
+        ];
+      }
+      if (privacy?.keys?.length) {
+        this.#config.redactBodyKeys = [
+          ...(this.#config.redactBodyKeys ?? []),
+          ...privacy.keys,
+        ];
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   start(): void {
     if (!this.isEnabled || !this.#stopped) return;
     this.#stopped = false;
