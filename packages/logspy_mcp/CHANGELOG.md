@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2026-12-26
 
 - Added: multi-SDK recognition for `logspy-js`, `logspy-rn`, `logspy-swift`, `logspy-android`, and `ipados` room names in `osOf`, `sdkOf`, and `remoteControl`.
 
