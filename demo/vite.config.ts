@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import tailwindcss from '@tailwindcss/vite';
@@ -274,6 +274,55 @@ function compileDocs() {
   });
 }
 
+const SITE = 'https://alisinaee.github.io/logspy/';
+
+const escapeAttr = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+/**
+ * Search engines take `docs/#viewer` and `docs/#cli` for the same page. So each
+ * guide is also written as `docs/<slug>/`, with its text already in the page.
+ */
+function writeDocPages(outDir: string): void {
+  const template = readFileSync(resolve(outDir, 'docs/index.html'), 'utf8');
+  const docs = compileDocs();
+  const slugs = new Set(docs.map((d) => d.slug));
+  const swap = (html: string, from: RegExp, to: string) => {
+    if (!from.test(html)) throw new Error(`docs/index.html has no ${from}`);
+    return html.replace(from, () => to);
+  };
+  for (const page of docs) {
+    const title = escapeAttr(`${page.title} | LOGSPY docs`);
+    const summary = escapeAttr(page.summary);
+    const url = `${SITE}docs/${page.slug}/`;
+    const article = page.html.replace(/href="#([\w-]+)[^"]*"/g, (all, slug: string) =>
+      slugs.has(slug) ? `href="${slug}/"` : all,
+    );
+    const nav = docs.map((d) => `<a class="docs-nav-item" href="${d.slug}/">${escapeAttr(d.title)}</a>`).join('');
+    let html = template;
+    // Everything in the page is addressed from docs/, one folder up.
+    html = swap(html, /<head>/, '<head>\n    <base href="../" />');
+    html = swap(html, /<title>[^<]*<\/title>/, `<title>${title}</title>`);
+    html = swap(html, /<meta name="description"[^>]*>/, `<meta name="description" content="${summary}" />`);
+    html = swap(html, /<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${url}" />`);
+    html = swap(html, /<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${title}" />`);
+    html = swap(html, /<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${summary}" />`);
+    html = swap(html, /<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`);
+    html = swap(html, /<body class="docs-body">/, `<body class="docs-body" data-page="${page.slug}">`);
+    html = swap(html, /<nav id="docs-nav"><\/nav>/, `<nav id="docs-nav">${nav}</nav>`);
+    html = swap(html, /(?<=id="docs-article">)(?=<\/article>)/, article);
+    mkdirSync(resolve(outDir, 'docs', page.slug), { recursive: true });
+    writeFileSync(resolve(outDir, 'docs', page.slug, 'index.html'), html);
+  }
+  const pages = ['', 'play.html', 'fleet.html', 'docs/', ...docs.map((d) => `docs/${d.slug}/`)];
+  writeFileSync(
+    resolve(outDir, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
+      .map((p) => `  <url><loc>${SITE}${p}</loc></url>`)
+      .join('\n')}\n</urlset>\n`,
+  );
+}
+
 const VIRTUAL_ID = 'virtual:logspy-docs';
 const RESOLVED_VIRTUAL_ID = '\0' + VIRTUAL_ID;
 
@@ -310,6 +359,9 @@ function logspyDocsPlugin(): Plugin {
           });
         }
       }
+    },
+    writeBundle(options) {
+      writeDocPages(options.dir ?? resolve(__dirname, 'dist'));
     },
   };
 }
