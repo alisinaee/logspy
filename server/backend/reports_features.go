@@ -171,8 +171,12 @@ func applyInlineQuery(f *reportFilter) {
 				f.version = v
 			}
 		case "kind":
-			if f.kind == "" && (v == "error" || v == "request") {
-				f.kind = v
+			if v == "error" || v == "request" {
+				if f.kind == "" {
+					f.kind = v
+				}
+			} else {
+				free = append(free, tok)
 			}
 		case "is":
 			switch strings.ToLower(v) {
