@@ -3480,6 +3480,15 @@ FlutterError.onError was replaced after LOGSPY started (for example by Crashlyti
 
 Start the reporter before `runApp`, inside `LogSpy.run`, or chain the old handler yourself. See [Integrations](integrations.md#crashlytics).
 
+## pub get fails
+
+If `flutter pub get` fails when adding LOGSPY:
+
+- **SDK version mismatch**: `logspy`, `logspy_dio`, and `logspy_talker` require Flutter `>=3.27.0` (Dart `>=3.6.0`). `logspy_cli` and `logspy_mcp` require Dart `>=3.7.0` (required by `dart_mcp`).
+- **Installing CLI or MCP tools**: install `logspy_cli` and `logspy_mcp` globally with `dart pub global activate logspy_cli` or `dart pub global activate logspy_mcp` rather than adding them to a Flutter app's `dev_dependencies`. That avoids conflicts with your app's Dart SDK constraint or dependencies such as `web_socket_channel` and `http`.
+- **`Found no workspace root` (`resolution: workspace`)**: do not copy `resolution: workspace` from this monorepo's package `pubspec.yaml` files into a standalone app.
+- **Dependency version conflict**: if an app still pins an older major version of a shared package (such as `web_socket_channel`, `share_plus`, `package_info_plus`, `device_info_plus`, `web`, `http`, `shared_preferences`, or `dio`), upgrade to the latest compatible `logspy` release, which supports wider dependency ranges, or upgrade the conflicting package.
+
 ## Still stuck
 
 Open the viewer's System tab and read LOGSPY's own messages at the end. They say what it tried and what failed. Then open an issue with the `doctor` output and those messages.
