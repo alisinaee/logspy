@@ -66,7 +66,7 @@ logspy errors u_82
 | `mcp` | Run the MCP server. `--allow-control`. |
 | `agent install [claude\|codex\|cursor]` | Add the MCP server and skills to this project. `--dry-run`, `--yes`. |
 | `agent-guide`, `schema --json` | Help for AI agents and scripts. |
-| `completion bash\|zsh\|fish`, `version` | Shell completion and version. |
+| `completion bash\|zsh\|fish\|powershell`, `version` | Shell completion and version. |
 
 `track`, `record`, `actions` and `run` need remote control. `devices` and `status` say when it is missing: `no remote` means the app set `remoteControl: false`, `old sdk` means it needs LOGSPY 1.1 or later.
 

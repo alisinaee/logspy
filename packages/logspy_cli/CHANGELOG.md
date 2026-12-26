@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: `logspy completion powershell` prints a PowerShell completion script ([#82](https://github.com/alisinaee/logspy/issues/82)).
 - Added: `logspy server run` runs the LOGSPY server without Docker, on macOS, Linux and Windows. It downloads the server once, checks its SHA-256, and prints the panel address and the `flutter run` command for a phone. `--port`, `--update`, `--program`, `--verbose` and `--dry-run`.
 - The error of `logspy server start` without Docker names `logspy server run`.
 

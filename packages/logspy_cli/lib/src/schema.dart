@@ -101,9 +101,40 @@ List<_Node> _nodes(CommandRunner<int> runner) {
   return nodes;
 }
 
-/// The completion script for bash, zsh or fish.
+String _psQuote(String value) => "'${value.replaceAll("'", "''")}'";
+
+/// The completion script for bash, zsh, fish or powershell.
 String completionScript(CommandRunner<int> runner, String shell) {
   final nodes = _nodes(runner);
+  if (shell == 'powershell') {
+    final entries = [
+      for (final n in nodes)
+        '        ${_psQuote(n.path)} = @(${n.words.map(_psQuote).join(', ')})',
+    ].join('\n');
+    return '''
+# logspy completion for powershell
+Register-ArgumentCompleter -Native -CommandName 'logspy', 'logspy.exe', 'logspy.bat' -ScriptBlock {
+    param(\$wordToComplete, \$commandAst, \$cursorPosition)
+    \$table = @{
+$entries
+    }
+    \$path = ''
+    foreach (\$el in \$commandAst.CommandElements | Select-Object -Skip 1) {
+        if (\$el.Extent.EndOffset -ge \$cursorPosition) { break }
+        \$word = \$el.Extent.Text
+        \$next = if (\$path) { "\$path \$word" } else { \$word }
+        if (\$table.ContainsKey(\$next)) { \$path = \$next }
+    }
+    \$words = \$table[\$path]
+    if (-not \$words) { return }
+    foreach (\$w in \$words) {
+        if (\$w.StartsWith(\$wordToComplete, [System.StringComparison]::OrdinalIgnoreCase)) {
+            \$type = if (\$w.StartsWith('-')) { 'ParameterName' } else { 'ParameterValue' }
+            [System.Management.Automation.CompletionResult]::new(\$w, \$w, \$type, \$w)
+        }
+    }
+}''';
+  }
   if (shell == 'fish') {
     final out = StringBuffer('# logspy completion for fish\n');
     for (final node in nodes) {
@@ -199,7 +230,11 @@ class CompletionCommand extends LogspyCommand {
 
   @override
   List<Positional> get positionals => const [
-    Positional('shell', 'The shell.', allowed: ['bash', 'zsh', 'fish']),
+    Positional(
+      'shell',
+      'The shell.',
+      allowed: ['bash', 'zsh', 'fish', 'powershell'],
+    ),
   ];
 
   @override
