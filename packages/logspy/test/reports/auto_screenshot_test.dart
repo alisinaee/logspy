@@ -13,7 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/memory_store.dart';
 import '../transport/fake_channel.dart';
 
-const String _fakePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const String _fakePng =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 LogSpyRemoteSettings _settings(Map<String, Object?> reportsJson, [int version = 1]) =>
     LogSpyRemoteSettings.fromJson({
@@ -109,8 +110,7 @@ void main() {
       async.elapse(const Duration(seconds: 3));
       async.flushMicrotasks();
       final events = [
-        for (final post in posts)
-          ...(post['events'] as List).cast<Map<String, Object?>>(),
+        for (final post in posts) ...(post['events'] as List).cast<Map<String, Object?>>(),
       ];
       expect(events, hasLength(2));
       expect(events.first['screenshot'], _fakePng);
@@ -145,7 +145,8 @@ void main() {
           allowScreenshot: false,
         ),
         activate: true,
-        httpClient: MockClient((_) async => http.Response('{"data":{"address":"r","name":"n"}}', 200)),
+        httpClient:
+            MockClient((_) async => http.Response('{"data":{"address":"r","name":"n"}}', 200)),
         channelFactory: (_) => FakeChannel(),
       );
       runtime.screenshotCapture = () async {

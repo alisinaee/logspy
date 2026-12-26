@@ -351,8 +351,7 @@ class LogSpyRuntime {
       if (s.theme.colors.isNotEmpty) 'theme.colors (${s.theme.colors.length})',
       if (s.reports.errors != null) 'reports.errors=${s.reports.errors}',
       if (s.reports.requests != null) 'reports.requests=${s.reports.requests}',
-      if (s.reports.autoScreenshot != null)
-        'reports.autoScreenshot=${s.reports.autoScreenshot}',
+      if (s.reports.autoScreenshot != null) 'reports.autoScreenshot=${s.reports.autoScreenshot}',
       if (s.reports.breadcrumbs != null) 'reports.breadcrumbs=${s.reports.breadcrumbs}',
       if (s.strings.textDirection != null) 'strings.textDirection=${s.strings.textDirection!.name}',
       if (s.strings.overrides.isNotEmpty) 'strings.overrides (${s.strings.overrides.length})',
