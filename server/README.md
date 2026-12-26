@@ -1,6 +1,17 @@
 # LOGSPY server
 
-The LOGSPY server receives logs from apps that use the [LOGSPY Flutter SDK](https://github.com/alisinaee/logspy) and shows them in a web panel. It is one container: a Go backend and a React panel on the same port. You can watch a device live, or open the recordings that testers uploaded.
+The LOGSPY server receives logs from apps that use the [LOGSPY Flutter SDK](https://github.com/alisinaee/logspy) and shows them in a web panel. It is one program: a Go backend and a React panel on the same port, with or without Docker. You can watch a device live, or open the recordings that testers uploaded.
+
+## Run without Docker
+
+```bash
+dart pub global activate logspy_cli
+logspy server run
+```
+
+This needs a `logspy_cli` newer than 1.3.0. It downloads the right program from the [server releases](https://github.com/alisinaee/logspy/releases), checks it and keeps its data in `~/.config/logspy/server`. See [Run a server](../docs/cli.md#run-a-server).
+
+By hand: download the file for your system and `SHA256SUMS.txt`, compare the checksum, and start the file in an empty folder. It writes `config.json`, `data/` and `log/` there. Below, `/app` stands for that folder.
 
 ## Run with Docker
 

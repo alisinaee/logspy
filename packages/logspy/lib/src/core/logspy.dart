@@ -24,9 +24,10 @@ import 'version.dart';
 /// );
 /// ```
 ///
-/// Turn it on with `--dart-define=LOGSPY_ENABLED=true
-/// --dart-define=LOGSPY_SERVER=host:port`. When it is off, every member here
-/// does nothing and costs nothing.
+/// Turn it on with `--dart-define=LOGSPY_ENABLED=true` and open the viewer
+/// with the floating button. Add `--dart-define=LOGSPY_SERVER=host:port` to
+/// watch the device in a browser too. When it is off, every member here does
+/// nothing and costs nothing.
 abstract final class LogSpy {
   /// The LOGSPY version.
   static const String version = logspyVersion;

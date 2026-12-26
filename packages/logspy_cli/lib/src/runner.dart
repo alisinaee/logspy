@@ -12,6 +12,7 @@ import 'commands/lab.dart';
 import 'commands/read.dart';
 import 'commands/recordings.dart';
 import 'commands/settings.dart';
+import 'commands/server_run.dart';
 import 'commands/system.dart';
 import 'io.dart';
 import 'schema.dart';
@@ -82,12 +83,18 @@ class LogspyRunner extends CommandRunner<int> {
       ReportCommand(cli),
       WaitCommand(cli),
       OpenCommand(cli),
-      LogspyBranch(cli, 'server', 'Run the LOGSPY server with docker.', [
-        ServerStartCommand(cli),
-        ServerStopCommand(cli),
-        ServerStatusCommand(cli),
-        ServerLogsCommand(cli),
-      ]),
+      LogspyBranch(
+        cli,
+        'server',
+        'Run the LOGSPY server, with or without docker.',
+        [
+          ServerRunCommand(cli),
+          ServerStartCommand(cli),
+          ServerStopCommand(cli),
+          ServerStatusCommand(cli),
+          ServerLogsCommand(cli),
+        ],
+      ),
       UseCommand(cli),
       AppToolCommand(
         cli,

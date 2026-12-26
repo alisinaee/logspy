@@ -605,8 +605,12 @@ Future<int> runSetup(
 }
 
 String _runLine(ServerAddress? server, bool ssl) {
-  final target = server?.hostPort ?? '<host:port>';
-  return 'Run: flutter run --dart-define=LOGSPY_ENABLED=true '
-      '--dart-define=LOGSPY_SERVER=$target'
+  const run = 'Run: flutter run --dart-define=LOGSPY_ENABLED=true';
+  if (server == null) {
+    return '$run\n'
+        'To watch it in a browser too, start a server and add '
+        '--dart-define=LOGSPY_SERVER=<host:port>';
+  }
+  return '$run --dart-define=LOGSPY_SERVER=${server.hostPort}'
       '${ssl ? ' --dart-define=LOGSPY_SSL=true' : ''}';
 }

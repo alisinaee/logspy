@@ -201,6 +201,9 @@ class LogSpyRecorder extends ChangeNotifier {
     required DateTime end,
     required String url,
   }) async {
+    if (!runtime.endpoints.hasServer) {
+      throw StateError('There is no server to upload to. Set LOGSPY_SERVER=host:port.');
+    }
     title = runtime.scrubber.text(title);
     note = runtime.scrubber.text(note);
     final items = <Map<String, Object?>>[

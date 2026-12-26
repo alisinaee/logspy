@@ -74,7 +74,7 @@ enum LogSpyTracking {
   onDemand,
 }
 
-/// Everything LOGSPY needs to connect.
+/// Everything LOGSPY needs to start and connect.
 ///
 /// Most apps use [LogSpyConfig.fromEnvironment], which reads `--dart-define`
 /// flags, so turning LOGSPY on is a build flag rather than a code change.
@@ -104,7 +104,8 @@ class LogSpyConfig {
   /// `LOGSPY_KEEP_LAST_RUN` from `--dart-define`. `LOGSPY_TRACKING=on-demand`
   /// (or `onDemand`) gives [LogSpyTracking.onDemand].
   ///
-  /// LOGSPY stays off unless `LOGSPY_ENABLED=true` and `LOGSPY_SERVER` is set.
+  /// LOGSPY stays off unless `LOGSPY_ENABLED=true`. Without `LOGSPY_SERVER` it
+  /// runs on this device only: the viewer works and nothing is sent.
   factory LogSpyConfig.fromEnvironment({
     LogSpyTimeZone timeZone = LogSpyTimeZone.local,
     LogSpyTheme? theme,
@@ -122,7 +123,7 @@ class LogSpyConfig {
     const title = String.fromEnvironment('LOGSPY_TITLE');
     const tracking = String.fromEnvironment('LOGSPY_TRACKING');
     return LogSpyConfig(
-      enabled: enabled && server != '',
+      enabled: enabled,
       server: server,
       project: project == '' ? 'default' : project,
       ssl: ssl == '' ? null : ssl == 'true',
@@ -150,7 +151,8 @@ class LogSpyConfig {
   /// Server address, `host[:port][/path]`, for example `192.168.1.4:6752`,
   /// `logspy.example.com` or `example.com/logspy` for a server behind a path
   /// prefix. A scheme is removed; `https://` or `wss://` turns TLS on when
-  /// [ssl] is null.
+  /// [ssl] is null. Empty keeps everything on this device: the viewer works,
+  /// and LOGSPY opens no connection.
   final String server;
 
   /// Groups devices in the panel's room list.
@@ -200,7 +202,8 @@ class LogSpyConfig {
   /// is false, nothing is ever sent and the panel cannot turn it on.
   final bool allowReports;
 
-  /// Whether this config can connect.
+  /// Whether this config can connect to a server. LOGSPY also runs without
+  /// one, see [server].
   bool get canConnect => enabled && server.trim().isNotEmpty;
 
   /// A copy with some fields replaced.

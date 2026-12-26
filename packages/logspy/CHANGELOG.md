@@ -3,6 +3,13 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Added: LOGSPY works without a server. With `LOGSPY_ENABLED=true` and no `LOGSPY_SERVER`, the floating button and the viewer show the logs on the device, and nothing is sent. `dart run logspy:doctor` without a server address now skips the server checks instead of failing.
+- Changed: a build that sets `LOGSPY_ENABLED=true` but no `LOGSPY_SERVER`, or `LogSpyConfig(enabled: true, server: '')`, used to leave LOGSPY off. It now shows the button and the viewer. Leave `LOGSPY_ENABLED` out to keep it off.
+- Changed: a much shorter README that starts with a two-minute try. The details are in the docs.
+- Changed: the pub.dev description, so more searches find the package.
+
 ## 1.3.0 - 2026-12-25
 
 - Added: reports. Once an admin switches them on in the panel, errors and failed requests (no answer, or status 500 and above) are sent to the server with the steps before them, secrets hidden and never with bodies or headers. Off by default; `LogSpyConfig(allowReports: false)` forbids them.

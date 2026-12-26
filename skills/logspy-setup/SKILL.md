@@ -7,7 +7,8 @@ description: Adds LOGSPY remote debugging to a Flutter app - dependencies, main.
 
 LOGSPY sends a Flutter app's console, errors, network calls and navigation to a
 LOGSPY server, where a browser panel shows them live. It is off unless
-the build sets `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`.
+the build sets `LOGSPY_ENABLED=true`. `LOGSPY_SERVER=host:port` adds the panel;
+without it (LOGSPY newer than 1.3.0) the logs stay in the on-device viewer.
 
 Work in the app's folder (the one with `pubspec.yaml` and `lib/main.dart`).
 
@@ -132,8 +133,16 @@ the panel address `http://<host:port>`. Point out that the server's Settings pag
 the app captures, hides and shows without a rebuild, and LOGSPY Lab (`/#/lab`)
 tests it. What the app's code limits, the panel cannot open, so add no limits in
 code when the user wants to manage them on the server. See docs/admin-panel.md.
-If no server runs yet,
-suggest:
+If no server runs yet, tell the user to run this in a terminal that stays open
+(needs a `logspy_cli` newer than 1.3.0, no Docker). It prints the panel address
+and the `flutter run` command:
+
+```bash
+dart pub global activate logspy_cli
+logspy server run
+```
+
+With Docker instead:
 
 ```bash
 docker run -d -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
