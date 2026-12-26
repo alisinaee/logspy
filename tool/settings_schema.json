@@ -567,6 +567,17 @@
       "cliExample": "logspy settings set reports.requests=true"
     },
     {
+      "key": "reports.autoScreenshot",
+      "group": "reports",
+      "label": "Auto-screenshot on issue",
+      "type": "nullable_bool",
+      "default": null,
+      "applies": "live",
+      "security": "app_limit_wins",
+      "description": "Automatically attach a masked screenshot (with LogSpyMask applied) when an error or failed request is reported to Issues. Leave it empty to keep it off. Requires LogSpyConfig.allowReports and LogSpyConfig.allowScreenshot to be enabled in the app. In code: LogSpyConfig.allowScreenshot.",
+      "cliExample": "logspy settings set reports.autoScreenshot=true"
+    },
+    {
       "key": "reports.breadcrumbs",
       "group": "reports",
       "label": "Steps before an error",

@@ -8,10 +8,12 @@ import SystemContent from '@/components/SystemContent';
 export const SystemView = ({
   data,
   actions,
+  header,
   empty,
 }: {
   data: SpySystem.DataItem[];
   actions?: ReactNode;
+  header?: ReactNode;
   /** Shown while there are no details. */
   empty: ReactNode;
 }) => {
@@ -25,6 +27,7 @@ export const SystemView = ({
         </span>
       </PanelToolbar>
       <div className="min-h-0 flex-1 overflow-auto">
+        {header}
         {data.length === 0 ? empty : <SystemContent data={data} />}
       </div>
     </div>

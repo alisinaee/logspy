@@ -11,6 +11,7 @@ public struct LogSpyConfig: Sendable {
     public let project: String
     public let ssl: Bool?
     public let secret: String?
+    public let ingestKey: String?
     public let title: String?
     public let tracking: LogSpyTracking
     public let remoteControl: Bool
@@ -27,6 +28,7 @@ public struct LogSpyConfig: Sendable {
         project: String = "default",
         ssl: Bool? = nil,
         secret: String? = nil,
+        ingestKey: String? = nil,
         title: String? = nil,
         tracking: LogSpyTracking = .always,
         remoteControl: Bool = true,
@@ -41,6 +43,7 @@ public struct LogSpyConfig: Sendable {
         self.project = project
         self.ssl = ssl
         self.secret = secret
+        self.ingestKey = ingestKey
         self.title = title
         self.tracking = tracking
         self.remoteControl = remoteControl

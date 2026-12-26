@@ -629,6 +629,7 @@ void main() {
       'read_errors',
       'read_network',
       'get_request',
+      'diff_requests',
       'read_routes',
       'read_system',
       'list_recordings',

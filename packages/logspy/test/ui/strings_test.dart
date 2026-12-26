@@ -14,12 +14,15 @@ const _allowed = <String>{
   'monospace', 'Menlo', 'Consolas', 'Roboto Mono', 'Courier New', 'en', 'US',
   'data:image', 'text/plain', 'application/json', 'txt', 'har',
   // Keys, ids, placeholder names and words that come with the data.
-  'logspy.button.v1', 'left', 'data', 'name', 'count', 'time', 'error', 'server', 'title', 'status',
+  'logspy.button.v1', 'left', 'data', 'id', 'name', 'count', 'time', 'error', 'server', 'title',
+  'status',
   'path', 'pop', 'remove', 'close', 'console', 'network', 'routes', 'errors', 'storage',
   'system', 'all', '{count}', '{code}', ' : runtime.config.timeZone.label}',
   r'LOGSPY: $logspyVersion',
   // In place of a method, for a WebSocket.
   'WS',
+  // JSON literal rendered in the tree viewer.
+  'null',
   // Methods, and what a request was made with.
   'POST', 'PUT', 'PATCH', 'io', 'dio', 'http', 'websocket',
   'HttpClient (dart:io)', 'Dio', 'package:http', 'WebSocket',
@@ -42,6 +45,17 @@ const _exportFile = <String>{
   'Storage',
   'System',
   'LOGSPY messages',
+  '# Bug Report',
+  '_None_',
+  'failed',
+  'App',
+  'Device',
+  'Model',
+  'OS',
+  'Brand',
+  r'- **LOGSPY:** $logspyVersion',
+  r'- **App:** $summary',
+  r'- **Device:** $summary',
 };
 
 void main() {
@@ -62,7 +76,11 @@ void main() {
         for (final match in literal.allMatches(line)) {
           final text = (match[1] ?? match[2])!;
           if (!RegExp('[A-Za-z]{2}').hasMatch(text.replaceAll(interpolation, ''))) continue;
-          if (_allowed.contains(text) || text.startsWith('logspy-')) continue;
+          if (_allowed.contains(text) ||
+              text.startsWith('logspy-') ||
+              text.startsWith('data:image/')) {
+            continue;
+          }
           if (name == 'export.dart' && _exportFile.contains(text)) continue;
           // Messages that are only values put together, or go to diagnostics.
           final words = text.replaceAll(interpolation, '');
