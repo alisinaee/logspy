@@ -506,4 +506,6 @@ func registerReportsWithDeps(
 		n, err := reports.delete(ids)
 		return answer(c, map[string]int{"deleted": n}, err)
 	}, auth)
+
+	registerIssueNotesRoutes(e, reports, auth)
 }

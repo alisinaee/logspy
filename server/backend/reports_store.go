@@ -59,6 +59,14 @@ CREATE TABLE IF NOT EXISTS devices (
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY, time INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS seen_time ON seen(time);
+CREATE TABLE IF NOT EXISTS issue_meta (
+	issue_id TEXT PRIMARY KEY, assignee TEXT NOT NULL DEFAULT '',
+	labels TEXT NOT NULL DEFAULT '[]', recording_id TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS issue_notes (
+	id TEXT PRIMARY KEY, issue_id TEXT NOT NULL, text TEXT NOT NULL, time INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS issue_notes_issue ON issue_notes(issue_id, time);
 `
 
 type reportStore struct {

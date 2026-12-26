@@ -281,4 +281,15 @@ abstract final class LogSpy {
 
   /// Ends the recording without uploading it.
   static void cancelRecording() => LogSpyRuntime.instance?.recorder.stop();
+
+  /// Captures a downscaled PNG screenshot as a `data:image/png;base64,...` URI
+  /// when `LogSpyConfig.allowScreenshot` is true, `LogSpy.overlay` is mounted,
+  /// and capture is not paused. Returns null otherwise.
+  static Future<String?> takeScreenshot() =>
+      LogSpyRuntime.instance?.takeScreenshot() ?? Future.value(null);
+
+  /// Signals a shake gesture from the host app's accelerometer listener.
+  /// Runs `LogSpyUi.onShake` when set, or opens the viewer when
+  /// `LogSpyUi.openOnShake` is true.
+  static void triggerShake() => LogSpyRuntime.instance?.triggerShake();
 }

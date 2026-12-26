@@ -13,6 +13,11 @@ workspace:
   - packages/logspy_logging
   - packages/logspy_bloc
   - packages/logspy_riverpod
+  - packages/logspy_graphql
+  - packages/logspy_grpc
+  - packages/logspy_chopper
+  - packages/logspy_hive
+  - packages/logspy_drift
   - packages/logspy_mcp
   - packages/logspy_cli
   - example

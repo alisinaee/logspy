@@ -1,0 +1,41 @@
+name: logspy_chopper
+description: >-
+  Read-only Chopper HTTP interceptor for LOGSPY. Streams every Chopper request,
+  header, body, status, and error to the LOGSPY web panel and viewer.
+version: 1.3.0
+homepage: https://alisinaee.github.io/logspy/
+repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_chopper
+issue_tracker: https://github.com/alisinaee/logspy/issues
+documentation: https://alisinaee.github.io/logspy/docs/
+topics:
+  - chopper
+  - http
+  - inspector
+  - logging
+  - debugging
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  chopper: '>=8.0.0 <9.0.0'
+  flutter:
+    sdk: flutter
+  logspy: ^1.3.0
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter
+  http: '>=1.2.0 <2.0.0'

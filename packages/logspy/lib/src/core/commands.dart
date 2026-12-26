@@ -53,7 +53,7 @@ class LogSpyCommands {
       }
       final match = RegExp(r'^(\S+)\s*([\s\S]*)$').firstMatch(text)!;
       final rest = match[2]!;
-      const changes = {'/tracking', '/record', '/run'};
+      const changes = {'/tracking', '/record', '/run', '/screenshot'};
       final isSettingsReload = match[1] == '/settings' && rest == 'reload';
       if (!runtime.remoteControl && (changes.contains(match[1]) || isSettingsReload)) {
         return _fail(from, _readOnly);
@@ -79,6 +79,8 @@ class LogSpyCommands {
           _record(rest, from);
         case '/actions' when rest.isEmpty:
           _reply(from, _actionList());
+        case '/screenshot' when rest.isEmpty:
+          unawaited(_screenshot(from));
         case '/run' when rest.isNotEmpty:
           final found = runtime.actions.run(
             rest,
@@ -157,6 +159,20 @@ class LogSpyCommands {
     }
   }
 
+  Future<void> _screenshot(Object? from) async {
+    if (!runtime.config.allowScreenshot) {
+      return _fail(from, 'Screenshots are turned off (set allowScreenshot: true).');
+    }
+    if (runtime.paused) {
+      return _fail(from, 'Capture is paused on this screen.');
+    }
+    final dataUrl = await runtime.takeScreenshot();
+    if (dataUrl == null) {
+      return _fail(from, 'Could not capture a screenshot. Ensure LogSpy.overlay is mounted.');
+    }
+    runtime.safely(() => _reply(from, dataUrl));
+  }
+
   String _help() {
     final names = runtime.actions.names;
     return [
@@ -172,6 +188,7 @@ class LogSpyCommands {
       '/record start - start a recording',
       '/record save <note> - upload the recording',
       '/record cancel - end the recording without uploading',
+      '/screenshot - capture a PNG screenshot (when allowed)',
       '/actions - list the app\'s actions',
       '/run <action name> - run an action',
       names.isEmpty ? 'This app has no actions.' : 'Actions: ${names.join(', ')}',

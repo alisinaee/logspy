@@ -821,4 +821,49 @@ class LogspyTools {
 
   Future<String> pushSettings(Map<String, Object?> a) =>
       _control(a, '/settings reload');
+
+  Future<String> takeScreenshot(Map<String, Object?> a) =>
+      _control(a, '/screenshot');
+
+  Future<String> diffRequests(Map<String, Object?> a) async {
+    final idA = _str(a, 'id_a', need: true);
+    final idB = _str(a, 'id_b', need: true);
+    final s = await sessions.session(_str(a, 'address', need: true));
+    final all = _requests(s);
+    final reqA = _oneRequest(all, idA);
+    final reqB = _oneRequest(all, idB);
+
+    final out =
+        StringBuffer()
+          ..writeln('Diff between ${reqA['id']} (A) and ${reqB['id']} (B):');
+    void field(String label, Object? va, Object? vb) {
+      final sa = '${va ?? '-'}';
+      final sb = '${vb ?? '-'}';
+      if (sa == sb) {
+        out.writeln('  $label: $sa (same)');
+      } else {
+        out
+          ..writeln('  - $label (A): ${truncate(sa, 2000)}')
+          ..writeln('  + $label (B): ${truncate(sb, 2000)}');
+      }
+    }
+
+    field('method', reqA['method'], reqB['method']);
+    field('url', reqA['url'], reqB['url']);
+    field('status', reqA['status'], reqB['status']);
+    field('durationMs', reqA['costTime'], reqB['costTime']);
+    field(
+      'requestHeaders',
+      jsonEncode(reqA['requestHeader']),
+      jsonEncode(reqB['requestHeader']),
+    );
+    field(
+      'responseHeaders',
+      jsonEncode(reqA['responseHeader']),
+      jsonEncode(reqB['responseHeader']),
+    );
+    field('requestBody', reqA['requestPayload'], reqB['requestPayload']);
+    field('responseBody', reqA['response'], reqB['response']);
+    return wrapDeviceData(out.toString().trimRight());
+  }
 }
