@@ -6,6 +6,8 @@ A recording is a copy of what the device logged and requested, uploaded to the s
 
 A tester sends the logs from the phone. No cable, no open panel, and nothing to start before the bug. The app needs `LOGSPY_SERVER`.
 
+![A tester uploads the logs from the phone, also after a crash on the next start, and the team replays them step by step in the web panel later](assets/upload-replay.svg)
+
 On the phone:
 
 1. Tap the floating **LS** button.
