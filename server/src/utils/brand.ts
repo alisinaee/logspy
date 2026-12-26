@@ -33,12 +33,14 @@ import logspySvg from '@/assets/image/logspy.svg';
 import { SpyClient } from '@huolala-tech/page-spy-types';
 import { t } from 'i18next';
 
+import { LogspySdkType } from '@/utils/sdk-id';
+
 /**
- * LOGSPY (the Flutter SDK) is not part of SpyClient.Browser in the upstream
+ * LOGSPY SDK identifiers are not part of SpyClient.Browser in the upstream
  * types package, so widen the union here instead of casting.
  */
-export type ClientBrowserType = SpyClient.Browser | 'logspy';
-export type ClientSDKType = SpyClient.SDKType | 'logspy';
+export type ClientBrowserType = SpyClient.Browser | LogspySdkType;
+export type ClientSDKType = SpyClient.SDKType | LogspySdkType;
 
 interface OSInfo {
   type: SpyClient.OS;
@@ -128,6 +130,10 @@ export const BROWSER_CONFIG: Record<
   }
 > = {
   logspy: { logo: logspySvg, label: 'LOGSPY' },
+  'logspy-js': { logo: logspySvg, label: 'LOGSPY JS' },
+  'logspy-rn': { logo: logspySvg, label: 'LOGSPY RN' },
+  'logspy-swift': { logo: logspySvg, label: 'LOGSPY Swift' },
+  'logspy-android': { logo: logspySvg, label: 'LOGSPY Android' },
   chrome: { logo: chromeSvg, label: 'Chrome' },
   firefox: { logo: firefoxSvg, label: 'Firefox' },
   safari: { logo: safariSvg, label: 'Safari' },
@@ -186,7 +192,12 @@ AllMPTypes.forEach((mpType) => {
 });
 
 export const BROWSER_REGEXPS = {
-  // Must stay first: LOGSPY names also carry an OS token such as android/14.
+  // Must stay first: LOGSPY names also carry an OS token such as android/14,
+  // and specific SDK suffixes must match before the generic `logspy/` rule.
+  'logspy-js': /logspy-js\/([\w.\-+]+)/,
+  'logspy-rn': /logspy-rn\/([\w.\-+]+)/,
+  'logspy-swift': /logspy-swift\/([\w.\-+]+)/,
+  'logspy-android': /logspy-android\/([\w.\-+]+)/,
   logspy: /logspy\/([\w.\-+]+)/,
   wechat: /MicroMessenger\/([\d.]+)/,
   qq: /(?:QQBrowser|MQQBrowser|QQ)\/([\d.]+)/,
@@ -206,7 +217,7 @@ export const BROWSER_REGEXPS = {
 export const OS_REGEXPS = {
   windows: /(Windows NT |windows\/)([\d_.]+)/,
   ios: /(iPhone OS |ios\/)([\d_.]+)/,
-  ipad: /iPad.*OS ([\d_.]+)/,
+  ipad: /(iPad.*OS |ipados\/)([\d_.]+)/,
   mac: /(Mac OS X |macos\/)([\d_.]+)/,
   android: /(Android |android\/)([\d_.]+)/,
   linux: /(Linux|linux\/)([\d_.]*)/,

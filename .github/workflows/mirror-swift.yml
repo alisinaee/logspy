@@ -1,0 +1,61 @@
+name: Mirror Swift SDK
+
+# Mirrors `sdks/swift/` into the lightweight SwiftPM repository
+# `alisinaee/logspy-swift` on every `swift-v*` release tag (or manual dispatch),
+# independently of Flutter/Dart releases (`v*`).
+# Set the `SWIFT_MIRROR_TOKEN` repository secret (PAT with repo push access
+# to `logspy-swift`) to enable automatic pushing.
+
+on:
+  push:
+    tags:
+      - 'swift-v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check Swift SDK and mirror token
+        id: check
+        env:
+          SWIFT_MIRROR_TOKEN: ${{ secrets.SWIFT_MIRROR_TOKEN }}
+        run: |
+          if [ ! -f sdks/swift/Package.swift ]; then
+            echo "sdks/swift/Package.swift not found; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$SWIFT_MIRROR_TOKEN" ]; then
+            echo "::notice::SWIFT_MIRROR_TOKEN is not configured. Create ${GITHUB_REPOSITORY_OWNER}/logspy-swift and add SWIFT_MIRROR_TOKEN to enable SwiftPM mirroring."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Split and push sdks/swift
+        if: steps.check.outputs.skip == 'false'
+        env:
+          SWIFT_MIRROR_TOKEN: ${{ secrets.SWIFT_MIRROR_TOKEN }}
+          TARGET_REPO: ${{ github.repository_owner }}/logspy-swift
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git subtree split --prefix=sdks/swift -b swift-mirror
+          REMOTE_URL="https://x-access-token:${SWIFT_MIRROR_TOKEN}@github.com/${TARGET_REPO}.git"
+          git push "$REMOTE_URL" swift-mirror:main --force
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            MIRROR_TAG="${GITHUB_REF_NAME#swift-v}"
+            grep -q "\"${MIRROR_TAG}\"" sdks/swift/Sources/LogSpy/Version.swift || {
+              echo "Tag ${GITHUB_REF_NAME} does not match sdks/swift/Sources/LogSpy/Version.swift"
+              exit 1
+            }
+            git push "$REMOTE_URL" "refs/heads/swift-mirror:refs/tags/${MIRROR_TAG}" --force
+          fi

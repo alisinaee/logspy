@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0b0d12" />
+    <meta name="theme-color" content="#07090f" />
     <title>LOGSPY live demo: see inside your Flutter app</title>
-    <meta name="description" content="Try LOGSPY in your browser. Use a test phone and watch logs, network calls, errors, routes and storage show up live in the panel." />
+    <meta name="description" content="Try LOGSPY in your browser. Watch our interactive AI-guided cursor walk through logs, network calls, errors, routes, storage, recordings and remote control live." />
     <meta name="author" content="Ali Sinaee" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <script type="module" src="./src/main.ts"></script>
@@ -14,18 +14,22 @@
   <body>
     <a href="#devices" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand-strong focus:px-4 focus:py-3 focus:text-white">Skip to devices</a>
 
-    <header class="sticky top-0 z-40 border-b border-line bg-page/85 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+    <header class="sticky top-0 z-40 border-b border-line bg-page/80 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1 sm:px-6">
         <a class="wordmark" href="./" aria-label="LOGSPY home">
-          <img src="./mark.svg" alt="" width="32" height="32" class="h-8 w-8" />
+          <img src="./mark.svg" alt="" width="30" height="30" class="h-7.5 w-7.5" />
           <span>LOG<span>SPY</span></span>
         </a>
-        <nav aria-label="Main" class="-mr-2 flex items-center sm:mr-0">
+        <nav aria-label="Main" class="-mr-2 flex items-center gap-0.5 sm:mr-0">
           <a class="nav-link max-sm:!px-2" href="./docs/">Docs</a>
-          <a class="nav-link max-sm:!px-2" href="play.html?device=iphone&tour=1">Tour</a>
+          <a class="nav-link max-sm:!px-2" href="fleet.html">Fleet</a>
           <a class="nav-link max-sm:!hidden" href="#admin">Admin panel</a>
           <a class="nav-link max-sm:!px-2" href="https://github.com/alisinaee/logspy" target="_blank" rel="noopener">GitHub</a>
           <a class="nav-link max-sm:!px-2" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">pub.dev</a>
+          <a class="btn-mini-primary ml-1 hidden sm:inline-flex" href="play.html?device=iphone&tour=1&mode=general">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 9-6 2-3 7-5-18z"/></svg>
+            General tour
+          </a>
         </nav>
       </div>
     </header>
@@ -34,65 +38,93 @@
       <!-- Hero -->
       <section class="relative overflow-hidden">
         <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-grid" aria-hidden="true"></div>
         <div class="relative mx-auto max-w-6xl px-4 pb-16 pt-16 sm:px-6 sm:pt-24">
           <div class="mx-auto max-w-3xl text-center">
-            <p class="rise pill-live mx-auto w-fit"><i aria-hidden="true"></i>Live demo, no install</p>
-            <h1 class="rise rise-2 mt-6 text-balance text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-6xl">
-              See inside your Flutter app, live.
+            <p class="rise pill-live mx-auto w-fit">
+              <i aria-hidden="true"></i>
+              <span>Interactive browser demo &middot; zero install</span>
+            </p>
+            <h1 class="rise rise-2 mt-6 text-balance text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-6xl">
+              See inside your Flutter app, <span class="text-gradient">live.</span>
             </h1>
-            <p class="rise rise-3 mx-auto mt-5 max-w-xl text-pretty text-lg text-muted">
-              Add one package. Logs, network calls, errors, routes and storage stream to your browser as they happen.
+            <p class="rise rise-3 mx-auto mt-5 max-w-2xl text-pretty text-lg text-muted">
+              Add one package. Logs, network calls, errors, routes and storage stream to your browser — or sit back and let our interactive cursor demo every feature step by step.
             </p>
             <div class="rise rise-3 mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <a class="btn btn-primary" href="play.html?device=iphone&tour=1">
-                Start guided tour
+              <a class="btn btn-hero" href="play.html?device=iphone&tour=1&mode=general&autoplay=1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 9-6 2-3 7-5-18z"/></svg>
+                Watch General Tour
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </a>
-              <a class="btn" href="fleet.html">Many devices</a>
-              <a class="btn" href="#devices">
-                Choose a device
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
-              </a>
-              <a class="btn" href="./docs/">
-                Read the docs
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              </a>
+              <a class="btn" href="play.html?device=iphone&tour=1&mode=all">All 12 Features</a>
+              <a class="btn" href="fleet.html">Many Devices</a>
+              <a class="btn" href="./docs/">Interactive Docs</a>
             </div>
+            <p class="mt-4 text-xs text-muted">
+              Start with the 5-step General Overview (auto-plays live with cursor &amp; keyboard), or explore all 12 features and step-by-step demos inside Docs.
+            </p>
           </div>
 
-          <!-- Hero picture: logs arriving in the panel -->
-          <div class="mx-auto mt-16 hidden max-w-4xl sm:block" aria-hidden="true">
-            <div class="card relative overflow-hidden">
-              <div class="flex items-center gap-3 border-b border-line bg-raised/60 px-4 py-3">
-                <span class="flex gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-[#2b3242]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#2b3242]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#2b3242]"></i></span>
-                <span class="rounded-md bg-page px-3 py-1 font-mono text-xs text-muted">panel / Pixel 8 / Console</span>
-                <span class="ml-auto flex gap-1 text-xs text-muted">
-                  <span class="rounded-md bg-brand/15 px-2.5 py-1 text-brand-soft">Console</span>
-                  <span class="px-2.5 py-1">Network</span>
-                  <span class="px-2.5 py-1">Errors</span>
-                  <span class="px-2.5 py-1">Routes</span>
+          <!-- Hero preview: studio mockup with animated cursor -->
+          <div class="mx-auto mt-14 hidden max-w-5xl sm:block" aria-hidden="true">
+            <div class="hero-showcase card relative overflow-hidden">
+              <div class="flex items-center gap-3 border-b border-line bg-raised/70 px-4 py-2.5">
+                <span class="flex gap-1.5">
+                  <i class="h-2.5 w-2.5 rounded-full bg-[#3a4256]"></i>
+                  <i class="h-2.5 w-2.5 rounded-full bg-[#3a4256]"></i>
+                  <i class="h-2.5 w-2.5 rounded-full bg-[#3a4256]"></i>
+                </span>
+                <span class="rounded-md border border-line bg-page/80 px-3 py-1 font-mono text-xs text-muted">LOGSPY Studio &middot; Live Capture &middot; iPhone 18.5</span>
+                <span class="ml-auto flex items-center gap-2 text-xs">
+                  <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-semibold text-emerald-300"><i class="h-1.5 w-1.5 rounded-full bg-emerald-400"></i>Live</span>
+                  <span class="rounded-md bg-brand/20 px-2.5 py-1 font-medium text-brand-soft">General (5) &middot; All (12)</span>
                 </span>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-[1fr_14rem]">
-                <div class="space-y-px overflow-hidden p-3 font-mono text-[13px] leading-6">
-                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.1s"><span class="text-muted">10:42:01</span><span class="w-10 text-sky-300">INFO</span><span>App started, build 1.4.2</span></div>
-                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.25s"><span class="text-muted">10:42:03</span><span class="w-10 text-emerald-300">GET</span><span>/api/products <span class="text-emerald-300">200</span> <span class="text-muted">142 ms</span></span></div>
-                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.4s"><span class="text-muted">10:42:05</span><span class="w-10 text-sky-300">NAV</span><span>push /product/42</span></div>
-                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.55s"><span class="text-muted">10:42:09</span><span class="w-10 text-amber-300">WARN</span><span>Image cache is 82% full</span></div>
-                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md bg-red-500/10 px-2" style="animation-delay:.7s"><span class="text-muted">10:42:11</span><span class="w-10 text-red-300">ERR</span><span class="text-red-200">RangeError: index out of range</span></div>
-                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.85s"><span class="text-muted">10:42:12</span><span class="w-10 text-emerald-300">POST</span><span>/api/cart <span class="text-emerald-300">201</span> <span class="text-muted">96 ms</span></span></div>
+              <div class="grid grid-cols-[14rem_1fr_11rem]">
+                <div class="border-r border-line bg-page/50 p-3 text-xs">
+                  <div class="mb-2.5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-page p-0.5 text-[10px] font-semibold">
+                    <span class="rounded-md bg-brand/30 py-1 text-center text-white">General (5)</span>
+                    <span class="py-1 text-center text-muted">All (12)</span>
+                  </div>
+                  <p class="mb-2 text-[10px] font-bold uppercase tracking-wider text-brand-soft">00 &middot; General Overview</p>
+                  <div class="space-y-1">
+                    <div class="rounded-lg border border-brand/50 bg-brand/15 px-2.5 py-2 text-white font-semibold">1. Console &amp; Data</div>
+                    <div class="rounded-lg px-2.5 py-1.5 text-muted">2. Network &amp; cURL</div>
+                    <div class="rounded-lg px-2.5 py-1.5 text-muted">3. Errors &amp; Stacks</div>
+                    <div class="rounded-lg px-2.5 py-1.5 text-muted">4. User Flow Map</div>
+                  </div>
+                  <div class="mt-3 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-500 px-3 py-2 text-center font-semibold text-white shadow-lg shadow-violet-900/40">
+                    Show me live
+                  </div>
                 </div>
-                <div class="hidden border-l border-line bg-page/40 p-4 md:block">
-                  <div class="mx-auto h-full min-h-44 w-28 rounded-[22px] border border-[#3a4152] bg-card p-1.5 shadow-soft">
-                    <div class="relative h-full rounded-2xl bg-page p-2">
-                      <span class="absolute left-1/2 top-1.5 h-1.5 w-8 -translate-x-1/2 rounded-full bg-black"></span>
-                      <div class="mt-5 space-y-1.5">
+                <div class="relative space-y-1 overflow-hidden p-4 font-mono text-[12.5px] leading-6">
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.1s"><span class="text-muted">10:42:01</span><span class="w-10 text-sky-300">INFO</span><span>App started, build 1.4.2</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.2s"><span class="text-muted">10:42:03</span><span class="w-10 text-emerald-300">GET</span><span>/api/products <span class="text-emerald-300">200</span> <span class="text-muted">142 ms</span></span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md bg-brand/12 px-2 ring-1 ring-brand/40" style="animation-delay:.3s"><span class="text-muted">10:42:04</span><span class="w-10 text-violet-300">INFO</span><span>Cart updated {items: 2, total: 64}</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.4s"><span class="text-muted">10:42:05</span><span class="w-10 text-sky-300">NAV</span><span>push /product/42</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md bg-red-500/10 px-2" style="animation-delay:.5s"><span class="text-muted">10:42:11</span><span class="w-10 text-red-300">ERR</span><span class="text-red-200">StateError: Payment sheet failed</span></div>
+                  <div class="log-row flex gap-3 whitespace-nowrap rounded-md px-2" style="animation-delay:.6s"><span class="text-muted">10:42:12</span><span class="w-10 text-emerald-300">POST</span><span>/posts <span class="text-emerald-300">201</span> <span class="text-muted">auth: &lt;redacted&gt;</span></span></div>
+
+                  <!-- Decorative animated AI cursor inside hero mockup -->
+                  <div class="hero-demo-cursor">
+                    <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
+                      <path d="M5.5 3.5L22.5 12.2L14.3 14.5L11.2 22.8L5.5 3.5Z" fill="#8b5cf6" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Expand payload</span>
+                  </div>
+                </div>
+                <div class="border-l border-line bg-page/40 p-3 flex items-center justify-center">
+                  <div class="h-44 w-24 rounded-[20px] border border-[#363f54] bg-card p-1 shadow-soft">
+                    <div class="relative h-full rounded-[15px] bg-page p-2">
+                      <span class="absolute left-1/2 top-1.5 h-1.5 w-7 -translate-x-1/2 rounded-full bg-black"></span>
+                      <div class="mt-4 space-y-1.5">
                         <div class="h-2 w-3/4 rounded bg-raised"></div>
-                        <div class="h-8 rounded-lg bg-brand/25"></div>
-                        <div class="h-8 rounded-lg bg-raised"></div>
-                        <div class="h-8 rounded-lg bg-raised"></div>
+                        <div class="h-9 rounded-lg bg-brand/30 ring-1 ring-brand/40"></div>
+                        <div class="h-7 rounded-lg bg-raised"></div>
+                        <div class="h-7 rounded-lg bg-raised"></div>
                       </div>
-                      <span class="absolute bottom-3 right-3 grid h-7 w-7 place-items-center rounded-full bg-brand-strong shadow-soft"><span class="h-2.5 w-2.5 rounded-full border-2 border-white"></span></span>
+                      <span class="absolute bottom-2.5 right-2.5 grid h-6 w-6 place-items-center rounded-full bg-brand-strong shadow-soft text-[8px] font-bold text-white">LS</span>
                     </div>
                   </div>
                 </div>
@@ -103,93 +135,93 @@
       </section>
 
       <!-- Devices -->
-      <section id="devices" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <section id="devices" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
         <div class="max-w-2xl">
           <p class="eyebrow">Step 1</p>
           <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Choose a device</h2>
-          <p class="mt-3 text-lg text-muted">Use a test phone right here, next to the panel. Or run the app full screen in its own tab.</p>
+          <p class="mt-3 text-lg text-muted">Run a test phone right next to the panel with the interactive tour, or open it full screen in its own tab.</p>
         </div>
 
         <div class="mt-10 grid gap-5 md:grid-cols-3">
-          <a class="card device-card" href="play.html?device=iphone">
+          <a class="card device-card" href="play.html?device=iphone&tour=1">
             <div class="device-stage" aria-hidden="true">
               <svg width="120" height="170" viewBox="0 0 120 170" fill="none">
-                <rect x="1" y="14" width="118" height="190" rx="26" fill="#1a1e28" stroke="#3a4152" stroke-width="2"/>
-                <rect x="8" y="21" width="104" height="176" rx="19" fill="#0b0d12"/>
+                <rect x="1" y="14" width="118" height="190" rx="26" fill="#171d2c" stroke="#37425b" stroke-width="2"/>
+                <rect x="8" y="21" width="104" height="176" rx="19" fill="#07090f"/>
                 <rect x="43" y="27" width="34" height="9" rx="4.5" fill="#000"/>
-                <rect x="16" y="48" width="60" height="7" rx="3.5" fill="#2b3242"/>
-                <rect x="16" y="64" width="88" height="30" rx="8" fill="#8B5CF6" opacity=".35"/>
-                <rect x="16" y="102" width="88" height="22" rx="8" fill="#181c25"/>
-                <rect x="16" y="130" width="88" height="22" rx="8" fill="#181c25"/>
+                <rect x="16" y="48" width="60" height="7" rx="3.5" fill="#2b344a"/>
+                <rect x="16" y="64" width="88" height="30" rx="8" fill="#8B5CF6" opacity=".38"/>
+                <rect x="16" y="102" width="88" height="22" rx="8" fill="#141926"/>
+                <rect x="16" y="130" width="88" height="22" rx="8" fill="#141926"/>
                 <circle cx="92" cy="152" r="10" fill="#7C3AED"/>
                 <circle cx="92" cy="152" r="4" fill="none" stroke="#fff" stroke-width="2"/>
               </svg>
             </div>
             <div>
               <h3 class="text-xl font-semibold text-white">iPhone</h3>
-              <p class="mt-1 text-muted">A 390 by 844 screen with a Dynamic Island. Opens next to the panel.</p>
+              <p class="mt-1 text-muted">390 &times; 844 screen with Dynamic Island. Opens inside LOGSPY Studio.</p>
             </div>
-            <span class="mt-auto inline-flex min-h-11 items-center gap-2 font-semibold text-brand-soft">Open iPhone <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            <span class="mt-auto inline-flex min-h-10 items-center gap-2 font-semibold text-brand-soft">Open iPhone <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </a>
 
-          <a class="card device-card" href="play.html?device=android">
+          <a class="card device-card" href="play.html?device=android&tour=1">
             <div class="device-stage" aria-hidden="true">
               <svg width="120" height="170" viewBox="0 0 120 170" fill="none">
-                <rect x="3" y="14" width="114" height="190" rx="18" fill="#1a1e28" stroke="#3a4152" stroke-width="2"/>
-                <rect x="9" y="20" width="102" height="178" rx="12" fill="#0b0d12"/>
-                <circle cx="60" cy="29" r="3.5" fill="#000" stroke="#2b3242"/>
-                <rect x="16" y="46" width="60" height="7" rx="3.5" fill="#2b3242"/>
-                <rect x="16" y="62" width="88" height="30" rx="8" fill="#8B5CF6" opacity=".35"/>
-                <rect x="16" y="100" width="88" height="22" rx="8" fill="#181c25"/>
-                <rect x="16" y="128" width="88" height="22" rx="8" fill="#181c25"/>
+                <rect x="3" y="14" width="114" height="190" rx="18" fill="#171d2c" stroke="#37425b" stroke-width="2"/>
+                <rect x="9" y="20" width="102" height="178" rx="12" fill="#07090f"/>
+                <circle cx="60" cy="29" r="3.5" fill="#000" stroke="#2b344a"/>
+                <rect x="16" y="46" width="60" height="7" rx="3.5" fill="#2b344a"/>
+                <rect x="16" y="62" width="88" height="30" rx="8" fill="#8B5CF6" opacity=".38"/>
+                <rect x="16" y="100" width="88" height="22" rx="8" fill="#141926"/>
+                <rect x="16" y="128" width="88" height="22" rx="8" fill="#141926"/>
                 <circle cx="92" cy="152" r="10" fill="#7C3AED"/>
                 <circle cx="92" cy="152" r="4" fill="none" stroke="#fff" stroke-width="2"/>
               </svg>
             </div>
             <div>
               <h3 class="text-xl font-semibold text-white">Android</h3>
-              <p class="mt-1 text-muted">A 412 by 915 screen with a punch-hole camera. Opens next to the panel.</p>
+              <p class="mt-1 text-muted">412 &times; 915 screen with punch-hole camera. Opens inside LOGSPY Studio.</p>
             </div>
-            <span class="mt-auto inline-flex min-h-11 items-center gap-2 font-semibold text-brand-soft">Open Android <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            <span class="mt-auto inline-flex min-h-10 items-center gap-2 font-semibold text-brand-soft">Open Android <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </a>
 
           <a class="card device-card" href="app/?device=pwa" target="_blank" rel="noopener">
             <div class="device-stage" aria-hidden="true">
               <svg width="210" height="170" viewBox="0 0 210 170" fill="none">
-                <rect x="1" y="30" width="208" height="150" rx="14" fill="#1a1e28" stroke="#3a4152" stroke-width="2"/>
-                <rect x="8" y="37" width="194" height="136" rx="8" fill="#0b0d12"/>
-                <rect x="8" y="37" width="194" height="14" rx="8" fill="#181c25"/>
-                <circle cx="18" cy="44" r="2.5" fill="#2b3242"/><circle cx="26" cy="44" r="2.5" fill="#2b3242"/><circle cx="34" cy="44" r="2.5" fill="#2b3242"/>
-                <rect x="20" y="62" width="70" height="7" rx="3.5" fill="#2b3242"/>
-                <rect x="20" y="78" width="170" height="26" rx="8" fill="#8B5CF6" opacity=".35"/>
-                <rect x="20" y="112" width="80" height="22" rx="8" fill="#181c25"/>
-                <rect x="110" y="112" width="80" height="22" rx="8" fill="#181c25"/>
-                <rect x="20" y="142" width="170" height="22" rx="8" fill="#181c25"/>
+                <rect x="1" y="30" width="208" height="150" rx="14" fill="#171d2c" stroke="#37425b" stroke-width="2"/>
+                <rect x="8" y="37" width="194" height="136" rx="8" fill="#07090f"/>
+                <rect x="8" y="37" width="194" height="14" rx="8" fill="#141926"/>
+                <circle cx="18" cy="44" r="2.5" fill="#2b344a"/><circle cx="26" cy="44" r="2.5" fill="#2b344a"/><circle cx="34" cy="44" r="2.5" fill="#2b344a"/>
+                <rect x="20" y="62" width="70" height="7" rx="3.5" fill="#2b344a"/>
+                <rect x="20" y="78" width="170" height="26" rx="8" fill="#8B5CF6" opacity=".38"/>
+                <rect x="20" y="112" width="80" height="22" rx="8" fill="#141926"/>
+                <rect x="110" y="112" width="80" height="22" rx="8" fill="#141926"/>
+                <rect x="20" y="142" width="170" height="22" rx="8" fill="#141926"/>
               </svg>
             </div>
             <div>
               <h3 class="text-xl font-semibold text-white">PWA, full screen</h3>
-              <p class="mt-1 text-muted">The app on the whole tab, like an installed app. Then open the panel in another tab.</p>
+              <p class="mt-1 text-muted">The app across the whole tab, like an installed build. Pair with the panel tab.</p>
             </div>
-            <span class="mt-auto inline-flex min-h-11 items-center gap-2 font-semibold text-brand-soft">Open in a new tab <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+            <span class="mt-auto inline-flex min-h-10 items-center gap-2 font-semibold text-brand-soft">Open in new tab <svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
           </a>
         </div>
       </section>
 
       <!-- Many devices -->
-      <section id="many-devices" class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div class="card flex flex-col items-start gap-6 !border-brand/50 p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+      <section id="many-devices" class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <div class="card fleet-callout flex flex-col items-start gap-6 p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
           <div class="max-w-2xl">
-            <p class="eyebrow">For testers</p>
+            <p class="eyebrow">For QA &amp; support teams</p>
             <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Many devices, one panel</h2>
-            <p class="mt-3 text-muted">Up to 24 simulated devices work side by side. Turn tracking on for the one with a problem, find the failing request and save a recording.</p>
+            <p class="mt-3 text-muted">Simulate up to 24 phones working side by side. Turn tracking on for the failing user, inspect the network error, and save a replayable recording.</p>
           </div>
-          <a class="btn btn-primary" href="fleet.html">Open Many devices</a>
+          <a class="btn btn-primary shrink-0" href="fleet.html">Open Fleet Wall</a>
         </div>
       </section>
 
       <!-- Admin panel -->
-      <section id="admin" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <section id="admin" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
         <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div class="max-w-2xl">
             <p class="eyebrow">For admins</p>
@@ -203,10 +235,10 @@
         </div>
 
         <div class="mt-10 grid gap-5 lg:grid-cols-2">
-          <a class="card block overflow-hidden" href="panel/#/overview">
+          <a class="card block overflow-hidden transition-colors hover:border-brand/50" href="panel/#/overview">
             <img src="./media/admin-overview.webp" width="1440" height="900" loading="lazy" class="block h-auto w-full" alt="Overview page: events, new issues, affected devices, a chart of events over time and the issues that need attention" />
           </a>
-          <a class="card block overflow-hidden" href="panel/#/issues">
+          <a class="card block overflow-hidden transition-colors hover:border-brand/50" href="panel/#/issues">
             <img src="./media/admin-issue.webp" width="1440" height="900" loading="lazy" class="block h-auto w-full" alt="One issue: its message, stack trace, what happened before it, and the versions and systems it affects" />
           </a>
         </div>
@@ -236,73 +268,83 @@
         <p class="mt-5 text-sm text-muted">Reports need a LOGSPY newer than 1.2.0 in the app.</p>
       </section>
 
-      <!-- Guided Feature Tour -->
-      <section id="tour" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <!-- Guided Feature Tour (12 steps) -->
+      <section id="tour" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
         <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div class="max-w-2xl">
-            <p class="eyebrow">Step 2 &middot; Feature tour</p>
-            <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Do each feature once</h2>
-            <p class="mt-3 text-lg text-muted">Ten short tasks on a test phone, each checked as you go. Start at any of them.</p>
+            <p class="eyebrow">Step 2 &middot; 4 sections &middot; 12 steps</p>
+            <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Explore every feature interactively</h2>
+            <p class="mt-3 text-lg text-muted">Jump directly to any feature below. Press <strong>Show me live</strong> inside Studio and watch the animated cursor drive the phone and panel for you.</p>
           </div>
-          <a class="btn w-fit" href="play.html?device=iphone&tour=1">Start the 10-step tour</a>
+          <a class="btn btn-primary w-fit" href="play.html?device=iphone&tour=1&mode=all">Launch all 12 steps</a>
         </div>
 
-        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=console">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Console with data</h3>
-            <p class="mt-1 text-sm text-muted">Every print and LogSpy.log, with maps you can open.</p>
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=console">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span><span class="tour-card-tag">01</span></div>
+            <h3 class="mt-4 font-semibold text-white">Console &amp; Data</h3>
+            <p class="mt-1 text-sm text-muted">Expandable JSON payloads and live keyword filtering.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=network">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Network, secrets hidden</h3>
-            <p class="mt-1 text-sm text-muted">Status, bodies and timing. Copy any request as cURL.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=network">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3"/></svg></span><span class="tour-card-tag">01</span></div>
+            <h3 class="mt-4 font-semibold text-white">Network &amp; cURL</h3>
+            <p class="mt-1 text-sm text-muted">Status, timing, redacted secrets &amp; one-click cURL.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=errors">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Errors with stack traces</h3>
-            <p class="mt-1 text-sm text-muted">Flutter and async errors, next to Sentry or Crashlytics.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=errors">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg></span><span class="tour-card-tag">01</span></div>
+            <h3 class="mt-4 font-semibold text-white">Errors &amp; Stacks</h3>
+            <p class="mt-1 text-sm text-muted">Flutter &amp; async crashes alongside Sentry or Crashlytics.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=routes">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Screens timeline</h3>
-            <p class="mt-1 text-sm text-muted">Every push, pop, dialog and sheet, in order.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=routes">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg></span><span class="tour-card-tag">01</span></div>
+            <h3 class="mt-4 font-semibold text-white">User Flow Map</h3>
+            <p class="mt-1 text-sm text-muted">Every screen, request and error on a map, with a minimap and replay.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=storage">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Storage</h3>
-            <p class="mt-1 text-sm text-muted">Read SharedPreferences from the device when you ask.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=storage">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span><span class="tour-card-tag">02</span></div>
+            <h3 class="mt-4 font-semibold text-white">Storage Inspector</h3>
+            <p class="mt-1 text-sm text-muted">Pull live SharedPreferences keys whenever you ask.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=viewer">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="16" r="2"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Viewer on the phone</h3>
-            <p class="mt-1 text-sm text-muted">The floating LS button shows the logs on the device.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=system">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3"/></svg></span><span class="tour-card-tag">02</span></div>
+            <h3 class="mt-4 font-semibold text-white">Device &amp; System</h3>
+            <p class="mt-1 text-sm text-muted">OS version, model, SDK plugins &amp; connection telemetry.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=recording">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Record and replay</h3>
-            <p class="mt-1 text-sm text-muted">Save a session with a note. Anyone can replay it later.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=viewer">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="16" r="2"/></svg></span><span class="tour-card-tag">02</span></div>
+            <h3 class="mt-4 font-semibold text-white">On-Device Viewer</h3>
+            <p class="mt-1 text-sm text-muted">Floating LS bubble with full logs right on the phone.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=remote-control">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="15.5" cy="12" r="3"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Tracking on demand</h3>
-            <p class="mt-1 text-sm text-muted">Turn capture on and off from the panel, per device.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=remote-control">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="15.5" cy="12" r="3"/></svg></span><span class="tour-card-tag">03</span></div>
+            <h3 class="mt-4 font-semibold text-white">Tracking On Demand</h3>
+            <p class="mt-1 text-sm text-muted">Toggle capture on or off per device from the panel.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&step=actions">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Actions from the panel</h3>
-            <p class="mt-1 text-sm text-muted">Run what your app registered, on the real phone.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=actions">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z"/></svg></span><span class="tour-card-tag">03</span></div>
+            <h3 class="mt-4 font-semibold text-white">Actions &amp; / Commands</h3>
+            <p class="mt-1 text-sm text-muted">Run registered app helpers live via menu or console.</p>
           </a>
-          <a class="card tour-feature-card p-5" href="fleet.html">
-            <span class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg></span>
-            <h3 class="mt-4 font-semibold text-white">Many devices</h3>
-            <p class="mt-1 text-sm text-muted">One list of everyone connected. Pick who to follow.</p>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=recording">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg></span><span class="tour-card-tag">03</span></div>
+            <h3 class="mt-4 font-semibold text-white">Record &amp; Replay</h3>
+            <p class="mt-1 text-sm text-muted">Capture a bug session with a note and replay anytime.</p>
+          </a>
+          <a class="card tour-feature-card p-5" href="play.html?device=iphone&tour=1&mode=all&step=admin-lab">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7v6c0 5 3.8 9.7 9 11 5.2-1.3 9-6 9-11V7l-9-5z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="tour-card-tag">04</span></div>
+            <h3 class="mt-4 font-semibold text-white">Admin Settings &amp; Lab</h3>
+            <p class="mt-1 text-sm text-muted">Remote privacy rules &amp; dry-run sandbox without rebuilds.</p>
+          </a>
+          <a class="card tour-feature-card p-5" href="fleet.html?tour=1">
+            <div class="flex items-center justify-between"><span class="feature-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg></span><span class="tour-card-tag">04</span></div>
+            <h3 class="mt-4 font-semibold text-white">Many Devices (Fleet)</h3>
+            <p class="mt-1 text-sm text-muted">Up to 24 simulated devices in one live dashboard.</p>
           </a>
         </div>
       </section>
 
       <!-- Features at a glance -->
-      <section id="glance" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <section id="glance" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
         <div class="max-w-2xl">
           <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Features at a glance</h2>
           <p class="mt-3 text-lg text-muted">A short clip of each one.</p>
@@ -311,7 +353,7 @@
       </section>
 
       <!-- Install -->
-      <section id="install" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+      <section id="install" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-18">
         <div class="max-w-2xl">
           <p class="eyebrow">Step 3</p>
           <h2 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">Add it to your app</h2>
@@ -357,11 +399,11 @@ flutter run --dart-define=LOGSPY_ENABLED=true</code></pre>
 
         <div class="mt-8 flex flex-wrap items-center gap-2">
           <span class="mr-1 text-sm text-muted">Packages</span>
-          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">logspy</a>
-          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy_dio" target="_blank" rel="noopener">logspy_dio</a>
-          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy_talker" target="_blank" rel="noopener">logspy_talker</a>
-          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy_mcp" target="_blank" rel="noopener">logspy_mcp</a>
-          <a class="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-mono text-sm text-fg no-underline transition-colors hover:border-brand/60" href="https://pub.dev/packages/logspy_cli" target="_blank" rel="noopener">logspy_cli</a>
+          <a class="pkg-pill" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">logspy</a>
+          <a class="pkg-pill" href="https://pub.dev/packages/logspy_dio" target="_blank" rel="noopener">logspy_dio</a>
+          <a class="pkg-pill" href="https://pub.dev/packages/logspy_talker" target="_blank" rel="noopener">logspy_talker</a>
+          <a class="pkg-pill" href="https://pub.dev/packages/logspy_mcp" target="_blank" rel="noopener">logspy_mcp</a>
+          <a class="pkg-pill" href="https://pub.dev/packages/logspy_cli" target="_blank" rel="noopener">logspy_cli</a>
         </div>
         <p class="sr-only" role="status" aria-live="polite" id="copy-status"></p>
       </section>
@@ -375,7 +417,7 @@ flutter run --dart-define=LOGSPY_ENABLED=true</code></pre>
         </div>
         <nav aria-label="Footer" class="-mx-3 flex flex-wrap items-center">
           <a class="nav-link" href="./docs/">Docs</a>
-          <a class="nav-link" href="play.html?device=iphone&tour=1">Tour</a>
+          <a class="nav-link" href="play.html?device=iphone&tour=1&mode=general">Tour</a>
           <a class="nav-link" href="panel/#/overview">Admin panel</a>
           <a class="nav-link" href="https://pub.dev/packages/logspy" target="_blank" rel="noopener">pub.dev</a>
           <a class="nav-link" href="https://github.com/alisinaee/logspy" target="_blank" rel="noopener">Repo</a>

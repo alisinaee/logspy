@@ -759,16 +759,6 @@ export default function Devtools() {
   const navigate = useNavigate();
   const { search } = useLocation();
 
-  const [initSocket, resetSocket, consoleMsg, networkMsg] =
-    useSocketMessageStore(
-      useShallow((state) => [
-        state.initSocket,
-        state.resetSocket,
-        state.consoleMsg,
-        state.networkMsg,
-      ]),
-    );
-
   const {
     tabs,
     activeTabId,
@@ -792,6 +782,18 @@ export default function Devtools() {
       reset: state.reset,
     })),
   );
+
+  // Messages are read here only for an open tab, so a busy device does not
+  // redraw the whole page with every log line.
+  const [initSocket, resetSocket, consoleMsg, networkMsg] =
+    useSocketMessageStore(
+      useShallow((state) => [
+        state.initSocket,
+        state.resetSocket,
+        activeTabId ? state.consoleMsg : null,
+        activeTabId ? state.networkMsg : null,
+      ]),
+    );
 
   // Connected only while this page shows this device. A framed panel can open
   // another one in place.
@@ -819,7 +821,7 @@ export default function Devtools() {
   );
 
   const routeNodes = useMemo(
-    () => (activeDynamicTab ? routesFromConsole(consoleMsg) : []),
+    () => (activeDynamicTab ? routesFromConsole(consoleMsg ?? []) : []),
     [activeDynamicTab, consoleMsg],
   );
 
@@ -886,8 +888,8 @@ export default function Devtools() {
                 <OpenedTabView
                   tab={activeDynamicTab}
                   nodes={routeNodes}
-                  console={consoleMsg}
-                  network={networkMsg}
+                  console={consoleMsg ?? []}
+                  network={networkMsg ?? []}
                   deviceId={address}
                   onSubTabChange={(subTab) =>
                     setTabSubTab(activeDynamicTab.id, subTab)

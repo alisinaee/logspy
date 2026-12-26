@@ -44,7 +44,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/alisinaee/logspy
             org.opencontainers.image.title=LOGSPY server
-            org.opencontainers.image.description=Self-hosted LOGSPY server: a Go backend and a web panel for remote debugging Flutter apps.
+            org.opencontainers.image.description=Self-hosted LOGSPY server: a Go backend and a web panel for remote debugging mobile, web, and desktop apps.
             org.opencontainers.image.licenses=MIT
 
       - name: Build and push image

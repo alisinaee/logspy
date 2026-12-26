@@ -1,5 +1,6 @@
 import '../src/style.css';
 import docs, { type DocPage } from 'virtual:logspy-docs';
+import { enhanceFeatureSections, mountDocsDemo } from './docsDemo';
 
 const navEl = document.getElementById('docs-nav') as HTMLElement;
 const articleEl = document.getElementById('docs-article') as HTMLElement;
@@ -38,6 +39,7 @@ function renderSidebar(activeSlug: string): void {
 
 function addCodeCopyButtons(): void {
   articleEl.querySelectorAll('pre').forEach((pre) => {
+    if (pre.closest('.docs-demo-card')) return;
     if (pre.parentElement?.classList.contains('docs-code-wrap')) return;
     const wrap = document.createElement('div');
     wrap.className = 'docs-code-wrap';
@@ -67,6 +69,7 @@ function addCodeCopyButtons(): void {
 }
 
 let clips: IntersectionObserver | undefined;
+let cleanupDemo: (() => void) | null = null;
 
 /** Clips play while they are on screen, unless the visitor asked for less motion. */
 function playClips(): void {
@@ -95,15 +98,26 @@ function renderPage(slug: string): void {
       <span class="eyebrow">${page.group}</span>
       <p class="docs-summary">${page.summary}</p>
     </div>
+    <div id="docs-demo-host"></div>
     ${page.html}
   `;
+  cleanupDemo?.();
+  const demoHost = document.getElementById('docs-demo-host');
+  cleanupDemo = demoHost ? mountDocsDemo(demoHost, page.slug) : null;
+  enhanceFeatureSections(articleEl, page.slug);
   addCodeCopyButtons();
   playClips();
 
+  const hasDemo = Boolean(demoHost && demoHost.querySelector('.docs-demo-card'));
+  const demoTocItem = hasDemo
+    ? '<li><button type="button" data-scroll-id="docs-demo-host">Interactive demo</button></li>'
+    : '';
+
   tocEl.innerHTML =
-    page.headings.length === 0
+    page.headings.length === 0 && !hasDemo
       ? '<li class="text-xs text-muted">Overview</li>'
-      : page.headings
+      : demoTocItem +
+        page.headings
           .map(
             (h) =>
               `<li class="${h.depth === 3 ? 'is-sub' : ''}"><button type="button" data-scroll-id="${h.id}">${h.text}</button></li>`,

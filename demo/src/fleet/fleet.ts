@@ -1,6 +1,16 @@
 import '../style.css';
 import { initTabs, setTab } from '../tabs';
+import { AgentOverlay } from '../tour/overlay';
+import {
+  clickPanelEl,
+  findNavTab,
+  findTrackingSwitch,
+  panelElementRect,
+  rectCenter,
+  waitForPanelEl,
+} from '../tour/panelDriver';
 import { loadProgress, saveProgress } from '../tour/progress';
+import { STEPS } from '../tour/steps';
 import { command, copyText, showInPanel, tap } from '../wire';
 import { SimDevice } from './device';
 import { persona, REPORTS } from './personas';
@@ -20,6 +30,8 @@ interface Tile {
 const tiles: Tile[] = [];
 const clamp = (n: number) => Math.min(24, Math.max(3, Math.round(n) || 8));
 let selected: SimDevice | null = null;
+const overlay = new AgentOverlay();
+let demoRunning = false;
 
 function addTile(index: number): void {
   const device = new SimDevice(persona(index), index);
@@ -103,6 +115,7 @@ function tick(id: string, text: string): void {
 const progress = loadProgress();
 const touring = params.get('tour') === '1' || params.get('step') === 'many-devices';
 const tourBox = $('fleet-tour');
+const manyDevicesIdx = Math.max(0, STEPS.findIndex((s) => s.id === 'many-devices'));
 
 function finishTour(focus: boolean): void {
   $('fleet-task').hidden = true;
@@ -112,18 +125,87 @@ function finishTour(focus: boolean): void {
 
 if (touring) {
   tourBox.hidden = false;
-  progress.current = 9;
+  progress.current = manyDevicesIdx;
   saveProgress(progress);
   if (progress.done['many-devices']) finishTour(false);
   else $('fleet-tour-title').focus();
 }
 
-$('fleet-show').addEventListener('click', async () => {
-  const device = tiles[0]?.device;
+async function runFleetShowMe(): Promise<void> {
+  if (demoRunning) return;
+  const targetTile = tiles.find((t) => t.device.persona.problem) ?? tiles[0];
+  const device = targetTile?.device;
   if (!device?.room) return;
-  open(device);
-  await command(device.room, '/tracking on');
-});
+
+  demoRunning = true;
+  const showBtn = $<HTMLButtonElement>('fleet-show');
+  showBtn.disabled = true;
+  const abort = new AbortController();
+  overlay.onControls({ onStop: () => abort.abort() });
+
+  try {
+    const tileBtn = targetTile.li.firstElementChild as HTMLElement;
+    const tileRect = tileBtn.getBoundingClientRect();
+    overlay.show({ x: window.innerWidth * 0.4, y: window.innerHeight * 0.25 });
+    overlay.setHud({
+      badge: `${manyDevicesIdx + 1}/${STEPS.length}`,
+      label: `Selecting ${device.persona.userName}'s device`,
+      progress: 0.3,
+    });
+
+    // 1. Click failing device tile
+    overlay.highlightRect(tileRect, 'violet');
+    await overlay.clickAt(tileRect.left + tileRect.width / 2, tileRect.top + tileRect.height / 2, `Open ${device.persona.userName}`, 'click', abort.signal);
+    open(device);
+
+    // 2. Click Tracking switch in panel
+    overlay.setHud({
+      badge: `${manyDevicesIdx + 1}/${STEPS.length}`,
+      label: 'Enabling Tracking on demand',
+      progress: 0.65,
+    });
+    const sw = await waitForPanelEl(panel, findTrackingSwitch, 2200, abort.signal);
+    if (sw) {
+      const r = panelElementRect(panel, sw);
+      if (r) {
+        overlay.highlightRect(r, 'emerald');
+        const c = rectCenter(r);
+        await overlay.clickAt(c.x, c.y, 'Turn Tracking ON', 'click', abort.signal);
+        clickPanelEl(sw);
+      }
+    }
+    if (!device.tracking) await command(device.room, '/tracking on');
+    await overlay.wait(500, abort.signal);
+
+    // 3. Switch panel to Network tab
+    overlay.setHud({
+      badge: `${manyDevicesIdx + 1}/${STEPS.length}`,
+      label: 'Inspecting failing request in Network',
+      progress: 0.95,
+    });
+    const netTab = await waitForPanelEl(panel, (doc) => findNavTab(doc, 'Network'), 1800, abort.signal);
+    if (netTab) {
+      const r = panelElementRect(panel, netTab);
+      if (r) {
+        overlay.highlightRect(r, 'cyan');
+        const c = rectCenter(r);
+        await overlay.clickAt(c.x, c.y, 'Open Network tab', 'click', abort.signal);
+        clickPanelEl(netTab);
+      }
+    } else {
+      showInPanel(panel, device.room, 'Network');
+    }
+    await overlay.wait(800, abort.signal);
+  } catch {
+    /* aborted */
+  } finally {
+    overlay.hide();
+    showBtn.disabled = false;
+    demoRunning = false;
+  }
+}
+
+$('fleet-show').addEventListener('click', () => void runFleetShowMe());
 $('fleet-copy').addEventListener('click', (e) => void copyText($('fleet-install').textContent ?? '', e.currentTarget as HTMLElement));
 
 /** The panel is showing this failing device's network list. */

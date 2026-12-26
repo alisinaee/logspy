@@ -1,10 +1,9 @@
 import './style.css';
 import { initTabs } from './tabs';
 import { initTour, phoneConnected, phoneLoading } from './tour/tour';
-import { loadPhone } from './phone';
+import { loadPhone, markPhoneReady } from './phone';
 
 type Device = 'iphone' | 'android';
-type Tab = 'device' | 'panel';
 
 const DEVICES: Device[] = ['iphone', 'android'];
 const FRAME = { iphone: { w: 414, h: 868 }, android: { w: 432, h: 935 } } as const;
@@ -17,6 +16,8 @@ const frame = $<HTMLIFrameElement>('device-frame');
 const openDevice = $<HTMLAnchorElement>('open-device');
 const seg = $<HTMLDivElement>('device-seg');
 const segButtons = Array.from(seg.querySelectorAll<HTMLButtonElement>('button'));
+const connPill = $('device-conn-pill');
+const connText = $('device-conn-text');
 
 const wide = window.matchMedia('(min-width: 1024px)');
 const tiny = window.matchMedia('(max-width: 639.98px)');
@@ -24,10 +25,19 @@ const tiny = window.matchMedia('(max-width: 639.98px)');
 let device: Device = 'iphone';
 const panelFrame = $<HTMLIFrameElement>('panel-frame');
 
+function setConnState(state: 'booting' | 'live', label: string): void {
+  connPill.dataset.state = state;
+  connText.textContent = label;
+}
+
 /** The panel waits for the phone's downloads, so it does not slow them down. */
 function startPhone(d: Device): void {
+  setConnState('booting', 'Starting…');
   void loadPhone(frame, appUrl(d), {
-    loading: phoneLoading,
+    loading: (on) => {
+      if (on) setConnState('booting', 'Loading…');
+      phoneLoading(on);
+    },
     downloaded: () => {
       if (!panelFrame.src) panelFrame.src = 'panel/#/room-list';
     },
@@ -53,9 +63,8 @@ function fit(): void {
   const cs = getComputedStyle(stage);
   const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-  let scale = Math.min(1, (stage.clientHeight - padY) / h);
-  if (!wide.matches) scale = Math.min(scale, (stage.clientWidth - padX) / w);
-  scale = Math.max(0.3, scale);
+  let scale = Math.min(1, (stage.clientHeight - padY) / h, (stage.clientWidth - padX) / w);
+  scale = Math.max(0.32, scale);
   stage.style.setProperty('--scale', scale.toFixed(4));
 }
 
@@ -105,18 +114,18 @@ window.addEventListener('message', (e: MessageEvent) => {
   if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
   const data = e.data as { type?: unknown; address?: unknown } | null;
   if (!data || data.type !== 'logspy-demo-room' || typeof data.address !== 'string') return;
+  markPhoneReady();
+  setConnState('live', 'Live');
   const touring = document.body.dataset.tour === 'true';
   // The tour opens the panel at the step's tab itself.
   if (touring) return phoneConnected(data.address);
   phoneConnected(data.address);
-  // The panel keeps its own tab after a second '#', as in `#/devtools?address=…#System`.
   const current = panelHash()?.replace(/^(#[^#]*)#.*$/, '$1') ?? null;
   // `/` opens the overview; it and the device list count as not moved.
   const untouched = ['', '#/', '#/overview', '#/room-list'];
   if (current !== null && current !== autoHash && !untouched.includes(current.split('?')[0])) return;
   const address = encodeURIComponent(data.address);
   autoHash = `#/devtools?address=${address}`;
-  // A new query string loads the panel afresh, so it drops the previous device.
   panelFrame.src = `panel/?room=${address}${autoHash}`;
 });
 
