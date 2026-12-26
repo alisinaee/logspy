@@ -23,6 +23,8 @@ const _allowed = <String>{
   // Methods, and what a request was made with.
   'POST', 'PUT', 'PATCH', 'io', 'dio', 'http', 'websocket',
   'HttpClient (dart:io)', 'Dio', 'package:http', 'WebSocket',
+  // JSON field name read from GraphQL request bodies.
+  'operationName', '"operationName"',
   // The note of an uploaded last run, for whoever opens it in the panel.
   'Logs from the last run, which ended with an error', 'Logs from the last run',
   // For developers: an assert, LOGSPY's own messages and error prefixes.

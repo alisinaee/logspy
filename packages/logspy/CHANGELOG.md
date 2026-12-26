@@ -5,6 +5,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Added: the Network list and request header show the GraphQL `operationName` from JSON request bodies, and search matches it ([#81](https://github.com/alisinaee/logspy/issues/81)).
 - Added: LOGSPY works without a server. With `LOGSPY_ENABLED=true` and no `LOGSPY_SERVER`, the floating button and the viewer show the logs on the device, and nothing is sent. `dart run logspy:doctor` without a server address now skips the server checks instead of failing.
 - Changed: a build that sets `LOGSPY_ENABLED=true` but no `LOGSPY_SERVER`, or `LogSpyConfig(enabled: true, server: '')`, used to leave LOGSPY off. It now shows the button and the viewer. Leave `LOGSPY_ENABLED` out to keep it off.
 - Changed: a much shorter README that starts with a two-minute try. The details are in the docs.
