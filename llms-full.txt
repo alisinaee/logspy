@@ -704,6 +704,20 @@ dio.interceptors.add(LogSpyDioInterceptor()); // add it last
 
 Dio adapters that do not use `dart:io` (for example `native_dio_adapter` or `cupertino_http`) are covered by the interceptor alone.
 
+### Retrofit
+
+Retrofit is built on Dio. Add `LogSpyDioInterceptor` to the `Dio` instance you pass to the generated client, after your other interceptors:
+
+```dart
+import 'package:dio/dio.dart';
+import 'package:logspy_dio/logspy_dio.dart';
+
+final dio = Dio()..interceptors.add(LogSpyDioInterceptor());
+final api = UserApi(dio, baseUrl: baseUrl);
+```
+
+Each request is recorded once on Android, iOS, desktop and web.
+
 ## `package:http`
 
 ```dart
@@ -717,6 +731,21 @@ final client = LogSpyHttpClient(http.Client());
 On native platforms, plain `http` calls are recorded anyway through `HttpClient`. The wrapper adds the web platform, and request bodies on every platform. A request is never recorded twice.
 
 The response you get back keeps what the inner client's response had: the final URL after redirects (`BaseResponseWithUrl`), and on native platforms `IOStreamedResponse.detachSocket`. Other types that a client returns as its own subclass of `StreamedResponse` come back as a plain `StreamedResponse`.
+
+### Chopper
+
+Chopper takes an `http.Client`. Pass `LogSpyHttpClient()` to `ChopperClient` so requests are recorded on every platform, including web and request bodies, without duplicates:
+
+```dart
+import 'package:chopper/chopper.dart';
+import 'package:logspy/logspy.dart';
+
+final chopper = ChopperClient(
+  baseUrl: Uri.parse(baseUrl),
+  client: LogSpyHttpClient(),
+  services: [UserService.create()],
+);
+```
 
 ## WebSockets
 
