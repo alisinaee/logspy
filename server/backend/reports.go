@@ -327,6 +327,18 @@ func reportFilterFrom(q url.Values, now time.Time) (reportFilter, error) {
 }
 
 func registerReports(e *echo.Echo, cfg *config.Config, settings *settingsStore, reports *reportStore) {
+	registerReportsWithDeps(e, cfg, settings, reports, ingestAuth{}, proxyTrust{}, nil)
+}
+
+func registerReportsWithDeps(
+	e *echo.Echo,
+	cfg *config.Config,
+	settings *settingsStore,
+	reports *reportStore,
+	ingest ingestAuth,
+	trust proxyTrust,
+	webhooks *webhookManager,
+) {
 	limiter := newRateLimiter(maxReportPostsPerMin)
 	auth := selfMiddleware.Auth(cfg)
 
@@ -355,7 +367,7 @@ func registerReports(e *echo.Echo, cfg *config.Config, settings *settingsStore, 
 	// The body is read as JSON whatever its content type: web devices send
 	// text/plain to avoid a preflight.
 	e.POST(reportsEventsRoute, func(c echo.Context) error {
-		if wait := limiter.allow(remoteAddress(c.Request())); wait > 0 {
+		if wait := limiter.allow(clientAddress(c.Request(), trust)); wait > 0 {
 			header := c.Response().Header()
 			header.Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 			// Without this a web app cannot read Retry-After.
@@ -375,6 +387,10 @@ func registerReports(e *echo.Echo, cfg *config.Config, settings *settingsStore, 
 		}
 		if in.V != 1 || strings.TrimSpace(in.Project) == "" || len(in.Events) == 0 {
 			return invalid(c, "v 1, project, and events are required")
+		}
+		if !ingest.allowed(in.Project, c.Request().Header.Get("X-LogSpy-Key")) {
+			return settingsError(c, http.StatusUnauthorized, "INGEST_KEY_REQUIRED",
+				"A valid X-LogSpy-Key header is required for this project")
 		}
 		if len(in.Events) > maxReportEvents {
 			return tooLarge(c, "At most 20 events in one request")
@@ -405,9 +421,13 @@ func registerReports(e *echo.Echo, cfg *config.Config, settings *settingsStore, 
 			return settingsError(c, http.StatusForbidden, "REPORTS_OFF", "Reports are switched off for this project")
 		}
 		accepted := 0
+		var alerts []issueAlert
 		if len(events) > 0 {
-			if accepted, err = reports.add(events); err != nil {
+			if accepted, alerts, err = reports.addWithAlerts(events); err != nil {
 				return unavailable(c, err)
+			}
+			for _, alert := range alerts {
+				webhooks.emitIssue(alert)
 			}
 		}
 		return answer(c, map[string]int{"accepted": accepted, "dropped": len(in.Events) - accepted}, nil)

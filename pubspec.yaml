@@ -9,6 +9,10 @@ workspace:
   - packages/logspy
   - packages/logspy_dio
   - packages/logspy_talker
+  - packages/logspy_logger
+  - packages/logspy_logging
+  - packages/logspy_bloc
+  - packages/logspy_riverpod
   - packages/logspy_mcp
   - packages/logspy_cli
   - example

@@ -267,6 +267,11 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
         part: 'all',
       ));
 
+  void _copyBugReport() {
+    final report = markdownBugReport(context.runtime, storage: _storage ?? const []);
+    unawaited(copyText(context, report, context.ls.bugReportCopied));
+  }
+
   void _clear() {
     final runtime = context.runtime;
     final ui = context.ui;
@@ -665,6 +670,10 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
             tooltip: s.downloadTab,
             onPressed: _downloadTab,
           ),
+          IconButton(
+              icon: const Icon(Icons.bug_report_outlined),
+              tooltip: s.copyBugReport,
+              onPressed: _copyBugReport),
           IconButton(
               icon: const Icon(Icons.archive_outlined),
               tooltip: s.downloadAll,

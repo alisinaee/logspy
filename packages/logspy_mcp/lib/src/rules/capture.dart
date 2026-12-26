@@ -26,6 +26,7 @@ class LogSpyCapture {
     this.ioHttpClient = true,
     this.routes = true,
     this.storage = true,
+    this.sharedPreferencesAsync = false,
     this.redactHeaders = defaultRedactedHeaders,
     this.maxBodyBytes = 2 * 1024 * 1024,
     this.ignoreUrls = const [],
@@ -101,6 +102,7 @@ class LogSpyCapture {
     'x-xsrf-token',
     'x-session-token',
     'x-session-id',
+    'x-logspy-key',
   };
 
   /// Capture `print` calls. Needs [LogSpy.run] or [LogSpy.zoneSpecification].
@@ -129,6 +131,11 @@ class LogSpyCapture {
 
   /// Answer the panel's storage requests with SharedPreferences values.
   final bool storage;
+
+  /// Also read `SharedPreferencesAsync` values when storage is inspected.
+  /// Off by default because apps that never use `SharedPreferencesAsync` do
+  /// not need the extra platform channel call.
+  final bool sharedPreferencesAsync;
 
   /// Header names to redact. Compared case-insensitively.
   final Set<String> redactHeaders;

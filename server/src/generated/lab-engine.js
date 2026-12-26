@@ -1,4 +1,4 @@
-// logspy-lab-engine sources fnv1a64:ea2dee5f7f8a1dbf
+// logspy-lab-engine sources fnv1a64:84eaf6835a376e5d
 // GENERATED CODE. DO NOT EDIT BY HAND. Run: dart run tool/gen_settings.dart
 /* eslint-disable */
 const self = globalThis;
@@ -2591,7 +2591,7 @@ j0(a){var s=B.b.I(a,"\n"),r=s.length
 if(r<=900)return A.bd(s)
 return A.bd(B.a.q(s,0,700)+"\n\u2026 "+(r-700-200)+" more characters \u2026\n"+B.a.K(s,r-200))},
 me(a6,a7,a8,a9,b0){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1,a2,a3,a4,a5=A.e([],t.d)
-for(s=a6.b,r=s.length,q=t.N,p=t.X,o=a7.a,n=a7.b,m=a7.c,l=a7.d,k=a7.e,j=a7.f,i=a7.r,h=a7.at,g=a7.x,f=a7.y,e=a7.z,d=null,c=0;c<s.length;s.length===r||(0,A.B)(s),++c){b=s[c]
+for(s=a6.b,r=s.length,q=t.N,p=t.X,o=a7.a,n=a7.b,m=a7.c,l=a7.d,k=a7.e,j=a7.f,i=a7.r,h=a7.ax,g=a7.y,f=a7.z,e=a7.Q,d=null,c=0;c<s.length;s.length===r||(0,A.B)(s),++c){b=s[c]
 for(a=b.c,a0="not sent",a1=!1,a2=0;a2<a8.length;++a2){a3=a8[a2]
 a4=!0
 if(!a9.ad(0,a3.d,a))continue
@@ -2816,13 +2816,13 @@ dS:function dS(a){this.a=a},
 dV:function dV(a){this.a=a},
 dT:function dT(a,b){this.a=a
 this.b=b},
-hY(a,b){var s,r,q,p,o=a.x
-for(s=a.z.gL(),s=s.gu(s);s.k();){r=s.gp()
+hY(a,b){var s,r,q,p,o=a.y
+for(s=a.Q.gL(),s=s.gu(s);s.k();){r=s.gp()
 q=r.a
 p=r.b
 if(A.fN(b,q,0)){o=p
 break}}o=Math.max(o,0)
-return new A.e3(o,Math.max(Math.min(a.y,o),0))},
+return new A.e3(o,Math.max(Math.min(a.z,o),0))},
 h0(a){var s,r,q
 if(a<1024)return""+a+" B"
 s=a>=1048576
@@ -2937,16 +2937,16 @@ _.d=d
 _.e=e
 _.f=f
 _.r=g
-_.w=h
-_.x=i
-_.y=j
-_.z=k
-_.Q=l
-_.as=m
-_.at=n
-_.ax=o
-_.ay=p
-_.ch=q},
+_.x=h
+_.y=i
+_.z=j
+_.Q=k
+_.as=l
+_.at=m
+_.ax=n
+_.ay=o
+_.ch=p
+_.CW=q},
 jf(a){var s,r,q,p,o,n=t.N,m=A.aM(n)
 if(t._.b(a))for(s=J.hG(a,100),r=s.$ti,s=new A.ay(s,s.gn(0),r.h("ay<G.E>")),r=r.h("G.E");s.k();){q=s.d
 if(q==null)q=r.a(q)
@@ -3005,8 +3005,8 @@ else c=s
 if(c&&b.a==null&&b.b==null&&b.c==null&&b.d==null&&b.e==null&&b.f==null&&b.r==null&&b.w.length===0)return a
 r=a0.d
 c=new A.fE(r)
-q=c.$1(a.x)
-p=a.y
+q=c.$1(a.y)
+p=a.z
 if(r!=null||a0.e!=null){s=a0.e
 if(s==null)s=p
 p=Math.max(Math.min(Math.min(p,s),q),0)}if(a.a)s=b.a!==!1
@@ -3023,37 +3023,37 @@ if(a.f)k=b.f!==!1
 else k=!1
 if(a.r)j=b.r!==!1
 else j=!1
-i=a.w
+i=a.x
 if(d.gv(d))d=i
 else{i=A.ax(i,t.N)
 i.E(0,d)
 d=i}i=b.w
-h=a.at
+h=a.ax
 if(i.length===0)i=h
 else{g=t.N
 h=A.ax(h,g)
 h.E(0,i)
 i=A.az(h,g)}h=a0.b
-g=a.ax
+g=a.ay
 if(!h.gv(h)){g=A.ax(g,t.N)
-g.E(0,h)}f=a.ay
+g.E(0,h)}f=a.ch
 if(h.gv(h))h=f
 else{f=A.ax(f,t.N)
 f.E(0,h)
 h=f}f=a0.c
-e=a.Q
+e=a.as
 if(f.gv(f))f=e
 else{e=A.ax(e,t.p)
 e.E(0,f)
-f=e}return A.hZ(p,a.as,o,n,i,l,q,m,s,g,d,f,h,a.ch,k,j,A.m4(a,a0,c,q))},
+f=e}return A.hZ(p,a.at,o,n,i,l,q,m,s,g,d,f,h,a.CW,k,j,A.m4(a,a0,c,q))},
 m4(a,b,c,d){var s,r,q,p,o,n,m,l
 if(b.d==null){s=b.f
 s=s.gv(s)}else s=!1
-if(s)return a.z
+if(s)return a.Q
 s=t.N
 r=t.S
 q=A.P(s,r)
-for(p=a.z.gL(),p=p.gu(p);p.k();){o=p.gp()
+for(p=a.Q.gL(),p=p.gu(p);p.k();){o=p.gp()
 q.m(0,o.a,c.$1(o.b))}p=b.f
 if(p.gv(p))return q
 for(p=p.gL(),p=p.gu(p);p.k();){o=p.gp()
@@ -3427,9 +3427,9 @@ this.b=b},
 eW:function eW(a){this.a=a},
 fH:function fH(){},
 fI:function fI(a){this.a=a},
-kE(a){var s,r=a.ax,q=t.N,p=A.ax(r,q)
-p.E(0,a.ay)
-s=a.w
+kE(a){var s,r=a.ay,q=t.N,p=A.ax(r,q)
+p.E(0,a.ch)
+s=a.x
 p.E(0,s)
 r=A.bt(r)
 q=A.aM(q)
@@ -5750,7 +5750,7 @@ i.w="Too old: the device keeps 5000 messages or 24 million characters"
 i.sa1(B.h)
 i.sZ(B.h)}}},
 bw(a){var s,r,q,p
-for(s=this.a.at,r=s.length,q=0;q<s.length;s.length===r||(0,A.B)(s),++q){p=s[q]
+for(s=this.a.ax,r=s.length,q=0;q<s.length;s.length===r||(0,A.B)(s),++q){p=s[q]
 if(A.fN(a,p,0))return p}return null},
 bl(a,b,c,d){var s,r,q
 if(a.length===0)return new A.af(null,!1,null)
@@ -5856,7 +5856,7 @@ r=a.c
 q=A.bv("error","Uncaught error",A.e([s,r],t.s),null)
 p=this.a
 if(!p.c){q.w="capture.errors is off"
-return q}s=A.hz(s,p.ay)
+return q}s=A.hz(s,p.ch)
 if(r.length===0)r=null
 return this.bs(q,[s],"uncaught",r)},
 bs(a,b,c,d){var s,r,q,p,o,n,m,l,k,j=this,i=j.b,h=i.d1(b),g=c==null?null:A.bd(i.az(c)),f=d==null?null:i.az(d)
@@ -5934,10 +5934,10 @@ p=A.bv("storage",s,A.e([r],q),null)
 o=this.a
 if(!o.r){p.w="capture.storage is off"
 return p}if(B.a.D(s,"logspy.")){p.w="LOGSPY's own keys are never shared"
-return p}n=o.ax
+return p}n=o.ay
 m=this.b
 l=A.bd(m.a_(s))
-k=A.bd(A.mY(s,r,A.bt(n),n,m,o.ch))
+k=A.bd(A.mY(s,r,A.bt(n),n,m,o.CW))
 p.b=l
 p.san(A.e([A.aR(k)],t.t))
 p.sZ(A.e([l+" = "+k],q))
@@ -6342,18 +6342,18 @@ s.toString}return s},
 $S:2}
 A.bn.prototype={
 a_(a){var s,r
-try{s=A.f0(a,this.a.Q,this.b)
+try{s=A.f0(a,this.a.as,this.b)
 return s}catch(r){return"<redacted>"}},
 d1(a){var s,r
-try{s=A.je(a,this.a.Q,this.b)
+try{s=A.je(a,this.a.as,this.b)
 return s}catch(r){return B.by}},
 aj(a){var s,r,q,p,o=null
 try{r=this.a
-s=A.hz(a,r.ay)
-if(J.dO(s,"{")||J.dO(s,"[")){q=A.hy(s,o,r.ax,o,o,A.bA(o,o,o))
-s=q==null?s:q}r=A.f0(s,r.Q,this.b)
+s=A.hz(a,r.ch)
+if(J.dO(s,"{")||J.dO(s,"[")){q=A.hy(s,o,r.ay,o,o,A.bA(o,o,o))
+s=q==null?s:q}r=A.f0(s,r.as,this.b)
 return r}catch(p){return"<redacted>"}},
-az(a){var s,r,q,p=this.aj(a),o=this.a.as
+az(a){var s,r,q,p=this.aj(a),o=this.a.at
 if(o==null)return p
 s=$.h1
 $.h1=!0
@@ -6361,12 +6361,12 @@ try{r=o.$1(p)
 if(r==null)r=p
 return r}catch(q){return"<redacted>"}finally{$.h1=s}},
 bI(a,b,c){var s=this.a
-return A.hy(a,b,s.ax,this.gbQ(),s.ch,c)},
+return A.hy(a,b,s.ay,this.gbQ(),s.CW,c)},
 cL(a,b){return this.bI(a,null,b)},
 bX(a){var s,r,q,p,o,n,m,l,k,j,i="/<redacted>"
 try{m=this.a
-s=A.mV(a,m.ay)
-m=m.Q
+s=A.mV(a,m.ch)
+m=m.as
 if(m.gv(m)){r=s
 return r}if(s.gaG()){r=A.e([],t.s)
 for(m=s.gah().split("&"),l=m.length,k=0;k<l;++k){q=m[k]
@@ -6389,7 +6389,7 @@ return B.a.q(a,0,q)+"<redacted>"},
 bN(a){var s,r,q,p,o,n,m,l,k,j
 t.h.a(a)
 s=A.e([],t.W)
-for(r=this.a,r=A.mU(a,r.w,r.ay),q=r.length,p=t.q,o=this.c,n=0;n<r.length;r.length===q||(0,A.B)(r),++n){m=r[n]
+for(r=this.a,r=A.mU(a,r.x,r.ch),q=r.length,p=t.q,o=this.c,n=0;n<r.length;r.length===q||(0,A.B)(r),++n){m=r[n]
 l=m.a
 k=m.b
 if(k!=="<redacted>")j=k.length!==0&&o.t(0,l)
@@ -6800,8 +6800,8 @@ B.aT=new A.k("refresh","Refresh token","rt_live_774411")
 B.aN=new A.k("tenant","Tenant key","tk_prod_331982")
 B.aW=new A.k("phone","Phone number","+14155552671")
 B.bO=s([B.ay,B.ax,B.aD,B.av,B.aI,B.aZ,B.aw,B.aT,B.aN,B.aW],t.j)
-B.c3={authorization:0,"proxy-authorization":1,cookie:2,"set-cookie":3,"x-api-key":4,"x-auth-token":5,"x-access-token":6,"x-csrf-token":7,"x-xsrf-token":8,"x-session-token":9,"x-session-id":10}
-B.z=new A.a7(B.c3,11,t.M)
+B.c3={authorization:0,"proxy-authorization":1,cookie:2,"set-cookie":3,"x-api-key":4,"x-auth-token":5,"x-access-token":6,"x-csrf-token":7,"x-xsrf-token":8,"x-session-token":9,"x-session-id":10,"x-logspy-key":11}
+B.z=new A.a7(B.c3,12,t.M)
 B.J=new A.y(B.k,[],A.ar("y<b,d>"))
 B.l=new A.bP([B.w,B.u,B.r,B.x,B.v],A.ar("bP<V>"))
 B.c8={password:0,passwd:1,pwd:2,new_password:3,old_password:4,current_password:5,confirm_password:6,secret:7,client_secret:8,client_assertion:9,private_key:10,authorization:11,cookie:12,set_cookie:13,jwt:14,bearer_token:15,access_token:16,refresh_token:17,id_token:18,auth_token:19,session_id:20,session_token:21,csrf_token:22,xsrf_token:23,token:24,api_key:25,apikey:26,otp:27,pin:28,cvv:29,cvv2:30}

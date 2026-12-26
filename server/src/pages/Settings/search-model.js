@@ -8,6 +8,7 @@ export const SECTIONS = [
   { id: 'tracking', label: 'Tracking', groups: ['tracking'] },
   { id: 'ui', label: 'Floating button & UI', groups: ['ui'] },
   { id: 'theme', label: 'Theme & texts', groups: ['theme', 'strings'] },
+  { id: 'webhooks', label: 'Webhooks & alerts', groups: [] },
   { id: 'devices', label: 'Devices & history', groups: [] },
 ];
 

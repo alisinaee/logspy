@@ -11,6 +11,7 @@ import '../format/text.dart';
 import '../model/entries.dart';
 import '../model/websocket_entry.dart';
 import 'export.dart';
+import 'json_tree.dart';
 import 'network_tab.dart';
 import 'websocket_messages.dart';
 import 'widgets.dart';
@@ -35,6 +36,17 @@ String _pretty(String body) {
     return const JsonEncoder.withIndent('  ').convert(jsonDecode(s));
   } catch (_) {
     return body;
+  }
+}
+
+Object? _decodeJson(String body) {
+  final s = body.trim();
+  if (!(s.startsWith('{') || s.startsWith('['))) return null;
+  try {
+    final decoded = jsonDecode(s);
+    return (decoded is Map || decoded is List) ? decoded : null;
+  } catch (_) {
+    return null;
   }
 }
 
@@ -99,10 +111,14 @@ class _NetworkDetailState extends State<NetworkDetail> {
   // image decoded only once. New bytes would also make the image blink.
   final _prettyRequest = _Once(_pretty);
   final _prettyResponse = _Once(_pretty);
+  final _jsonRequest = _Once(_decodeJson);
+  final _jsonResponse = _Once(_decodeJson);
   final _responseImage = _Once(_imageBytes);
 
   // The cards of long bodies that show all of it, by their titles.
   final Set<String> _whole = {};
+  final Set<String> _treeMode = {};
+  final Map<String, String> _bodyQueries = {};
 
   Widget _headers(BuildContext context, List<MapEntry<String, String>> headers) {
     if (headers.isEmpty) return _muted(context, context.ls.noHeaders);
@@ -137,6 +153,77 @@ class _NetworkDetailState extends State<NetworkDetail> {
     );
   }
 
+  Widget _bodyTrailing(BuildContext context, String title, String tooltip, String body,
+      {required bool isJson}) {
+    final s = context.ls;
+    final tree = _treeMode.contains(title);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isJson)
+          TextButton(
+            onPressed: () => setState(() {
+              if (tree) {
+                _treeMode.remove(title);
+              } else {
+                _treeMode.add(title);
+              }
+            }),
+            child: Text(tree ? s.jsonRaw : s.jsonTree),
+          ),
+        _copyBody(context, tooltip, body),
+      ],
+    );
+  }
+
+  Widget _bodyContent(
+    BuildContext context,
+    String title,
+    String shown,
+    Object? json,
+  ) {
+    final t = context.lt;
+    final s = context.ls;
+    final query = _bodyQueries[title] ?? '';
+    final isTree = json != null && _treeMode.contains(title);
+    final matchCount = query.trim().isEmpty ? 0 : countBodyMatches(shown, query);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (shown.length > 60 || json != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: TextField(
+              style: monoStyle(t, size: 12),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: s.searchBody,
+                hintStyle: TextStyle(color: t.mutedForeground, fontSize: 12),
+                prefixIcon: Icon(Icons.search, size: 16, color: t.mutedForeground),
+                suffixText: query.trim().isEmpty
+                    ? null
+                    : context.ui.fill(s.bodyMatches, {'count': matchCount}),
+                suffixStyle: TextStyle(color: t.mutedForeground, fontSize: 11),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  borderSide: BorderSide(color: t.border.withValues(alpha: 0.5)),
+                ),
+              ),
+              onChanged: (value) => setState(() => _bodyQueries[title] = value),
+            ),
+          ),
+        if (isTree)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: JsonTreeView(data: json, query: query),
+          )
+        else
+          _text(context, shown, title),
+      ],
+    );
+  }
+
   Widget _requestBody(BuildContext context, String body, LogSpyCut? cut) {
     final s = context.ls;
     if (body.isEmpty) {
@@ -145,11 +232,13 @@ class _NetworkDetailState extends State<NetworkDetail> {
           child: _muted(context, cut == null ? s.noRequestBody : _cut(context, cut)));
     }
     final shown = _prettyRequest(body);
+    final json = _jsonRequest(body);
     return LsCard(
       title: s.requestBody,
-      trailing: _copyBody(context, s.copyRequestBody, shown),
+      trailing:
+          _bodyTrailing(context, s.requestBody, s.copyRequestBody, shown, isJson: json != null),
       child: cut == null
-          ? _text(context, shown, s.requestBody)
+          ? _bodyContent(context, s.requestBody, shown, json)
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -157,7 +246,7 @@ class _NetworkDetailState extends State<NetworkDetail> {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: _muted(context, _cut(context, cut)),
                 ),
-                _text(context, shown, s.requestBody),
+                _bodyContent(context, s.requestBody, shown, json),
               ],
             ),
     );
@@ -192,16 +281,18 @@ class _NetworkDetailState extends State<NetworkDetail> {
       );
     }
     final shown = _prettyResponse(body);
+    final json = _jsonResponse(body);
     return LsCard(
       title: s.responseBody,
-      trailing: _copyBody(context, s.copyResponseBody, shown),
+      trailing:
+          _bodyTrailing(context, s.responseBody, s.copyResponseBody, shown, isJson: json != null),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Only a part of the body arrived. An error is above, under General.
           if (e.error == null && reason != null)
             Padding(padding: const EdgeInsets.only(bottom: 6), child: _muted(context, reason)),
-          _text(context, shown, s.responseBody),
+          _bodyContent(context, s.responseBody, shown, json),
         ],
       ),
     );

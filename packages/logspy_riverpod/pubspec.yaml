@@ -1,0 +1,40 @@
+name: logspy_riverpod
+description: >-
+  Read-only Riverpod ProviderObserver adapter for LOGSPY. Streams provider adds,
+  updates, disposals, and errors live to the LOGSPY web panel and viewer.
+version: 1.3.0
+homepage: https://alisinaee.github.io/logspy/
+repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_riverpod
+issue_tracker: https://github.com/alisinaee/logspy/issues
+documentation: https://alisinaee.github.io/logspy/docs/
+topics:
+  - riverpod
+  - state-management
+  - debugging
+  - logging
+  - devtools
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  logspy: ^1.3.0
+  riverpod: '>=2.5.0 <3.0.0'
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter

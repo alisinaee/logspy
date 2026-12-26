@@ -183,11 +183,17 @@ func (s *reportStore) prune(tx *sql.Tx) error {
 // add stores the events and returns how many were taken; a repeated id is taken
 // (the device may drop it) but not counted again.
 func (s *reportStore) add(events []storedEvent) (int, error) {
+	accepted, _, err := s.addWithAlerts(events)
+	return accepted, err
+}
+
+func (s *reportStore) addWithAlerts(events []storedEvent) (int, []issueAlert, error) {
 	writer, _, err := s.open()
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	accepted := 0
+	var alerts []issueAlert
 	err = write(writer, func(tx *sql.Tx) error {
 		touched := map[string]bool{}
 		var rows int
@@ -208,6 +214,29 @@ func (s *reportStore) add(events []storedEvent) (int, error) {
 			}
 			g := groupEvent(e.Project, e.reportEvent)
 			touched[g.id] = true
+			var prevStatus string
+			prevErr := tx.QueryRow("SELECT status FROM issues WHERE id = ?", g.id).Scan(&prevStatus)
+			if errors.Is(prevErr, sql.ErrNoRows) {
+				alerts = append(alerts, issueAlert{
+					Event:   "issue.new",
+					IssueID: g.id,
+					Project: e.Project,
+					Kind:    e.Kind,
+					Title:   g.title,
+					Message: e.Message,
+					Version: e.App.Version,
+				})
+			} else if prevErr == nil && prevStatus == "resolved" {
+				alerts = append(alerts, issueAlert{
+					Event:   "issue.regressed",
+					IssueID: g.id,
+					Project: e.Project,
+					Kind:    e.Kind,
+					Title:   g.title,
+					Message: e.Message,
+					Version: e.App.Version,
+				})
+			}
 			// The newest event describes the issue; a resolved one comes back.
 			if _, err := tx.Exec(`INSERT INTO issues
 				(id, project, kind, title, culprit, message, first_seen, last_seen, first_version, last_version)
@@ -258,10 +287,10 @@ func (s *reportStore) add(events []storedEvent) (int, error) {
 		return s.capIssues(tx)
 	})
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	vacuum(writer)
-	return accepted, nil
+	return accepted, alerts, nil
 }
 
 // count adds an event to the hourly stats. Past the device cap of its issue a

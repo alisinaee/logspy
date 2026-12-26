@@ -972,9 +972,17 @@ class LogSpyRemoteSettings {
 
   /// Fetches settings from [uri]. Returns null on any error or oversize answer;
   /// never throws.
-  static Future<LogSpyRemoteSettings?> fetch(http.Client client, Uri uri) async {
+  static Future<LogSpyRemoteSettings?> fetch(
+    http.Client client,
+    Uri uri, {
+    String? ingestKey,
+  }) async {
     Future<LogSpyRemoteSettings?> read() async {
-      final response = await client.send(http.Request('GET', uri));
+      final request = http.Request('GET', uri);
+      if (ingestKey != null && ingestKey.isNotEmpty) {
+        request.headers['X-LogSpy-Key'] = ingestKey;
+      }
+      final response = await client.send(request);
       // Listen incrementally so oversized responses abort immediately and fake
       // time in browser tests finishes cleanly.
       final body = Completer<List<int>?>();

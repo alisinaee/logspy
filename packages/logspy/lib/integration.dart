@@ -4,12 +4,14 @@
 library;
 
 import 'src/capture/network/recorder.dart';
+import 'src/capture/storage.dart' as storage;
 import 'src/core/config.dart';
 import 'src/core/runtime.dart';
 import 'src/model/entries.dart';
 
 export 'src/capture/network/form_body.dart';
 export 'src/capture/network/recorder.dart' show LogSpyNetworkCall;
+export 'src/capture/storage.dart' show LogSpyStorageProvider;
 export 'src/core/config.dart' show LogSpyLevel;
 
 /// Entry points for add-on packages. Every member is safe to call when
@@ -46,10 +48,21 @@ abstract final class LogSpyIntegration {
     );
   }
 
+  /// Registers a read-only [storage.LogSpyStorageProvider] so its entries
+  /// appear in the on-device Storage tab and the web panel. Safe to call
+  /// before `LogSpy.run` or when LOGSPY is off.
+  static void registerStorageProvider(storage.LogSpyStorageProvider provider) =>
+      storage.registerStorageProvider(provider);
+
+  /// Unregisters a previously registered [storage.LogSpyStorageProvider] by
+  /// [id].
+  static void unregisterStorageProvider(String id) => storage.unregisterStorageProvider(id);
+
   /// Sends a log line from an add-on. [printedCopy] is the text the source
   /// also printed to the console; LOGSPY drops that printed copy so the line
   /// shows once. [source] names the add-on; `'talker'` lines are listed as
-  /// Talker's, any other name (or none) as an integration's.
+  /// Talker's, any other name (or none) as an integration's with its
+  /// `sourceName` preserved.
   static void log({
     required LogSpyLevel level,
     required List<Object?> parts,
@@ -61,10 +74,12 @@ abstract final class LogSpyIntegration {
     final runtime = LogSpyRuntime.instance;
     if (runtime == null) return;
     if (printedCopy != null) runtime.console.suppress(printedCopy);
+    final trimmed = source?.trim();
     runtime.emitLog(
       level: level,
       parts: parts,
-      source: source == 'talker' ? LogSpySource.talker : LogSpySource.integration,
+      source: trimmed == 'talker' ? LogSpySource.talker : LogSpySource.integration,
+      sourceName: (trimmed == null || trimmed.isEmpty) ? null : trimmed,
       tag: tag,
       stackTrace: stackTrace?.toString(),
     );

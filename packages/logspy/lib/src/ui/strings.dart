@@ -162,6 +162,12 @@ class LogSpyStrings {
     this.curlCopied = 'cURL copied',
     this.copyRequest = 'Copy request and response',
     this.requestCopied = 'Request and response copied',
+    this.copyBugReport = 'Copy bug report',
+    this.bugReportCopied = 'Bug report copied',
+    this.jsonTree = 'Tree',
+    this.jsonRaw = 'Raw',
+    this.searchBody = 'Search in body',
+    this.bodyMatches = '{count} matches',
     this.general = 'General',
     this.url = 'URL',
     this.method = 'Method',
@@ -780,6 +786,24 @@ class LogSpyStrings {
   /// The connection sheet while `/settings try` is on: `Trying draft settings`
   final String tryingDraft;
 
+  /// On-device viewer: `Copy bug report`
+  final String copyBugReport;
+
+  /// On-device viewer: `Bug report copied`
+  final String bugReportCopied;
+
+  /// Network detail: `Tree`
+  final String jsonTree;
+
+  /// Network detail: `Raw`
+  final String jsonRaw;
+
+  /// Network detail: `Search in body`
+  final String searchBody;
+
+  /// Network detail: `{count} matches`
+  final String bodyMatches;
+
   /// Returns a copy with [overrides] by field name, merged [terms], and an
   /// optional [textDirection]. Unknown keys in [overrides] are ignored.
   LogSpyStrings withOverrides({
@@ -935,6 +959,12 @@ class LogSpyStrings {
       curlCopied: pick('curlCopied', curlCopied),
       copyRequest: pick('copyRequest', copyRequest),
       requestCopied: pick('requestCopied', requestCopied),
+      copyBugReport: pick('copyBugReport', copyBugReport),
+      bugReportCopied: pick('bugReportCopied', bugReportCopied),
+      jsonTree: pick('jsonTree', jsonTree),
+      jsonRaw: pick('jsonRaw', jsonRaw),
+      searchBody: pick('searchBody', searchBody),
+      bodyMatches: pick('bodyMatches', bodyMatches),
       general: pick('general', general),
       url: pick('url', url),
       method: pick('method', method),

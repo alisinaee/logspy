@@ -89,6 +89,7 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 | **Floating button & UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
+| **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
 
 Every setting, with its limits, is in the [Settings reference](settings-reference.md). A field you leave unset goes back to what the app does.
 

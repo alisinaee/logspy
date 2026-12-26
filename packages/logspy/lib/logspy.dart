@@ -7,6 +7,7 @@ library;
 export 'src/capture/network/http_client.dart' show LogSpyHttpClient;
 export 'src/capture/network/websocket_channel.dart' show LogSpyWebSocketChannel;
 export 'src/capture/routes.dart' show LogSpyNavigatorObserver;
+export 'src/capture/storage.dart' show LogSpyAsyncSharedPreferencesProvider, LogSpyStorageProvider;
 export 'src/core/config.dart'
     show
         LogSpyBuilder,

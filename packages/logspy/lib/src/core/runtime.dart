@@ -321,6 +321,7 @@ class LogSpyRuntime {
     final settings = await LogSpyRemoteSettings.fetch(
       _http,
       endpoints.settings(project: config.project),
+      ingestKey: config.ingestKey,
     );
     if (_disposed) return;
     if (settings != null) {
@@ -951,6 +952,7 @@ class LogSpyRuntime {
     String? page,
     bool ignorePause = false,
     String? errorType,
+    String? sourceName,
   }) {
     // What the app's console redactor logs would come back to it.
     if (LogSpyScrubber.busy) return;
@@ -978,6 +980,7 @@ class LogSpyRuntime {
         level: level,
         text: text,
         source: source,
+        sourceName: sourceName,
         tag: safeTag,
         stackTrace: stack,
       );
