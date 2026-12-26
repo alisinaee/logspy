@@ -168,6 +168,14 @@ The web panel:
   </tr>
 </table>
 
+## Upload from the phone, replay in the panel
+
+The tester needs no cable and no open panel. [Recordings](https://github.com/alisinaee/logspy/blob/main/docs/recordings.md) has the steps.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/upload-replay.svg" alt="A tester taps the LS button, Upload logs, writes a note and uploads to your server, also after a crash on the next start. Later the team opens it in the web panel, even with the phone off, and plays it step by step on the flow map" width="840">
+</p>
+
 ## How it works
 
 <p align="center">
@@ -179,6 +187,12 @@ The web panel:
 - **Duplicates.** One event can arrive twice: `debugPrint` also prints, Talker streams and prints, Dio runs on `HttpClient`. LOGSPY records it once. [How](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#how-logspy-stays-out-of-the-way).
 - **Memory.** Every buffer has a limit and drops the oldest first. The viewer keeps 2,000 console lines, 1,000 requests and 500 route steps, and errors apart, up to 500. [All limits](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md#memory-limits).
 - **Late joining.** Open a device after the bug and you still see it. The device keeps the last 5,000 messages (about 24 MB of text) and sends them when the panel opens. [Protocol](https://github.com/alisinaee/logspy/blob/main/docs/protocol.md).
+
+From the hooks to the buffers:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/capture-pipeline.svg" alt="Capture pipeline: print, debugPrint, errors, HTTP, navigation and storage go through chained hooks, deduplication and on-device redaction into bounded buffers" width="840">
+</p>
 
 ## Works with what you already use
 
@@ -239,6 +253,10 @@ LogSpy.resume();
 
 ## Command line and AI agents
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/cli-agent-workflow.svg" alt="logspy_cli in a terminal and logspy_mcp in Claude Code, Codex or Cursor read live devices through your server; control tools need --allow-control" width="840">
+</p>
+
 The `logspy` command from [`logspy_cli`](https://pub.dev/packages/logspy_cli) does from a terminal what the panel does:
 
 ```bash
@@ -298,6 +316,10 @@ The panel's element inspector and code runner are not available: Flutter draws t
 All packages share one version number and are released together.
 
 ## Your data and security
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/redaction-security.svg" alt="Headers, bodies, URLs, console text and stored values are redacted on the device before they are kept or sent to your own server" width="840">
+</p>
 
 - **What leaves the device:** logs, errors, requests with headers and bodies, route names, stored values and device facts. They go only to the server you run. There is no LOGSPY cloud and no analytics.
 - **Secrets:** passwords, tokens, cookies, auth headers and card numbers are replaced with `<redacted>` on the device. No rule finds every secret, so [add your own and test them](https://github.com/alisinaee/logspy/blob/main/docs/security.md#redaction).
