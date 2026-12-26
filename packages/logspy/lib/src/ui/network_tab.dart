@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -70,6 +72,52 @@ String durationLabel(Duration? d, [LogSpyStrings s = const LogSpyStrings()]) {
 String requestPath(LogSpyNetworkEntry e) {
   final path = e.url.path.isEmpty ? '/' : e.url.path;
   return e.url.hasQuery ? '$path?${e.url.query}' : path;
+}
+
+const int _maxOperationBody = 64 * 1024;
+final Expando<({String? body, String? name})> _operationCache =
+    Expando<({String? body, String? name})>();
+
+String? _parseOperationName(String body) {
+  var i = 0;
+  while (i < body.length) {
+    final c = body.codeUnitAt(i);
+    if (c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D) {
+      i++;
+    } else {
+      break;
+    }
+  }
+  if (i >= body.length || body.codeUnitAt(i) != 0x7B) return null;
+  if (!body.contains('"operationName"')) return null;
+  try {
+    final Object? decoded = jsonDecode(body);
+    if (decoded is! Map<Object?, Object?>) return null;
+    final raw = decoded['operationName'];
+    if (raw is! String) return null;
+    final clean = raw.replaceAll(RegExp(r'[\r\n\t]+'), ' ').trim();
+    return clean.isEmpty ? null : clean;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The GraphQL `operationName` from a JSON request body, or `null`.
+String? graphqlOperationName(LogSpyNetworkEntry e) {
+  final body = e.requestBody;
+  if (body == null || body.isEmpty || body.length > _maxOperationBody) return null;
+  final cached = _operationCache[e];
+  if (cached != null && identical(cached.body, body)) return cached.name;
+  final name = _parseOperationName(body);
+  _operationCache[e] = (body: body, name: name);
+  return name;
+}
+
+/// The path of a request, plus its GraphQL operation name when it has one.
+String requestLabel(LogSpyNetworkEntry e) {
+  final path = requestPath(e);
+  final op = graphqlOperationName(e);
+  return op == null ? path : '$path · $op';
 }
 
 /// The host and port of a request URL.
@@ -167,7 +215,7 @@ class NetworkList extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: Text(
-                    requestPath(e),
+                    requestLabel(e),
                     textDirection: TextDirection.ltr,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

@@ -258,7 +258,7 @@ class _NetworkDetailState extends State<NetworkDetail> {
                   onPressed: widget.onBack),
               Expanded(
                 child: Text(
-                  '${methodText(e)} ${requestPath(e)}',
+                  '${methodText(e)} ${requestLabel(e)}',
                   textDirection: TextDirection.ltr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
