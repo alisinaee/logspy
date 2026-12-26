@@ -99,6 +99,28 @@ class LogSpyRuntime {
   // The app's name, once the device facts are known.
   String? _appName;
 
+  /// Optional screenshot provider registered by `LogSpyOverlay`. Returns a
+  /// `data:image/png;base64,...` URI, or null when unavailable/blocked.
+  Future<String?> Function()? screenshotCapture;
+
+  /// Captures a PNG screenshot when allowed and not paused.
+  Future<String?> takeScreenshot() async {
+    if (!config.allowScreenshot || paused) return null;
+    final fn = screenshotCapture;
+    if (fn == null) return null;
+    return fn();
+  }
+
+  /// Handles a shake signal from the host app.
+  void triggerShake() {
+    final cb = look.onShake;
+    if (cb != null) {
+      safely(cb);
+      return;
+    }
+    if (look.openOnShake) openViewerRequests.value++;
+  }
+
   // The label in the panel's device list.
   String get _title => _remoteSettings.tracking.title ?? config.title ?? _appName ?? _unnamed;
 

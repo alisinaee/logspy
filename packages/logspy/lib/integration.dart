@@ -3,12 +3,14 @@
 /// App code does not need this library.
 library;
 
+import 'src/capture/network/event_source.dart';
 import 'src/capture/network/recorder.dart';
 import 'src/capture/storage.dart' as storage;
 import 'src/core/config.dart';
 import 'src/core/runtime.dart';
 import 'src/model/entries.dart';
 
+export 'src/capture/network/event_source.dart' show LogSpyEventSourceCall;
 export 'src/capture/network/form_body.dart';
 export 'src/capture/network/recorder.dart' show LogSpyNetworkCall;
 export 'src/capture/storage.dart' show LogSpyStorageProvider;
@@ -46,6 +48,18 @@ abstract final class LogSpyIntegration {
       body: body,
       claimIo: claimIo,
     );
+  }
+
+  /// Starts recording an SSE (`EventSource`) stream. Returns null when LOGSPY
+  /// is off or the URL is ignored.
+  static LogSpyEventSourceCall? startEventStream({
+    required Uri url,
+    String source = 'sse',
+    Iterable<MapEntry<String, String>> headers = const [],
+  }) {
+    final runtime = LogSpyRuntime.instance;
+    if (runtime == null) return null;
+    return LogSpyEventSourceCall.start(runtime, url: url, source: source, headers: headers);
   }
 
   /// Registers a read-only [storage.LogSpyStorageProvider] so its entries

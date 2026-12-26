@@ -52,6 +52,7 @@ import { useRooms, hasClient } from '../Layouts/useRooms';
 import { DebugButton } from '../RoomList/DebugButton';
 import { appText, deviceText, readFilters, toMarkdown } from './issues-model';
 import { EventView } from './EventView';
+import { IssueNotesCard } from './IssueNotesCard';
 import { IssueLabels, POLL, RetryButton, Stale, State, When } from './shared';
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -477,6 +478,7 @@ const Detail = () => {
               </div>
             )}
             {eventArea()}
+            <IssueNotesCard issueId={issue.id} />
           </div>
           <Side data={data} event={event} room={room} />
         </div>

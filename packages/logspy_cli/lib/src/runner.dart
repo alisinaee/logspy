@@ -37,6 +37,8 @@ class LogspyRunner extends CommandRunner<int> {
       ErrorsCommand(cli),
       NetworkCommand(cli),
       RequestCommand(cli),
+      DiffCommand(cli),
+      ScreenshotCommand(cli),
       RoutesCommand(cli),
       StorageCommand(cli),
       SystemCommand(cli),

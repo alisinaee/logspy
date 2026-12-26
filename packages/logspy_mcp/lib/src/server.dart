@@ -108,6 +108,23 @@ base class LogspyMcpServer extends MCPServer with ToolsSupport, PromptsSupport {
       tools.getRequest,
     );
     _add(
+      'diff_requests',
+      'Compare two captured requests (method, URL, status, timing, headers, and bodies).',
+      Schema.object(
+        properties: {
+          'address': address,
+          'id_a': Schema.string(
+            description: 'First request id from read_network.',
+          ),
+          'id_b': Schema.string(
+            description: 'Second request id from read_network.',
+          ),
+        },
+        required: ['address', 'id_a', 'id_b'],
+      ),
+      tools.diffRequests,
+    );
+    _add(
       'read_routes',
       'Navigation steps (route changes) of a device.',
       Schema.object(
@@ -413,6 +430,15 @@ base class LogspyMcpServer extends MCPServer with ToolsSupport, PromptsSupport {
             '(/settings reload).',
         onlyAddress,
         tools.pushSettings,
+        control: true,
+        idempotent: true,
+      );
+      _add(
+        'take_screenshot',
+        'Capture a downscaled PNG screenshot (data URI) from the device '
+            '(/screenshot). Needs allowScreenshot: true in the app.',
+        onlyAddress,
+        tools.takeScreenshot,
         control: true,
         idempotent: true,
       );

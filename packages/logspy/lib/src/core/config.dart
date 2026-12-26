@@ -98,12 +98,13 @@ class LogSpyConfig {
     this.remoteControl = true,
     this.ui,
     this.allowReports = true,
+    this.allowScreenshot = false,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
-  /// `LOGSPY_SECRET`, `LOGSPY_INGEST_KEY`, `LOGSPY_TITLE`, `LOGSPY_TRACKING` and
-  /// `LOGSPY_KEEP_LAST_RUN` from `--dart-define`. `LOGSPY_TRACKING=on-demand`
-  /// (or `onDemand`) gives [LogSpyTracking.onDemand].
+  /// `LOGSPY_SECRET`, `LOGSPY_INGEST_KEY`, `LOGSPY_TITLE`, `LOGSPY_TRACKING`,
+  /// `LOGSPY_KEEP_LAST_RUN` and `LOGSPY_ALLOW_SCREENSHOT` from `--dart-define`.
+  /// `LOGSPY_TRACKING=on-demand` (or `onDemand`) gives [LogSpyTracking.onDemand].
   ///
   /// LOGSPY stays off unless `LOGSPY_ENABLED=true`. Without `LOGSPY_SERVER` it
   /// runs on this device only: the viewer works and nothing is sent.
@@ -115,6 +116,7 @@ class LogSpyConfig {
     bool remoteControl = true,
     LogSpyUi? ui,
     bool allowReports = true,
+    bool allowScreenshot = false,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
@@ -142,6 +144,7 @@ class LogSpyConfig {
           : LogSpyTracking.always,
       remoteControl: remoteControl,
       allowReports: allowReports,
+      allowScreenshot: allowScreenshot || const bool.fromEnvironment('LOGSPY_ALLOW_SCREENSHOT'),
     );
   }
 
@@ -209,6 +212,11 @@ class LogSpyConfig {
   /// is false, nothing is ever sent and the panel cannot turn it on.
   final bool allowReports;
 
+  /// Allow capturing downscaled PNG screenshots of the app via
+  /// `LogSpy.takeScreenshot()` or the `/screenshot` remote command. Off by
+  /// default. Never captures while `LogSpy.pause()` is active.
+  final bool allowScreenshot;
+
   /// Whether this config can connect to a server. LOGSPY also runs without
   /// one, see [server].
   bool get canConnect => enabled && server.trim().isNotEmpty;
@@ -231,6 +239,7 @@ class LogSpyConfig {
     bool? remoteControl,
     LogSpyUi? ui,
     bool? allowReports,
+    bool? allowScreenshot,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -249,6 +258,7 @@ class LogSpyConfig {
       remoteControl: remoteControl ?? this.remoteControl,
       ui: ui ?? this.ui,
       allowReports: allowReports ?? this.allowReports,
+      allowScreenshot: allowScreenshot ?? this.allowScreenshot,
     );
   }
 }

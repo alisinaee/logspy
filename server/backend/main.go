@@ -60,6 +60,7 @@ func main() {
 		registerPrivacyPolicyWithStore(e, cfg, store)
 		registerReportsWithDeps(e, cfg, store, newReportStore(reportsFile, reportKeepDays()), ingest, trust, webhooks)
 		registerWebhooks(e, cfg, webhooks)
+		registerAdminSystem(e, cfg, rooms)
 	})
 	if err != nil {
 		log.Fatal(err)

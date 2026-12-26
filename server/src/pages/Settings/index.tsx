@@ -57,6 +57,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { isDemo } from '@/utils/constants';
 import { message } from '@/utils/message';
 import { DeviceAdoption } from './DeviceAdoption';
+import { ServerHealthCard } from './ServerHealthCard';
 import { DraftNotice, DraftNoticeData } from './DraftNotice';
 import { carryDraft } from './draft-rebase';
 import { DiffList } from './DiffList';
@@ -827,6 +828,8 @@ const Settings = () => {
             )}
           </pre>
         </section>
+
+        <ServerHealthCard disabled={readOnly} />
 
         <DeviceAdoption version={serverState.version} />
 

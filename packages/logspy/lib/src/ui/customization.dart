@@ -33,6 +33,8 @@ class LogSpyUi {
     this.strings = const LogSpyStrings(),
     this.openShortcut,
     this.openWithTwoFingerHold = false,
+    this.openOnShake = false,
+    this.onShake,
   });
 
   /// Colours, corners and fonts. Wins over `LogSpyConfig.theme`.
@@ -78,6 +80,15 @@ class LogSpyUi {
   /// Open the viewer by holding two fingers still on the screen for a moment.
   /// Needs `LogSpy.overlay`. The app gets every other touch as usual.
   final bool openWithTwoFingerHold;
+
+  /// When true, calling `LogSpy.triggerShake()` opens the on-device viewer
+  /// (or calls [onShake] when provided). Lets apps wire any accelerometer
+  /// plugin without adding a native sensor dependency to `logspy`.
+  final bool openOnShake;
+
+  /// Optional callback invoked by `LogSpy.triggerShake()`. When null and
+  /// [openOnShake] is true, opens the on-device viewer.
+  final VoidCallback? onShake;
 }
 
 /// What the floating button knows, for [LogSpyButton.builder].

@@ -165,6 +165,20 @@ export const useDeviceControl = ({
     }
   };
 
+  const takeScreenshot = async (): Promise<string | undefined> => {
+    if (busy) return undefined;
+    try {
+      const reply = await command('action', '/screenshot');
+      if (!reply) return undefined;
+      if (reply.text.startsWith('data:image/')) return reply.text;
+      message.error(reply.text);
+      return undefined;
+    } catch (error) {
+      message.error(errorText(error));
+      return undefined;
+    }
+  };
+
   return {
     address,
     busy,
@@ -180,6 +194,7 @@ export const useDeviceControl = ({
     cancelRecording,
     saveRecording,
     runAction,
+    takeScreenshot,
   };
 };
 

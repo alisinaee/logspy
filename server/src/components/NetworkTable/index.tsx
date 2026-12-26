@@ -31,6 +31,7 @@ import { getSizeText, getStatusInfo, getTime } from './utils';
 import { formatDateTime } from '@/utils/clock';
 import { buildCurlCommand, responseLogText } from './body-codec';
 import { NetworkDetail } from './NetworkDetail';
+import { RequestDiffDialog } from './RequestDiffDialog';
 import { StatusCode } from './StatusCode';
 import { matchesType, NetworkType, useKindLabel } from './TypeFilter';
 import {
@@ -87,6 +88,9 @@ const formatResponseLog = (row: ResolvedNetworkInfo) => {
 interface RowData {
   items: ResolvedNetworkInfo[];
   activeId?: string;
+  compareId?: string;
+  waterfallStart: number;
+  waterfallSpan: number;
   /** phone: stacked row; narrow: Name/Status/Time; wide: all columns */
   mode: 'phone' | 'narrow' | 'wide';
   /** In a narrow table: whether the Started column fits as well. */
@@ -98,11 +102,26 @@ interface RowData {
 
 const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
   const { t } = useTranslation('translation', { keyPrefix: 'network' });
-  const { items, activeId, mode, showStarted } = data;
+  const {
+    items,
+    activeId,
+    compareId,
+    waterfallStart,
+    waterfallSpan,
+    mode,
+    showStarted,
+  } = data;
   const { onSelect, onMenu, onContextMenu } = data;
   const kindLabel = useKindLabel();
   const row = items[index];
   const active = row.id === activeId;
+  const start = Number(row.startTime) || waterfallStart;
+  const dur = Math.max(0, Number(row.costTime) || 0);
+  const leftPct = Math.min(
+    100,
+    Math.max(0, ((start - waterfallStart) / waterfallSpan) * 100),
+  );
+  const widthPct = Math.min(100 - leftPct, Math.max(2, (dur / waterfallSpan) * 100));
   const { status } = getStatusInfo(row);
   const code = Number(row.status);
   const isSocket = row.requestType === 'websocket';
@@ -192,6 +211,24 @@ const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
             <span className="w-20 shrink-0 font-mono text-sm text-muted-foreground">
               {getTime(row.costTime)}
             </span>
+            {mode === 'wide' && (
+              <span
+                className="relative hidden h-2 w-24 shrink-0 overflow-hidden rounded-full bg-muted xl:block"
+                title={`+${Math.round(start - waterfallStart)}ms · ${getTime(dur)}`}
+              >
+                <span
+                  className={clsx(
+                    'absolute inset-y-0 rounded-full',
+                    isError
+                      ? 'bg-destructive'
+                      : isWarn
+                      ? 'bg-warning'
+                      : 'bg-primary',
+                  )}
+                  style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                />
+              </span>
+            )}
           </>
         )}
       </button>
@@ -223,6 +260,11 @@ const Row = ({ index, style, data }: ListChildComponentProps<RowData>) => {
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onMenu('copy-full-log', row)}>
             {t('copy-full-log')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onMenu('compare', row)}>
+            {compareId && compareId !== row.id
+              ? 'Compare with selected'
+              : 'Select to compare'}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -327,6 +369,10 @@ export const NetworkTable = ({
   const [containerRef, { width, height }] = useElementSize();
   const listRef = useRef<FixedSizeList<RowData> | null>(null);
   const [activeRow, setActiveRow] = useState<ResolvedNetworkInfo | null>(null);
+  const [compareRow, setCompareRow] = useState<ResolvedNetworkInfo | null>(null);
+  const [diffPair, setDiffPair] = useState<
+    [ResolvedNetworkInfo, ResolvedNetworkInfo] | null
+  >(null);
   const [showDetail, setShowDetail] = useState(false);
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir } | null>(null);
   const [contextMenu, setContextMenu] = useState<{
@@ -507,12 +553,34 @@ export const NetworkTable = ({
             ),
           );
           break;
+        case 'compare':
+          if (!compareRow || compareRow.id === row.id) {
+            setCompareRow(row);
+            message.info('Selected for compare — pick a second request.');
+          } else {
+            setDiffPair([compareRow, row]);
+            setCompareRow(null);
+          }
+          break;
         default:
           break;
       }
     },
-    [cookie, t],
+    [compareRow, cookie, t],
   );
+
+  const { waterfallStart, waterfallSpan } = useMemo(() => {
+    let min = Number.POSITIVE_INFINITY;
+    let max = 0;
+    for (const r of data) {
+      const s = Number(r.startTime) || 0;
+      if (s > 0 && s < min) min = s;
+      const e = s + Math.max(0, Number(r.costTime) || 0);
+      if (e > max) max = e;
+    }
+    if (!Number.isFinite(min)) return { waterfallStart: 0, waterfallSpan: 1 };
+    return { waterfallStart: min, waterfallSpan: Math.max(1, max - min) };
+  }, [data]);
 
   const itemData = useMemo<RowData>(
     () => ({
@@ -520,6 +588,9 @@ export const NetworkTable = ({
       mode,
       showStarted,
       activeId: showDetail ? activeRow?.id : undefined,
+      compareId: compareRow?.id,
+      waterfallStart,
+      waterfallSpan,
       onSelect: (row) => {
         // Opening a request is reading. Do not let the console tail
         // follow jump this pane shut when the user comes back.
@@ -534,7 +605,18 @@ export const NetworkTable = ({
         setContextMenu({ x: event.clientX, y: event.clientY, row });
       },
     }),
-    [data, mode, showStarted, activeRow?.id, showDetail, runMenu, onActivate],
+    [
+      data,
+      mode,
+      showStarted,
+      activeRow?.id,
+      compareRow?.id,
+      waterfallStart,
+      waterfallSpan,
+      showDetail,
+      runMenu,
+      onActivate,
+    ],
   );
 
   const toggleSort = (key: SortKey) =>
@@ -594,6 +676,9 @@ export const NetworkTable = ({
                 c.width,
               ),
             )}
+            {mode === 'wide' && (
+              <span className="hidden w-24 shrink-0 xl:block">Waterfall</span>
+            )}
           </div>
         )}
         <div ref={containerRef} className="min-h-0 flex-1 overflow-hidden">
@@ -638,6 +723,7 @@ export const NetworkTable = ({
           onPick={(key) => runMenu(key, contextMenu.row)}
         />
       )}
+      <RequestDiffDialog pair={diffPair} onClose={() => setDiffPair(null)} />
     </div>
   );
 };
