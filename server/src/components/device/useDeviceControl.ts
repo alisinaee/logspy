@@ -179,6 +179,18 @@ export const useDeviceControl = ({
     }
   };
 
+  const sendSlash = async (text: string): Promise<string | undefined> => {
+    if (busy) return undefined;
+    try {
+      const reply = await command('action', text);
+      if (!reply) return undefined;
+      return reply.text;
+    } catch (error) {
+      message.error(errorText(error));
+      return undefined;
+    }
+  };
+
   return {
     address,
     busy,
@@ -195,6 +207,7 @@ export const useDeviceControl = ({
     saveRecording,
     runAction,
     takeScreenshot,
+    sendSlash,
   };
 };
 
