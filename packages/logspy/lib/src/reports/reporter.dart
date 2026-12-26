@@ -379,9 +379,8 @@ class LogSpyReporter {
       final response = await _client
           .post(
             runtime.endpoints.reports,
-            headers: (ingestKey != null && ingestKey.isNotEmpty)
-                ? {'X-LogSpy-Key': ingestKey}
-                : null,
+            headers:
+                (ingestKey != null && ingestKey.isNotEmpty) ? {'X-LogSpy-Key': ingestKey} : null,
             body: body,
           )
           .timeout(const Duration(seconds: 15));
@@ -405,7 +404,9 @@ class LogSpyReporter {
       String msg = 'HTTP ${response.statusCode}';
       try {
         final parsed = jsonDecode(response.body);
-        if (parsed is Map && parsed['message'] is String && (parsed['message'] as String).isNotEmpty) {
+        if (parsed is Map &&
+            parsed['message'] is String &&
+            (parsed['message'] as String).isNotEmpty) {
           msg = parsed['message'] as String;
         }
       } catch (_) {}

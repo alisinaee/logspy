@@ -310,7 +310,8 @@ class _IssueReportSheetState extends State<IssueReportSheet> {
     if (!mounted) return;
     if (result.ok) {
       final msg = result.issueId != null && result.issueId!.isNotEmpty
-          ? uiCtrl.fill(s.reportIssueSentWithId, {'id': result.issueId!.substring(0, math.min(8, result.issueId!.length))})
+          ? uiCtrl.fill(s.reportIssueSentWithId,
+              {'id': result.issueId!.substring(0, math.min(8, result.issueId!.length))})
           : s.reportIssueSent;
       uiCtrl
         ..toast(msg)
@@ -402,17 +403,13 @@ class _IssueReportSheetState extends State<IssueReportSheet> {
               key: const ValueKey('logspy-annotate-undo'),
               icon: const Icon(Icons.undo, size: 18),
               tooltip: s.undo,
-              onPressed: _annotations.isEmpty
-                  ? null
-                  : () => setState(_annotations.removeLast),
+              onPressed: _annotations.isEmpty ? null : () => setState(_annotations.removeLast),
             ),
             IconButton(
               key: const ValueKey('logspy-annotate-clear'),
               icon: const Icon(Icons.delete_outline, size: 18),
               tooltip: s.annotateClear,
-              onPressed: _annotations.isEmpty
-                  ? null
-                  : () => setState(_annotations.clear),
+              onPressed: _annotations.isEmpty ? null : () => setState(_annotations.clear),
             ),
             IconButton(
               key: const ValueKey('logspy-annotate-retake'),

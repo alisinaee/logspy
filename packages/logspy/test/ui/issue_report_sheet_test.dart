@@ -59,7 +59,8 @@ void main() {
       activate: true,
       httpClient: MockClient((request) async {
         uploaded = jsonDecode(request.body) as Map<String, Object?>;
-        return http.Response('{"success":true,"data":{"accepted":1,"issueIds":["9988776655"]}}', 200);
+        return http.Response(
+            '{"success":true,"data":{"accepted":1,"issueIds":["9988776655"]}}', 200);
       }),
     );
     await tester.pumpWidget(
@@ -88,7 +89,8 @@ void main() {
     // Enter title, select High severity, switch tools and submit.
     await tester.ensureVisible(find.byKey(const ValueKey('logspy-issue-title')));
     await settle(tester);
-    await tester.enterText(find.byKey(const ValueKey('logspy-issue-title')), 'Pay button misaligned');
+    await tester.enterText(
+        find.byKey(const ValueKey('logspy-issue-title')), 'Pay button misaligned');
     await tester.ensureVisible(find.byKey(const ValueKey('logspy-severity-high')));
     await tester.tap(find.byKey(const ValueKey('logspy-severity-high')));
     await tester.ensureVisible(find.byKey(const ValueKey('logspy-annotate-mask')));

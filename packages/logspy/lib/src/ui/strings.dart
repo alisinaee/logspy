@@ -1115,7 +1115,8 @@ class LogSpyStrings {
       severityMedium: pick('severityMedium', severityMedium),
       severityHigh: pick('severityHigh', severityHigh),
       severityCritical: pick('severityCritical', severityCritical),
-      reportIssueIncludeScreenshot: pick('reportIssueIncludeScreenshot', reportIssueIncludeScreenshot),
+      reportIssueIncludeScreenshot:
+          pick('reportIssueIncludeScreenshot', reportIssueIncludeScreenshot),
       reportIssueSend: pick('reportIssueSend', reportIssueSend),
       reportIssueSending: pick('reportIssueSending', reportIssueSending),
       reportIssueSent: pick('reportIssueSent', reportIssueSent),
