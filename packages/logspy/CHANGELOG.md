@@ -5,6 +5,7 @@ All LOGSPY packages share one version. Breaking changes are listed in
 
 ## Unreleased
 
+- Changed: the README is in layers: a short start on the first screen, then features, screenshots, how it works, integrations and configuration.
 - Added: opt-in network mocking/fault injection (`LogSpyConfig.allowNetworkMock`, `LogSpyMockRule`, `LogSpy.addMockRule`, `/mock`) and editable `SharedPreferences` (`LogSpyConfig.allowStorageEdit`, `/storage set|del`; `logspy.*` protected).
 - Added: opt-in performance telemetry (`LogSpyCapture.performance`, `LogSpy.markStartup`, `/perf` with FPS, p95 build/raster, jank count, and native RSS memory).
 - Added: opt-in screenshot capture (`LogSpyConfig.allowScreenshot`, `LogSpyMask`, `LogSpy.takeScreenshot`, `/screenshot`), shake hook (`LogSpyUi.openOnShake`, `LogSpy.triggerShake`), `LogSpyTestBundle`, and SSE (`EventSource`) capture (`LogSpyIntegration.startEventStream`).

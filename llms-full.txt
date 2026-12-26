@@ -24,6 +24,15 @@
   <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/demo.gif" alt="A shop app on a phone next to the LOGSPY panel. Taps on the phone appear in the panel as logs, a network request and an error with its stack trace" width="720">
 </p>
 
+A tester's phone shows a red screen. With LOGSPY you see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens.
+
+- Console, errors, requests and screens, live in your browser.
+- The same on the phone, with no server.
+- A tester uploads the logs from the phone to your server. The team replays them later, even with the phone off.
+- No cable, no `adb logcat`, no proxy certificate.
+- Secrets are hidden before anything leaves the device.
+- Android, iOS, web, macOS, Windows and Linux.
+
 <p align="center">
   <b><a href="https://alisinaee.github.io/logspy/">Try the live demo</a></b>
   &nbsp;&middot;&nbsp;
@@ -32,18 +41,11 @@
   <b><a href="https://alisinaee.github.io/logspy/docs/">Documentation</a></b>
 </p>
 
-A tester's phone shows a red screen. With LOGSPY you see what the app logged, which request failed and with what body, and which screens the tester went through, while it happens. No cable, no `adb logcat`, no "can you send me a screenshot".
-
 ## Try it in two minutes
-
-**1. Add the package.** `setup` prepares the platform files. It shows each change and asks first.
 
 ```bash
 flutter pub add logspy
-dart run logspy:setup
 ```
-
-**2. Add three lines.**
 
 ```dart
 import 'package:logspy/logspy.dart';
@@ -58,28 +60,30 @@ MaterialApp(
 );
 ```
 
-**3. Run it with LOGSPY on.**
-
 ```bash
 flutter run --dart-define=LOGSPY_ENABLED=true
 ```
 
-Tap the floating **LS** button, then **View logs**. Console, errors, requests and screens are there, and nothing leaves the device.
-
-Without that flag LOGSPY is off: no hooks, no socket, no button. Your store builds stay as they were.
+Tap the floating **LS** button, then **View logs**. No server is needed and nothing is sent. Without that flag LOGSPY is off: no hooks, no socket, no button.
 
 > Does `main` call `WidgetsFlutterBinding.ensureInitialized()`? Move it **inside** `LogSpy.run`, so `print()` lines are captured too.
 
 ## Watch it from your browser
 
-Start the server on your computer. No Docker needed:
+On your computer, start the server. No Docker needed:
 
 ```bash
 dart pub global activate logspy_cli
 logspy server run
 ```
 
-It prints the address of the panel, and the `flutter run` command for a phone on the same network. Run that command, open the panel and pick your device.
+In your app's folder, let `setup` prepare the platform files. It shows each change and asks first:
+
+```bash
+dart run logspy:setup
+```
+
+`server run` printed the panel's address and a `flutter run` command for a phone on the same network. Run that command, open the panel and pick your device.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-console.png" alt="The web panel showing a device's console with logs, warnings and errors" width="760">
@@ -93,36 +97,185 @@ docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logs
 
 Something does not connect? `dart run logspy:doctor --server <host:port>` says what to fix. See [Getting started](https://github.com/alisinaee/logspy/blob/main/docs/getting-started.md) and [Troubleshooting](https://github.com/alisinaee/logspy/blob/main/docs/troubleshooting.md).
 
+---
+
+<p align="center">
+  <a href="#what-you-get">What you get</a> &middot; <a href="#screenshots">Screenshots</a> &middot; <a href="#how-it-works">How it works</a> &middot; <a href="#works-with-what-you-already-use">Integrations</a> &middot;
+  <a href="#configuration">Configuration</a> &middot; <a href="#command-line-and-ai-agents">CLI and AI agents</a> &middot; <a href="#how-logspy-compares">Compare</a> &middot; <a href="#platforms">Platforms</a> &middot;
+  <a href="#packages">Packages</a> &middot; <a href="#your-data-and-security">Security</a> &middot; <a href="#repository-map">Repository map</a> &middot; <a href="#learn-more">Learn more</a>
+</p>
+
 ## What you get
 
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/features.md#console"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/console.gif" alt="Live console" width="100%"></a><br><b>Live console</b><br>Logs and errors as they happen. Maps and lists expand.</td>
-    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/integrations.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/network.gif" alt="Every request" width="100%"></a><br><b>Every request</b><br>Dio, <code>http</code> and <code>HttpClient</code>. Headers, bodies, timing. Copy as cURL, export as HAR.</td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/alisinaee/logspy/blob/main/docs/features.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/console.gif" alt="Log lines arriving in the panel" width="100%"></a><br>
+      <b><a href="https://github.com/alisinaee/logspy/blob/main/docs/features.md">Console, errors and screens</a></b>
+      <ul><li><code>print</code>, <code>debugPrint</code>, <code>LogSpy.log</code> and Talker lines. Maps and lists expand.</li><li>Flutter errors and uncaught errors with stack traces.</li><li>A map of the screens, dialogs and sheets the user went through, with replay (server 1.4.0 or newer).</li><li><code>SharedPreferences</code> values and device details.</li></ul>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/alisinaee/logspy/blob/main/docs/integrations.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/network.gif" alt="A failed request opened in the panel and copied as cURL" width="100%"></a><br>
+      <b><a href="https://github.com/alisinaee/logspy/blob/main/docs/integrations.md">Network</a></b>
+      <ul><li>Headers, bodies, timing and status of every request.</li><li>Copy one as cURL, or export them as HAR.</li><li>WebSocket messages, for sockets you wrap in <code>LogSpyWebSocketChannel</code>.</li></ul>
+    </td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/recordings.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/recording.gif" alt="Record a bug" width="100%"></a><br><b>Record a bug</b><br>A tester starts, reproduces it and saves with a note. You replay it later.</td>
-    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/many-devices.gif" alt="Every device in one list" width="100%"></a><br><b>Every device in one list</b><br>See who uses each device. Switch tracking on only where you need it.</td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/alisinaee/logspy/blob/main/docs/recordings.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/recording.gif" alt="A recording started, saved with a note and opened again" width="100%"></a><br>
+      <b><a href="https://github.com/alisinaee/logspy/blob/main/docs/recordings.md">Bug recordings</a></b>
+      <ul><li>On the phone: <b>LS</b> button, <b>Upload logs</b>, write a note, <b>Upload</b>. Nothing to start before the bug, no cable, no panel open.</li><li>In the panel, the team replays it later, even with the phone off.</li><li>Or record just the bug: start, reproduce, save. After a crash, upload the last run (<code>keepLastRun</code>).</li></ul>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/many-devices.gif" alt="Many devices in the panel, with tracking switched on for some" width="100%"></a><br>
+      <b><a href="https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md">Many devices</a></b>
+      <ul><li>One list of devices, with who uses each.</li><li>Tracking on demand: a device stays silent until you switch it on.</li><li>Your own buttons for testers, such as clearing a cache.</li></ul>
+    </td>
   </tr>
   <tr>
-    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/viewer.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/viewer.gif" alt="Viewer on the phone" width="100%"></a><br><b>Viewer on the phone</b><br>The same logs on the device. No laptop and no server needed.</td>
-    <td width="50%" valign="top"><a href="https://github.com/alisinaee/logspy/blob/main/docs/agents.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/ai-agents.gif" alt="AI agents" width="100%"></a><br><b>AI agents</b><br>Claude Code, Codex and Cursor read the live app, find the bug and write the report.</td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/alisinaee/logspy/blob/main/docs/viewer.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/viewer.gif" alt="The on-device viewer with its tabs" width="100%"></a><br>
+      <b><a href="https://github.com/alisinaee/logspy/blob/main/docs/viewer.md">On the phone</a></b>
+      <ul><li>Six tabs with search and filters.</li><li>Copy and export, with no laptop.</li><li><a href="https://github.com/alisinaee/logspy/blob/main/docs/customization.md">Your own colours, texts, button, tabs and menu</a>.</li></ul>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/demo/public/media/admin-overview.webp" alt="The admin panel's Overview page with figures, a chart of errors and failed requests, and issues" width="100%"></a><br>
+      <b><a href="https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md">Server panel</a></b>
+      <ul><li>Change what apps capture, hide and show without a new build, and <a href="https://github.com/alisinaee/logspy/blob/main/docs/lab.md">test it first</a>.</li><li><a href="https://github.com/alisinaee/logspy/blob/main/docs/reports.md">Reports</a>: errors and failed requests grouped into issues. Off by default.</li></ul>
+    </td>
   </tr>
 </table>
 
-Also: [screens timeline, storage and system details](https://github.com/alisinaee/logspy/blob/main/docs/features.md), [buttons for testers](https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md#run-actions-in-the-app), [your own colours and texts](https://github.com/alisinaee/logspy/blob/main/docs/customization.md), [errors grouped into issues](https://github.com/alisinaee/logspy/blob/main/docs/reports.md), [settings you change without a new build](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md), and [everything from the command line](https://github.com/alisinaee/logspy/blob/main/docs/cli.md).
+[All features, with more clips](https://github.com/alisinaee/logspy/blob/main/docs/features.md).
+
+## Screenshots
+
+The viewer on the phone:
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-console.png" alt="On-device viewer Console tab" width="200"><br><sub>Console</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-errors.png" alt="On-device viewer Errors tab with expanded stack traces" width="200"><br><sub>Errors</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/viewer-request.png" alt="On-device viewer request detail with the authorization header redacted" width="200"><br><sub>Request, with a hidden header</sub></td>
+  </tr>
+</table>
+
+The web panel:
+
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-devices.png" alt="Web panel device list with search, tracking switches and recording buttons" width="100%"><br><sub>Devices</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/panel-network.png" alt="Web panel Network tab with HTTP requests, status codes and timing" width="100%"><br><sub>Network</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/flow-map.png" alt="Web panel map of the user's path through the app's screens" width="100%"><br><sub>Screen flow map</sub></td>
+  </tr>
+</table>
+
+## Upload from the phone, replay in the panel
+
+The tester needs no cable and no open panel. [Recordings](https://github.com/alisinaee/logspy/blob/main/docs/recordings.md) has the steps.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/upload-replay.svg" alt="A tester taps the LS button, Upload logs, writes a note and uploads to your server, also after a crash on the next start. Later the team opens it in the web panel, even with the phone off, and plays it step by step on the flow map" width="840">
+</p>
+
+## How it works
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/architecture.svg" alt="LOGSPY architecture: hooks in the Flutter app redact and buffer what happens, and send it to your server, which feeds the web panel, the command line and AI agents" width="840">
+</p>
+
+`LogSpy.run` adds light hooks for `print`, `debugPrint`, Flutter and uncaught errors, and, on native platforms, `HttpClient`. Each hook calls the handler that was there before. Secrets are replaced in LOGSPY's own copy, then the device keeps it in memory and, with a server set, sends it over a WebSocket. Your app's requests, responses and log lines are never changed.
+
+- **Duplicates.** One event can arrive twice: `debugPrint` also prints, Talker streams and prints, Dio runs on `HttpClient`. LOGSPY records it once. [How](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#how-logspy-stays-out-of-the-way).
+- **Memory.** Every buffer has a limit and drops the oldest first. The viewer keeps 2,000 console lines, 1,000 requests and 500 route steps, and errors apart, up to 500. [All limits](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md#memory-limits).
+- **Late joining.** Open a device after the bug and you still see it. The device keeps the last 5,000 messages (about 24 MB of text) and sends them when the panel opens. [Protocol](https://github.com/alisinaee/logspy/blob/main/docs/protocol.md).
+
+From the hooks to the buffers:
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/capture-pipeline.svg" alt="Capture pipeline: print, debugPrint, errors, HTTP, navigation and storage go through chained hooks, deduplication and on-device redaction into bounded buffers" width="840">
+</p>
 
 ## Works with what you already use
 
-LOGSPY only watches. It never changes a request, a response or a log line, and every hook calls the handler that was there before.
+**Dio** with [`logspy_dio`](https://pub.dev/packages/logspy_dio). Add it last, so it records the request as it leaves your app:
 
 ```dart
-dio.interceptors.add(LogSpyDioInterceptor()); // package logspy_dio, add it last
-LogSpyTalker.attach(talker);                  // package logspy_talker
+dio.interceptors.add(LogSpyDioInterceptor());
+```
+
+**`package:http`**. Native platforms record it anyway; the wrapper adds the web, and request bodies everywhere:
+
+```dart
 final client = LogSpyHttpClient(http.Client());
 ```
 
-[Integrations](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md) covers Dio, `http`, Talker, Riverpod, Bloc, Sentry, Crashlytics, go_router, auto_route and your own zones.
+**Talker** with [`logspy_talker`](https://pub.dev/packages/logspy_talker). Your own `TalkerObserver` stays in place:
+
+```dart
+LogSpyTalker.attach(talker);
+```
+
+**Sentry**. Put `LogSpy.run` outermost and Sentry inside. On the web, also [pass uncaught errors on with `onError`](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#sentry):
+
+```dart
+void main() => LogSpy.run(() async {
+      await SentryFlutter.init(
+        (options) => options.dsn = '...',
+        appRunner: () => runApp(const MyApp()),
+      );
+    });
+```
+
+[Integrations](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md) also covers WebSockets, Riverpod, Bloc, Crashlytics, go_router, auto_route, an existing `builder` and your own `runZonedGuarded`.
+
+## Configuration
+
+Build flags, passed with `--dart-define`:
+
+| Flag | Default | Meaning |
+| ---- | ------- | ------- |
+| `LOGSPY_ENABLED` | `false` | Turns LOGSPY on. |
+| `LOGSPY_SERVER` | none | `host[:port]` of your server. Without it LOGSPY stays on the device. On the Android emulator use `10.0.2.2:6752`. |
+| `LOGSPY_PROJECT` | `default` | Groups devices in the panel. |
+| `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until tracking is switched on. |
+| `LOGSPY_SECRET` | none | The panel asks for it before it opens the device. |
+
+You can keep them in a file and pass `--dart-define-from-file=logspy.json`. In code:
+
+```dart
+LogSpy.log('Checkout', data: cart.toJson(), tag: 'cart');
+LogSpy.identify('u_82', traits: {'plan': 'pro'});     // who uses this device
+LogSpy.addAction('Clear cache', () => cache.clear()); // a button for testers
+LogSpy.pause();                                       // for example on a card screen
+LogSpy.resume();
+```
+
+[Configuration](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md) lists every flag, `LogSpyConfig` field and runtime call.
+
+## Command line and AI agents
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/cli-agent-workflow.svg" alt="logspy_cli in a terminal and logspy_mcp in Claude Code, Codex or Cursor read live devices through your server; control tools need --allow-control" width="840">
+</p>
+
+The `logspy` command from [`logspy_cli`](https://pub.dev/packages/logspy_cli) does from a terminal what the panel does:
+
+```bash
+logspy use 192.168.1.20:6752
+logspy devices
+logspy wait u_82 --error && logspy report u_82 --out bug.md
+```
+
+Here `u_82` is the id given to `LogSpy.identify`; an address from `logspy devices` works too. See [Command line](https://github.com/alisinaee/logspy/blob/main/docs/cli.md).
+
+Claude Code, Codex and Cursor can read the running app, find a bug and write the report:
+
+```bash
+logspy agent install        # shows every file first, then asks
+```
+
+It adds the [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) tools and three [skills](https://github.com/alisinaee/logspy/tree/main/skills). Agents only read, unless you add `--allow-control`. See [AI agents](https://github.com/alisinaee/logspy/blob/main/docs/agents.md). Models can read [`llms.txt`](https://github.com/alisinaee/logspy/blob/main/llms.txt).
 
 ## How LOGSPY compares
 
@@ -134,8 +287,6 @@ final client = LogSpyHttpClient(http.Client());
 | Multi-device fleet & bug recordings | ✓ | – | – | – | – |
 | Console, HTTP, routes & storage in one place | ✓ | HTTP only | Logs / HTTP | HTTP only | Separate tabs |
 | AI agent MCP server & CLI | ✓ | – | – | – | – |
-
-Already using Talker? Keep it — attach [`logspy_talker`](https://pub.dev/packages/logspy_talker) to stream Talker logs, errors, and HTTP entries alongside your existing observers.
 
 ## Platforms
 
@@ -166,12 +317,39 @@ The panel's element inspector and code runner are not available: Flutter draws t
 
 All packages share one version number and are released together.
 
-## Your data
+## Your data and security
 
-- It goes only to the server you run. There is no LOGSPY cloud.
-- Passwords, tokens, cookies and auth headers are hidden on the device, before anything is sent. No rule finds every secret, so [add your own and test them](https://github.com/alisinaee/logspy/blob/main/docs/security.md).
-- By default the panel has no password. Set `AUTH_PASSWORD` when others can reach it.
-- Set the flags only in debug, QA and internal builds.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/redaction-security.svg" alt="Headers, bodies, URLs, console text and stored values are redacted on the device before they are kept or sent to your own server" width="840">
+</p>
+
+- **What leaves the device:** logs, errors, requests with headers and bodies, route names, stored values and device facts. They go only to the server you run. There is no LOGSPY cloud and no analytics.
+- **Secrets:** passwords, tokens, cookies, auth headers and card numbers are replaced with `<redacted>` on the device. No rule finds every secret, so [add your own and test them](https://github.com/alisinaee/logspy/blob/main/docs/security.md#redaction).
+- **Store builds:** set the flags only in debug, QA and internal builds.
+- **Server:** it has no password by default. Set `AUTH_PASSWORD`, keep it on your network or VPN, and use TLS beyond that.
+
+[Security and privacy](https://github.com/alisinaee/logspy/blob/main/docs/security.md) has the full list.
+
+## Repository map
+
+```text
+logspy/
+├── packages/
+│   ├── logspy/          the SDK, with the setup and doctor commands
+│   ├── logspy_dio/      Dio interceptor
+│   ├── logspy_talker/   Talker bridge
+│   ├── logspy_cli/      the logspy command
+│   ├── logspy_mcp/      MCP server for agents
+│   └── ...              adapters for Bloc, Riverpod, GraphQL and more, not released yet
+├── server/              the server (Go) and its web panel (React)
+├── sdks/                JavaScript, Swift and Android SDKs, versioned on their own
+├── protocol/            the wire protocol contract for every SDK
+├── example/             a Flutter app for six platforms
+├── demo/                the website and the in-browser live demo
+├── docs/                guides and diagrams
+├── skills/              Agent Skills: logspy-setup, logspy-debug, logspy-cli
+└── tool/                version and code generation scripts
+```
 
 ## Learn more
 
@@ -179,10 +357,7 @@ All packages share one version number and are released together.
 | --- | --- |
 | [Getting started](https://github.com/alisinaee/logspy/blob/main/docs/getting-started.md) | From nothing to live logs, step by step. |
 | [Platforms](https://github.com/alisinaee/logspy/blob/main/docs/platforms.md) | What `setup` changes on each platform, and how to do it by hand. |
-| [Configuration](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md) | Every flag, setting and runtime call. |
 | [Admin panel](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md) and [Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) | Change what apps capture without a new build, and test it first. |
-| [AI agents](https://github.com/alisinaee/logspy/blob/main/docs/agents.md) | MCP server and skills. For models: [`llms.txt`](https://github.com/alisinaee/logspy/blob/main/llms.txt). |
-| [How LOGSPY stays out of the way](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#how-logspy-stays-out-of-the-way) | Hooks, order and duplicates. |
 | [Protocol](https://github.com/alisinaee/logspy/blob/main/docs/protocol.md) | What goes over the wire. |
 | [Versioning](https://github.com/alisinaee/logspy/blob/main/docs/versioning.md) | Semantic versioning. No breaking changes before `2.0.0`. |
 
@@ -226,7 +401,7 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [Reports](reports.md): keep errors and failed requests on the server, grouped into issues.
 - [LOGSPY Lab](lab.md): see what a device would send before you publish, also in CI.
 - [Settings reference](settings-reference.md): every server setting with its limits and merge rule.
-- [Recordings](recordings.md): upload a session with a note, what is kept, and how it is packed.
+- [Recordings](recordings.md): upload logs from the phone, replay them in the panel, what is kept and how it is packed.
 - [Command line](cli.md): read, control and wait for devices from a terminal or a script.
 - [AI agents](agents.md): set up Claude Code, Codex or Cursor, what they can read, and how to let them control a device.
 - [Wire protocol](protocol.md): what the device sends, for people who write another client.
@@ -313,7 +488,12 @@ A device can stay silent until a tester switches it on. The device remembers the
 
 ### Recordings
 
-Start a recording, reproduce the bug, save it with a note. The team replays it later, even when the device is off. LOGSPY can also keep the logs of a run that crashed.
+There are two ways to send a bug to your team:
+
+- **Upload from the phone:** tap the **LS** button, then **Upload logs**, write a note and upload. The device already has its latest logs, so nothing has to be started before the bug.
+- **Record a bug:** start a recording, reproduce the bug, save it with a note.
+
+The team replays it later in the panel, even when the device is off, and can play it step by step on the [flow map](#screens). LOGSPY can also keep the logs of a run that crashed.
 
 ![A recording started, saved with a note and opened again](assets/features/recording.gif)
 
@@ -524,6 +704,8 @@ Open `http://192.168.1.20:6752` in a browser. Pick your device in the list. Logs
 ![The LOGSPY web panel Network tab showing captured HTTP requests, status codes and timing](assets/panel-network.png)
 
 On the device, tap the floating button and choose **Copy debug link** to get a direct link to that device. The link stays the same when the app restarts, for 24 hours. With a room secret it opens the device list, which asks for the secret.
+
+A tester can also send the logs with no panel open: **LS** button, then **Upload logs**. See [Recordings](recordings.md#in-short).
 
 To change what the app captures, hides and shows without a new build, open `/#/settings`. See [Admin Panel](admin-panel.md).
 
@@ -762,6 +944,8 @@ Logs from `talker_riverpod_logger` and `talker_bloc_logger` go through the same 
 ## `package:logger`, `package:logging`, Bloc and Riverpod
 
 If you do not use Talker, use the dedicated read-only adapters:
+
+These packages are new and come with the next release. They are not on pub.dev yet.
 
 ```bash
 flutter pub add logspy_logger logspy_logging logspy_bloc logspy_riverpod
@@ -1170,7 +1354,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | View logs | Opens the viewer. |
 | View 3 new errors | Opens the viewer on the Errors tab. With no new errors it says `View 3 errors`. Only when errors are kept and the tab is there. |
 | Settings | What the device keeps (below). |
-| Upload logs | Opens the upload sheet. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
+| Upload logs | Sends the latest logs to your server with a note, for the team to replay. Needs a server. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
 | Start recording | Starts a recording. While it runs, the sheet shows its time with Save and Cancel, and the floating button shows a red ring. |
 | Actions | The actions the app added with `LogSpy.addAction`. Tap one to run it. |
 | Logs from the last run | Upload or discard what the previous run left. Only with `keepLastRun`. |
@@ -2590,14 +2774,33 @@ How many steps before the error go along with a report, 0 to 50. A step is a log
 
 A recording is a copy of what the device logged and requested, uploaded to the server with a note. Anyone on the team can open it in the panel later, even when the device is off.
 
-![Manual recordings and keepLastRun crash uploads flowing to POST /api/v1/log/upload for team replay](assets/remote-control-flow.svg)
+## In short
+
+A tester sends the logs from the phone. No cable, no open panel, and nothing to start before the bug. The app needs `LOGSPY_SERVER`.
+
+![A tester uploads the logs from the phone, also after a crash on the next start, and the team replays them step by step in the web panel later](assets/upload-replay.svg)
+
+On the phone:
+
+1. Tap the floating **LS** button.
+2. Tap **Upload logs**.
+3. Edit the title and write a note. The note is required.
+4. Tap **Upload**.
+
+In the panel, later:
+
+1. Open **Recordings** and open the upload.
+2. Read its console, network, routes and system details.
+3. Press **Play** to go through it step by step.
 
 There are two ways to make one:
 
 - **Record a bug.** Start a recording, reproduce the bug, save it. The recording holds only that part. Do it from the panel, from the LOGSPY sheet on the device, or in code. See [Track, record and act](remote-control.md#record-a-bug).
-- **Upload what is already there.** The device always keeps its latest logs, so you can upload them after something went wrong.
+- **Upload what is already there.** The device always keeps its latest logs, so you can [upload them](#upload-from-the-device) after something went wrong.
 
 ## Upload from the device
+
+This needs a server (`LOGSPY_SERVER`). Nobody has to have the panel open.
 
 1. Reproduce the problem with LOGSPY on and **Keep logs on this device** switched on (it is on by default).
 2. Tap the floating button, then **Upload logs**.
@@ -2626,9 +2829,26 @@ if (last != null && last.endedWithError) {
 
 It keeps up to 500 items, written every few seconds and at once after an error. On the web all tabs share one copy. It is off by default because it writes to the device's storage; the text is redacted first.
 
-## Where it appears
+## Replay in the panel
 
-Open the panel and go to the **Recordings** page. Recordings are listed with their title and note. Open one to replay the console, network, routes and system details as the device saw them. The play button goes through the recording step by step on the [flow map](features.md#screens), and **Sync to step** shows only the logs and requests up to that step. An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
+Open the panel and go to the **Recordings** page. Each upload is listed with its title and note. Open one. The phone can be off.
+
+The tabs show what the device saw:
+
+- **Console:** log lines and errors.
+- **Network:** requests, with headers and bodies.
+- **Routes:** the [flow map](features.md#screens) of the screens, dialogs and sheets.
+- **System:** device and app details.
+
+To replay it, use the bar above the tabs, and open **Routes** to follow it on the flow map:
+
+- **Play** goes through the recording step by step. **Previous step** and **Next step** move one step.
+- The speed button switches between 0.5x, 1x, 2x and 4x.
+- **Sync to step**, on Console and Network, shows only the logs and requests up to the current step. The button appears when you are before the last step.
+
+The flow map and its replay need a LOGSPY server 1.4.0 or newer.
+
+An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
 
 ## What is kept
 

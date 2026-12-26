@@ -2,14 +2,33 @@
 
 A recording is a copy of what the device logged and requested, uploaded to the server with a note. Anyone on the team can open it in the panel later, even when the device is off.
 
-![Manual recordings and keepLastRun crash uploads flowing to POST /api/v1/log/upload for team replay](assets/remote-control-flow.svg)
+## In short
+
+A tester sends the logs from the phone. No cable, no open panel, and nothing to start before the bug. The app needs `LOGSPY_SERVER`.
+
+![A tester uploads the logs from the phone, also after a crash on the next start, and the team replays them step by step in the web panel later](assets/upload-replay.svg)
+
+On the phone:
+
+1. Tap the floating **LS** button.
+2. Tap **Upload logs**.
+3. Edit the title and write a note. The note is required.
+4. Tap **Upload**.
+
+In the panel, later:
+
+1. Open **Recordings** and open the upload.
+2. Read its console, network, routes and system details.
+3. Press **Play** to go through it step by step.
 
 There are two ways to make one:
 
 - **Record a bug.** Start a recording, reproduce the bug, save it. The recording holds only that part. Do it from the panel, from the LOGSPY sheet on the device, or in code. See [Track, record and act](remote-control.md#record-a-bug).
-- **Upload what is already there.** The device always keeps its latest logs, so you can upload them after something went wrong.
+- **Upload what is already there.** The device always keeps its latest logs, so you can [upload them](#upload-from-the-device) after something went wrong.
 
 ## Upload from the device
+
+This needs a server (`LOGSPY_SERVER`). Nobody has to have the panel open.
 
 1. Reproduce the problem with LOGSPY on and **Keep logs on this device** switched on (it is on by default).
 2. Tap the floating button, then **Upload logs**.
@@ -38,9 +57,26 @@ if (last != null && last.endedWithError) {
 
 It keeps up to 500 items, written every few seconds and at once after an error. On the web all tabs share one copy. It is off by default because it writes to the device's storage; the text is redacted first.
 
-## Where it appears
+## Replay in the panel
 
-Open the panel and go to the **Recordings** page. Recordings are listed with their title and note. Open one to replay the console, network, routes and system details as the device saw them. The play button goes through the recording step by step on the [flow map](features.md#screens), and **Sync to step** shows only the logs and requests up to that step. An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
+Open the panel and go to the **Recordings** page. Each upload is listed with its title and note. Open one. The phone can be off.
+
+The tabs show what the device saw:
+
+- **Console:** log lines and errors.
+- **Network:** requests, with headers and bodies.
+- **Routes:** the [flow map](features.md#screens) of the screens, dialogs and sheets.
+- **System:** device and app details.
+
+To replay it, use the bar above the tabs, and open **Routes** to follow it on the flow map:
+
+- **Play** goes through the recording step by step. **Previous step** and **Next step** move one step.
+- The speed button switches between 0.5x, 1x, 2x and 4x.
+- **Sync to step**, on Console and Network, shows only the logs and requests up to the current step. The button appears when you are before the last step.
+
+The flow map and its replay need a LOGSPY server 1.4.0 or newer.
+
+An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
 
 ## What is kept
 
