@@ -3,6 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Changed: the README is in layers: a short start on the first screen, then features, screenshots, how it works, integrations and configuration.
+
 ## 1.4.0 - 2026-12-26
 
 - Added: LOGSPY works without a server. With `LOGSPY_ENABLED=true` and no `LOGSPY_SERVER`, the floating button and the viewer show the logs on the device, and nothing is sent. `dart run logspy:doctor` without a server address now skips the server checks instead of failing.
