@@ -81,10 +81,14 @@ Future<int> runDoctor(
   }
 
   // 1. Server given
-  if (server == null) {
-    final given = serverText != null && serverText.trim().isNotEmpty;
+  if (serverText == null || serverText.trim().isEmpty) {
+    sink
+      ..writeln('! No server address given, so the server was not checked')
+      ..writeln('  LOGSPY shows its logs on the device only. To check a server, pass '
+          '--server host:port or set LOGSPY_SERVER');
+  } else if (server == null) {
     fail(
-      given ? 'Server address is not valid' : 'No server address given',
+      'Server address is not valid',
       'pass --server host:port or set LOGSPY_SERVER, for example 192.168.1.4:6752',
     );
   } else {

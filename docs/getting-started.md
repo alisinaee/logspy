@@ -2,11 +2,22 @@
 
 This page takes a Flutter app from nothing to live logs in the LOGSPY panel. It needs a server, the package, three lines of code and two run flags.
 
+Just want to look first? Skip step 1, do steps 2 to 4, and run `flutter run --dart-define=LOGSPY_ENABLED=true`. The logs are then [on the device only](viewer.md#without-a-server), behind the floating button. This needs a LOGSPY newer than 1.3.0.
+
 ![LOGSPY end-to-end architecture: Flutter app hooks, server on port 6752, web panel, CLI, and AI agents](assets/architecture.svg)
 
 ## 1. Run a server
 
 The server relays messages between the app and the panel in your browser. It also stores recordings that devices upload. Run it on a machine the phone can reach. Your laptop is fine.
+
+```bash
+dart pub global activate logspy_cli
+logspy server run
+```
+
+It downloads the server for your system once, checks it and runs it until you press Ctrl+C. It prints the address of the panel, and the `flutter run` command with your computer's address in it. See [the server without Docker](cli.md#run-a-server). This needs a `logspy_cli` newer than 1.3.0.
+
+With Docker, for a server that keeps running:
 
 ```bash
 docker run -d --restart=always -p 6752:6752 --name logspy ghcr.io/alisinaee/logspy-server:latest
@@ -26,7 +37,7 @@ Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.1.0
+  logspy: ^1.3.0
 ```
 
 ## 3. Let setup fix the platform files
@@ -74,7 +85,7 @@ flutter run \
   --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 ```
 
-Without both flags LOGSPY is off. It adds no hooks, opens no socket and shows no button.
+Without `LOGSPY_ENABLED=true` LOGSPY is off. It adds no hooks, opens no socket and shows no button. Without `LOGSPY_SERVER` it runs on the device only.
 
 `LOGSPY_SERVER` is `host[:port]`, or `host[:port]/path` for a server behind a reverse-proxy path. A scheme is optional and stripped; add `https://` (or `wss://`) in front to turn TLS on unless `LOGSPY_SSL` says otherwise.
 

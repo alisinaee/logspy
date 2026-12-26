@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+import 'package:logspy_cli/src/commands/server_run.dart';
 import 'package:logspy_cli/src/runner.dart';
 import 'package:logspy_cli/src/schema.dart';
 import 'package:logspy_cli/src/base.dart';
@@ -675,6 +678,162 @@ void main() {
       expect(r.code, 1);
       expect(r.err, contains('docker was not found'));
       expect(r.err, contains('ghcr.io/alisinaee/logspy-server'));
+    });
+
+    group('server run', () {
+      const asset = 'logspy-server-linux-x64';
+      const site = 'https://github.com/alisinaee/logspy/releases/download';
+      final program = utf8.encode('a server program');
+
+      Map<String, Object?> release(String tag, {List<String>? files}) => {
+        'tag_name': tag,
+        'draft': false,
+        'prerelease': false,
+        'assets': [
+          for (final f in files ?? [asset, 'SHA256SUMS.txt'])
+            {'name': f, 'browser_download_url': '$site/$tag/$f'},
+        ],
+      };
+
+      void publish(String version, {List<int>? bytes, String? sums}) {
+        h.web[serverReleases] = utf8.encode(
+          jsonEncode([
+            release('v9.9.9', files: ['logspy-cli.tar.gz']),
+            release('server-v9.9.8', files: ['SHA256SUMS.txt']),
+            {...release('server-v9.9.7-beta.1'), 'prerelease': true},
+            release('server-v$version'),
+          ]),
+        );
+        h.web['$site/server-v$version/$asset'] = bytes ?? program;
+        h.web['$site/server-v$version/SHA256SUMS.txt'] = utf8.encode(
+          sums ??
+              '${'0' * 64}  logspy-server-macos-arm64\n'
+                  '${sha256.convert(program)}  $asset\n',
+        );
+      }
+
+      String folder() => '${h.dir.path}/config/logspy/server';
+      File config() => File('${folder()}/config.json');
+
+      /// `server run` until Ctrl+C.
+      Future<Result> run([List<String> args = const []]) {
+        h.interrupt = Completer<void>();
+        h.program = (command, output) async {
+          if (command.first != 'chmod') {
+            output!
+              ..writeln('level=info msg="GET /"')
+              ..writeln('level=error msg="disk full"');
+            h.interrupt.complete();
+            await Future<void>.delayed(Duration.zero);
+          }
+          return 0;
+        };
+        return h.call(['server', 'run', ...args], server: false);
+      }
+
+      test('downloads once, then runs what it has', () async {
+        publish('1.4.0');
+        final r = await run();
+        expect(r.code, 0, reason: r.err);
+        expect(File('${folder()}/$asset').readAsBytesSync(), program);
+        expect(h.ran, [
+          ['chmod', '700', folder()],
+          ['chmod', '700', '${folder()}/$asset.part'],
+          ['${folder()}/$asset'],
+        ]);
+        expect(r.out, contains('http://localhost:6752'));
+        expect(r.out, contains('LOGSPY_SERVER=192.168.1.20:6752'));
+        expect(r.out, contains('10.8.0.2'));
+        expect(r.out, isNot(contains('169.254')));
+        expect(r.err, contains('Anyone on your network'));
+        expect(r.err, contains('disk full'));
+        expect(r.err, isNot(contains('GET /')));
+
+        h.web.clear();
+        final again = await run(['--verbose']);
+        expect(again.code, 0, reason: again.err);
+        expect(again.err, isNot(contains('Downloading')));
+        expect(again.err, contains('GET /'));
+      });
+
+      test('--update gets the newest one', () async {
+        publish('1.4.0');
+        await run();
+        File('${folder()}/$asset').writeAsStringSync('old');
+        await run();
+        expect(File('${folder()}/$asset').readAsStringSync(), 'old');
+        final r = await run(['--update']);
+        expect(r.code, 0, reason: r.err);
+        expect(File('${folder()}/$asset').readAsBytesSync(), program);
+        expect(File('${folder()}/$asset.part').existsSync(), isFalse);
+      });
+
+      test('never runs a download with another checksum', () async {
+        for (final sums in ['${'0' * 64}  $asset\n', '', 'nonsense']) {
+          publish('1.4.0', sums: sums);
+          final r = await run();
+          expect(r.code, 1);
+          expect(r.err, contains('does not match its checksum'));
+        }
+        expect(File('${folder()}/$asset').existsSync(), isFalse);
+        expect(h.ran, isEmpty);
+      });
+
+      test('says what to do without a download', () async {
+        final offline = await run();
+        expect(offline.code, 1);
+        expect(offline.err, contains('--program'));
+        h.web[serverReleases] = utf8.encode('[]');
+        final none = await run();
+        expect(none.code, 1);
+        expect(none.err, contains('logspy server start'));
+        expect((await run(['--program', 'nothing-here'])).code, 64);
+      });
+
+      test('remembers the port and keeps the other settings', () async {
+        publish('1.4.0');
+        config()
+          ..createSync(recursive: true)
+          ..writeAsStringSync(
+            '{"port":"6752","authConfig":{"password":"test-only"}}',
+          );
+        final r = await run(['--port', '7000']);
+        expect(r.out, contains('http://localhost:7000'));
+        expect(r.err, isNot(contains('Anyone on your network')));
+        expect(r.err + r.out, isNot(contains('test-only')));
+        expect(jsonDecode(config().readAsStringSync()), {
+          'port': '7000',
+          'authConfig': {'password': 'test-only'},
+        });
+        expect((await run()).out, contains('http://localhost:7000'));
+        expect((await run(['--port', 'x'])).code, 64);
+        expect((await run(['--port', '70000'])).code, 64);
+      });
+
+      test('a taken port is found before the download', () async {
+        publish('1.4.0');
+        h.takenPorts.add(6752);
+        final r = await run();
+        expect(r.code, 2);
+        expect(r.err, contains('--port 6753'));
+        expect(Directory(folder()).existsSync(), isFalse);
+      });
+
+      test('a server that ends by itself is an error', () async {
+        publish('1.4.0');
+        h.program = (_, _) async => 0;
+        final r = await h.call(['server', 'run'], server: false);
+        expect(r.code, 1);
+        expect(r.err, contains('--verbose'));
+      });
+
+      test('dry run touches nothing', () async {
+        final r = await run(['--dry-run']);
+        expect(r.code, 0);
+        expect(r.out, contains('download $asset'));
+        expect(h.ran, isEmpty);
+        expect(Directory(folder()).existsSync(), isFalse);
+      });
     });
 
     test('setup and doctor pass their arguments on', () async {
@@ -1480,7 +1639,7 @@ void main() {
         [for (final c in commands) c['name']],
         [for (final (w, _) in leaves) w.join(' ')],
       );
-      expect(commands, hasLength(49));
+      expect(commands, hasLength(50));
       for (final (words, command) in leaves) {
         final entry = commands.firstWhere((c) => c['name'] == words.join(' '));
         expect(

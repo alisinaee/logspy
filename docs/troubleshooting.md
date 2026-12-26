@@ -29,7 +29,7 @@ Each failure prints `✗`, then an indented `Fix:` line. The last line says `N c
 
 ## Nothing in the panel
 
-Both flags must be set: `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`. Then do a **full restart**. Flags are read at compile time, so hot reload and hot restart do not apply them.
+Both flags must be set: `LOGSPY_ENABLED=true` and `LOGSPY_SERVER=host:port`. If the LOGSPY sheet on the device says **On this device only**, the server address is missing. Then do a **full restart**. Flags are read at compile time, so hot reload and hot restart do not apply them.
 
 `doctor` shows no failure for a missing flag. To confirm, call `LogSpy.isEnabled` in your app, or open the on-device viewer: with LOGSPY off there is no floating button.
 
@@ -81,17 +81,18 @@ Reports are off until you turn them on, and only an app with a LOGSPY newer than
 - Use the computer's LAN address, not `localhost`. See [Getting started](getting-started.md#find-your-computers-lan-ip).
 - On the Android emulator use `10.0.2.2`.
 - The phone and computer need the same Wi-Fi, without "client isolation".
-- Check the container: `docker ps` shows `logspy` and `0.0.0.0:6752->6752/tcp`.
+- Started it with `logspy server run`? Its terminal must stay open. If the firewall asked about it, allow connections.
+- With Docker, check the container: `docker ps` shows `logspy` and `0.0.0.0:6752->6752/tcp`.
 - Open `http://<ip>:6752/api/v1/room/list` in the phone's browser. You should see JSON.
 
-If you passed no server:
+If you passed no server, `doctor` skips the server checks and says so:
 
 ```text
-✗ No server address given
-  Fix: pass --server host:port or set LOGSPY_SERVER, for example 192.168.1.4:6752
+! No server address given, so the server was not checked
+  LOGSPY shows its logs on the device only. To check a server, pass --server host:port or set LOGSPY_SERVER
 ```
 
-and for a bad one:
+For a bad address:
 
 ```text
 ✗ Server address is not valid

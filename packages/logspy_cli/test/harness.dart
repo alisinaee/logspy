@@ -52,6 +52,15 @@ class Harness {
   Future<int> Function(List<String> command, StringSink? output) program =
       (_, _) async => 0;
 
+  /// Files on the internet, by address.
+  final Map<String, List<int>> web = {};
+
+  /// Ports that something else holds.
+  final Set<int> takenPorts = {};
+
+  /// The addresses of this computer.
+  List<String> addresses = ['169.254.3.4', '10.8.0.2', '192.168.1.20'];
+
   /// Arguments the MCP server was started with.
   List<String>? mcpArgs;
 
@@ -78,7 +87,7 @@ class Harness {
       readLine: () => answers!.removeAt(0),
       readSecret: () => answers!.removeAt(0),
       interrupted: () => interrupt.future,
-      exec: (command, {workingDirectory, output}) async {
+      exec: (command, {workingDirectory, output, stop}) async {
         ran.add(command);
         return program(command, output);
       },
@@ -86,6 +95,11 @@ class Harness {
         mcpArgs = args;
         return 0;
       },
+      download:
+          (url) async =>
+              web['$url'] ?? (throw HttpException('HTTP 404', uri: url)),
+      addresses: () async => addresses,
+      portIsFree: (port) async => !takenPorts.contains(port),
     );
   }
 
