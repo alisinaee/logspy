@@ -36,7 +36,7 @@ environment:
   flutter: '>=3.27.0'
 
 dependencies:
-  dio: '>=5.4.0 <6.0.0'
+  dio: '>=5.2.0 <6.0.0'
   flutter:
     sdk: flutter
   logspy: ^1.4.0

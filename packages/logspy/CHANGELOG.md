@@ -3,6 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Fixed: widened dependency lower bounds (`web_socket_channel >=2.4.0`, `share_plus >=7.2.0`, `package_info_plus >=4.0.0`, `device_info_plus >=9.0.0`, `web >=0.5.1`, `shared_preferences >=2.2.0`) so `flutter pub get` resolves in apps pinned to older major versions ([#88](https://github.com/alisinaee/logspy/issues/88)).
+
 ## 1.4.0 - 2026-12-26
 
 - Added: LOGSPY works without a server. With `LOGSPY_ENABLED=true` and no `LOGSPY_SERVER`, the floating button and the viewer show the logs on the device, and nothing is sent. `dart run logspy:doctor` without a server address now skips the server checks instead of failing.
