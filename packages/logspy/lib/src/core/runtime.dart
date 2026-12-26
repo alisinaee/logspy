@@ -113,7 +113,7 @@ class LogSpyRuntime {
   /// Starts LOGSPY with [config] once. Later calls return the same instance.
   static LogSpyRuntime? ensure(LogSpyConfig config) {
     if (_instance != null) return _instance;
-    if (!config.canConnect) return null;
+    if (!config.enabled) return null;
     LastRunStore? reportStore;
     try {
       reportStore = createLastRunStore(config.project);

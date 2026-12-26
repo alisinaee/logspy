@@ -70,10 +70,11 @@ class _LastRunRowState extends State<LastRunRow> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextButton(
-                    onPressed: _busy ? null : () => unawaited(_upload()),
-                    child: Text(_busy ? s.uploading : s.lastRunUpload),
-                  ),
+                  if (context.runtime.endpoints.hasServer)
+                    TextButton(
+                      onPressed: _busy ? null : () => unawaited(_upload()),
+                      child: Text(_busy ? s.uploading : s.lastRunUpload),
+                    ),
                   TextButton(
                     onPressed: _busy ? null : () => unawaited(keeper.discard()),
                     child: Text(s.lastRunDiscard),

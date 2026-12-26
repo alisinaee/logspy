@@ -383,15 +383,15 @@ export class TourChoreographer {
     });
     await overlay.wait(500, signal);
 
-    this.sub(step, 2, 'Check Routes timeline & stack trace');
-    await this.clickPanelTab('Routing', 'Review Routes timeline', signal);
+    this.sub(step, 2, 'Check the flow map & stack trace');
+    await this.clickPanelTab('Routing', 'Review the flow map', signal);
     const node = await waitForPanelEl(panelFrame, findRouteTimelineNode, 1600, signal);
     if (node) {
       const r = panelElementRect(panelFrame, node);
       if (r) {
         overlay.highlightRect(r, 'emerald');
         const c = rectCenter(r);
-        await overlay.moveTo(c.x, c.y, 'Route timeline recorded', 500, signal);
+        await overlay.moveTo(c.x, c.y, 'Flow map recorded', 500, signal);
         await overlay.wait(650, signal);
       }
     }
@@ -655,8 +655,8 @@ export class TourChoreographer {
     await overlay.wait(600, signal);
 
     // 3. Open Routes tab & highlight real timeline item
-    this.sub(step, 2, 'Review chronological Routes timeline');
-    await this.clickPanelTab('Routing', 'Open Routes timeline', signal);
+    this.sub(step, 2, 'Review the flow map in Routes');
+    await this.clickPanelTab('Routing', 'Open the flow map', signal);
     const node = await waitForPanelEl(panelFrame, findRouteTimelineNode, 1800, signal);
     if (node) {
       const r = panelElementRect(panelFrame, node);
@@ -667,7 +667,7 @@ export class TourChoreographer {
         await overlay.wait(900, signal);
       }
     }
-    this.deps.onStepComplete('routes', 'Pushed & popped /product live; timeline updated.');
+    this.deps.onStepComplete('routes', 'Pushed & popped /product live; flow map updated.');
   }
 
   private async runStorage(step: Step, room: string, signal: AbortSignal): Promise<void> {

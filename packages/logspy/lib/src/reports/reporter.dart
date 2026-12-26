@@ -66,7 +66,8 @@ class LogSpyReporter {
   bool _disposed = false;
   Future<void> _io = Future.value();
 
-  bool get _allowed => runtime.config.allowReports && !_refused && !_disposed;
+  bool get _allowed =>
+      runtime.config.allowReports && runtime.endpoints.hasServer && !_refused && !_disposed;
   bool get _errors => _allowed && runtime.remoteSettings.reports.errors == true;
   bool get _requests => _allowed && runtime.remoteSettings.reports.requests == true;
 
