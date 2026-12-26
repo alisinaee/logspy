@@ -81,7 +81,8 @@ Reports are off until you turn them on, and only an app with a LOGSPY newer than
 - Use the computer's LAN address, not `localhost`. See [Getting started](getting-started.md#find-your-computers-lan-ip).
 - On the Android emulator use `10.0.2.2`.
 - The phone and computer need the same Wi-Fi, without "client isolation".
-- Check the container: `docker ps` shows `logspy` and `0.0.0.0:6752->6752/tcp`.
+- Started it with `logspy server run`? Its terminal must stay open. If the firewall asked about it, allow connections.
+- With Docker, check the container: `docker ps` shows `logspy` and `0.0.0.0:6752->6752/tcp`.
 - Open `http://<ip>:6752/api/v1/room/list` in the phone's browser. You should see JSON.
 
 If you passed no server, `doctor` skips the server checks and says so:

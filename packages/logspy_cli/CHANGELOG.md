@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: `logspy server run` runs the LOGSPY server without Docker, on macOS, Linux and Windows. It downloads the server once, checks its SHA-256, and prints the panel address and the `flutter run` command for a phone. `--port`, `--update`, `--program`, `--verbose` and `--dry-run`.
+- The error of `logspy server start` without Docker names `logspy server run`.
+
 ## 1.3.0 - 2026-12-25
 
 - Added: `logspy issues [list]`, `issues show` and `issues resolve|ignore|reopen` for the errors and failed requests a server newer than 1.2.0 stores; `settings` keeps the new `reports` group and still saves to older servers.

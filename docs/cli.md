@@ -13,9 +13,34 @@ dart pub global activate logspy_cli
 Make sure the pub cache `bin` folder is on your `PATH`. Then start a server, or use the one you have, and save its address:
 
 ```bash
-logspy server start            # runs the server with docker
+logspy server run              # keeps running here; use a second terminal for the rest
 logspy use localhost:6752      # saved for the next commands
 logspy devices
+```
+
+## Run a server
+
+```bash
+logspy server run                      # no Docker needed, Ctrl+C stops it
+logspy server run --port 7000          # another port, remembered for the next run
+logspy server run --update             # get the newest server first
+AUTH_PASSWORD=choose-one logspy server run
+```
+
+`server run` needs a `logspy_cli` newer than 1.3.0. The first time it downloads the server for your system from [GitHub releases](https://github.com/alisinaee/logspy/releases) and compares it with its SHA-256 checksum. macOS, Linux and Windows work, on x64 and arm64.
+
+- **Data.** Recordings, settings and reports stay in `~/.config/logspy/server` (`%APPDATA%\logspy\server` on Windows). Delete that folder to start over.
+- **Password.** Without one, anyone on your network can open the panel. The server saves `AUTH_PASSWORD` in `config.json` in that folder, so you set it once.
+- **Firewall.** The first time, macOS or Windows may ask whether the server may accept connections. Allow it, or a phone cannot reach it.
+- **No internet.** Download the file on another computer and pass it: `logspy server run --program ./logspy-server-linux-x64`.
+
+With Docker, the server keeps running in the background:
+
+```bash
+logspy server start
+logspy server status
+logspy server logs --follow
+logspy server stop                     # its data stays
 ```
 
 ## Name a device

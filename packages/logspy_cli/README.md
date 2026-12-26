@@ -22,7 +22,9 @@ The `logspy` command: read and control Flutter apps that run [LOGSPY](https://pu
 
 ```sh
 dart pub global activate logspy_cli
-logspy server start          # needs docker; skip if you already run a server
+logspy server run            # keeps running; skip if you already run a server
+
+# in a second terminal
 logspy use localhost:6752
 logspy devices
 logspy errors u_82
@@ -57,7 +59,8 @@ logspy errors u_82
 | `issues resolve\|ignore\|reopen <id...>` | Triage them. |
 | `lab run\|open` | [Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md): show what a device would send under draft settings (`--settings`, `--app`, `--secret`, `--project`, `--compare`, `--offline`; exit 1 when a secret is visible, 2 on an error), or open `/#/lab`. |
 | `open [device]` | The web panel in a browser. |
-| `server start\|stop\|status\|logs` | The server with docker. `--dry-run`. |
+| `server run` | [The server without Docker](https://github.com/alisinaee/logspy/blob/main/docs/cli.md#run-a-server). `--port`, `--update`, `--program`, `--verbose`, `--dry-run`. |
+| `server start\|stop\|status\|logs` | The server with Docker. `--dry-run`. |
 | `use <server>` | Save the default server. |
 | `setup`, `doctor` | Prepare and check the Flutter app in this folder. |
 | `mcp` | Run the MCP server. `--allow-control`. |
