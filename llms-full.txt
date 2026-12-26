@@ -696,7 +696,7 @@ The **Routes** tab draws the user's path through the app as a map: each page, di
 
 The map needs a LOGSPY server 1.4.0 or newer. The app needs no change.
 
-![The user flow map with its minimap in the panel](assets/features/flow-map.jpg)
+![The user flow map with its minimap in the panel](assets/flow-map.png)
 
 ### Storage and system
 
