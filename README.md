@@ -26,6 +26,7 @@ A tester's phone shows a red screen. With LOGSPY you see what the app logged, wh
 
 - Console, errors, requests and screens, live in your browser.
 - The same on the phone, with no server.
+- A tester uploads the logs from the phone to your server. The team replays them later, even with the phone off.
 - No cable, no `adb logcat`, no proxy certificate.
 - Secrets are hidden before anything leaves the device.
 - Android, iOS, web, macOS, Windows and Linux.
@@ -121,7 +122,7 @@ Something does not connect? `dart run logspy:doctor --server <host:port>` says w
     <td width="50%" valign="top">
       <a href="https://github.com/alisinaee/logspy/blob/main/docs/recordings.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/recording.gif" alt="A recording started, saved with a note and opened again" width="100%"></a><br>
       <b><a href="https://github.com/alisinaee/logspy/blob/main/docs/recordings.md">Bug recordings</a></b>
-      <ul><li>Start, reproduce, save with a note.</li><li>The team replays it later, even when the device is off.</li><li>Upload the logs of a run that crashed (<code>keepLastRun</code>).</li></ul>
+      <ul><li>On the phone: <b>LS</b> button, <b>Upload logs</b>, write a note, <b>Upload</b>. Nothing to start before the bug, no cable, no panel open.</li><li>In the panel, the team replays it later, even with the phone off.</li><li>Or record just the bug: start, reproduce, save. After a crash, upload the last run (<code>keepLastRun</code>).</li></ul>
     </td>
     <td width="50%" valign="top">
       <a href="https://github.com/alisinaee/logspy/blob/main/docs/remote-control.md"><img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/features/many-devices.gif" alt="Many devices in the panel, with tracking switched on for some" width="100%"></a><br>
