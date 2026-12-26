@@ -117,8 +117,8 @@ export const STEPS: Step[] = [
   {
     id: 'routes',
     sectionId: 'capture',
-    label: 'Screens Timeline',
-    shortDesc: 'Every push, pop and dialog in order.',
+    label: 'User Flow Map',
+    shortDesc: 'Every screen on a map, with a minimap and replay.',
     task: 'Open a product screen, go back, and follow it in Routes.',
     code: 'navigatorObservers: [LogSpy.navigatorObserver],',
     where: 'phone',
@@ -127,7 +127,7 @@ export const STEPS: Step[] = [
     subSteps: [
       { id: 'push', label: 'Open product detail screen' },
       { id: 'pop', label: 'Navigate back to Shop' },
-      { id: 'timeline', label: 'Review the Routes timeline' },
+      { id: 'timeline', label: 'Review the flow map in Routes' },
     ],
   },
 
@@ -307,15 +307,15 @@ export const GENERAL_STEPS: Step[] = [
     id: 'general-crash-routes',
     sectionId: 'general',
     label: 'Screen Journey & Crash Trace',
-    shortDesc: 'The screens timeline plus uncaught Dart stack traces.',
-    task: 'Navigate to /product and back, trigger a crash, then review the Routes timeline and the stack trace in Console.',
+    shortDesc: 'The user flow map plus uncaught Dart stack traces.',
+    task: 'Navigate to /product and back, trigger a crash, then review the flow map in Routes and the stack trace in Console.',
     code: 'navigatorObservers: [LogSpy.navigatorObserver],',
     where: 'both',
     tab: 'Console',
     subSteps: [
       { id: 'routes', label: 'Push & pop /product screen' },
       { id: 'crash', label: 'Trigger checkout crash on phone' },
-      { id: 'inspect', label: 'Check Routes timeline & stack trace' },
+      { id: 'inspect', label: 'Check the flow map & stack trace' },
     ],
   },
   {

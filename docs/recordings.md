@@ -40,7 +40,7 @@ It keeps up to 500 items, written every few seconds and at once after an error. 
 
 ## Where it appears
 
-Open the panel and go to the **Recordings** page. Recordings are listed with their title and note. Open one to replay the console, network, routes and system details as the device saw them. An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
+Open the panel and go to the **Recordings** page. Recordings are listed with their title and note. Open one to replay the console, network, routes and system details as the device saw them. The play button goes through the recording step by step on the [flow map](features.md#screens), and **Sync to step** shows only the logs and requests up to that step. An agent can read the same recordings through `list_recordings` and `get_recording` in [logspy_mcp](agents.md).
 
 ## What is kept
 
