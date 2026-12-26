@@ -19,7 +19,9 @@ function pageBySlug(slug: string): DocPage {
 
 function currentSlug(): string {
   const [hash] = location.hash.replace(/^#/, '').trim().split('/');
-  return docs.some((d) => d.slug === hash) ? hash : docs[0].slug;
+  if (docs.some((d) => d.slug === hash)) return hash;
+  // docs/<slug>/ is one guide with an address of its own.
+  return document.body.dataset.page ?? docs[0].slug;
 }
 
 function renderSidebar(activeSlug: string): void {
