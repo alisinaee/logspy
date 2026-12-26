@@ -102,7 +102,7 @@ abstract class _ServerCommand extends LogspyCommand {
       throw LogspyException(
         'docker was not found. Install Docker (https://docs.docker.com/get-docker/) '
         'and start it, then run this again. The LOGSPY server runs from the '
-        'image $serverImage.',
+        'image $serverImage. Without docker: logspy server run',
       );
     }
   }
@@ -233,7 +233,8 @@ class ServerStatusCommand extends _ServerCommand {
     } else {
       cli.line(
         current == null
-            ? 'No server container. Start one with `logspy server start`.'
+            ? 'No server container. Start one with `logspy server start`, or run the '
+                'server without docker with `logspy server run`.'
             : 'Container $containerName: $current',
       );
     }
