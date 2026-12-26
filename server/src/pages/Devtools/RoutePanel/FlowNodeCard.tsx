@@ -90,6 +90,8 @@ export const FlowNodeCard = memo(
           onOpenNode(item);
         }}
         onKeyDown={(event) => {
+          // The error and request buttons inside answer their own keys.
+          if (event.target !== event.currentTarget) return;
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             onOpenNode(item);
@@ -156,7 +158,12 @@ export const FlowNodeCard = memo(
               {item.warns.length} warn
             </span>
           )}
-          {item.errors.length === 0 && item.warns.length === 0 && (
+          {item.failedRequests.length > 0 && (
+            <span className="inline-flex items-center rounded border border-destructive/50 bg-destructive/15 px-1.5 py-0.5 text-xs font-medium text-destructive">
+              {item.failedRequests.length} failed
+            </span>
+          )}
+          {item.status === 'ok' && (
             <span className="inline-flex items-center rounded border border-success/40 bg-success/15 px-1.5 py-0.5 text-xs text-success">
               healthy
             </span>

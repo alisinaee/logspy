@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added: multi-SDK recognition for `logspy-js`, `logspy-rn`, `logspy-swift`, `logspy-android`, and `ipados` room names in `osOf`, `sdkOf`, and `remoteControl`.
+
 ## 1.3.0 - 2026-12-25
 
 - Added: tools `list_issues` and `get_issue`, and with `--allow-control` `set_issue_status`, for the issues a server newer than 1.2.0 stores; `update_settings` still saves to older servers.

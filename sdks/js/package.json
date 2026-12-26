@@ -1,0 +1,9 @@
+{
+  "name": "logspy-js-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "test": "node --test packages/*/test/*.test.ts"
+  }
+}

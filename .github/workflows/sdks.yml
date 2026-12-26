@@ -1,0 +1,48 @@
+name: SDKs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sdks/**'
+      - 'packages/logspy/test/format/vectors*.json'
+      - '.github/workflows/sdks.yml'
+  pull_request:
+    paths:
+      - 'sdks/**'
+      - 'packages/logspy/test/format/vectors*.json'
+      - '.github/workflows/sdks.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  js:
+    name: JS/TS SDK (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run unit tests
+        working-directory: sdks/js
+        run: node --test packages/*/test/*.test.ts
+      - name: Typecheck JS/TS packages
+        run: |
+          cd server && yarn install --frozen-lockfile && cd ..
+          ./server/node_modules/.bin/tsc -p sdks/js/packages/core/tsconfig.json --noEmit
+          ./server/node_modules/.bin/tsc -p sdks/js/packages/web/tsconfig.json --noEmit
+
+  swift:
+    name: Swift SDK (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run SwiftPM tests
+        working-directory: sdks/swift
+        run: swift test

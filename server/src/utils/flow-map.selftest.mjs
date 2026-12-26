@@ -132,6 +132,7 @@ const reqEntry = (
   assert.equal(home.interactions.length, 1);
   assert.equal(home.interactions[0].label, 'Open Checkout');
   assert.equal(checkout.status, 'error');
+  assert.equal(checkout.failedRequests.length, 1);
   assert.equal(checkout.shortRequests[0].id, 'r-fail');
   assert.equal(checkout.shortRequests[0].failed, true);
   assert.equal(success.status, 'ok');
