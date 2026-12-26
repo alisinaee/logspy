@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../capture/network/mock.dart';
 import '../capture/routes.dart';
 import '../model/entries.dart';
 import '../recording/last_run.dart';
@@ -295,4 +296,14 @@ abstract final class LogSpy {
 
   /// Records a named startup milestone (ms since LOGSPY initialized).
   static int? markStartup(String name) => LogSpyRuntime.instance?.performance.markStartup(name);
+
+  /// Adds an opt-in mock / fault-injection rule (only applied when
+  /// `LogSpyConfig.allowNetworkMock` is true).
+  static void addMockRule(LogSpyMockRule rule) => LogSpyRuntime.instance?.mocks.add(rule);
+
+  /// Removes a mock rule by [id].
+  static void removeMockRule(String id) => LogSpyRuntime.instance?.mocks.remove(id);
+
+  /// Clears all registered mock rules.
+  static void clearMockRules() => LogSpyRuntime.instance?.mocks.clear();
 }

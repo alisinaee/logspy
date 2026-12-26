@@ -99,12 +99,16 @@ class LogSpyConfig {
     this.ui,
     this.allowReports = true,
     this.allowScreenshot = false,
+    this.allowNetworkMock = false,
+    this.allowStorageEdit = false,
   });
 
   /// Reads `LOGSPY_ENABLED`, `LOGSPY_SERVER`, `LOGSPY_PROJECT`, `LOGSPY_SSL`,
   /// `LOGSPY_SECRET`, `LOGSPY_INGEST_KEY`, `LOGSPY_TITLE`, `LOGSPY_TRACKING`,
-  /// `LOGSPY_KEEP_LAST_RUN` and `LOGSPY_ALLOW_SCREENSHOT` from `--dart-define`.
-  /// `LOGSPY_TRACKING=on-demand` (or `onDemand`) gives [LogSpyTracking.onDemand].
+  /// `LOGSPY_KEEP_LAST_RUN`, `LOGSPY_ALLOW_SCREENSHOT`,
+  /// `LOGSPY_ALLOW_NETWORK_MOCK` and `LOGSPY_ALLOW_STORAGE_EDIT` from
+  /// `--dart-define`. `LOGSPY_TRACKING=on-demand` (or `onDemand`) gives
+  /// [LogSpyTracking.onDemand].
   ///
   /// LOGSPY stays off unless `LOGSPY_ENABLED=true`. Without `LOGSPY_SERVER` it
   /// runs on this device only: the viewer works and nothing is sent.
@@ -117,6 +121,8 @@ class LogSpyConfig {
     LogSpyUi? ui,
     bool allowReports = true,
     bool allowScreenshot = false,
+    bool allowNetworkMock = false,
+    bool allowStorageEdit = false,
   }) {
     const enabled = bool.fromEnvironment('LOGSPY_ENABLED');
     const server = String.fromEnvironment('LOGSPY_SERVER');
@@ -145,6 +151,8 @@ class LogSpyConfig {
       remoteControl: remoteControl,
       allowReports: allowReports,
       allowScreenshot: allowScreenshot || const bool.fromEnvironment('LOGSPY_ALLOW_SCREENSHOT'),
+      allowNetworkMock: allowNetworkMock || const bool.fromEnvironment('LOGSPY_ALLOW_NETWORK_MOCK'),
+      allowStorageEdit: allowStorageEdit || const bool.fromEnvironment('LOGSPY_ALLOW_STORAGE_EDIT'),
     );
   }
 
@@ -217,6 +225,14 @@ class LogSpyConfig {
   /// default. Never captures while `LogSpy.pause()` is active.
   final bool allowScreenshot;
 
+  /// Allow opt-in network mocking and fault injection via `LogSpy.addMockRule`
+  /// or `/mock add`. Off by default so LOGSPY stays strictly read-only.
+  final bool allowNetworkMock;
+
+  /// Allow editing/deleting `SharedPreferences` keys via `/storage set|del`.
+  /// Off by default; `logspy.*` internal keys are always protected.
+  final bool allowStorageEdit;
+
   /// Whether this config can connect to a server. LOGSPY also runs without
   /// one, see [server].
   bool get canConnect => enabled && server.trim().isNotEmpty;
@@ -240,6 +256,8 @@ class LogSpyConfig {
     LogSpyUi? ui,
     bool? allowReports,
     bool? allowScreenshot,
+    bool? allowNetworkMock,
+    bool? allowStorageEdit,
   }) {
     return LogSpyConfig(
       enabled: enabled ?? this.enabled,
@@ -259,6 +277,8 @@ class LogSpyConfig {
       ui: ui ?? this.ui,
       allowReports: allowReports ?? this.allowReports,
       allowScreenshot: allowScreenshot ?? this.allowScreenshot,
+      allowNetworkMock: allowNetworkMock ?? this.allowNetworkMock,
+      allowStorageEdit: allowStorageEdit ?? this.allowStorageEdit,
     );
   }
 }

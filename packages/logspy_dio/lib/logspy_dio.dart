@@ -11,6 +11,8 @@
 /// or response, and it does nothing when LOGSPY is off.
 library;
 
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:logspy/integration.dart';
@@ -27,6 +29,7 @@ class LogSpyDioInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    LogSpyNetworkCall? activeCall;
     try {
       if (LogSpyIntegration.isActive) {
         // A retry interceptor may send the same options again before this
@@ -40,7 +43,49 @@ class LogSpyDioInterceptor extends Interceptor {
           body: _requestBody(options.data),
           claimIo: !kIsWeb,
         );
-        if (call != null) options.extra[_callKey] = call;
+        if (call != null) {
+          options.extra[_callKey] = call;
+          activeCall = call;
+        }
+        final mock = LogSpyIntegration.matchMock(options.method, options.uri);
+        if (mock != null) {
+          Future<void> applyMock() async {
+            if (mock.delayMs > 0) {
+              await Future<void>.delayed(Duration(milliseconds: mock.delayMs));
+            }
+            if (mock.error != null) {
+              activeCall?.fail(mock.error!);
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  message: mock.error,
+                ),
+              );
+              return;
+            }
+            activeCall
+              ?..headers(
+                status: mock.statusCode,
+                statusText: 'Mocked',
+                headers: mock.headers.entries,
+              )
+              ..complete(body: mock.body ?? '', status: mock.statusCode);
+            handler.resolve(
+              Response<dynamic>(
+                requestOptions: options,
+                statusCode: mock.statusCode,
+                statusMessage: 'Mocked',
+                data: mock.body ?? '',
+                headers: Headers.fromMap(
+                  mock.headers.map((k, v) => MapEntry(k, [v])),
+                ),
+              ),
+            );
+          }
+
+          unawaited(applyMock());
+          return;
+        }
       }
     } catch (_) {
       // Recording must never break a request.

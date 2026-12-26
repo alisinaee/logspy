@@ -38,6 +38,7 @@ func main() {
 		webhooks := newWebhookManager(webhooksFile)
 		webhooks.start()
 		symbols := newSymbolStore(symbolsDir)
+		rbac := newRBACStore(tokensFile, auditFile)
 
 		e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 			return func(c echo.Context) error {
@@ -62,6 +63,7 @@ func main() {
 		registerReportsWithDeps(e, cfg, store, newReportStore(reportsFile, reportKeepDays()), ingest, trust, webhooks, symbols)
 		registerWebhooks(e, cfg, webhooks)
 		registerSymbols(e, cfg, symbols)
+		registerRBAC(e, cfg, rbac)
 		registerAdminSystem(e, cfg, rooms)
 	})
 	if err != nil {

@@ -15,6 +15,7 @@
 import 'dart:io';
 
 const packages = [
+  'logspy_core',
   'logspy',
   'logspy_dio',
   'logspy_talker',

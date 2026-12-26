@@ -6,6 +6,7 @@ environment:
   sdk: ^3.6.0
 
 workspace:
+  - packages/logspy_core
   - packages/logspy
   - packages/logspy_dio
   - packages/logspy_talker
