@@ -3,10 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.5.1 - 2026-12-27
 
 - Added: `LogSpyIntegration.claimDuring`, so an add-on can stop the `dart:io` capture from recording a request the add-on already records.
-- Fixed: the server now accepts the API tokens (`lspy_...`) made in the panel, limited by their scopes and role. It needs a server newer than 1.5.0. See [Use a token](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#use-a-token).
+- Fixed: the server now accepts the API tokens (`lspy_...`) made in the panel, limited by their scopes and role. It needs a server 1.5.1 or newer. See [Use a token](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md#use-a-token).
 
 ## 1.5.0 - 2026-12-27
 

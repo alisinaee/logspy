@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-27
+
+- Changed: the bundled `logspy-setup` skill also names the other LOGSPY adapter packages.
+
 ## 1.5.0 - 2026-12-27
 
 - Added: `logspy completion powershell` prints a PowerShell completion script ([#82](https://github.com/alisinaee/logspy/issues/82)).

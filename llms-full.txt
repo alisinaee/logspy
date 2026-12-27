@@ -617,7 +617,7 @@ Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.5.0
+  logspy: ^1.5.1
 ```
 
 ## 3. Let setup fix the platform files
@@ -937,7 +937,17 @@ final chopper = ChopperClient(
 );
 ```
 
-In logspy_chopper 1.5.0 the interceptor lists each request twice on phones and desktop, so use `LogSpyHttpClient` until the next version.
+From logspy_chopper 1.5.1 you can use `LogSpyChopperInterceptor` instead (`flutter pub add logspy_chopper`):
+
+```dart
+import 'package:logspy_chopper/logspy_chopper.dart';
+
+final chopper = ChopperClient(
+  interceptors: [const LogSpyChopperInterceptor()],
+);
+```
+
+Do not use both together. In 1.5.0 the interceptor lists each request twice on phones and desktop.
 
 ### GraphQL
 
@@ -960,6 +970,8 @@ final link = Link.from([
 ```
 
 Put it before the link that sends the request.
+
+On phones and desktop, a second `POST` or `GET` row still appears with `HttpLink(useGETForQueries: true)`, or when `endpoint` differs from the URL of `HttpLink`.
 
 ### gRPC
 
@@ -1930,7 +1942,7 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
 | **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
-| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Scripts can [use a token](#use-a-token) with a server newer than 1.5.0. `LOGSPY_USERS` only sets a flag. |
+| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Scripts can [use a token](#use-a-token) with a server 1.5.1 or newer. `LOGSPY_USERS` only sets a flag. |
 | **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
 | **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |
 
@@ -2143,7 +2155,7 @@ See also: [LOGSPY Lab](lab.md), [Settings reference](settings-reference.md), [Co
 
 ## Use a token
 
-This needs a server newer than 1.5.0. Up to 1.5.0 you can make tokens, but the server does not accept them.
+This needs a server 1.5.1 or newer. Up to 1.5.0 you can make tokens, but the server does not accept them.
 
 Make a token in **Tokens & audit**. It starts with `lspy_` and is shown once. Send it like a login token:
 
@@ -4134,7 +4146,7 @@ A docs-only fix after a stable release can use a `+1` build suffix, such as `1.0
 `flutter pub add logspy` picks the newest stable version. In `pubspec.yaml`:
 
 ```yaml
-logspy: ^1.5.0
+logspy: ^1.5.1
 ```
 
 This takes every later `1.x` release and never `2.0.0`. To try a preview, write its full version, for example `logspy: ^1.1.0-beta.1`. Apps that were on `^1.0.0-beta.1` move to `1.0.0` with `flutter pub upgrade`.

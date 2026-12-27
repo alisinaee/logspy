@@ -68,7 +68,17 @@ final chopper = ChopperClient(
 );
 ```
 
-In logspy_chopper 1.5.0 the interceptor lists each request twice on phones and desktop, so use `LogSpyHttpClient` until the next version.
+From logspy_chopper 1.5.1 you can use `LogSpyChopperInterceptor` instead (`flutter pub add logspy_chopper`):
+
+```dart
+import 'package:logspy_chopper/logspy_chopper.dart';
+
+final chopper = ChopperClient(
+  interceptors: [const LogSpyChopperInterceptor()],
+);
+```
+
+Do not use both together. In 1.5.0 the interceptor lists each request twice on phones and desktop.
 
 ### GraphQL
 
@@ -91,6 +101,8 @@ final link = Link.from([
 ```
 
 Put it before the link that sends the request.
+
+On phones and desktop, a second `POST` or `GET` row still appears with `HttpLink(useGETForQueries: true)`, or when `endpoint` differs from the URL of `HttpLink`.
 
 ### gRPC
 

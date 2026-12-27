@@ -90,7 +90,7 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
 | **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
-| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Scripts can [use a token](#use-a-token) with a server newer than 1.5.0. `LOGSPY_USERS` only sets a flag. |
+| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Scripts can [use a token](#use-a-token) with a server 1.5.1 or newer. `LOGSPY_USERS` only sets a flag. |
 | **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
 | **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |
 
@@ -303,7 +303,7 @@ See also: [LOGSPY Lab](lab.md), [Settings reference](settings-reference.md), [Co
 
 ## Use a token
 
-This needs a server newer than 1.5.0. Up to 1.5.0 you can make tokens, but the server does not accept them.
+This needs a server 1.5.1 or newer. Up to 1.5.0 you can make tokens, but the server does not accept them.
 
 Make a token in **Tokens & audit**. It starts with `lspy_` and is shown once. Send it like a login token:
 
