@@ -86,17 +86,17 @@ type reportCrumb struct {
 // Only these fields are kept, so bodies, headers and secrets that a client
 // might add never reach the disk.
 type reportEvent struct {
-	ID      string         `json:"id"`
-	Time    int64          `json:"time"`
-	Count   int            `json:"count"`
-	Kind    string         `json:"kind"`
-	Source  string         `json:"source"`
-	Type    string         `json:"type"`
-	Message string         `json:"message"`
-	Stack   string         `json:"stack"`
-	Route             string         `json:"route"`
-	Request           *reportRequest `json:"request,omitempty"`
-	Crumbs            []reportCrumb  `json:"crumbs"`
+	ID                string            `json:"id"`
+	Time              int64             `json:"time"`
+	Count             int               `json:"count"`
+	Kind              string            `json:"kind"`
+	Source            string            `json:"source"`
+	Type              string            `json:"type"`
+	Message           string            `json:"message"`
+	Stack             string            `json:"stack"`
+	Route             string            `json:"route"`
+	Request           *reportRequest    `json:"request,omitempty"`
+	Crumbs            []reportCrumb     `json:"crumbs"`
 	Screenshot        string            `json:"screenshot,omitempty"`
 	ScreenshotSource  string            `json:"screenshotSource,omitempty"`
 	ScreenshotCaption string            `json:"screenshotCaption,omitempty"`

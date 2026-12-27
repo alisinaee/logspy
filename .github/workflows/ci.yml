@@ -55,6 +55,25 @@ jobs:
       - name: Publish dry run
         run: dart run melos run publish-dry-run
 
+  server:
+    name: Go server tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/backend/go.mod
+          cache-dependency-path: server/backend/go.sum
+      - name: Format, vet and test
+        working-directory: server/backend
+        run: |
+          # The server embeds the built panel, which is not in git.
+          mkdir -p dist && echo '<title>LOGSPY</title>' > dist/index.html
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "Run gofmt on: $unformatted"; exit 1; fi
+          go vet ./...
+          go test -race ./...
+
   lowest:
     name: Core on the lowest supported Flutter
     runs-on: ubuntu-latest

@@ -21,9 +21,9 @@ import (
 )
 
 const (
-	symbolsRoute    = "/api/v1/symbols"
-	symbolsDir      = "data/symbols"
-	maxSymbolBytes  = 20 * 1024 * 1024
+	symbolsRoute   = "/api/v1/symbols"
+	symbolsDir     = "data/symbols"
+	maxSymbolBytes = 20 * 1024 * 1024
 )
 
 var safeSymbolSegRe = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
