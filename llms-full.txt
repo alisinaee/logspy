@@ -315,6 +315,8 @@ The panel's element inspector and code runner are not available: Flutter draws t
 | [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | [![pub](https://img.shields.io/pub/v/logspy_mcp?include_prereleases)](https://pub.dev/packages/logspy_mcp) | An MCP server so AI agents can read a running app, and control it if you allow it. |
 | [`logspy_cli`](https://pub.dev/packages/logspy_cli) | [![pub](https://img.shields.io/pub/v/logspy_cli?include_prereleases)](https://pub.dev/packages/logspy_cli) | The `logspy` command for terminals, scripts and agents. |
 
+New in 1.5.0: read-only adapters for [`package:logger`](https://pub.dev/packages/logspy_logger), [`package:logging`](https://pub.dev/packages/logspy_logging), [Bloc](https://pub.dev/packages/logspy_bloc), [Riverpod](https://pub.dev/packages/logspy_riverpod), [GraphQL](https://pub.dev/packages/logspy_graphql), [gRPC](https://pub.dev/packages/logspy_grpc), [Chopper](https://pub.dev/packages/logspy_chopper), [Hive](https://pub.dev/packages/logspy_hive) and [Drift](https://pub.dev/packages/logspy_drift), and [`logspy_core`](https://pub.dev/packages/logspy_core) for Dart code without Flutter.
+
 All packages share one version number and are released together.
 
 ## MCP server on Glama
@@ -346,7 +348,7 @@ logspy/
 │   ├── logspy_talker/   Talker bridge
 │   ├── logspy_cli/      the logspy command
 │   ├── logspy_mcp/      MCP server for agents
-│   └── ...              adapters for Bloc, Riverpod, GraphQL and more, not released yet
+│   └── ...              adapters for Bloc, Riverpod, GraphQL and more, and logspy_core
 ├── server/              the server (Go) and its web panel (React)
 ├── sdks/                JavaScript, Swift and Android SDKs, versioned on their own
 ├── protocol/            the wire protocol contract for every SDK
@@ -980,7 +982,7 @@ Logs from `talker_riverpod_logger` and `talker_bloc_logger` go through the same 
 
 If you do not use Talker, use the dedicated read-only adapters:
 
-These packages are new and come with the next release. They are not on pub.dev yet.
+These packages are new in 1.5.0.
 
 ```bash
 flutter pub add logspy_logger logspy_logging logspy_bloc logspy_riverpod
