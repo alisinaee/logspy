@@ -34,7 +34,16 @@ jobs:
       - name: Publish core first, then add-ons
         run: |
           for pkg in logspy_core logspy logspy_dio logspy_talker logspy_logger logspy_logging logspy_bloc logspy_riverpod logspy_graphql logspy_grpc logspy_chopper logspy_hive logspy_drift logspy_mcp logspy_cli; do
-            (cd packages/$pkg && dart pub publish --force)
+            version="$(grep '^version:' "packages/$pkg/pubspec.yaml" | awk '{print $2}')"
+            # A version on pub.dev cannot be published again, so a package that
+            # was published by hand, or by an earlier try of this run, is skipped.
+            status="$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 "https://pub.dev/api/packages/$pkg/versions/$version")"
+            case "$status" in
+              200) echo "$pkg $version is already on pub.dev, skipped"; continue ;;
+              404) ;;
+              *) echo "pub.dev answered $status for $pkg"; exit 1 ;;
+            esac
+            (cd "packages/$pkg" && dart pub publish --force)
           done
 
   binaries:
