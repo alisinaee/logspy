@@ -149,6 +149,10 @@ void main() {
     for (final name in control) {
       expect(listed.keys, isNot(contains(name)));
     }
+    expect(
+      (listed['list_actions'] as Map)['description'],
+      isNot(contains('run_action')),
+    );
     for (final t in listed.values) {
       expect(((t as Map)['annotations'] as Map)['readOnlyHint'], isTrue);
     }

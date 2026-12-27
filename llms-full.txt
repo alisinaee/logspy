@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Remote debugging for Flutter.</b><br>
-  Console, errors, network calls and navigation from any device, live in your browser.
+  A remote logger and network inspector: console, errors, network calls and navigation from any device, live in your browser.
 </p>
 
 <p align="center">
