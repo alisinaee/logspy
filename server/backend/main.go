@@ -30,7 +30,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	err = container.Invoke(setupServer)
+	err = startWithFreePort(func() error { return container.Invoke(setupServer) }, startRetryWait)
 	if err != nil {
 		log.Fatal(err)
 	}
