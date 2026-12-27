@@ -1,5 +1,6 @@
 // An empty Network tab must not look like a fault of LOGSPY.
 import 'package:flutter/foundation.dart' show kIsWeb;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show TextField;
 import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
