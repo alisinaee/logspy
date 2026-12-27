@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logspy/integration.dart' show LogSpyIntegration;
 import 'package:logspy/src/capture/network/form_body.dart';
 import 'package:logspy/src/capture/network/recorder.dart';
 import 'package:logspy/src/core/config.dart';
@@ -83,6 +84,22 @@ void main() {
     test('start without claimIo does not claim', () {
       network.start(method: 'GET', url: url, source: 'io');
       expect(network.takeClaim('GET', url), isFalse);
+    });
+
+    test('LogSpyIntegration.claimDuring claims only while sending', () async {
+      addTearDown(LogSpyRuntime.reset);
+      expect(LogSpyIntegration.claimDuring('POST', url, () => 1), 1);
+      final active = LogSpyRuntime.forTest(_config(), activate: true);
+
+      final taken = await LogSpyIntegration.claimDuring('post', url, () async {
+        await null;
+        return [active.network.takeClaim('POST', url), active.network.takeClaim('POST', url)];
+      });
+      LogSpyIntegration.claimDuring('POST', url, () {});
+
+      expect(taken, [true, false]);
+      expect(active.network.takeClaim('POST', url), isFalse);
+      expect(active.network.claimCount, 0);
     });
 
     test('a refused start does not claim', () {

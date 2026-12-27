@@ -52,6 +52,19 @@ abstract final class LogSpyIntegration {
     );
   }
 
+  /// Runs [send], during which the first `dart:io` request for [method] and
+  /// [url] is not recorded again, including one made by async work that [send]
+  /// starts. Nothing is left behind when no such request is made. For add-ons
+  /// that cannot set `claimIo` on [startRequest], such as one that records
+  /// under another method or URL than the one sent.
+  ///
+  /// When the request only starts once a stream is listened to, [send] must
+  /// include the call to `listen`. When LOGSPY is off this is just `send()`.
+  static T claimDuring<T>(String method, Uri url, T Function() send) {
+    final recorder = LogSpyRuntime.instance?.network;
+    return recorder == null ? send() : recorder.claimDuring(method, url, send);
+  }
+
   /// Starts recording an SSE (`EventSource`) stream. Returns null when LOGSPY
   /// is off or the URL is ignored.
   static LogSpyEventSourceCall? startEventStream({

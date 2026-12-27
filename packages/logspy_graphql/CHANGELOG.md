@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: on phones and desktop, a GraphQL query or mutation sent over HTTP no longer also shows as a separate `POST` row.
+
 ## 1.5.0 - 2026-12-27
 
 First published with LOGSPY 1.5.0; it shares the version of the other LOGSPY packages.

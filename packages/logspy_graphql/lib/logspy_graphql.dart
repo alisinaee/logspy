@@ -50,8 +50,10 @@ class LogSpyGraphQLLink extends Link {
       // Recording must never break GraphQL execution.
     }
 
-    final stream = forward(request);
-    if (call == null) return stream;
+    if (call == null) return forward(request);
+
+    // The POST that `HttpLink` sends must not get a second row from `dart:io`.
+    final stream = _ClaimingStream(_claimed(() => forward(request)), _claimed);
 
     final activeCall = call;
     return stream.transform(
@@ -89,4 +91,34 @@ class LogSpyGraphQLLink extends Link {
       ),
     );
   }
+
+  T _claimed<T>(T Function() send) => LogSpyIntegration.claimDuring('POST', endpoint, send);
+}
+
+/// Listens to [_source] inside the claim, because `HttpLink` is `async*` and
+/// so sends only once it is listened to.
+class _ClaimingStream extends Stream<Response> {
+  _ClaimingStream(this._source, this._claimed);
+
+  final Stream<Response> _source;
+  final T Function<T>(T Function() send) _claimed;
+
+  @override
+  bool get isBroadcast => _source.isBroadcast;
+
+  @override
+  StreamSubscription<Response> listen(
+    void Function(Response event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) =>
+      _claimed(
+        () => _source.listen(
+          onData,
+          onError: onError,
+          onDone: onDone,
+          cancelOnError: cancelOnError,
+        ),
+      );
 }

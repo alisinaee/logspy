@@ -27,7 +27,7 @@ class LogSpyChopperInterceptor implements Interceptor {
     try {
       call = LogSpyIntegration.startRequest(
         method: req.method,
-        url: req.uri,
+        url: req.url,
         source: 'chopper',
         headers: req.headers.entries,
         body: req.body,

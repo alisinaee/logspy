@@ -3,6 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Added: `LogSpyIntegration.claimDuring`, so an add-on can stop the `dart:io` capture from recording a request the add-on already records.
+
 ## 1.5.0 - 2026-12-27
 
 - Added: the Network list and request header show the GraphQL `operationName` from JSON request bodies, and search matches it ([#81](https://github.com/alisinaee/logspy/issues/81)).
