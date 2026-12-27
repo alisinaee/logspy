@@ -30,13 +30,13 @@ const (
 	webhooksDeliveriesRoute = "/api/v1/webhooks/deliveries"
 	webhooksFile            = "data/webhooks.json"
 
-	maxWebhooks             = 25
-	maxWebhookBodyBytes     = 64 * 1024
-	maxWebhookDeliveries    = 50
-	maxWebhookQueueSize     = 128
-	maxWebhookWorkers       = 2
-	maxWebhookCooldownSec   = 86400
-	defaultWebhookCooldown  = 60
+	maxWebhooks            = 25
+	maxWebhookBodyBytes    = 64 * 1024
+	maxWebhookDeliveries   = 50
+	maxWebhookQueueSize    = 128
+	maxWebhookWorkers      = 2
+	maxWebhookCooldownSec  = 86400
+	defaultWebhookCooldown = 60
 )
 
 var validWebhookProviders = map[string]bool{
