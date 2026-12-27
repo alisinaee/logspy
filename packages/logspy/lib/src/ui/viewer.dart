@@ -191,7 +191,13 @@ class _LogSpyViewerState extends State<LogSpyViewerPanel> {
               NetFilter.failed => e.isFailed,
               NetFilter.pending => e.isPending,
             } &&
-            _matches([e.url.toString(), methodText(e), e.statusLine, statusText(s, e)]))
+            _matches([
+              e.url.toString(),
+              methodText(e),
+              e.statusLine,
+              statusText(s, e),
+              graphqlOperationName(e),
+            ]))
           e,
     ];
   }
