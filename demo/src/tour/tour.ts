@@ -186,7 +186,9 @@ function onWire(e: WireEvent): void {
   if ('fileId' in e) {
     if (e.kind === 'upload') {
       uploaded = e.fileId;
-      if (id === 'recording') {
+      if (id === 'phone-upload') {
+        complete(id, `Uploaded from the phone with note “${e.tags.remark ?? ''}”.`);
+      } else if (id === 'recording') {
         hint(`Saved with note “${e.tags.remark ?? ''}”. Now open it in Recordings.`);
       }
     } else if (id === 'recording' && e.fileId === uploaded) {

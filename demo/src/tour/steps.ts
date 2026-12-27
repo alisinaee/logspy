@@ -231,6 +231,24 @@ export const STEPS: Step[] = [
     ],
   },
 
+  {
+    id: 'phone-upload',
+    sectionId: 'control',
+    label: 'Upload Logs from the Phone',
+    shortDesc: 'A tester sends the logs with a note, no panel needed.',
+    task: 'Tap the LS bubble, tap Upload logs, write a note and tap Upload.',
+    code: 'builder: LogSpy.overlay, // Upload logs is in the LS menu',
+    where: 'phone',
+    tab: 'Console',
+    usesKeyboard: true,
+    subSteps: [
+      { id: 'open', label: 'Open the LS menu on the phone' },
+      { id: 'upload', label: 'Tap Upload logs' },
+      { id: 'note', label: 'Write the required note' },
+      { id: 'send', label: 'Send the upload' },
+    ],
+  },
+
   // 04 · Policy, Lab & Fleet
   {
     id: 'admin-lab',

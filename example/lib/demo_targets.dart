@@ -1,7 +1,8 @@
 // Registry of live widget targets exposed to the interactive web demo tour.
 // Allows `demo_bridge_web.dart` to scroll widgets into view, read their exact
 // logical bounds, and type directly into real Flutter text fields.
-import 'package:flutter/widgets.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 import 'client.dart';
 
@@ -33,6 +34,11 @@ abstract final class DemoTargets {
   }
 
   static void writeText(String name, String value) {
+    if (name == 'viewer.upload.note') {
+      final note = contextOf(name)?.widget;
+      if (note is EditableText) note.controller.text = value;
+      return;
+    }
     _textSetters[name]?.call(value);
   }
 
@@ -43,6 +49,7 @@ abstract final class DemoTargets {
     if (name == 'viewer.bubble') {
       return _findFloatingButtonElement();
     }
+    if (name.startsWith('viewer.upload')) return _findUploadElement(name);
     final ctx = _keys[name]?.currentContext;
     if (ctx == null || !ctx.mounted) return null;
     return ctx;
@@ -85,18 +92,43 @@ abstract final class DemoTargets {
 
   static Element? _findByKey(String name) {
     final key = ValueKey<String>(name);
+    final root = WidgetsBinding.instance.rootElement;
+    return root == null ? null : _findIn(root, (widget) => widget.key == key);
+  }
+
+  static Element? _findIn(Element root, bool Function(Widget widget) test) {
     Element? found;
     void visit(Element element) {
       if (found != null) return;
-      if (element.widget.key == key) {
+      if (test(element.widget)) {
         found = element;
         return;
       }
       element.visitChildren(visit);
     }
 
-    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    root.visitChildren(visit);
     return found;
+  }
+
+  /// The upload targets inside LOGSPY's own sheets: the menu button, the
+  /// required note and the send button.
+  static Element? _findUploadElement(String name) {
+    final sheet = _findByKey(name == 'viewer.upload' ? 'logspy-connection' : 'logspy-upload');
+    if (sheet == null) return null;
+    if (name == 'viewer.upload.send') return _findIn(sheet, (w) => w is FilledButton);
+    if (name == 'viewer.upload.note') {
+      // The title field has one line, the note has more.
+      return _findIn(sheet, (w) => w is EditableText && w.maxLines != 1);
+    }
+    final icon = _findIn(sheet, (w) => w is Icon && w.icon == Icons.cloud_upload_outlined);
+    Element? button;
+    icon?.visitAncestorElements((ancestor) {
+      if (ancestor.widget is! ButtonStyleButton) return true;
+      button = ancestor;
+      return false;
+    });
+    return button;
   }
 
   /// Minification-safe lookup for the floating LS button via the status dot's
