@@ -181,7 +181,9 @@ base class LogspyMcpServer extends MCPServer with ToolsSupport, PromptsSupport {
     );
     _add(
       'list_actions',
-      'Actions the app registered, which run_action can run.',
+      allowControl
+          ? 'Actions the app registered, which run_action can run.'
+          : 'Actions the app registered. Running one needs --allow-control.',
       onlyAddress,
       tools.listActions,
     );
