@@ -182,7 +182,7 @@ The tester needs no cable and no open panel. [Recordings](https://github.com/ali
   <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/architecture.svg" alt="LOGSPY architecture: hooks in the Flutter app redact and buffer what happens, and send it to your server, which feeds the web panel, the command line and AI agents" width="840">
 </p>
 
-`LogSpy.run` adds light hooks for `print`, `debugPrint`, Flutter and uncaught errors, and, on native platforms, `HttpClient`. Each hook calls the handler that was there before. Secrets are replaced in LOGSPY's own copy, then the device keeps it in memory and, with a server set, sends it over a WebSocket. Your app's requests, responses and log lines are never changed.
+`LogSpy.run` adds light hooks for `print`, `debugPrint`, Flutter and uncaught errors, and, on native platforms, `HttpClient`. Each hook calls the handler that was there before. Secrets are replaced in LOGSPY's own copy, then the device keeps it in memory and, with a server set, sends it over a WebSocket. Your app's log lines are never changed, and its requests and responses are never changed, unless you set `allowNetworkMock: true`.
 
 - **Duplicates.** One event can arrive twice: `debugPrint` also prints, Talker streams and prints, Dio runs on `HttpClient`. LOGSPY records it once. [How](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#how-logspy-stays-out-of-the-way).
 - **Memory.** Every buffer has a limit and drops the oldest first. The viewer keeps 2,000 console lines, 1,000 requests and 500 route steps, and errors apart, up to 500. [All limits](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md#memory-limits).

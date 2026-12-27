@@ -90,7 +90,7 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
 | **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
-| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Optional `LOGSPY_USERS` multi-user config. |
+| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Tokens can be created, listed and revoked, but the server does not accept them for sign-in or API calls yet. `LOGSPY_USERS` only sets `multiUserEnabled` in the `whoami` answer; its users and roles cannot sign in. |
 | **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
 | **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |
 

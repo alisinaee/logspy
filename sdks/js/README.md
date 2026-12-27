@@ -1,9 +1,9 @@
 # LOGSPY JavaScript / TypeScript SDKs
 
-Monorepo workspace for the JS/TS LOGSPY clients targeting Wire Protocol v1:
+Monorepo workspace for the JS/TS LOGSPY clients targeting Wire Protocol v1. They are not on npm yet.
 
 - `@logspy/core` (`packages/core`): Framework-agnostic client, redaction, atoms, history buffer, and WebSocket transport.
-- `@logspy/web` (`packages/web`): Browser adapter (`console`, `error`/`unhandledrejection`, `fetch`, `localStorage`/`sessionStorage`).
+- `@logspy/web` (`packages/web`): Browser adapter. It captures `console`, errors (`error`/`unhandledrejection`), `fetch`, `XMLHttpRequest`, history routes and `localStorage`. It does not capture `sessionStorage` or response bodies.
 
 Packages in this workspace are versioned and released independently from Flutter/Dart via `js-v*` tags (`dart run tool/version.dart set-sdk js <version>`).
 

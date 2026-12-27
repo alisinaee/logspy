@@ -1,6 +1,6 @@
 # LOGSPY Kotlin / Android Native SDK
 
-Native Kotlin/Android client skeleton targeting LOGSPY Wire Protocol v1.
+Native Kotlin/Android client targeting LOGSPY Wire Protocol v1. It is an early skeleton: it keeps entries in memory only. It does not connect to a server or send anything yet.
 
 ## Quick start
 

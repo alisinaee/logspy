@@ -184,7 +184,7 @@ The tester needs no cable and no open panel. [Recordings](https://github.com/ali
   <img src="https://raw.githubusercontent.com/alisinaee/logspy/main/docs/assets/architecture.svg" alt="LOGSPY architecture: hooks in the Flutter app redact and buffer what happens, and send it to your server, which feeds the web panel, the command line and AI agents" width="840">
 </p>
 
-`LogSpy.run` adds light hooks for `print`, `debugPrint`, Flutter and uncaught errors, and, on native platforms, `HttpClient`. Each hook calls the handler that was there before. Secrets are replaced in LOGSPY's own copy, then the device keeps it in memory and, with a server set, sends it over a WebSocket. Your app's requests, responses and log lines are never changed.
+`LogSpy.run` adds light hooks for `print`, `debugPrint`, Flutter and uncaught errors, and, on native platforms, `HttpClient`. Each hook calls the handler that was there before. Secrets are replaced in LOGSPY's own copy, then the device keeps it in memory and, with a server set, sends it over a WebSocket. Your app's log lines are never changed, and its requests and responses are never changed, unless you set `allowNetworkMock: true`.
 
 - **Duplicates.** One event can arrive twice: `debugPrint` also prints, Talker streams and prints, Dio runs on `HttpClient`. LOGSPY records it once. [How](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#how-logspy-stays-out-of-the-way).
 - **Memory.** Every buffer has a limit and drops the oldest first. The viewer keeps 2,000 console lines, 1,000 requests and 500 route steps, and errors apart, up to 500. [All limits](https://github.com/alisinaee/logspy/blob/main/docs/configuration.md#memory-limits).
@@ -617,7 +617,7 @@ Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.3.0
+  logspy: ^1.5.0
 ```
 
 ## 3. Let setup fix the platform files
@@ -869,7 +869,7 @@ Setup changes nothing. Desktop apps can open outgoing connections without any en
 
 # Integrations
 
-LOGSPY watches. It never changes a request, a response or a log line, and every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
+LOGSPY watches. It never changes a log line, and it never changes a request or a response unless you set `allowNetworkMock: true`. Also, every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
 
 ![Safe nesting order for LogSpy.run, Sentry, WidgetsFlutterBinding, and runApp; Dio and package:http request claim deduplication; and Talker stream coexistence](assets/integrations-chaining.svg)
 
@@ -924,18 +924,97 @@ The response you get back keeps what the inner client's response had: the final 
 
 ### Chopper
 
-Chopper takes an `http.Client`. Pass `LogSpyHttpClient()` to `ChopperClient` so requests are recorded on every platform, including web and request bodies, without duplicates:
+Use `logspy_chopper`:
+
+```bash
+flutter pub add logspy_chopper
+```
 
 ```dart
 import 'package:chopper/chopper.dart';
-import 'package:logspy/logspy.dart';
+import 'package:logspy_chopper/logspy_chopper.dart';
 
 final chopper = ChopperClient(
-  baseUrl: Uri.parse(baseUrl),
-  client: LogSpyHttpClient(),
-  services: [UserService.create()],
+  baseUrl: Uri.parse('https://api.example.com'),
+  interceptors: [const LogSpyChopperInterceptor()],
 );
 ```
+
+### GraphQL
+
+`logspy_graphql` is a `gql` `Link`:
+
+```bash
+flutter pub add logspy_graphql gql_http_link
+```
+
+```dart
+import 'package:gql_http_link/gql_http_link.dart';
+import 'package:gql_link/gql_link.dart';
+import 'package:logspy_graphql/logspy_graphql.dart';
+
+final endpoint = Uri.parse('https://api.example.com/graphql');
+final link = Link.from([
+  LogSpyGraphQLLink(endpoint: endpoint),
+  HttpLink(endpoint.toString()),
+]);
+```
+
+Put it before the link that sends the request.
+
+### gRPC
+
+`logspy_grpc` is a `ClientInterceptor`:
+
+```bash
+flutter pub add logspy_grpc
+```
+
+```dart
+import 'package:logspy_grpc/logspy_grpc.dart';
+
+final client = GreeterClient( // your generated client
+  channel,
+  interceptors: [LogSpyGrpcInterceptor(host: 'api.example.com')],
+);
+```
+
+### Hive
+
+`logspy_hive` shows a Hive box in the panel:
+
+```bash
+flutter pub add logspy_hive
+```
+
+```dart
+import 'package:hive/hive.dart';
+import 'package:logspy/integration.dart';
+import 'package:logspy_hive/logspy_hive.dart';
+
+final box = await Hive.openBox<dynamic>('settings');
+LogSpyIntegration.registerStorageProvider(LogSpyHiveStorageProvider(box: box));
+```
+
+The box shows in the Storage view. It reads up to 200 entries (`maxEntries`).
+
+### Drift
+
+`logspy_drift` logs Drift queries:
+
+```bash
+flutter pub add logspy_drift
+```
+
+```dart
+import 'package:drift/drift.dart';
+import 'package:logspy_drift/logspy_drift.dart';
+
+QueryExecutor logged(QueryExecutor executor) =>
+    executor.interceptWith(LogSpyDriftInterceptor());
+```
+
+Pass the result to your database. Queries show as console lines. Arguments are left out unless you set `includeArgs: true`.
 
 ## WebSockets
 
@@ -1032,7 +1111,7 @@ void main() => LogSpy.run(
 
 `onError` works like the second argument of `runZonedGuarded`, with LOGSPY on or off.
 
-The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no alerts, no symbolication and no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
+The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
 
 ## Crashlytics
 
@@ -1141,7 +1220,7 @@ A row starts when the app makes the request, before the connection. A server tha
 
 ### Read-only
 
-The Dio interceptor, the `http` wrapper, the Talker link and the MCP server never change what they watch. See [Security](security.md).
+The Dio interceptor, the `http` wrapper, the Talker link and the MCP server never change what they watch, unless you set `allowNetworkMock: true` (it lets the Dio interceptor and the `http` wrapper answer with mock responses). See [Security](security.md).
 
 # docs/configuration.md
 
@@ -1163,6 +1242,10 @@ Pass them with `--dart-define`. They are read at compile time.
 | `LOGSPY_TITLE` | none | Label in the panel's device list. Default: the app name. |
 | `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until a tester turns tracking on. See [Track, record and act](remote-control.md). |
 | `LOGSPY_KEEP_LAST_RUN` | `false` | `true`: keep the end of each run on the device, so it can be uploaded after a crash. See [Recordings](recordings.md#logs-from-the-last-run). |
+| `LOGSPY_INGEST_KEY` | none | Key sent as `X-LogSpy-Key`, for a server that asks for one. |
+| `LOGSPY_ALLOW_SCREENSHOT` | `false` | `true`: allow screenshots. |
+| `LOGSPY_ALLOW_NETWORK_MOCK` | `false` | `true`: allow `/mock` rules. |
+| `LOGSPY_ALLOW_STORAGE_EDIT` | `false` | `true`: allow `/storage set` and `/storage del`. |
 
 LOGSPY is on only when `LOGSPY_ENABLED` is `true`. Without `LOGSPY_SERVER` it runs [on the device only](viewer.md#without-a-server): the viewer works and nothing is sent. LOGSPY 1.3.0 and older stay off without a server.
 
@@ -1216,7 +1299,7 @@ void main() => LogSpy.run(
     );
 ```
 
-`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun` and `remoteControl`. Set `allowReports` with `copyWith` or the constructor. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
+`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun`, `remoteControl`, `allowReports`, `allowScreenshot`, `allowNetworkMock` and `allowStorageEdit`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
 
 ### `LogSpyConfig`
 
@@ -1227,6 +1310,7 @@ void main() => LogSpy.run(
 | `project` | `default` | Groups devices in the panel's room list. |
 | `ssl` | `null` (auto) | `https` and `wss`. When `null`: true when `server` starts with `https://` or `wss://`, or on a web page served over `https`; false elsewhere. |
 | `secret` | `null` | Room secret. |
+| `ingestKey` | `null` | Key sent as `X-LogSpy-Key`, for a server that asks for one. From `LOGSPY_INGEST_KEY` with `fromEnvironment`. |
 | `title` | `null` | Label in the device list. When `null`, LOGSPY uses the app name, and `Flutter app` until the app name is known. |
 | `timeZone` | `LogSpyTimeZone.local` | Time zone for times on the device. |
 | `theme` | LOGSPY dark | Colours of the on-device UI. |
@@ -1236,6 +1320,9 @@ void main() => LogSpy.run(
 | `tracking` | `LogSpyTracking.always` | `onDemand` captures nothing until a tester turns tracking on, and remembers the choice on the device. |
 | `remoteControl` | `true` | Let the panel, the command line and AI agents turn tracking on and off, record, and run the app's actions. When false they can only read. |
 | `allowReports` | `true` | Let the server store errors and failed requests of this app as [reports](reports.md). They stay off until an admin switches them on. When false, nothing is ever sent. Needs a LOGSPY newer than 1.2.0. |
+| `allowScreenshot` | `false` | Let LOGSPY take screenshots of the app (`/screenshot` and reports). Also set by `LOGSPY_ALLOW_SCREENSHOT`. |
+| `allowNetworkMock` | `false` | Let `/mock` rules answer requests of the Dio interceptor and the `http` wrapper. Also set by `LOGSPY_ALLOW_NETWORK_MOCK`. |
+| `allowStorageEdit` | `false` | Let `/storage set` and `/storage del` change `SharedPreferences`. Also set by `LOGSPY_ALLOW_STORAGE_EDIT`. |
 | `keepLastRun` | `false` | Keep the end of each run on the device; see `LogSpy.lastRun`. While false, anything an earlier run kept is deleted. |
 
 `canConnect` is `true` when `enabled` is true and `server` is not blank.
@@ -1251,6 +1338,8 @@ void main() => LogSpy.run(
 | `ioHttpClient` | `true` | On native platforms, also capture every `dart:io` `HttpClient` (`package:http`, Dio's default adapter, `Image.network`). No effect on web. Needs `network`. |
 | `routes` | `true` | Record navigation from the navigator observer. |
 | `storage` | `true` | Answer the panel's storage requests with `SharedPreferences` values. |
+| `sharedPreferencesAsync` | `false` | Also read `SharedPreferencesAsync` values for the storage view. |
+| `performance` | `false` | Record frame times, jank, startup marks and memory, shown with `/perf`. |
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | A body up to this size is kept whole. Of a longer text body only the start is kept, of a longer binary or media body only a note. |
 | `bodyPreviewBytes` | `204800` (200 KB) | How much of a longer text body is kept, after secrets are hidden. 0 keeps a note only. |
@@ -1262,11 +1351,11 @@ void main() => LogSpy.run(
 | `consoleRedactor` | `null` | Your own function. It runs last on every console text. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
-`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token` and `x-session-id`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token`, `x-session-id` and `x-logspy-key`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
 
 `LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. `defaultRedactPatterns` is `jwt`, `authScheme`, `namedValue`, `urlUserinfo` and `card`.
 
-The server can add names, patterns and ignored URLs, lower the byte limits and turn channels off; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+The server can add names, patterns and ignored URLs, lower the byte limits and turn channels off; see [The server's privacy policy](security.md#the-servers-privacy-policy). Redaction changes only LOGSPY's copy. Your app's own requests and responses are never changed, unless you set `allowNetworkMock: true`. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 
@@ -1558,11 +1647,15 @@ The panel's buttons send short text commands. You can type them in the console o
 | `/record cancel` | Ends the recording without uploading. |
 | `/actions` | Lists the app's actions. |
 | `/run <name>` | Runs an action. |
+| `/screenshot` | Takes a PNG screenshot, when the app set `allowScreenshot: true`. |
+| `/perf` | Shows the latest FPS, jank, memory and startup marks (needs `capture.performance`). |
+| `/mock list`, `/mock add <json>`, `/mock remove <id>`, `/mock clear` | Manages mock network rules. Changing them needs `allowNetworkMock: true`. |
+| `/storage set <key> <value>`, `/storage del <key>` | Edits `SharedPreferences`, when the app set `allowStorageEdit: true`. |
 | `/settings` | Shows the version of the server settings in use, the overrides and what was left out. |
 | `/settings reload` | Reads the settings from the server again. |
 | `/settings try <json>`, `/settings try off` | Tries draft settings on this device, or ends the trial. See [Try a change on one device](admin-panel.md#try-a-change-on-one-device). |
 
-`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY 1.2.0 or later.
+`/help`, `/status`, `/perf` and `/settings` also work with remote control off. The settings commands need LOGSPY 1.2.0 or later.
 
 The answer goes only to the panel that asked.
 
@@ -1838,7 +1931,7 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
 | **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
-| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Optional `LOGSPY_USERS` multi-user config. |
+| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Tokens can be created, listed and revoked, but the server does not accept them for sign-in or API calls yet. `LOGSPY_USERS` only sets `multiUserEnabled` in the `whoami` answer; its users and roles cannot sign in. |
 | **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
 | **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |
 
@@ -2215,6 +2308,12 @@ The panel's requests need a login when the server has a password:
 | `GET /api/v1/reports/issues/:id/events/:eventId` | One stored event. |
 | `POST /api/v1/reports/issues/status` | `{"ids": [...], "status": "resolved"}`, at most 200 ids. |
 | `DELETE /api/v1/reports/issues` | `{"ids": [...]}`, at most 200 ids. |
+| `POST /api/v1/reports/issues/merge` | `{"primaryId": "...", "mergeIds": [...]}` merges issues into one. |
+| `GET /api/v1/reports/releases` | Figures per app release. Takes `range` and `project`. |
+| `GET`, `POST /api/v1/reports/issues/:id/notes`, `DELETE .../notes/:noteId` | Notes on an issue. |
+| `PUT /api/v1/reports/issues/:id/meta` | `assignee`, `labels` and `recordingId` of an issue. |
+| `GET`, `POST /api/v1/reports/issues/:id/screenshots`, `DELETE .../screenshots/:shotId` | Screenshots of an issue. |
+| `GET /api/v1/reports/screenshots/:shotId` | One screenshot. |
 
 Answers have the form `{"success": true, "data": ...}`. Times are in milliseconds. `range` is `24h`, `7d` (default) or `30d`.
 
@@ -2229,7 +2328,7 @@ Answers have the form `{"success": true, "data": ...}`. Times are in millisecond
 
 ## Compared with Sentry
 
-Reports are a small error list, not a replacement for Sentry. There are no alerts, no symbolication and no performance traces, and everything lives on one server. You can run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).
+Reports are a small error list, not a replacement for Sentry. There are no performance traces, and everything lives on one server. You can run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).
 
 # docs/lab.md
 
@@ -2993,6 +3092,8 @@ logspy request u_82 <id> --curl        # one request as cURL
 logspy routes u_82                     # the screens the user went through
 logspy storage u_82
 logspy system u_82
+logspy diff u_82 <idA> <idB>            # compare two requests
+logspy screenshot u_82 --out shot.png  # needs allowScreenshot: true
 ```
 
 ## Control
@@ -3007,6 +3108,15 @@ logspy run u_82 "Clear cache"
 ```
 
 These need LOGSPY 1.1.0 or later in the app. In `logspy devices`, `old sdk` means the app has an older version, and `no remote` means it turned remote control off. See [Track, record and act](remote-control.md).
+
+## Symbol maps
+
+```bash
+logspy symbols list
+logspy symbols upload map.json --project my-app --version 1.2.3 --platform web
+```
+
+`--format` is `sourcemap` (default) or `dart-symbols`.
 
 ## Wait for a bug
 
@@ -3251,7 +3361,7 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `get_issue` | `id`, `range?` | Stack, request and what happened before. |
 | `simulate_settings` | `scenario?`, `draft?`, `app?`, `text?`, `url?`, `method?`, `body?`, `headers?`, `secrets?`, `compare_with_server?` | Runs [LOGSPY Lab](lab.md) on built-in scenarios or your own sample. |
 
-With `--allow-control` there are nine more:
+With `--allow-control` there are ten more:
 
 | Tool | Input | Does |
 | ---- | ----- | ---- |
@@ -3260,8 +3370,11 @@ With `--allow-control` there are nine more:
 | `save_recording` | `address`, `note` | Uploads it. |
 | `cancel_recording` | `address` | Ends it without uploading. |
 | `run_action` | `address`, `name` | Runs one of the app's actions. |
+| `set_issue_status` | `ids`, `status` | Resolves, ignores or reopens issues. |
 | `update_settings` | `overrides`, `project?`, `note?` | Saves [server settings](admin-panel.md) for every device (requires `AUTH_PASSWORD`). |
 | `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without saving them. |
+| `push_settings` | `address` | Tells a device to read the settings again. |
+| `take_screenshot` | `address` | A PNG screenshot of the app. Needs `allowScreenshot: true`. |
 | `push_settings` | `address` | Asks a device that is behind to read the settings again (`/settings reload`). |
 | `set_issue_status` | `ids`, `status` | Marks issues `open`, `resolved` or `ignored`. |
 
@@ -3420,14 +3533,14 @@ The panel and CLI read the OS and the client SDK from the room name:
 - `sdk` identifies the LOGSPY client implementation:
   - `logspy` — Flutter / Dart (`packages/logspy`)
   - `logspy-js` — JavaScript / TypeScript Web & Node (`sdks/js`)
-  - `logspy-rn` — React Native (`sdks/js`)
+  - `logspy-rn` — React Native (reserved; there is no React Native package yet)
   - `logspy-swift` — Swift for iOS, iPadOS & macOS (`sdks/swift`)
   - `logspy-android` — Kotlin for Android (`sdks/android`)
 - `version` is the shared semantic version with any pre-release part, for example `1.2.0` or `1.3.0-beta.1`.
 
 Examples: `android/14 logspy/1.2.0`, `ipados/18.0 logspy-swift/1.2.0`, `web/0 logspy-js/1.2.0`.
 
-Clients that use a suffixed SDK identifier (`logspy-*`) are treated as remote-control capable from their first release. Native SDKs (`logspy`, `logspy-swift`, `logspy-android`, `logspy-rn`) expose `AppStorage` and `/` commands in the panel; `logspy-js` exposes browser storage (`localStorage`, `sessionStorage`, `cookie`, `indexedDB`) and the Page tab.
+Clients that use a suffixed SDK identifier (`logspy-*`) are treated as remote-control capable from their first release. Native SDKs (`logspy`, `logspy-swift`, `logspy-android`, `logspy-rn`) expose `AppStorage` and `/` commands in the panel; `logspy-js` exposes browser storage and the Page tab. So far it sends `localStorage` only.
 
 ## 7. Requests the device answers
 
@@ -3810,6 +3923,8 @@ Only when LOGSPY is on, and only to the server you configured:
 - `SharedPreferences` values, when the panel opens the Storage view, with secrets hidden. Keys that start with `logspy.` are left out.
 - Device facts: device and OS names and versions, app name and version, screen size and locale.
 - A recording, when a person saves one on the device, in the panel, from the command line or through an agent. It holds console lines and finished requests.
+- Screenshots, only with `allowScreenshot: true` (off by default): on `/screenshot`, in an issue report a person sends, and with error reports when the `reports.autoScreenshot` setting is on. Text rules do not apply to pictures; wrap private widgets in `LogSpyMask`.
+- Performance data (frame times, jank, startup marks, memory), only with `LogSpyCapture(performance: true)` (off by default), when someone asks with `/perf`.
 
 With `LogSpyTracking.onDemand`, logs, requests and routes leave the device only while tracking is on. Its name, user, action names and system details are sent all the time.
 
@@ -3823,11 +3938,11 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
 
-LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change. If hiding a value fails, the whole value becomes `<redacted>`.
+LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change, unless you set `allowNetworkMock: true`. If hiding a value fails, the whole value becomes `<redacted>`.
 
 It works in two steps, on everything: console lines and the values you pass as `data`, tags, stack traces and errors, routes and page addresses, request and response bodies, headers, URLs, WebSocket messages, stored values, recordings, the logs of the last run and the on-device viewer. First the secret names below, then the [text patterns](#text-patterns), then your own function.
 
-**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A header with one of the names for bodies below, such as `token`, is hidden too. A copied cURL command keeps them redacted.
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token`, `X-Session-Id` and `X-LogSpy-Key` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A header with one of the names for bodies below, such as `token`, is hidden too. A copied cURL command keeps them redacted.
 
 **Bodies.** The fields `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
 
@@ -3925,7 +4040,7 @@ Use a password. Without `AUTH_PASSWORD` anyone who can reach the server can read
 
 ## Remote control
 
-From 1.1.0, someone in the panel can turn tracking on and off, start and save recordings, and run the actions your app added with `LogSpy.addAction`. They cannot do anything else: LOGSPY never runs code sent from the panel.
+From 1.1.0, someone in the panel can turn tracking on and off, start and save recordings, and run the actions your app added with `LogSpy.addAction`. When the app allows it, they can also take a screenshot (`/screenshot`, `allowScreenshot`), add mock network rules (`/mock`, `allowNetworkMock`) and edit `SharedPreferences` (`/storage set|del`, `allowStorageEdit`). All three are off by default. They cannot do anything else: LOGSPY never runs code sent from the panel.
 
 - The app's `LogSpy.pause()` always wins. Tracking turned on from the panel captures nothing while the app has paused.
 - An action does whatever you wrote in it, for anyone who can open the panel. Do not add one that deletes real data or moves money.
@@ -3982,14 +4097,14 @@ A docs-only fix after a stable release can use a `+1` build suffix, such as `1.0
 `flutter pub add logspy` picks the newest stable version. In `pubspec.yaml`:
 
 ```yaml
-logspy: ^1.1.0
+logspy: ^1.5.0
 ```
 
 This takes every later `1.x` release and never `2.0.0`. To try a preview, write its full version, for example `logspy: ^1.1.0-beta.1`. Apps that were on `^1.0.0-beta.1` move to `1.0.0` with `flutter pub upgrade`.
 
 ### What counts as the public API
 
-- everything exported by `package:logspy/logspy.dart`, `package:logspy/integration.dart`, `package:logspy_dio/logspy_dio.dart` and `package:logspy_talker/logspy_talker.dart`;
+- everything exported by `package:logspy/logspy.dart`, `package:logspy/integration.dart`, and the main library of each other package, such as `package:logspy_dio/logspy_dio.dart`;
 - the `LOGSPY_*` build flags and the options of `logspy:setup`, `logspy:doctor` and `logspy_mcp`;
 - the names and parameters of the `logspy_mcp` tools.
 
@@ -3997,7 +4112,7 @@ Files under `lib/src/`, the look of the viewer, the text of exports and log mess
 
 ## One version for all packages
 
-`logspy`, `logspy_dio`, `logspy_talker` and `logspy_mcp` always share one version. A release bumps all four, even when one has no change. The add-on packages depend on exactly the same `logspy` version (`logspy: ^<version>`). Use the same version for all of them in your app.
+All 15 packages always share one version: `logspy_core`, `logspy`, `logspy_dio`, `logspy_talker`, `logspy_logger`, `logspy_logging`, `logspy_bloc`, `logspy_riverpod`, `logspy_graphql`, `logspy_grpc`, `logspy_chopper`, `logspy_hive`, `logspy_drift`, `logspy_mcp`, `logspy_cli`. A release bumps all of them, even when one has no change, and publishes `logspy_core` first. The add-on packages depend on the same `logspy` version (`logspy: ^<version>`). Use the same version for all of them in your app.
 
 The version is also in code. `packages/logspy/lib/src/core/version.dart` holds `logspyVersion`, which the device sends to the panel in its name, as in `android/14 logspy/1.0.0`. `packages/logspy_mcp/lib/src/version.dart` holds the version the MCP server reports. Both files are written by the tool below. Do not edit them.
 
@@ -4028,14 +4143,14 @@ dart run tool/version.dart set 1.1.0
 
 `check` fails when any of these disagree:
 
-- the version in the four `pubspec.yaml` files;
-- the `logspy: ^<version>` dependency of `logspy_dio` and `logspy_talker`;
+- the version in the 15 `pubspec.yaml` files;
+- the `logspy: ^<version>` dependency of the add-on packages;
 - the two `version.dart` files;
 - a changelog that has neither a heading for the version nor `## Unreleased`.
 
 It prints `version drift: ...` for each problem and exits with 1. CI runs it on every pull request, so a drift never gets merged.
 
-`set <version>` writes the new version into all four pubspecs, the add-on dependencies and both `version.dart` files. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
+`set <version>` writes the new version into all 15 pubspecs, the add-on dependencies and both `version.dart` files. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
 
 The same commands exist as melos scripts: `melos run version:check` and `melos run version:set -- 1.1.0`.
 

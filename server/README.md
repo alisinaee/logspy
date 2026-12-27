@@ -45,6 +45,12 @@ docker run -d -p 6752:6752 -e AUTH_PASSWORD=choose-a-password ghcr.io/alisinaee/
 | `AUTH_PASSWORD` | Panel password. The login page appears once it is set. | none (open) |
 | `JWT_SECRET` | Secret used to sign login tokens. | random on each start |
 | `JWT_EXPIRATION_HOURS` | How long a login lasts. | 24 |
+| `LOGSPY_INGEST_KEY` | Key that apps must send (`X-LogSpy-Key`) to read settings and post reports. | none (no key) |
+| `LOGSPY_INGEST_KEYS` | A key per project: `app-a=key1,app-b=key2`. It wins over `LOGSPY_INGEST_KEY`. | none |
+| `TRUST_PROXY` | Proxies whose `X-Forwarded-For` and `X-Real-IP` set the caller address for rate limits: IPs or CIDRs with commas, or `true` for any. | off |
+| `LOGSPY_USERS` | `user:password:role` entries with commas. For now it only sets `multiUserEnabled`; these users cannot sign in. | none |
+| `RECORDINGS_KEEP_DAYS` | When an admin prunes recordings, delete the ones older than this. | 0 (no age limit; 30 if both limits are unset) |
+| `RECORDINGS_MAX_MB` | When an admin prunes recordings, delete the oldest until the total fits. | 0 (no size limit) |
 
 Set `JWT_SECRET` if you want logins to survive a restart.
 
@@ -134,4 +140,4 @@ Change the port with `"port"` in `config.json`, or map another host port, for ex
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The panel and server are derived from code by Blucas, whose copyright line is kept there.
+MIT. See [LICENSE](https://github.com/alisinaee/logspy/blob/main/server/LICENSE). The panel and server are derived from code by Blucas, whose copyright line is kept there.

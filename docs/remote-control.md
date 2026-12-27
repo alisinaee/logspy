@@ -92,11 +92,15 @@ The panel's buttons send short text commands. You can type them in the console o
 | `/record cancel` | Ends the recording without uploading. |
 | `/actions` | Lists the app's actions. |
 | `/run <name>` | Runs an action. |
+| `/screenshot` | Takes a PNG screenshot, when the app set `allowScreenshot: true`. |
+| `/perf` | Shows the latest FPS, jank, memory and startup marks (needs `capture.performance`). |
+| `/mock list`, `/mock add <json>`, `/mock remove <id>`, `/mock clear` | Manages mock network rules. Changing them needs `allowNetworkMock: true`. |
+| `/storage set <key> <value>`, `/storage del <key>` | Edits `SharedPreferences`, when the app set `allowStorageEdit: true`. |
 | `/settings` | Shows the version of the server settings in use, the overrides and what was left out. |
 | `/settings reload` | Reads the settings from the server again. |
 | `/settings try <json>`, `/settings try off` | Tries draft settings on this device, or ends the trial. See [Try a change on one device](admin-panel.md#try-a-change-on-one-device). |
 
-`/help`, `/status` and `/settings` also work with remote control off. The settings commands need LOGSPY 1.2.0 or later.
+`/help`, `/status`, `/perf` and `/settings` also work with remote control off. The settings commands need LOGSPY 1.2.0 or later.
 
 The answer goes only to the panel that asked.
 

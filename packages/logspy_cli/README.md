@@ -48,12 +48,15 @@ logspy errors u_82
 | `errors <device>` | Errors with stacks. |
 | `network <device>` | Requests. `--failed`, `--search`, `--follow`. |
 | `request <device> <id>` | One request in full. `--curl`. |
+| `diff <device> <idA> <idB>` | Compare two requests. |
+| `screenshot <device>` | A PNG of the app (needs `allowScreenshot: true`). `--out`. |
 | `wait <device>` | Until `--log`, `--request`, `--error` or `--route` happens. `--timeout`. |
 | `report <device>` | Markdown bug report. `--out`. |
 | `track on\|off <device...>` | Start or stop capture. `--all`, `--yes`. |
 | `record start\|save\|cancel <device>` | Record and upload. `save --note`. |
 | `actions <device>`, `run <device> <action>` | The app's own actions. |
 | `recordings list\|show\|download` | Uploaded recordings. |
+| `symbols list\|upload <file>` | Symbol maps on the server. `upload` needs `--project`, `--version` and `--platform`; `--format`. |
 | `settings get\|set\|reset\|schema\|history\|rollback\|push\|try` | [Server settings](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md): read, save, roll back, ask a device that is behind to read them again, or try a draft on one device. |
 | `issues [list]`, `issues show <id>` | Errors and failed requests the server stored (needs a server and apps newer than 1.2.0, and reports on). `--project`, `--status`, `--kind`, `--range`, `--search`, `--limit`, `--json`. |
 | `issues resolve\|ignore\|reopen <id...>` | Triage them. |
@@ -112,9 +115,19 @@ Text from devices is untrusted. Terminal control codes are removed before printi
 
 | Package | What it is |
 | --- | --- |
+| [`logspy_core`](https://pub.dev/packages/logspy_core) | Pure-Dart core client and secret scrubber, with no Flutter dependency. |
 | [`logspy`](https://pub.dev/packages/logspy) | Core SDK: console, errors, network, navigation, on-device viewer, and recordings. |
 | [`logspy_dio`](https://pub.dev/packages/logspy_dio) | Read-only Dio interceptor. |
 | [`logspy_talker`](https://pub.dev/packages/logspy_talker) | Sends Talker logs, errors, and HTTP entries to LOGSPY. |
+| [`logspy_logger`](https://pub.dev/packages/logspy_logger) | Adapter for `package:logger`. |
+| [`logspy_logging`](https://pub.dev/packages/logspy_logging) | Adapter for `package:logging`. |
+| [`logspy_bloc`](https://pub.dev/packages/logspy_bloc) | Read-only `BlocObserver` for Bloc. |
+| [`logspy_riverpod`](https://pub.dev/packages/logspy_riverpod) | Read-only `ProviderObserver` for Riverpod. |
+| [`logspy_graphql`](https://pub.dev/packages/logspy_graphql) | Read-only GraphQL `Link`. |
+| [`logspy_grpc`](https://pub.dev/packages/logspy_grpc) | Read-only gRPC `ClientInterceptor`. |
+| [`logspy_chopper`](https://pub.dev/packages/logspy_chopper) | Read-only Chopper interceptor. |
+| [`logspy_hive`](https://pub.dev/packages/logspy_hive) | Read-only storage provider for Hive boxes. |
+| [`logspy_drift`](https://pub.dev/packages/logspy_drift) | Read-only Drift query interceptor. |
 | [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | MCP server for Claude Code, Codex, and Cursor. |
 | [`logspy_cli`](https://pub.dev/packages/logspy_cli) | The `logspy` command line for terminals, scripts, and agents (this package). |
 
