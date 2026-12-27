@@ -315,6 +315,12 @@ The panel's element inspector and code runner are not available: Flutter draws t
 
 All packages share one version number and are released together.
 
+## MCP server on Glama
+
+[![LOGSPY MCP server on Glama](https://glama.ai/mcp/servers/alisinaee/logspy/badges/score.svg)](https://glama.ai/mcp/servers/alisinaee/logspy)
+
+The [Glama listing](https://glama.ai/mcp/servers/alisinaee/logspy) of [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) shows the server's tools and its quality score.
+
 ## Your data and security
 
 <p align="center">
