@@ -12,6 +12,8 @@ export interface LogSpyWebConfig extends Omit<LogSpyConfig, 'sdk'> {
   captureConsole?: boolean;
   captureErrors?: boolean;
   captureFetch?: boolean;
+  captureXhr?: boolean;
+  captureRoutes?: boolean;
   captureStorage?: boolean;
 }
 
@@ -167,7 +169,86 @@ export function initLogSpyWeb(config: LogSpyWebConfig): LogSpyWebHandle {
     });
   }
 
+  if (config.captureRoutes !== false && typeof window !== 'undefined' && typeof history !== 'undefined') {
+    const emitRoute = (op: 'push' | 'pop' | 'replace' | 'remove') => {
+      try {
+        client.route(op, 'page', location.pathname, location.pathname + location.search);
+      } catch {
+        // Never break host navigation.
+      }
+    };
+    const origPush = history.pushState.bind(history);
+    const origReplace = history.replaceState.bind(history);
+    history.pushState = (...args: Parameters<History['pushState']>) => {
+      origPush(...args);
+      emitRoute('push');
+    };
+    history.replaceState = (...args: Parameters<History['replaceState']>) => {
+      origReplace(...args);
+      emitRoute('replace');
+    };
+    const onPop = () => emitRoute('pop');
+    window.addEventListener('popstate', onPop);
+    cleanups.push(() => {
+      history.pushState = origPush;
+      history.replaceState = origReplace;
+      window.removeEventListener('popstate', onPop);
+    });
+  }
+
+  if (config.captureXhr !== false && typeof XMLHttpRequest !== 'undefined') {
+    const proto = XMLHttpRequest.prototype;
+    const origOpen = proto.open;
+    const origSend = proto.send;
+    const meta = new WeakMap<XMLHttpRequest, { id: string; method: string; url: string; start: number }>();
+
+    proto.open = function (method: string, url: string | URL, ...rest: unknown[]) {
+      meta.set(this, {
+        id: randomId(),
+        method: method.toUpperCase(),
+        url: String(url),
+        start: Date.now(),
+      });
+      return (origOpen as (...a: unknown[]) => void).apply(this, [method, url, ...rest]);
+    };
+    proto.send = function (body?: Document | XMLHttpRequestBodyInit | null) {
+      const info = meta.get(this);
+      if (info && !info.url.includes(config.server)) {
+        const done = () => {
+          const endTime = Date.now();
+          client.network({
+            id: info.id,
+            method: info.method,
+            url: info.url,
+            requestType: 'xhr',
+            requestHeader: [],
+            requestPayload: typeof body === 'string' ? body : null,
+            postData: null,
+            withCredentials: this.withCredentials,
+            status: this.status,
+            statusText: this.statusText,
+            readyState: 4,
+            response: null,
+            responseReason: null,
+            responseType: this.getResponseHeader?.('content-type') ?? '',
+            responseHeader: null,
+            startTime: info.start,
+            endTime,
+            costTime: endTime - info.start,
+          });
+        };
+        this.addEventListener('loadend', done, { once: true });
+      }
+      return origSend.call(this, body);
+    };
+    cleanups.push(() => {
+      proto.open = origOpen;
+      proto.send = origSend;
+    });
+  }
+
   client.start();
+  void client.refreshRemoteSettings();
 
   return {
     client,

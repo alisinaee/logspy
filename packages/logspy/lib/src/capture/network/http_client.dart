@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../../core/runtime.dart';
@@ -45,6 +47,30 @@ class LogSpyHttpClient extends http.BaseClient {
       body: body,
     );
     if (call == null) return _inner.send(request);
+    final runtime = LogSpyRuntime.instance;
+    final mock = (runtime != null && runtime.config.allowNetworkMock)
+        ? runtime.mocks.match(request.method, request.url)
+        : null;
+    if (mock != null) {
+      if (mock.delayMs > 0) {
+        await Future<void>.delayed(Duration(milliseconds: mock.delayMs));
+      }
+      if (mock.error != null) {
+        final err = http.ClientException(mock.error!, request.url);
+        call.fail(err);
+        throw err;
+      }
+      final bytes = utf8.encode(mock.body ?? '');
+      call
+        ..headers(status: mock.statusCode, statusText: 'Mocked', headers: mock.headers.entries)
+        ..complete(body: mock.body ?? '', status: mock.statusCode);
+      return http.StreamedResponse(
+        Stream.value(bytes),
+        mock.statusCode,
+        headers: mock.headers,
+        reasonPhrase: 'Mocked',
+      );
+    }
     final http.StreamedResponse response;
     try {
       // Claims only while [_inner] sends, so a client that never reaches

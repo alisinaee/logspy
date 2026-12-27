@@ -1,8 +1,17 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Circle, Save, X, Zap } from 'lucide-react';
+import { Camera, ChevronDown, Circle, Download, Save, X, Zap } from 'lucide-react';
 import { RecordingTime } from '@/components/device/RecordingTime';
 import { TrackingSwitch } from '@/components/device/TrackingSwitch';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,12 +25,18 @@ import { useDevice } from './device-context';
 export const DeviceToolbar = ({ row = false }: { row?: boolean }) => {
   const { t } = useTranslation();
   const device = useDevice();
+  const [shot, setShot] = useState<string | null>(null);
   if (!device) return null;
   const { control, tags, openSave } = device;
   const busy = control.busy === 'record';
   const recording = control.recordingSince !== null;
   const touch = row ? 'min-h-11 md:min-h-9' : '';
   const spinner = <Spinner className="size-4 motion-reduce:animate-none" />;
+
+  const handleScreenshot = async () => {
+    const dataUrl = await control.takeScreenshot();
+    if (dataUrl) setShot(dataUrl);
+  };
 
   return (
     <div
@@ -72,6 +87,17 @@ export const DeviceToolbar = ({ row = false }: { row?: boolean }) => {
           </Button>
         </>
       )}
+      <Button
+        variant="outline"
+        size={row ? 'icon-touch' : 'icon'}
+        className={row ? 'md:size-9' : ''}
+        disabled={!!control.busy}
+        aria-label={String(t('device.screenshot', { defaultValue: 'Screenshot' }))}
+        title={String(t('device.screenshot', { defaultValue: 'Screenshot' }))}
+        onClick={() => void handleScreenshot()}
+      >
+        <Camera />
+      </Button>
       {tags.actions.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -104,6 +130,37 @@ export const DeviceToolbar = ({ row = false }: { row?: boolean }) => {
           </DropdownMenuContent>
         </DropdownMenu>
       )}
+      <Dialog open={shot !== null} onOpenChange={(open) => !open && setShot(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Device screenshot</DialogTitle>
+            <DialogDescription>
+              Captured live from the device with LogSpyMask applied.
+            </DialogDescription>
+          </DialogHeader>
+          {shot && (
+            <div className="flex max-h-[65vh] items-center justify-center overflow-auto rounded border border-border bg-muted/30 p-2">
+              <img src={shot} alt="Device screenshot" className="max-h-[60vh] object-contain" />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShot(null)}>
+              Close
+            </Button>
+            {shot && (
+              <Button
+                nativeButton={false}
+                render={
+                  <a href={shot} download={`logspy-screenshot-${Date.now()}.png`} />
+                }
+              >
+                <Download />
+                Download PNG
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

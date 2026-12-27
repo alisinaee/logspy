@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:logspy_mcp/client.dart';
 
 import '../base.dart';
@@ -283,5 +286,137 @@ class RunCommand extends _OneDeviceCommand {
       _report(cli, result);
     }
     return unknown ? 2 : code;
+  }
+}
+
+class ScreenshotCommand extends LogspyCommand {
+  ScreenshotCommand(super.cli) {
+    argParser.addOption(
+      'out',
+      abbr: 'o',
+      help: 'Write the PNG to this path instead of printing the data URI.',
+    );
+    addJson();
+  }
+
+  @override
+  String get name => 'screenshot';
+
+  @override
+  String get description => 'Capture a PNG screenshot from a connected device.';
+
+  @override
+  List<Positional> get positionals => const [_device];
+
+  @override
+  List<int> get exitCodes => const [0, 1, 2, 3, 64];
+
+  @override
+  Future<int> execute() async {
+    final d = await cli.client.device(values.first);
+    final (result, code) = await _send(cli, d, '/screenshot');
+    final reply = '${result['reply']}';
+    final outPath = option('out');
+    if (code == 0 && outPath != null && outPath.isNotEmpty) {
+      const prefix = 'data:image/png;base64,';
+      if (!reply.startsWith(prefix)) {
+        cli.note('Device did not return a PNG screenshot: $reply');
+        return 1;
+      }
+      final bytes = base64Decode(reply.substring(prefix.length));
+      await File(outPath).writeAsBytes(bytes);
+      if (asJson) {
+        cli.json({
+          'address': d.address,
+          'ok': true,
+          'path': outPath,
+          'bytes': bytes.length,
+        });
+      } else {
+        cli.line('Saved screenshot (${bytes.length} bytes) to $outPath');
+      }
+      return 0;
+    }
+    if (asJson) {
+      cli.json(result);
+    } else {
+      _report(cli, result);
+    }
+    return code;
+  }
+}
+
+class DiffCommand extends LogspyCommand {
+  DiffCommand(super.cli);
+
+  @override
+  String get name => 'diff';
+
+  @override
+  String get description =>
+      'Compare two captured network requests from a device.';
+
+  @override
+  List<Positional> get positionals => const [
+    _device,
+    Positional('idA', 'First request id.'),
+    Positional('idB', 'Second request id.'),
+  ];
+
+  @override
+  List<int> get exitCodes => const [0, 1, 2, 3, 64];
+
+  @override
+  Future<int> execute() async {
+    final d = await cli.client.device(values[0]);
+    final idA = values[1];
+    final idB = values[2];
+    final session = await cli.client.connect(d.address);
+    final all = session.requests;
+    Map<String, Object?>? find(String id) {
+      for (final r in all) {
+        if ('${r['id']}' == id) return r;
+      }
+      for (final r in all) {
+        if ('${r['id']}'.startsWith(id)) return r;
+      }
+      return null;
+    }
+
+    final a = find(idA);
+    final b = find(idB);
+    if (a == null || b == null) {
+      cli.note('Could not find both request ids in cache.');
+      return 2;
+    }
+    void line(String label, Object? va, Object? vb) {
+      final sa = '${va ?? '-'}';
+      final sb = '${vb ?? '-'}';
+      if (sa == sb) {
+        cli.line('  $label: $sa (same)');
+      } else {
+        cli.line('  - $label (A): $sa');
+        cli.line('  + $label (B): $sb');
+      }
+    }
+
+    cli.line('Diff ${a['id']} vs ${b['id']}:');
+    line('method', a['method'], b['method']);
+    line('url', a['url'], b['url']);
+    line('status', a['status'], b['status']);
+    line('durationMs', a['costTime'], b['costTime']);
+    line(
+      'requestHeaders',
+      jsonEncode(a['requestHeader']),
+      jsonEncode(b['requestHeader']),
+    );
+    line(
+      'responseHeaders',
+      jsonEncode(a['responseHeader']),
+      jsonEncode(b['responseHeader']),
+    );
+    line('requestBody', a['requestPayload'], b['requestPayload']);
+    line('responseBody', a['response'], b['response']);
+    return 0;
   }
 }

@@ -465,7 +465,7 @@ func TestReportsUnwritableFolder(t *testing.T) {
 
 func TestReportsSettingsAlwaysListed(t *testing.T) {
 	r := newReportsTest(t, "")
-	const group = `"reports":{"errors":null,"requests":null,"breadcrumbs":null}`
+	const group = `"reports":{"errors":null,"requests":null,"autoScreenshot":null,"breadcrumbs":null}`
 	for _, target := range []string{settingsRoute, settingsRoute + "?project=any"} {
 		if rec := callRaw(r.e, http.MethodGet, target, r.auth, ""); !strings.Contains(rec.Body.String(), group) {
 			t.Errorf("%s: %s", target, rec.Body)

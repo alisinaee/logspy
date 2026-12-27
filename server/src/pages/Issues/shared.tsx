@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleAlert } from 'lucide-react';
+import { Camera, CircleAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -146,6 +146,12 @@ export const IssueLabels = ({ issue }: { issue: Issue }) => {
           {issue.status === 'resolved'
             ? t('reports.status.resolved', 'Resolved')
             : t('reports.status.ignored', 'Ignored')}
+        </Badge>
+      )}
+      {(issue.screenshots ?? 0) > 0 && (
+        <Badge variant="outline" className="gap-1 tabular-nums">
+          <Camera className="size-3" />
+          {issue.screenshots}
         </Badge>
       )}
       {issue.sample && (

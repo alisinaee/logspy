@@ -40,6 +40,7 @@ class LogSpyLogEntry {
     required this.source,
     this.tag,
     this.stackTrace,
+    this.sourceName,
   });
 
   /// Unique id, shared with the panel message.
@@ -56,6 +57,10 @@ class LogSpyLogEntry {
 
   /// Where it came from.
   final LogSpySource source;
+
+  /// Specific add-on name when logged through an integration (e.g. `logger`,
+  /// `logging`, `bloc`, `riverpod`, `talker`), or null.
+  final String? sourceName;
 
   /// Optional tag, for example a Talker key or logger name.
   final String? tag;

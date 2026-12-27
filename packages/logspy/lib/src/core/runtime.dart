@@ -10,7 +10,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../capture/console.dart';
 import '../capture/errors.dart';
 import '../capture/network/io_capture.dart';
+import '../capture/network/mock.dart';
 import '../capture/network/recorder.dart';
+import '../capture/performance.dart';
 import '../capture/storage.dart';
 import '../capture/system.dart';
 import '../format/scrubber.dart';
@@ -66,6 +68,7 @@ class LogSpyRuntime {
     console = ConsoleCapture(this);
     recorder = LogSpyRecorder(this);
     reporter = LogSpyReporter(this, _http, reportStore);
+    if (config.capture.performance) performance.start();
     socket = LogSpySocket(
       endpoints: endpoints,
       project: config.project,
@@ -98,6 +101,79 @@ class LogSpyRuntime {
 
   // The app's name, once the device facts are known.
   String? _appName;
+
+  /// Optional screenshot provider registered by `LogSpyOverlay`. Returns a
+  /// `data:image/png;base64,...` URI, or null when unavailable/blocked.
+  Future<String?> Function()? screenshotCapture;
+
+  /// Notifier incremented when the overlay should open the issue reporter sheet.
+  final ValueNotifier<int> openIssueReporterRequests = ValueNotifier<int>(0);
+
+  /// Optional title prefill consumed once by `IssueReportSheet`.
+  String? pendingIssueTitle;
+
+  /// Optional note prefill consumed once by `IssueReportSheet`.
+  String? pendingIssueNote;
+
+  /// Opens the on-device issue screenshot reporter sheet.
+  void openIssueReporter({String? title, String? note}) {
+    pendingIssueTitle = title;
+    pendingIssueNote = note;
+    openIssueReporterRequests.value++;
+  }
+
+  /// Captures a masked screenshot (when allowed) and uploads a manual issue report.
+  Future<LogSpyIssueReportResult> reportIssue({
+    required String title,
+    String? note,
+    String severity = 'medium',
+    String? screenshotDataUrl,
+    String? screenshotCaption,
+    bool includeScreenshot = true,
+    bool includeBreadcrumbs = true,
+  }) async {
+    String? shot = screenshotDataUrl;
+    if (shot == null && includeScreenshot && config.allowScreenshot) {
+      shot = await takeScreenshot();
+    }
+    return reporter.submitManualReport(
+      title: title,
+      note: note,
+      severity: severity,
+      screenshotDataUrl: shot,
+      screenshotCaption: screenshotCaption,
+      includeBreadcrumbs: includeBreadcrumbs,
+    );
+  }
+
+  /// Frame timings, jank, startup marks, and memory RSS tracker.
+  final PerformanceCapture performance = PerformanceCapture();
+
+  /// Opt-in mock / fault-injection rule registry. Active only when
+  /// `config.allowNetworkMock` is true.
+  final LogSpyMockRegistry mocks = LogSpyMockRegistry();
+
+  /// Captures a PNG screenshot when allowed and not paused.
+  Future<String?> takeScreenshot() async {
+    if (!config.allowScreenshot || paused) return null;
+    final fn = screenshotCapture;
+    if (fn == null) return null;
+    return fn();
+  }
+
+  /// Handles a shake signal from the host app.
+  void triggerShake() {
+    final cb = look.onShake;
+    if (cb != null) {
+      safely(cb);
+      return;
+    }
+    if (look.reportIssueOnShake) {
+      openIssueReporter();
+      return;
+    }
+    if (look.openOnShake) openViewerRequests.value++;
+  }
 
   // The label in the panel's device list.
   String get _title => _remoteSettings.tracking.title ?? config.title ?? _appName ?? _unnamed;
@@ -275,6 +351,7 @@ class LogSpyRuntime {
       if (s.theme.colors.isNotEmpty) 'theme.colors (${s.theme.colors.length})',
       if (s.reports.errors != null) 'reports.errors=${s.reports.errors}',
       if (s.reports.requests != null) 'reports.requests=${s.reports.requests}',
+      if (s.reports.autoScreenshot != null) 'reports.autoScreenshot=${s.reports.autoScreenshot}',
       if (s.reports.breadcrumbs != null) 'reports.breadcrumbs=${s.reports.breadcrumbs}',
       if (s.strings.textDirection != null) 'strings.textDirection=${s.strings.textDirection!.name}',
       if (s.strings.overrides.isNotEmpty) 'strings.overrides (${s.strings.overrides.length})',
@@ -321,6 +398,7 @@ class LogSpyRuntime {
     final settings = await LogSpyRemoteSettings.fetch(
       _http,
       endpoints.settings(project: config.project),
+      ingestKey: config.ingestKey,
     );
     if (_disposed) return;
     if (settings != null) {
@@ -665,6 +743,7 @@ class LogSpyRuntime {
 
   void _uninstall() {
     _disposed = true;
+    performance.dispose();
     _readyTimer?.cancel();
     _draftTimer?.cancel();
     _reloadTimer?.cancel();
@@ -951,6 +1030,7 @@ class LogSpyRuntime {
     String? page,
     bool ignorePause = false,
     String? errorType,
+    String? sourceName,
   }) {
     // What the app's console redactor logs would come back to it.
     if (LogSpyScrubber.busy) return;
@@ -978,6 +1058,7 @@ class LogSpyRuntime {
         level: level,
         text: text,
         source: source,
+        sourceName: sourceName,
         tag: safeTag,
         stackTrace: stack,
       );

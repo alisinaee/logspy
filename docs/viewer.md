@@ -35,7 +35,7 @@ To hide the button and open the viewer from your own menu, set `showFloatingButt
 | View logs | Opens the viewer. |
 | View 3 new errors | Opens the viewer on the Errors tab. With no new errors it says `View 3 errors`. Only when errors are kept and the tab is there. |
 | Settings | What the device keeps (below). |
-| Upload logs | Opens the upload sheet. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
+| Upload logs | Sends the latest logs to your server with a note, for the team to replay. Needs a server. Disabled with "(nothing yet)" until there is something to upload. See [Recordings](recordings.md). |
 | Start recording | Starts a recording. While it runs, the sheet shows its time with Save and Cancel, and the floating button shows a red ring. |
 | Actions | The actions the app added with `LogSpy.addAction`. Tap one to run it. |
 | Logs from the last run | Upload or discard what the previous run left. Only with `keepLastRun`. |
