@@ -1931,7 +1931,7 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
 | **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
-| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Tokens can be created, listed and revoked, but the server does not accept them for sign-in or API calls yet. `LOGSPY_USERS` only sets `multiUserEnabled` in the `whoami` answer; its users and roles cannot sign in. |
+| **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Scripts can [use a token](#use-a-token) with a server newer than 1.5.0. `LOGSPY_USERS` only sets a flag. |
 | **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
 | **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |
 
@@ -2141,6 +2141,44 @@ curl -s "$SERVER/api/v1/settings" -H "Authorization: Bearer $TOKEN" \
 After a save the server sends `{"type": "settings", "data": {"version": N}}` to the connected rooms; see the [protocol](protocol.md#settings-changed). The older `/api/v1/privacy-policy` request still works and reads and writes the global privacy values.
 
 See also: [LOGSPY Lab](lab.md), [Settings reference](settings-reference.md), [Command line](cli.md), [AI agents](agents.md) and [Security and privacy](security.md).
+
+## Use a token
+
+This needs a server newer than 1.5.0. Up to 1.5.0 you can make tokens, but the server does not accept them.
+
+Make a token in **Tokens & audit**. It starts with `lspy_` and is shown once. Send it like a login token:
+
+```bash
+curl -s "$SERVER/api/v1/reports/issues" -H "Authorization: Bearer $LOGSPY_TOKEN"
+```
+
+| Scope | What it allows |
+| --- | --- |
+| `read` | Read rooms, recordings, issues, settings and their history, symbols and server health. |
+| `symbols` | List, upload and delete symbol files. |
+| `control` | Change issue status, merge issues, and write notes, labels and screenshots. |
+| `admin` | Everything above. Also delete issues and recordings, prune recordings, change settings and privacy rules, read and change webhooks, and read the audit log and the token list. |
+
+The role of the token limits its scopes, whatever scopes it has:
+
+| Role | Scopes it can use |
+| --- | --- |
+| `viewer` | `read` |
+| `developer` | `read`, `control`, `symbols` |
+| `admin` | All. The `admin` scope counts only for this role. |
+
+- Tokens need a panel password. Without one the server is open and ignores them.
+- A token cannot create or revoke tokens. Only the password login can.
+- Successful changes made with a token are in the audit log as `token:<name>`.
+- The CLI and the MCP server do not use tokens. They still log in with `LOGSPY_PASSWORD`.
+- `LOGSPY_USERS` only sets a flag. It adds no logins.
+
+| Status and code | Meaning |
+| --- | --- |
+| `401 API_TOKEN_INVALID` | The token is unknown or revoked, or the server cannot read its tokens file. |
+| `401 API_TOKEN_EXPIRED` | The token has expired. |
+| `403 API_TOKEN_SCOPE` | The token lacks the scope, or its role does not allow it. |
+| `403 API_TOKEN_NOT_ALLOWED` | No token can do this. Log in with the password. |
 
 # docs/reports.md
 
