@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: widened `web_socket_channel` (`>=2.4.0 <4.0.0`) and `http` (`>=1.0.0 <2.0.0`) constraints ([#88](https://github.com/alisinaee/logspy/issues/88)).
+
+## 1.4.0 - 2026-12-26
+
 - Added: multi-SDK recognition for `logspy-js`, `logspy-rn`, `logspy-swift`, `logspy-android`, and `ipados` room names in `osOf`, `sdkOf`, and `remoteControl`.
 
 ## 1.3.0 - 2026-12-25

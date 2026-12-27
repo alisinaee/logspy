@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="480" viewBox="0 0 880 480" role="img" aria-label="Upload from the phone, replay in the panel: after a bug the tester taps the LS button, Upload logs, writes a note and uploads to your server; after a crash, with keepLastRun, the last run is uploaded on the next start; later the team opens the recording in the web panel, even with the phone off, and plays it step by step on the flow map with Sync to step">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#110F1A"/>
+      <stop offset="100%" stop-color="#0B0A10"/>
+    </linearGradient>
+    <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#A78BFA"/>
+    </marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#94A3B8"/>
+    </marker>
+    <style>
+      .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif}
+      .mono{font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+      .title{fill:#F4F4F5;font-size:17px;font-weight:700}
+      .sub{fill:#A1A1AA;font-size:11.5px}
+      .h{fill:#F4F4F5;font-size:12.5px;font-weight:700}
+      .lbl{fill:#E4E4E7;font-size:10.5px;font-weight:600}
+      .muted{fill:#A1A1AA;font-size:9.8px}
+      .card{fill:#16141F;stroke:#2E2A40;stroke-width:1.25}
+      .step{fill:#1E1A2D;stroke:#352F4D;stroke-width:1}
+    </style>
+  </defs>
+
+  <rect width="880" height="480" rx="18" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="878.5" height="478.5" rx="17.25" fill="none" stroke="#2A2540" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <rect x="24" y="20" width="120" height="22" rx="11" fill="#231B3D" stroke="#7C3AED" stroke-width="1"/>
+  <text class="sans" x="84" y="34.5" text-anchor="middle" fill="#C4B5FD" font-size="9.5" font-weight="700" letter-spacing="0.7">RECORDINGS</text>
+  <text class="sans title" x="156" y="36">Upload From the Phone, Replay in the Panel</text>
+  <text class="sans sub" x="24" y="59">A tester sends the logs after the bug. The team reads and replays them later, with no panel open at the time.</text>
+
+  <rect class="card" x="24" y="76" width="276" height="384" rx="13"/>
+  <rect class="card" x="344" y="76" width="192" height="384" rx="13"/>
+  <rect class="card" x="580" y="76" width="276" height="384" rx="13"/>
+  <text class="sans h" x="40" y="101">1. On the Phone</text>
+  <text class="sans h" x="360" y="101">2. Your Server</text>
+  <text class="sans h" x="596" y="101">3. Web Panel, Later</text>
+  <text class="sans muted" x="40" y="117">No cable. Nothing to start before the bug.</text>
+  <text class="sans muted" x="360" y="117">LOGSPY_SERVER</text>
+  <text class="sans muted" x="596" y="117">Anyone on the team, in a browser</text>
+  <rect x="40" y="128" width="244" height="46" rx="9" fill="#1E1A2D" stroke="#352F4D" stroke-width="1.2"/>
+  <text class="sans" x="52" y="147" fill="#F4F4F5" font-size="11.5" font-weight="700">The bug happens</text>
+  <text class="sans muted" x="52" y="164">The phone already has its latest logs</text>
+  <path d="M162 174 V188" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <rect x="40" y="192" width="244" height="46" rx="9" fill="#1E1733" stroke="#7C3AED" stroke-width="1.2"/>
+  <text class="sans" x="52" y="211" fill="#C4B5FD" font-size="11.5" font-weight="700">LS button → Upload logs</text>
+  <text class="sans muted" x="52" y="228">Opens the upload sheet</text>
+  <path d="M162 238 V252" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <rect x="40" y="256" width="244" height="46" rx="9" fill="#1E1733" stroke="#7C3AED" stroke-width="1.2"/>
+  <text class="sans" x="52" y="275" fill="#C4B5FD" font-size="11.5" font-weight="700">Write a note → Upload</text>
+  <text class="sans muted" x="52" y="292">The note is required; edit the title</text>
+  <text class="sans" x="40" y="329" fill="#FDA4AF" font-size="9.8" font-weight="700" letter-spacing="0.7">OR, AFTER A CRASH  (keepLastRun: true)</text>
+  <rect x="40" y="338" width="244" height="46" rx="9" fill="#29131B" stroke="#F43F5E" stroke-width="1.2"/>
+  <text class="sans" x="52" y="357" fill="#FDA4AF" font-size="11.5" font-weight="700">Start the app again</text>
+  <text class="sans muted" x="52" y="374">The end of the last run was kept</text>
+  <path d="M162 384 V398" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <rect x="40" y="402" width="244" height="46" rx="9" fill="#29131B" stroke="#F43F5E" stroke-width="1.2"/>
+  <text class="sans" x="52" y="421" fill="#FDA4AF" font-size="11.5" font-weight="700">Logs from the last run → Upload</text>
+  <text class="sans muted" x="52" y="438">In the LOGSPY sheet</text>
+  <rect x="360" y="192" width="160" height="110" rx="9" fill="#0F1F2E" stroke="#0EA5E9" stroke-width="1.2"/>
+  <text class="sans" x="372" y="211" fill="#7DD3FC" font-size="11.5" font-weight="700">Recordings</text>
+  <text class="sans muted" x="372" y="228">Title and note</text>
+  <text class="sans muted" x="372" y="243">Console, requests,</text>
+  <text class="sans muted" x="372" y="258">routes, system</text>
+  <text class="sans muted" x="372" y="273">Kept on your server</text>
+  <rect x="360" y="338" width="160" height="110" rx="9" fill="#0F241E" stroke="#10B981" stroke-width="1.2"/>
+  <text class="sans" x="372" y="357" fill="#6EE7B7" font-size="11.5" font-weight="700">Phone can be off</text>
+  <text class="sans muted" x="372" y="374">The upload is on the</text>
+  <text class="sans muted" x="372" y="389">server now. Replay it</text>
+  <text class="sans muted" x="372" y="404">today or next week.</text>
+  <rect x="596" y="128" width="244" height="46" rx="9" fill="#1E1A2D" stroke="#352F4D" stroke-width="1.2"/>
+  <text class="sans" x="608" y="147" fill="#F4F4F5" font-size="11.5" font-weight="700">Recordings → Open</text>
+  <text class="sans muted" x="608" y="164">Listed with its title and note</text>
+  <path d="M718 174 V188" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <rect x="596" y="192" width="244" height="62" rx="9" fill="#1E1A2D" stroke="#352F4D" stroke-width="1.2"/>
+  <text class="sans" x="608" y="211" fill="#F4F4F5" font-size="11.5" font-weight="700">Read what happened</text>
+  <text class="sans muted" x="608" y="228">Console · Network · Routes · System</text>
+  <text class="sans muted" x="608" y="243">Errors with their stack traces</text>
+  <path d="M718 254 V268" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <rect x="596" y="272" width="244" height="78" rx="9" fill="#1E1733" stroke="#7C3AED" stroke-width="1.2"/>
+  <text class="sans" x="608" y="291" fill="#C4B5FD" font-size="11.5" font-weight="700">Play, step by step</text>
+  <text class="sans muted" x="608" y="308">Follow it on the flow map (Routes)</text>
+  <text class="sans muted" x="608" y="323">Previous / next step · 0.5× to 4×</text>
+  <text class="sans muted" x="608" y="338">Flow map: server 1.4.0 or newer</text>
+  <path d="M718 350 V364" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <rect x="596" y="368" width="244" height="62" rx="9" fill="#0F241E" stroke="#10B981" stroke-width="1.2"/>
+  <text class="sans" x="608" y="387" fill="#6EE7B7" font-size="11.5" font-weight="700">Sync to step</text>
+  <text class="sans muted" x="608" y="404">Console and Network show only</text>
+  <text class="sans muted" x="608" y="419">what happened up to that step</text>
+  <path d="M284 279 H354" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+  <path d="M284 425 H320 V235 H354" stroke="#A78BFA" stroke-width="1.8" stroke-dasharray="5 3.5" fill="none" marker-end="url(#arrV)"/>
+  <path d="M520 215 H590" stroke="#A78BFA" stroke-width="1.8" fill="none" marker-end="url(#arrV)"/>
+</svg>
