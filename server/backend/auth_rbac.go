@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -141,7 +142,16 @@ type rbacStore struct {
 	tokens []apiTokenRecord
 	audit  []auditEntry
 	loaded bool
+	// tokensErr is set when the tokens file cannot be parsed. Then no token is
+	// accepted and the file is not written.
+	tokensErr error
 }
+
+var (
+	errTokenUnknown  = errors.New("unknown API token")
+	errTokenExpired  = errors.New("expired API token")
+	errTokensStorage = errors.New("could not read or save the tokens file")
+)
 
 func newRBACStore(tokensPath, auditPath string) *rbacStore {
 	return &rbacStore{
@@ -156,7 +166,10 @@ func (s *rbacStore) loadLocked() error {
 		return nil
 	}
 	if data, err := os.ReadFile(s.tokensPath); err == nil {
-		_ = json.Unmarshal(data, &s.tokens)
+		if err := json.Unmarshal(data, &s.tokens); err != nil {
+			s.tokens = nil
+			s.tokensErr = fmt.Errorf("%w: %v", errTokensStorage, err)
+		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -226,7 +239,7 @@ func (s *rbacStore) createToken(name, role string, scopes []string, expiresInDay
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.loadLocked(); err != nil {
+	if err := s.loadTokensLocked(); err != nil {
 		return apiTokenPublicView{}, "", err
 	}
 	if len(s.tokens) >= maxApiTokens {
@@ -242,39 +255,56 @@ func (s *rbacStore) createToken(name, role string, scopes []string, expiresInDay
 		CreatedAt: nowMs,
 		ExpiresAt: expMs,
 	}
-	s.tokens = append(s.tokens, rec)
-	if err := writeJSONAtomic(s.tokensPath, s.tokens); err != nil {
+	if err := s.saveTokensLocked(append(s.tokens[:len(s.tokens):len(s.tokens)], rec)); err != nil {
 		return apiTokenPublicView{}, "", err
 	}
 	return rec.publicView(), raw, nil
 }
 
-func (s *rbacStore) revokeToken(id string) bool {
+// loadTokensLocked is loadLocked for work that needs the tokens.
+func (s *rbacStore) loadTokensLocked() error {
+	if err := s.loadLocked(); err != nil {
+		return fmt.Errorf("%w: %v", errTokensStorage, err)
+	}
+	return s.tokensErr
+}
+
+// saveTokensLocked writes the file first, so memory and file stay the same.
+func (s *rbacStore) saveTokensLocked(tokens []apiTokenRecord) error {
+	if err := writeJSONAtomic(s.tokensPath, tokens); err != nil {
+		return fmt.Errorf("%w: %v", errTokensStorage, err)
+	}
+	s.tokens = tokens
+	return nil
+}
+
+// revokeToken reports whether the token was found.
+func (s *rbacStore) revokeToken(id string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.loadLocked(); err != nil {
-		return false
+	if err := s.loadTokensLocked(); err != nil {
+		return false, err
 	}
 	for i := range s.tokens {
 		if s.tokens[i].ID == id {
-			s.tokens = append(s.tokens[:i], s.tokens[i+1:]...)
-			_ = writeJSONAtomic(s.tokensPath, s.tokens)
-			return true
+			rest := append(append([]apiTokenRecord{}, s.tokens[:i]...), s.tokens[i+1:]...)
+			return true, s.saveTokensLocked(rest)
 		}
 	}
-	return false
+	return false, nil
 }
 
-func (s *rbacStore) verifyToken(raw, requiredScope string) (apiTokenRecord, bool) {
+// lookupToken finds the record of a raw token. It does not check scopes.
+func (s *rbacStore) lookupToken(raw string) (apiTokenRecord, error) {
 	if raw == "" {
-		return apiTokenRecord{}, false
+		return apiTokenRecord{}, errTokenUnknown
 	}
 	gotHash := hashToken(raw)
 	nowMs := s.now().UnixMilli()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.loadLocked(); err != nil {
-		return apiTokenRecord{}, false
+	if err := s.loadTokensLocked(); err != nil {
+		return apiTokenRecord{}, err
 	}
 	for i := range s.tokens {
 		tok := &s.tokens[i]
@@ -282,30 +312,26 @@ func (s *rbacStore) verifyToken(raw, requiredScope string) (apiTokenRecord, bool
 			continue
 		}
 		if tok.ExpiresAt > 0 && nowMs > tok.ExpiresAt {
-			return apiTokenRecord{}, false
-		}
-		if requiredScope != "" {
-			ok := false
-			for _, sc := range tok.Scopes {
-				if sc == requiredScope || sc == "admin" {
-					ok = true
-					break
-				}
-			}
-			if !ok {
-				return apiTokenRecord{}, false
-			}
+			return apiTokenRecord{}, errTokenExpired
 		}
 		tok.LastUsedAt = nowMs
-		return *tok, true
+		return *tok, nil
 	}
-	return apiTokenRecord{}, false
+	return apiTokenRecord{}, errTokenUnknown
+}
+
+func (s *rbacStore) verifyToken(raw, requiredScope string) (apiTokenRecord, bool) {
+	rec, err := s.lookupToken(raw)
+	if err != nil || (requiredScope != "" && !tokenAllows(rec, requiredScope)) {
+		return apiTokenRecord{}, false
+	}
+	return rec, true
 }
 
 func (s *rbacStore) listTokens() ([]apiTokenPublicView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.loadLocked(); err != nil {
+	if err := s.loadTokensLocked(); err != nil {
 		return nil, err
 	}
 	out := make([]apiTokenPublicView, 0, len(s.tokens))
@@ -357,9 +383,13 @@ func registerRBAC(e *echo.Echo, cfg *config.Config, store *rbacStore) {
 	users := parseUsersEnv(os.Getenv("LOGSPY_USERS"))
 
 	e.GET(authWhoamiRoute, func(c echo.Context) error {
+		actor, role := "admin", "admin"
+		if rec, ok := c.Get(apiTokenContextKey).(apiTokenRecord); ok {
+			actor, role = rec.Name, rec.Role
+		}
 		return c.JSON(http.StatusOK, common.NewSuccessResponse(map[string]any{
-			"actor":            "admin",
-			"role":             "admin",
+			"actor":            actor,
+			"role":             role,
 			"multiUserEnabled": len(users) > 0,
 		}))
 	}, readAuth)
@@ -390,6 +420,10 @@ func registerRBAC(e *echo.Echo, cfg *config.Config, store *rbacStore) {
 			return settingsError(c, http.StatusBadRequest, "INVALID_TOKEN", "Invalid JSON")
 		}
 		view, raw, err := store.createToken(in.Name, in.Role, in.Scopes, in.ExpiresInDays)
+		if errors.Is(err, errTokensStorage) {
+			c.Logger().Errorf("tokens: %v", err)
+			return settingsError(c, http.StatusInternalServerError, "TOKENS_NOT_SAVED", "Could not save tokens")
+		}
 		if err != nil {
 			return settingsError(c, http.StatusBadRequest, "INVALID_TOKEN", err.Error())
 		}
@@ -402,7 +436,12 @@ func registerRBAC(e *echo.Echo, cfg *config.Config, store *rbacStore) {
 
 	e.DELETE(tokensRoute+"/:id", func(c echo.Context) error {
 		id := c.Param("id")
-		if !store.revokeToken(id) {
+		found, err := store.revokeToken(id)
+		if err != nil {
+			c.Logger().Errorf("tokens: %v", err)
+			return settingsError(c, http.StatusInternalServerError, "TOKENS_NOT_SAVED", "Could not revoke the token")
+		}
+		if !found {
 			return settingsError(c, http.StatusNotFound, "TOKEN_NOT_FOUND", "Token not found")
 		}
 		store.recordAudit("admin", "admin", "token.revoke", id, "")

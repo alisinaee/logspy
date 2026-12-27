@@ -33,7 +33,7 @@ func TestRBACTokensAndAudit(t *testing.T) {
 		t.Fatalf("unexpected audit entries: %+v err=%v", entries, err)
 	}
 
-	if !store.revokeToken(view.ID) {
+	if found, err := store.revokeToken(view.ID); !found || err != nil {
 		t.Fatal("expected revoke to succeed")
 	}
 	if _, ok := store.verifyToken(raw, "read"); ok {
