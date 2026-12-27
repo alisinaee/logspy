@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: on phones and desktop, a Chopper request no longer shows as two rows, and its row has the full URL.
+
 ## 1.5.0 - 2026-12-27
 
 First published with LOGSPY 1.5.0; it shares the version of the other LOGSPY packages.
