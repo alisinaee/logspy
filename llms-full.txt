@@ -924,21 +924,20 @@ The response you get back keeps what the inner client's response had: the final 
 
 ### Chopper
 
-Use `logspy_chopper`:
-
-```bash
-flutter pub add logspy_chopper
-```
+Chopper takes an `http.Client`. Pass `LogSpyHttpClient()` to `ChopperClient` so requests are recorded on every platform, including web and request bodies, without duplicates:
 
 ```dart
 import 'package:chopper/chopper.dart';
-import 'package:logspy_chopper/logspy_chopper.dart';
+import 'package:logspy/logspy.dart';
 
 final chopper = ChopperClient(
-  baseUrl: Uri.parse('https://api.example.com'),
-  interceptors: [const LogSpyChopperInterceptor()],
+  baseUrl: Uri.parse(baseUrl),
+  client: LogSpyHttpClient(),
+  services: [UserService.create()],
 );
 ```
+
+In logspy_chopper 1.5.0 the interceptor lists each request twice on phones and desktop, so use `LogSpyHttpClient` until the next version.
 
 ### GraphQL
 
