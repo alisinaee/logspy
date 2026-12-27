@@ -30,7 +30,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	err = container.Invoke(func(e *echo.Echo, cfg *config.Config, rooms *room.RemoteRpcRoomManager, rpcs *rpc.RpcManager) {
+	setup := func(e *echo.Echo, cfg *config.Config, rooms *room.RemoteRpcRoomManager, rpcs *rpc.RpcManager) {
 		store := newSettingsStore(settingsFile, settingsHistoryFile, privacyPolicyFile)
 		store.hub = roomHub{rooms, rpcs}
 		ingest := loadIngestAuth()
@@ -65,7 +65,8 @@ func main() {
 		registerSymbols(e, cfg, symbols)
 		registerRBAC(e, cfg, rbac)
 		registerAdminSystem(e, cfg, rooms)
-	})
+	}
+	err = startWithFreePort(func() error { return container.Invoke(setup) }, startRetryWait)
 	if err != nil {
 		log.Fatal(err)
 	}
