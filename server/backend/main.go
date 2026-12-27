@@ -30,46 +30,49 @@ func main() {
 		log.Fatal(err)
 	}
 
-	setup := func(e *echo.Echo, cfg *config.Config, rooms *room.RemoteRpcRoomManager, rpcs *rpc.RpcManager) {
-		store := newSettingsStore(settingsFile, settingsHistoryFile, privacyPolicyFile)
-		store.hub = roomHub{rooms, rpcs}
-		ingest := loadIngestAuth()
-		trust := loadProxyTrust()
-		webhooks := newWebhookManager(webhooksFile)
-		webhooks.start()
-		symbols := newSymbolStore(symbolsDir)
-		rbac := newRBACStore(tokensFile, auditFile)
-
-		e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
-			return func(c echo.Context) error {
-				err := next(c)
-				req := c.Request()
-				if err == nil && req.Method == http.MethodPost &&
-					strings.HasSuffix(req.URL.Path, "/api/v1/log/upload") &&
-					c.Response().Status >= 200 && c.Response().Status < 300 {
-					q := req.URL.Query()
-					webhooks.emitRecording(recordingAlert{
-						Project: q.Get("project"),
-						Title:   q.Get("title"),
-						Remark:  q.Get("remark"),
-					})
-				}
-				return err
-			}
-		})
-
-		registerSettingsWithIngest(e, cfg, store, ingest)
-		registerPrivacyPolicyWithStore(e, cfg, store)
-		registerReportsWithDeps(e, cfg, store, newReportStore(reportsFile, reportKeepDays()), ingest, trust, webhooks, symbols)
-		registerWebhooks(e, cfg, webhooks)
-		registerSymbols(e, cfg, symbols)
-		registerRBAC(e, cfg, rbac)
-		registerAdminSystem(e, cfg, rooms)
-	}
-	err = startWithFreePort(func() error { return container.Invoke(setup) }, startRetryWait)
+	err = startWithFreePort(func() error { return container.Invoke(setupServer) }, startRetryWait)
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	serve.Run()
+}
+
+// setupServer adds the LogSpy middleware and routes to the upstream server.
+func setupServer(e *echo.Echo, cfg *config.Config, rooms *room.RemoteRpcRoomManager, rpcs *rpc.RpcManager) {
+	store := newSettingsStore(settingsFile, settingsHistoryFile, privacyPolicyFile)
+	store.hub = roomHub{rooms, rpcs}
+	ingest := loadIngestAuth()
+	trust := loadProxyTrust()
+	webhooks := newWebhookManager(webhooksFile)
+	webhooks.start()
+	symbols := newSymbolStore(symbolsDir)
+	rbac := newRBACStore(tokensFile, auditFile)
+	e.Use(tokenAuth(cfg, rbac))
+
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			err := next(c)
+			req := c.Request()
+			if err == nil && req.Method == http.MethodPost &&
+				strings.HasSuffix(req.URL.Path, "/api/v1/log/upload") &&
+				c.Response().Status >= 200 && c.Response().Status < 300 {
+				q := req.URL.Query()
+				webhooks.emitRecording(recordingAlert{
+					Project: q.Get("project"),
+					Title:   q.Get("title"),
+					Remark:  q.Get("remark"),
+				})
+			}
+			return err
+		}
+	})
+
+	registerSettingsWithIngest(e, cfg, store, ingest)
+	registerPrivacyPolicyWithStore(e, cfg, store)
+	registerReportsWithDeps(e, cfg, store, newReportStore(reportsFile, reportKeepDays()), ingest, trust, webhooks, symbols)
+	registerWebhooks(e, cfg, webhooks)
+	registerSymbols(e, cfg, symbols)
+	registerRBAC(e, cfg, rbac)
+	registerAdminSystem(e, cfg, rooms)
 }
