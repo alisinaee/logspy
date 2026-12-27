@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 - 2026-12-27
 
-First published after LOGSPY 1.4.0; it shares the version of the other LOGSPY packages.
+First published with LOGSPY 1.5.0; it shares the version of the other LOGSPY packages.
 
 - Initial release.

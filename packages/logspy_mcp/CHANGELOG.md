@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 - 2026-12-27
 
 - Fixed: widened `web_socket_channel` (`>=2.4.0 <4.0.0`) and `http` (`>=1.0.0 <2.0.0`) constraints ([#88](https://github.com/alisinaee/logspy/issues/88)).
 
