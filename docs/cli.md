@@ -58,6 +58,8 @@ logspy request u_82 <id> --curl        # one request as cURL
 logspy routes u_82                     # the screens the user went through
 logspy storage u_82
 logspy system u_82
+logspy diff u_82 <idA> <idB>            # compare two requests
+logspy screenshot u_82 --out shot.png  # needs allowScreenshot: true
 ```
 
 ## Control
@@ -72,6 +74,15 @@ logspy run u_82 "Clear cache"
 ```
 
 These need LOGSPY 1.1.0 or later in the app. In `logspy devices`, `old sdk` means the app has an older version, and `no remote` means it turned remote control off. See [Track, record and act](remote-control.md).
+
+## Symbol maps
+
+```bash
+logspy symbols list
+logspy symbols upload map.json --project my-app --version 1.2.3 --platform web
+```
+
+`--format` is `sourcemap` (default) or `dart-symbols`.
 
 ## Wait for a bug
 

@@ -122,7 +122,7 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `get_issue` | `id`, `range?` | Stack, request and what happened before. |
 | `simulate_settings` | `scenario?`, `draft?`, `app?`, `text?`, `url?`, `method?`, `body?`, `headers?`, `secrets?`, `compare_with_server?` | Runs [LOGSPY Lab](lab.md) on built-in scenarios or your own sample. |
 
-With `--allow-control` there are nine more:
+With `--allow-control` there are ten more:
 
 | Tool | Input | Does |
 | ---- | ----- | ---- |
@@ -131,8 +131,11 @@ With `--allow-control` there are nine more:
 | `save_recording` | `address`, `note` | Uploads it. |
 | `cancel_recording` | `address` | Ends it without uploading. |
 | `run_action` | `address`, `name` | Runs one of the app's actions. |
+| `set_issue_status` | `ids`, `status` | Resolves, ignores or reopens issues. |
 | `update_settings` | `overrides`, `project?`, `note?` | Saves [server settings](admin-panel.md) for every device (requires `AUTH_PASSWORD`). |
 | `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without saving them. |
+| `push_settings` | `address` | Tells a device to read the settings again. |
+| `take_screenshot` | `address` | A PNG screenshot of the app. Needs `allowScreenshot: true`. |
 | `push_settings` | `address` | Asks a device that is behind to read the settings again (`/settings reload`). |
 | `set_issue_status` | `ids`, `status` | Marks issues `open`, `resolved` or `ignored`. |
 

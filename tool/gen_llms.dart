@@ -16,11 +16,21 @@ const _summary = 'Remote debugging for Flutter: console, errors, network calls '
     'and navigation from any device, live in your browser.';
 
 const _packages = <(String, String)>[
+  ('logspy_core', 'Pure-Dart core client and secret scrubber, with no Flutter dependency.'),
   ('logspy', 'The SDK. Console, errors, network, navigation, viewer, recordings.'),
   ('logspy_dio', 'A read-only Dio interceptor.'),
   ('logspy_talker', 'Sends Talker logs to LOGSPY and keeps your Talker setup.'),
-  ('logspy_cli', 'The logspy command: read and control devices from a terminal.'),
+  ('logspy_logger', 'Adapter for package:logger.'),
+  ('logspy_logging', 'Adapter for package:logging.'),
+  ('logspy_bloc', 'Read-only BlocObserver for Bloc.'),
+  ('logspy_riverpod', 'Read-only ProviderObserver for Riverpod.'),
+  ('logspy_graphql', 'Read-only GraphQL Link.'),
+  ('logspy_grpc', 'Read-only gRPC ClientInterceptor.'),
+  ('logspy_chopper', 'Read-only Chopper interceptor.'),
+  ('logspy_hive', 'Read-only storage provider for Hive boxes.'),
+  ('logspy_drift', 'Read-only Drift query interceptor.'),
   ('logspy_mcp', 'An MCP server so AI agents can read, and if allowed control, a device.'),
+  ('logspy_cli', 'The logspy command: read and control devices from a terminal.'),
 ];
 
 const _optional = <(String, String)>[

@@ -16,6 +16,8 @@ Only when LOGSPY is on, and only to the server you configured:
 - `SharedPreferences` values, when the panel opens the Storage view, with secrets hidden. Keys that start with `logspy.` are left out.
 - Device facts: device and OS names and versions, app name and version, screen size and locale.
 - A recording, when a person saves one on the device, in the panel, from the command line or through an agent. It holds console lines and finished requests.
+- Screenshots, only with `allowScreenshot: true` (off by default): on `/screenshot`, in an issue report a person sends, and with error reports when the `reports.autoScreenshot` setting is on. Text rules do not apply to pictures; wrap private widgets in `LogSpyMask`.
+- Performance data (frame times, jank, startup marks, memory), only with `LogSpyCapture(performance: true)` (off by default), when someone asks with `/perf`.
 
 With `LogSpyTracking.onDemand`, logs, requests and routes leave the device only while tracking is on. Its name, user, action names and system details are sent all the time.
 
@@ -29,11 +31,11 @@ LOGSPY has no analytics. It does not talk to any server except yours.
 
 ## Redaction
 
-LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change. If hiding a value fails, the whole value becomes `<redacted>`.
+LOGSPY replaces secrets with `<redacted>` in its own copy, before anything is kept or sent. Your app's requests and responses never change, unless you set `allowNetworkMock: true`. If hiding a value fails, the whole value becomes `<redacted>`.
 
 It works in two steps, on everything: console lines and the values you pass as `data`, tags, stack traces and errors, routes and page addresses, request and response bodies, headers, URLs, WebSocket messages, stored values, recordings, the logs of the last run and the on-device viewer. First the secret names below, then the [text patterns](#text-patterns), then your own function.
 
-**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token` and `X-Session-Id` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A header with one of the names for bodies below, such as `token`, is hidden too. A copied cURL command keeps them redacted.
+**Headers.** Headers named `Authorization`, `Cookie`, `Set-Cookie`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token`, `X-Access-Token`, `X-Csrf-Token`, `X-Xsrf-Token`, `X-Session-Token`, `X-Session-Id` and `X-LogSpy-Key` are replaced by `<redacted>` before they leave the device. The match ignores case, also for the names you add. A header with one of the names for bodies below, such as `token`, is hidden too. A copied cURL command keeps them redacted.
 
 **Bodies.** The fields `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2` are replaced in JSON at any depth, in form bodies, in multipart text fields and in WebSocket text messages. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are replaced as well. This also goes for the names you add.
 
@@ -131,7 +133,7 @@ Use a password. Without `AUTH_PASSWORD` anyone who can reach the server can read
 
 ## Remote control
 
-From 1.1.0, someone in the panel can turn tracking on and off, start and save recordings, and run the actions your app added with `LogSpy.addAction`. They cannot do anything else: LOGSPY never runs code sent from the panel.
+From 1.1.0, someone in the panel can turn tracking on and off, start and save recordings, and run the actions your app added with `LogSpy.addAction`. When the app allows it, they can also take a screenshot (`/screenshot`, `allowScreenshot`), add mock network rules (`/mock`, `allowNetworkMock`) and edit `SharedPreferences` (`/storage set|del`, `allowStorageEdit`). All three are off by default. They cannot do anything else: LOGSPY never runs code sent from the panel.
 
 - The app's `LogSpy.pause()` always wins. Tracking turned on from the panel captures nothing while the app has paused.
 - An action does whatever you wrote in it, for anyone who can open the panel. Do not add one that deletes real data or moves money.

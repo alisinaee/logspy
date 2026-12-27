@@ -27,6 +27,9 @@ Read `pubspec.yaml` and `lib/main.dart`. Note which of these the app uses:
 flutter pub add logspy
 flutter pub add logspy_dio      # only if the app uses dio
 flutter pub add logspy_talker   # only if the app uses talker
+# Other adapters, only if the app uses that library:
+# logspy_logger, logspy_logging, logspy_bloc, logspy_riverpod,
+# logspy_graphql, logspy_grpc, logspy_chopper, logspy_hive, logspy_drift
 ```
 
 All LOGSPY packages share one version. Keep them on the same one.

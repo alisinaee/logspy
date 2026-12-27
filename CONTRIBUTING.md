@@ -11,7 +11,7 @@ dart run melos run analyze
 dart run melos run test:flutter
 ```
 
-The repo is a pub workspace: `packages/logspy` (core), `packages/logspy_dio`, `packages/logspy_talker`, `packages/logspy_mcp` and `example/`.
+The repo is a pub workspace: the 15 packages in `packages/` (`logspy_core`, `logspy`, `logspy_dio`, `logspy_talker`, `logspy_logger`, `logspy_logging`, `logspy_bloc`, `logspy_riverpod`, `logspy_graphql`, `logspy_grpc`, `logspy_chopper`, `logspy_hive`, `logspy_drift`, `logspy_mcp`, `logspy_cli`) and `example/`.
 
 ## Rules for every change
 

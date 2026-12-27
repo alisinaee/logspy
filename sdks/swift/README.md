@@ -6,11 +6,11 @@ Remote debugging SDK for native **iOS 15+**, **iPadOS 15+**, and **macOS 13+** a
 
 ## Swift Package Manager
 
-Add the lightweight mirror repository in Xcode or `Package.swift`:
+The `logspy-swift` mirror has no release yet. For now, clone this repository and add `sdks/swift` as a local package in Xcode or `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/alisinaee/logspy-swift.git", from: "0.1.0"),
+    .package(path: "../logspy/sdks/swift"),
 ]
 ```
 
@@ -39,7 +39,19 @@ Secrets are replaced by `<redacted>` on the device, before anything is kept or s
 redactPatterns: LogSpyRedactor.defaultPatterns.union([.phone])
 ```
 
-A set you pass replaces the default one. No rule finds every secret, so do not log what must stay private. This SDK does not record network requests, and does not read the privacy rules and settings of the panel yet.
+A set you pass replaces the default one. No rule finds every secret, so do not log what must stay private. At start, this SDK reads the extra header and key names from the panel. It does not apply the other panel settings yet.
+
+## Network
+
+Add `LogSpyURLProtocol` to the configuration of a `URLSession`:
+
+```swift
+let configuration = URLSessionConfiguration.default
+configuration.protocolClasses = [LogSpyURLProtocol.self]
+let session = URLSession(configuration: configuration)
+```
+
+It records the method, status, URL and time of each request as a console line. Only sessions whose configuration lists it are recorded. It does not record headers or bodies, and the requests do not show in the Network tab.
 
 ## Run tests locally
 

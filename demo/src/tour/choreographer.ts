@@ -39,6 +39,7 @@ import type { PhoneDriver, PhoneTargetRect } from './phoneDriver';
 import { STEPS, type Step } from './steps';
 
 export const TOUR_RECORDING_NOTE = 'Checkout walkthrough from the tour';
+const TOUR_UPLOAD_NOTE = 'Cart total looks wrong';
 
 export interface ChoreographerDeps {
   overlay: AgentOverlay;
@@ -251,6 +252,9 @@ export class TourChoreographer {
           break;
         case 'recording':
           await this.runRecording(step, room!, signal);
+          break;
+        case 'phone-upload':
+          await this.runPhoneUpload(step, signal);
           break;
         case 'admin-lab':
           await this.runAdminLab(step, room!, signal);
@@ -968,6 +972,38 @@ export class TourChoreographer {
       await overlay.wait(1200, signal);
     }
     if (fileId) this.deps.onStepComplete('recording', 'Recorded real checkout flow & opened replay.');
+  }
+
+  private async runPhoneUpload(step: Step, signal: AbortSignal): Promise<void> {
+    const { overlay, phoneDriver } = this.deps;
+    const tap = (target: string, label: string) =>
+      this.interactPhoneTarget(target, label, signal, { timeoutAttempts: 6 });
+    const failed = () => {
+      if (!signal.aborted) this.deps.onHint('Could not finish the upload. Try it by hand on the phone.');
+    };
+
+    this.sub(step, 0, 'Open the LS menu');
+    await phoneDriver.resetHome(0, signal);
+    if (!(await tap('viewer.bubble', 'Tap LS bubble'))) return failed();
+    await overlay.wait(600, signal);
+
+    this.sub(step, 1, 'Tap Upload logs');
+    if (!(await tap('viewer.upload', 'Upload logs'))) return failed();
+    await overlay.wait(600, signal);
+
+    this.sub(step, 2, 'Write the note');
+    if (!(await tap('viewer.upload.note', 'Add a note'))) return failed();
+    await overlay.typeText(TOUR_UPLOAD_NOTE, {
+      label: 'Writing note…',
+      delayMs: 36,
+      onUpdate: (val) => void phoneDriver.typeText('viewer.upload.note', val, signal),
+      signal,
+    });
+
+    this.sub(step, 3, 'Send the upload');
+    if (!(await tap('viewer.upload.send', 'Upload'))) return failed();
+    await overlay.wait(1600, signal);
+    await phoneDriver.resetHome(0, signal);
   }
 
   private async runAdminLab(step: Step, room: string, signal: AbortSignal): Promise<void> {

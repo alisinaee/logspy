@@ -16,6 +16,10 @@ Pass them with `--dart-define`. They are read at compile time.
 | `LOGSPY_TITLE` | none | Label in the panel's device list. Default: the app name. |
 | `LOGSPY_TRACKING` | `always` | `on-demand`: capture nothing until a tester turns tracking on. See [Track, record and act](remote-control.md). |
 | `LOGSPY_KEEP_LAST_RUN` | `false` | `true`: keep the end of each run on the device, so it can be uploaded after a crash. See [Recordings](recordings.md#logs-from-the-last-run). |
+| `LOGSPY_INGEST_KEY` | none | Key sent as `X-LogSpy-Key`, for a server that asks for one. |
+| `LOGSPY_ALLOW_SCREENSHOT` | `false` | `true`: allow screenshots. |
+| `LOGSPY_ALLOW_NETWORK_MOCK` | `false` | `true`: allow `/mock` rules. |
+| `LOGSPY_ALLOW_STORAGE_EDIT` | `false` | `true`: allow `/storage set` and `/storage del`. |
 
 LOGSPY is on only when `LOGSPY_ENABLED` is `true`. Without `LOGSPY_SERVER` it runs [on the device only](viewer.md#without-a-server): the viewer works and nothing is sent. LOGSPY 1.3.0 and older stay off without a server.
 
@@ -69,7 +73,7 @@ void main() => LogSpy.run(
     );
 ```
 
-`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun` and `remoteControl`. Set `allowReports` with `copyWith` or the constructor. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
+`LogSpyConfig.fromEnvironment` takes `timeZone`, `theme`, `capture`, `ui`, `keepLastRun`, `remoteControl`, `allowReports`, `allowScreenshot`, `allowNetworkMock` and `allowStorageEdit`. To set the other fields yourself, use the `LogSpyConfig(...)` constructor. `LogSpyConfig.disabled` is a config that keeps LOGSPY off, and `copyWith` returns a changed copy.
 
 ### `LogSpyConfig`
 
@@ -80,6 +84,7 @@ void main() => LogSpy.run(
 | `project` | `default` | Groups devices in the panel's room list. |
 | `ssl` | `null` (auto) | `https` and `wss`. When `null`: true when `server` starts with `https://` or `wss://`, or on a web page served over `https`; false elsewhere. |
 | `secret` | `null` | Room secret. |
+| `ingestKey` | `null` | Key sent as `X-LogSpy-Key`, for a server that asks for one. From `LOGSPY_INGEST_KEY` with `fromEnvironment`. |
 | `title` | `null` | Label in the device list. When `null`, LOGSPY uses the app name, and `Flutter app` until the app name is known. |
 | `timeZone` | `LogSpyTimeZone.local` | Time zone for times on the device. |
 | `theme` | LOGSPY dark | Colours of the on-device UI. |
@@ -89,6 +94,9 @@ void main() => LogSpy.run(
 | `tracking` | `LogSpyTracking.always` | `onDemand` captures nothing until a tester turns tracking on, and remembers the choice on the device. |
 | `remoteControl` | `true` | Let the panel, the command line and AI agents turn tracking on and off, record, and run the app's actions. When false they can only read. |
 | `allowReports` | `true` | Let the server store errors and failed requests of this app as [reports](reports.md). They stay off until an admin switches them on. When false, nothing is ever sent. Needs a LOGSPY newer than 1.2.0. |
+| `allowScreenshot` | `false` | Let LOGSPY take screenshots of the app (`/screenshot` and reports). Also set by `LOGSPY_ALLOW_SCREENSHOT`. |
+| `allowNetworkMock` | `false` | Let `/mock` rules answer requests of the Dio interceptor and the `http` wrapper. Also set by `LOGSPY_ALLOW_NETWORK_MOCK`. |
+| `allowStorageEdit` | `false` | Let `/storage set` and `/storage del` change `SharedPreferences`. Also set by `LOGSPY_ALLOW_STORAGE_EDIT`. |
 | `keepLastRun` | `false` | Keep the end of each run on the device; see `LogSpy.lastRun`. While false, anything an earlier run kept is deleted. |
 
 `canConnect` is `true` when `enabled` is true and `server` is not blank.
@@ -104,6 +112,8 @@ void main() => LogSpy.run(
 | `ioHttpClient` | `true` | On native platforms, also capture every `dart:io` `HttpClient` (`package:http`, Dio's default adapter, `Image.network`). No effect on web. Needs `network`. |
 | `routes` | `true` | Record navigation from the navigator observer. |
 | `storage` | `true` | Answer the panel's storage requests with `SharedPreferences` values. |
+| `sharedPreferencesAsync` | `false` | Also read `SharedPreferencesAsync` values for the storage view. |
+| `performance` | `false` | Record frame times, jank, startup marks and memory, shown with `/perf`. |
 | `redactHeaders` | `defaultRedactedHeaders` | Header names to redact, in any case. |
 | `maxBodyBytes` | `2097152` (2 MB) | A body up to this size is kept whole. Of a longer text body only the start is kept, of a longer binary or media body only a note. |
 | `bodyPreviewBytes` | `204800` (200 KB) | How much of a longer text body is kept, after secrets are hidden. 0 keeps a note only. |
@@ -115,11 +125,11 @@ void main() => LogSpy.run(
 | `consoleRedactor` | `null` | Your own function. It runs last on every console text. |
 | `redactor` | `null` | Your own function. It runs last on every recorded body and WebSocket text message. |
 
-`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token` and `x-session-id`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
+`LogSpyCapture.defaultRedactedHeaders` is `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `x-auth-token`, `x-access-token`, `x-csrf-token`, `x-xsrf-token`, `x-session-token`, `x-session-id` and `x-logspy-key`. Names are matched without regard to case. Redacted values are sent as `<redacted>`.
 
 `LogSpyCapture.defaultRedactedBodyKeys` is `password`, `passwd`, `pwd`, `new_password`, `old_password`, `current_password`, `confirm_password`, `secret`, `client_secret`, `client_assertion`, `private_key`, `authorization`, `cookie`, `set_cookie`, `jwt`, `bearer_token`, `access_token`, `refresh_token`, `id_token`, `auth_token`, `session_id`, `session_token`, `csrf_token`, `xsrf_token`, `token`, `api_key`, `apikey`, `otp`, `pin`, `cvv` and `cvv2`. `defaultRedactedQueryParams` is the same list. Case, `_` and `-` do not count, so `accessToken` and `ACCESS-TOKEN` are covered by `access_token`. `defaultRedactPatterns` is `jwt`, `authScheme`, `namedValue`, `urlUserinfo` and `card`.
 
-The server can add names, patterns and ignored URLs, lower the byte limits and turn channels off; see [The server's privacy policy](security.md#the-servers-privacy-policy). Your app's own requests and responses are never changed, only LOGSPY's copy. [Security](security.md#redaction) lists what is not covered.
+The server can add names, patterns and ignored URLs, lower the byte limits and turn channels off; see [The server's privacy policy](security.md#the-servers-privacy-policy). Redaction changes only LOGSPY's copy. Your app's own requests and responses are never changed, unless you set `allowNetworkMock: true`. [Security](security.md#redaction) lists what is not covered.
 
 ### Memory limits
 

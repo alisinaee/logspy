@@ -113,6 +113,7 @@ With `--allow-control`:
 | `update_settings` | `overrides`, `project?`, `note?` | Saves server remote settings (requires `AUTH_PASSWORD`). |
 | `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without publishing them (`/settings try`). |
 | `push_settings` | `address` | Tells a device to reload settings immediately (`/settings reload`). |
+| `take_screenshot` | `address` | A PNG screenshot of the app. Needs `allowScreenshot: true`. |
 
 An app that set `remoteControl: false`, or runs LOGSPY older than 1.1, cannot be controlled; `list_devices` says which.
 
@@ -142,9 +143,19 @@ Issue text also comes from apps and is wrapped the same way. Text from devices i
 
 | Package | What it is |
 | --- | --- |
+| [`logspy_core`](https://pub.dev/packages/logspy_core) | Pure-Dart core client and secret scrubber, with no Flutter dependency. |
 | [`logspy`](https://pub.dev/packages/logspy) | Core SDK: console, errors, network, navigation, on-device viewer, and recordings. |
 | [`logspy_dio`](https://pub.dev/packages/logspy_dio) | Read-only Dio interceptor. |
 | [`logspy_talker`](https://pub.dev/packages/logspy_talker) | Sends Talker logs, errors, and HTTP entries to LOGSPY. |
+| [`logspy_logger`](https://pub.dev/packages/logspy_logger) | Adapter for `package:logger`. |
+| [`logspy_logging`](https://pub.dev/packages/logspy_logging) | Adapter for `package:logging`. |
+| [`logspy_bloc`](https://pub.dev/packages/logspy_bloc) | Read-only `BlocObserver` for Bloc. |
+| [`logspy_riverpod`](https://pub.dev/packages/logspy_riverpod) | Read-only `ProviderObserver` for Riverpod. |
+| [`logspy_graphql`](https://pub.dev/packages/logspy_graphql) | Read-only GraphQL `Link`. |
+| [`logspy_grpc`](https://pub.dev/packages/logspy_grpc) | Read-only gRPC `ClientInterceptor`. |
+| [`logspy_chopper`](https://pub.dev/packages/logspy_chopper) | Read-only Chopper interceptor. |
+| [`logspy_hive`](https://pub.dev/packages/logspy_hive) | Read-only storage provider for Hive boxes. |
+| [`logspy_drift`](https://pub.dev/packages/logspy_drift) | Read-only Drift query interceptor. |
 | [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | MCP server for Claude Code, Codex, and Cursor (this package). |
 | [`logspy_cli`](https://pub.dev/packages/logspy_cli) | The `logspy` command line for terminals, scripts, and agents. |
 

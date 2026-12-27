@@ -162,6 +162,12 @@ The panel's requests need a login when the server has a password:
 | `GET /api/v1/reports/issues/:id/events/:eventId` | One stored event. |
 | `POST /api/v1/reports/issues/status` | `{"ids": [...], "status": "resolved"}`, at most 200 ids. |
 | `DELETE /api/v1/reports/issues` | `{"ids": [...]}`, at most 200 ids. |
+| `POST /api/v1/reports/issues/merge` | `{"primaryId": "...", "mergeIds": [...]}` merges issues into one. |
+| `GET /api/v1/reports/releases` | Figures per app release. Takes `range` and `project`. |
+| `GET`, `POST /api/v1/reports/issues/:id/notes`, `DELETE .../notes/:noteId` | Notes on an issue. |
+| `PUT /api/v1/reports/issues/:id/meta` | `assignee`, `labels` and `recordingId` of an issue. |
+| `GET`, `POST /api/v1/reports/issues/:id/screenshots`, `DELETE .../screenshots/:shotId` | Screenshots of an issue. |
+| `GET /api/v1/reports/screenshots/:shotId` | One screenshot. |
 
 Answers have the form `{"success": true, "data": ...}`. Times are in milliseconds. `range` is `24h`, `7d` (default) or `30d`.
 
@@ -176,4 +182,4 @@ Answers have the form `{"success": true, "data": ...}`. Times are in millisecond
 
 ## Compared with Sentry
 
-Reports are a small error list, not a replacement for Sentry. There are no alerts, no symbolication and no performance traces, and everything lives on one server. You can run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).
+Reports are a small error list, not a replacement for Sentry. There are no performance traces, and everything lives on one server. You can run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).

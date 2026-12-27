@@ -124,14 +124,14 @@ The panel and CLI read the OS and the client SDK from the room name:
 - `sdk` identifies the LOGSPY client implementation:
   - `logspy` — Flutter / Dart (`packages/logspy`)
   - `logspy-js` — JavaScript / TypeScript Web & Node (`sdks/js`)
-  - `logspy-rn` — React Native (`sdks/js`)
+  - `logspy-rn` — React Native (reserved; there is no React Native package yet)
   - `logspy-swift` — Swift for iOS, iPadOS & macOS (`sdks/swift`)
   - `logspy-android` — Kotlin for Android (`sdks/android`)
 - `version` is the shared semantic version with any pre-release part, for example `1.2.0` or `1.3.0-beta.1`.
 
 Examples: `android/14 logspy/1.2.0`, `ipados/18.0 logspy-swift/1.2.0`, `web/0 logspy-js/1.2.0`.
 
-Clients that use a suffixed SDK identifier (`logspy-*`) are treated as remote-control capable from their first release. Native SDKs (`logspy`, `logspy-swift`, `logspy-android`, `logspy-rn`) expose `AppStorage` and `/` commands in the panel; `logspy-js` exposes browser storage (`localStorage`, `sessionStorage`, `cookie`, `indexedDB`) and the Page tab.
+Clients that use a suffixed SDK identifier (`logspy-*`) are treated as remote-control capable from their first release. Native SDKs (`logspy`, `logspy-swift`, `logspy-android`, `logspy-rn`) expose `AppStorage` and `/` commands in the panel; `logspy-js` exposes browser storage and the Page tab. So far it sends `localStorage` only.
 
 ## 7. Requests the device answers
 

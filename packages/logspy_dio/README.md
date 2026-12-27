@@ -59,7 +59,7 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
 
 - Add it last, after your other interceptors, so it records the request as it
   leaves your app.
-- It only reads. It never changes, resolves or rejects a request or response.
+- It only reads. It never changes, resolves or rejects a request or response, unless you set `allowNetworkMock: true`.
 - When LOGSPY is off it does nothing.
 - It works next to `talker_dio_logger`, retry and auth interceptors. Each retry
   attempt is its own row.
@@ -69,9 +69,19 @@ flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.16
 
 | Package | What it is |
 | --- | --- |
+| [`logspy_core`](https://pub.dev/packages/logspy_core) | Pure-Dart core client and secret scrubber, with no Flutter dependency. |
 | [`logspy`](https://pub.dev/packages/logspy) | Core SDK: console, errors, network, navigation, on-device viewer, and recordings. |
 | [`logspy_dio`](https://pub.dev/packages/logspy_dio) | Read-only Dio interceptor (this package). |
 | [`logspy_talker`](https://pub.dev/packages/logspy_talker) | Sends Talker logs, errors, and HTTP entries to LOGSPY. |
+| [`logspy_logger`](https://pub.dev/packages/logspy_logger) | Adapter for `package:logger`. |
+| [`logspy_logging`](https://pub.dev/packages/logspy_logging) | Adapter for `package:logging`. |
+| [`logspy_bloc`](https://pub.dev/packages/logspy_bloc) | Read-only `BlocObserver` for Bloc. |
+| [`logspy_riverpod`](https://pub.dev/packages/logspy_riverpod) | Read-only `ProviderObserver` for Riverpod. |
+| [`logspy_graphql`](https://pub.dev/packages/logspy_graphql) | Read-only GraphQL `Link`. |
+| [`logspy_grpc`](https://pub.dev/packages/logspy_grpc) | Read-only gRPC `ClientInterceptor`. |
+| [`logspy_chopper`](https://pub.dev/packages/logspy_chopper) | Read-only Chopper interceptor. |
+| [`logspy_hive`](https://pub.dev/packages/logspy_hive) | Read-only storage provider for Hive boxes. |
+| [`logspy_drift`](https://pub.dev/packages/logspy_drift) | Read-only Drift query interceptor. |
 | [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | MCP server for Claude Code, Codex, and Cursor. |
 | [`logspy_cli`](https://pub.dev/packages/logspy_cli) | The `logspy` command line for terminals, scripts, and agents. |
 

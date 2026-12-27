@@ -1,6 +1,6 @@
 # Integrations
 
-LOGSPY watches. It never changes a request, a response or a log line, and every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
+LOGSPY watches. It never changes a log line, and it never changes a request or a response unless you set `allowNetworkMock: true`. Also, every hook it installs calls the handler that was there before. This page shows how to wire LOGSPY next to Dio, `package:http`, Talker, Sentry, Crashlytics, your own zone, routers and an existing `builder`, and then explains the rules behind it.
 
 ![Safe nesting order for LogSpy.run, Sentry, WidgetsFlutterBinding, and runApp; Dio and package:http request claim deduplication; and Talker stream coexistence](assets/integrations-chaining.svg)
 
@@ -67,6 +67,84 @@ final chopper = ChopperClient(
   services: [UserService.create()],
 );
 ```
+
+In logspy_chopper 1.5.0 the interceptor lists each request twice on phones and desktop, so use `LogSpyHttpClient` until the next version.
+
+### GraphQL
+
+`logspy_graphql` is a `gql` `Link`:
+
+```bash
+flutter pub add logspy_graphql gql_http_link
+```
+
+```dart
+import 'package:gql_http_link/gql_http_link.dart';
+import 'package:gql_link/gql_link.dart';
+import 'package:logspy_graphql/logspy_graphql.dart';
+
+final endpoint = Uri.parse('https://api.example.com/graphql');
+final link = Link.from([
+  LogSpyGraphQLLink(endpoint: endpoint),
+  HttpLink(endpoint.toString()),
+]);
+```
+
+Put it before the link that sends the request.
+
+### gRPC
+
+`logspy_grpc` is a `ClientInterceptor`:
+
+```bash
+flutter pub add logspy_grpc
+```
+
+```dart
+import 'package:logspy_grpc/logspy_grpc.dart';
+
+final client = GreeterClient( // your generated client
+  channel,
+  interceptors: [LogSpyGrpcInterceptor(host: 'api.example.com')],
+);
+```
+
+### Hive
+
+`logspy_hive` shows a Hive box in the panel:
+
+```bash
+flutter pub add logspy_hive
+```
+
+```dart
+import 'package:hive/hive.dart';
+import 'package:logspy/integration.dart';
+import 'package:logspy_hive/logspy_hive.dart';
+
+final box = await Hive.openBox<dynamic>('settings');
+LogSpyIntegration.registerStorageProvider(LogSpyHiveStorageProvider(box: box));
+```
+
+The box shows in the Storage view. It reads up to 200 entries (`maxEntries`).
+
+### Drift
+
+`logspy_drift` logs Drift queries:
+
+```bash
+flutter pub add logspy_drift
+```
+
+```dart
+import 'package:drift/drift.dart';
+import 'package:logspy_drift/logspy_drift.dart';
+
+QueryExecutor logged(QueryExecutor executor) =>
+    executor.interceptWith(LogSpyDriftInterceptor());
+```
+
+Pass the result to your database. Queries show as console lines. Arguments are left out unless you set `includeArgs: true`.
 
 ## WebSockets
 
@@ -163,7 +241,7 @@ void main() => LogSpy.run(
 
 `onError` works like the second argument of `runZonedGuarded`, with LOGSPY on or off.
 
-The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no alerts, no symbolication and no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
+The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
 
 ## Crashlytics
 
@@ -272,4 +350,4 @@ A row starts when the app makes the request, before the connection. A server tha
 
 ### Read-only
 
-The Dio interceptor, the `http` wrapper, the Talker link and the MCP server never change what they watch. See [Security](security.md).
+The Dio interceptor, the `http` wrapper, the Talker link and the MCP server never change what they watch, unless you set `allowNetworkMock: true` (it lets the Dio interceptor and the `http` wrapper answer with mock responses). See [Security](security.md).

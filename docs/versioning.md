@@ -15,14 +15,14 @@ A docs-only fix after a stable release can use a `+1` build suffix, such as `1.0
 `flutter pub add logspy` picks the newest stable version. In `pubspec.yaml`:
 
 ```yaml
-logspy: ^1.1.0
+logspy: ^1.5.0
 ```
 
 This takes every later `1.x` release and never `2.0.0`. To try a preview, write its full version, for example `logspy: ^1.1.0-beta.1`. Apps that were on `^1.0.0-beta.1` move to `1.0.0` with `flutter pub upgrade`.
 
 ### What counts as the public API
 
-- everything exported by `package:logspy/logspy.dart`, `package:logspy/integration.dart`, `package:logspy_dio/logspy_dio.dart` and `package:logspy_talker/logspy_talker.dart`;
+- everything exported by `package:logspy/logspy.dart`, `package:logspy/integration.dart`, and the main library of each other package, such as `package:logspy_dio/logspy_dio.dart`;
 - the `LOGSPY_*` build flags and the options of `logspy:setup`, `logspy:doctor` and `logspy_mcp`;
 - the names and parameters of the `logspy_mcp` tools.
 
@@ -30,7 +30,7 @@ Files under `lib/src/`, the look of the viewer, the text of exports and log mess
 
 ## One version for all packages
 
-`logspy`, `logspy_dio`, `logspy_talker` and `logspy_mcp` always share one version. A release bumps all four, even when one has no change. The add-on packages depend on exactly the same `logspy` version (`logspy: ^<version>`). Use the same version for all of them in your app.
+All 15 packages always share one version: `logspy_core`, `logspy`, `logspy_dio`, `logspy_talker`, `logspy_logger`, `logspy_logging`, `logspy_bloc`, `logspy_riverpod`, `logspy_graphql`, `logspy_grpc`, `logspy_chopper`, `logspy_hive`, `logspy_drift`, `logspy_mcp`, `logspy_cli`. A release bumps all of them, even when one has no change, and publishes `logspy_core` first. The add-on packages depend on the same `logspy` version (`logspy: ^<version>`). Use the same version for all of them in your app.
 
 The version is also in code. `packages/logspy/lib/src/core/version.dart` holds `logspyVersion`, which the device sends to the panel in its name, as in `android/14 logspy/1.0.0`. `packages/logspy_mcp/lib/src/version.dart` holds the version the MCP server reports. Both files are written by the tool below. Do not edit them.
 
@@ -61,14 +61,14 @@ dart run tool/version.dart set 1.1.0
 
 `check` fails when any of these disagree:
 
-- the version in the four `pubspec.yaml` files;
-- the `logspy: ^<version>` dependency of `logspy_dio` and `logspy_talker`;
+- the version in the 15 `pubspec.yaml` files;
+- the `logspy: ^<version>` dependency of the add-on packages;
 - the two `version.dart` files;
 - a changelog that has neither a heading for the version nor `## Unreleased`.
 
 It prints `version drift: ...` for each problem and exits with 1. CI runs it on every pull request, so a drift never gets merged.
 
-`set <version>` writes the new version into all four pubspecs, the add-on dependencies and both `version.dart` files. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
+`set <version>` writes the new version into all 15 pubspecs, the add-on dependencies and both `version.dart` files. In each changelog it turns `## Unreleased` into `## <version> - <date>`. If a changelog has no `## Unreleased` and no heading for the version, it adds a heading with the line "Version bump to match the other LOGSPY packages." Read the changelogs afterwards.
 
 The same commands exist as melos scripts: `melos run version:check` and `melos run version:set -- 1.1.0`.
 

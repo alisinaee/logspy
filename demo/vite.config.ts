@@ -225,7 +225,8 @@ function compileDocs() {
         heading(token) {
           const text = this.parser.parseInline(token.tokens);
           const plain = text.replace(/<[^>]+>/g, '').trim();
-          let id = slugifyHeading(plain) || 'section';
+          // Marked writes ' as &#39;, which would leave "39" in the id.
+          let id = slugifyHeading(plain.replace(/&(amp;)?#39;/g, '')) || 'section';
           const count = seen.get(id) ?? 0;
           seen.set(id, count + 1);
           if (count > 0) id = `${id}-${count + 1}`;
