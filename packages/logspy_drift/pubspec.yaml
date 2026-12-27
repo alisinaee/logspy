@@ -1,0 +1,40 @@
+name: logspy_drift
+description: >-
+  Read-only Drift SQL query interceptor for LOGSPY. Streams SQL statements,
+  timing, and errors to the LOGSPY web panel and on-device viewer.
+version: 1.4.0
+homepage: https://alisinaee.github.io/logspy/
+repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_drift
+issue_tracker: https://github.com/alisinaee/logspy/issues
+documentation: https://alisinaee.github.io/logspy/docs/
+topics:
+  - drift
+  - sqlite
+  - database
+  - debugging
+  - logging
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  drift: '>=2.18.0 <3.0.0'
+  flutter:
+    sdk: flutter
+  logspy: ^1.4.0
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter

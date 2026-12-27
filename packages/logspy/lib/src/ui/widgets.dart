@@ -26,6 +26,9 @@ enum LogSpySheet {
 
   /// Upload the recording.
   upload,
+
+  /// Report an issue with an annotated screenshot.
+  reportIssue,
 }
 
 /// What the on-device UI is showing right now. Hosted by the overlay.

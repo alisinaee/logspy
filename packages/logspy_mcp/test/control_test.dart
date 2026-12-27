@@ -80,6 +80,7 @@ const control = [
   'update_settings',
   'try_settings',
   'push_settings',
+  'take_screenshot',
   'set_issue_status',
 ];
 

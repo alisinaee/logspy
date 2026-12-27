@@ -371,7 +371,12 @@ class LogSpyRemoteStrings {
 @immutable
 class LogSpyRemoteReports {
   /// Creates report settings.
-  const LogSpyRemoteReports({this.errors, this.requests, this.breadcrumbs});
+  const LogSpyRemoteReports({
+    this.errors,
+    this.requests,
+    this.autoScreenshot,
+    this.breadcrumbs,
+  });
 
   /// Nothing set: reports are off.
   static const LogSpyRemoteReports empty = LogSpyRemoteReports();
@@ -382,6 +387,9 @@ class LogSpyRemoteReports {
   /// Whether failed requests are stored.
   final bool? requests;
 
+  /// Whether a masked screenshot is attached when an issue is reported.
+  final bool? autoScreenshot;
+
   /// How many steps before an error go along, 0 to 50; 20 when null.
   final int? breadcrumbs;
 
@@ -390,20 +398,27 @@ class LogSpyRemoteReports {
   LogSpyRemoteReports _overlaid(LogSpyRemoteReports draft) => LogSpyRemoteReports(
         errors: errors == true ? draft.errors ?? errors : errors,
         requests: requests == true ? draft.requests ?? requests : requests,
+        autoScreenshot:
+            autoScreenshot == true ? draft.autoScreenshot ?? autoScreenshot : autoScreenshot,
         breadcrumbs: draft.breadcrumbs ?? breadcrumbs,
       );
 
   /// Whether no report setting is set.
-  bool get isEmpty => errors == null && requests == null && breadcrumbs == null;
+  bool get isEmpty =>
+      errors == null && requests == null && autoScreenshot == null && breadcrumbs == null;
 
   /// Whether this equals [other] field by field.
   bool sameAs(LogSpyRemoteReports other) =>
-      errors == other.errors && requests == other.requests && breadcrumbs == other.breadcrumbs;
+      errors == other.errors &&
+      requests == other.requests &&
+      autoScreenshot == other.autoScreenshot &&
+      breadcrumbs == other.breadcrumbs;
 
   /// JSON representation matching the server wire format.
   Map<String, Object?> toJson() => {
         'errors': errors,
         'requests': requests,
+        'autoScreenshot': autoScreenshot,
         'breadcrumbs': breadcrumbs,
       };
 }
@@ -777,6 +792,7 @@ class LogSpyRemoteSettings {
     return LogSpyRemoteReports(
       errors: _asBool(raw['errors']),
       requests: _asBool(raw['requests']),
+      autoScreenshot: _asBool(raw['autoScreenshot']),
       breadcrumbs: steps is int && steps >= 0 && steps <= 50 ? steps : null,
     );
   }
@@ -972,9 +988,17 @@ class LogSpyRemoteSettings {
 
   /// Fetches settings from [uri]. Returns null on any error or oversize answer;
   /// never throws.
-  static Future<LogSpyRemoteSettings?> fetch(http.Client client, Uri uri) async {
+  static Future<LogSpyRemoteSettings?> fetch(
+    http.Client client,
+    Uri uri, {
+    String? ingestKey,
+  }) async {
     Future<LogSpyRemoteSettings?> read() async {
-      final response = await client.send(http.Request('GET', uri));
+      final request = http.Request('GET', uri);
+      if (ingestKey != null && ingestKey.isNotEmpty) {
+        request.headers['X-LogSpy-Key'] = ingestKey;
+      }
+      final response = await client.send(request);
       // Listen incrementally so oversized responses abort immediately and fake
       // time in browser tests finishes cleanly.
       final body = Completer<List<int>?>();

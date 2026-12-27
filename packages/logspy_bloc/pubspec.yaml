@@ -1,0 +1,40 @@
+name: logspy_bloc
+description: >-
+  Read-only BlocObserver adapter for LOGSPY. Streams Bloc events, transitions,
+  Cubit state changes, and errors live to the LOGSPY web panel and viewer.
+version: 1.4.0
+homepage: https://alisinaee.github.io/logspy/
+repository: https://github.com/alisinaee/logspy/tree/main/packages/logspy_bloc
+issue_tracker: https://github.com/alisinaee/logspy/issues
+documentation: https://alisinaee.github.io/logspy/docs/
+topics:
+  - bloc
+  - cubit
+  - state-management
+  - debugging
+  - logging
+
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  web:
+  windows:
+
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: '>=3.27.0'
+
+dependencies:
+  bloc: '>=8.1.0 <10.0.0'
+  flutter:
+    sdk: flutter
+  logspy: ^1.4.0
+
+dev_dependencies:
+  flutter_lints: '>=5.0.0 <7.0.0'
+  flutter_test:
+    sdk: flutter

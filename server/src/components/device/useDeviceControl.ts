@@ -165,6 +165,32 @@ export const useDeviceControl = ({
     }
   };
 
+  const takeScreenshot = async (): Promise<string | undefined> => {
+    if (busy) return undefined;
+    try {
+      const reply = await command('action', '/screenshot');
+      if (!reply) return undefined;
+      if (reply.text.startsWith('data:image/')) return reply.text;
+      message.error(reply.text);
+      return undefined;
+    } catch (error) {
+      message.error(errorText(error));
+      return undefined;
+    }
+  };
+
+  const sendSlash = async (text: string): Promise<string | undefined> => {
+    if (busy) return undefined;
+    try {
+      const reply = await command('action', text);
+      if (!reply) return undefined;
+      return reply.text;
+    } catch (error) {
+      message.error(errorText(error));
+      return undefined;
+    }
+  };
+
   return {
     address,
     busy,
@@ -180,6 +206,8 @@ export const useDeviceControl = ({
     cancelRecording,
     saveRecording,
     runAction,
+    takeScreenshot,
+    sendSlash,
   };
 };
 

@@ -15,6 +15,29 @@ import '../platform/last_run_store_base.dart';
 import '../platform/platform.dart' as platform;
 import 'event.dart';
 
+/// Result of manually uploading an issue report from the device.
+class LogSpyIssueReportResult {
+  /// Creates a result.
+  const LogSpyIssueReportResult({
+    required this.ok,
+    this.issueId,
+    this.error,
+    this.statusCode = 0,
+  });
+
+  /// Whether the server accepted the report.
+  final bool ok;
+
+  /// Grouped issue ID returned by the server, when available.
+  final String? issueId;
+
+  /// Readable error message when [ok] is false.
+  final String? error;
+
+  /// HTTP status code, or 0 for network errors.
+  final int statusCode;
+}
+
 /// Turns captured errors and failed requests into events, and posts them.
 class LogSpyReporter {
   /// Creates a reporter for [runtime]. Without a [store] nothing survives a
@@ -42,8 +65,11 @@ class LogSpyReporter {
   /// Most events waiting in memory.
   static const int maxQueue = 50;
 
+  /// Minimum delay between automatic screenshots to avoid stalling frames.
+  static const Duration autoScreenshotCooldown = Duration(seconds: 5);
+
   static const int _maxBatch = 20;
-  static const int _maxPostBytes = 250 * 1000;
+  static const int _maxPostBytes = 1500 * 1000;
   static const int _maxStored = 20;
   static const int _maxStoredBytes = 200 * 1024;
   static const int _defaultCrumbs = 20;
@@ -58,6 +84,7 @@ class LogSpyReporter {
 
   Timer? _timer;
   DateTime? _notBefore;
+  DateTime? _lastAutoShot;
   Duration _backOff = Duration.zero;
   bool _sending = false;
   // The server said no; asked again after the settings change.
@@ -70,6 +97,10 @@ class LogSpyReporter {
       runtime.config.allowReports && runtime.endpoints.hasServer && !_refused && !_disposed;
   bool get _errors => _allowed && runtime.remoteSettings.reports.errors == true;
   bool get _requests => _allowed && runtime.remoteSettings.reports.requests == true;
+  bool get _autoScreenshot =>
+      _allowed &&
+      runtime.config.allowScreenshot &&
+      runtime.remoteSettings.reports.autoScreenshot == true;
 
   int get _crumbLimit =>
       math.min(runtime.remoteSettings.reports.breadcrumbs ?? _defaultCrumbs, maxCrumbs);
@@ -244,7 +275,149 @@ class LogSpyReporter {
     }
     // At once, in case the app does not live long enough to send it.
     _save();
+    if (_autoScreenshot &&
+        (_lastAutoShot == null || at.difference(_lastAutoShot!) >= autoScreenshotCooldown)) {
+      _lastAutoShot = at;
+      unawaited(_attachAutoScreenshot(item));
+    }
     _arm();
+  }
+
+  Future<void> _attachAutoScreenshot(_Pending item) async {
+    try {
+      final dataUrl = await runtime.takeScreenshot();
+      if (dataUrl == null || dataUrl.isEmpty || _disposed || item.sending) return;
+      item.event['screenshot'] = dataUrl;
+      item.event['screenshotSource'] = 'auto';
+    } catch (_) {}
+  }
+
+  /// Uploads a manual user/QA issue report (with optional screenshot) immediately.
+  Future<LogSpyIssueReportResult> submitManualReport({
+    required String title,
+    String? note,
+    String severity = 'medium',
+    String? screenshotDataUrl,
+    String? screenshotCaption,
+    bool includeBreadcrumbs = true,
+  }) async {
+    if (!runtime.config.allowReports) {
+      return const LogSpyIssueReportResult(
+        ok: false,
+        error: 'Reports are disabled in LogSpyConfig.',
+      );
+    }
+    if (!runtime.endpoints.hasServer) {
+      return const LogSpyIssueReportResult(
+        ok: false,
+        error: 'No LOGSPY server configured.',
+      );
+    }
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) {
+      return const LogSpyIssueReportResult(ok: false, error: 'Title is required.');
+    }
+    final rules = runtime.scrubber;
+    final cleanNote = note?.trim() ?? '';
+    final message = cleanNote.isEmpty ? cleanTitle : '$cleanTitle\n\n$cleanNote';
+    final sev = severity.trim().isEmpty ? 'medium' : severity.trim().toUpperCase();
+    final route = runtime.store.routes.isNotEmpty ? runtime.store.routes.last.address : '';
+    final limit = _crumbLimit;
+    final crumbs = includeBreadcrumbs && limit > 0
+        ? _crumbs.toList().sublist(math.max(0, _crumbs.length - limit))
+        : const <Map<String, Object?>>[];
+    final event = scrubEvent({
+      'id': uuid(),
+      'time': now().millisecondsSinceEpoch,
+      'count': 1,
+      'kind': 'error',
+      'source': 'manual',
+      'type': clip('ManualReport:$sev', maxType),
+      'message': clip(message, maxMessage),
+      if (route.isNotEmpty) 'route': clip(route, maxRoute),
+      'crumbs': crumbs,
+      if (screenshotDataUrl != null && screenshotDataUrl.isNotEmpty) ...{
+        'screenshot': screenshotDataUrl,
+        'screenshotSource': 'manual',
+        if (screenshotCaption != null && screenshotCaption.trim().isNotEmpty)
+          'screenshotCaption': clip(screenshotCaption.trim(), maxCrumbText),
+      },
+    }, rules);
+    final system = runtime.system;
+    final appFacts = system?.sections['App'];
+    final deviceFacts = system?.sections['Device'];
+    final os = system?.os ?? platform.osName;
+    final osName = const {
+          'android': 'Android',
+          'ios': 'iOS',
+          'macos': 'macOS',
+          'windows': 'Windows',
+          'linux': 'Linux',
+        }[os] ??
+        os;
+    final model = deviceFacts?['Model'] ?? deviceFacts?['Computer'] ?? deviceFacts?['Distribution'];
+    final address = runtime.socket.room?.address ?? 'device-${uuid()}';
+    final body = jsonEncode({
+      'v': 1,
+      'project': runtime.config.project,
+      'sdk': {'name': 'logspy-flutter', 'version': logspyVersion},
+      'app': {
+        for (final e in const {'name': 'Name', 'version': 'Version', 'build': 'Build'}.entries)
+          if (appFacts?[e.value] case final value?) e.key: clip(rules.patterns(value), maxName),
+      },
+      'device': {
+        'id': address,
+        'name': clip(rules.patterns(model ?? (platform.isWeb ? 'Web browser' : osName)), maxName),
+        'os': osName,
+        'osVersion': system?.osVersion ?? platform.osVersion,
+      },
+      if (runtime.userId != null) 'user': clip(rules.patterns(runtime.userId!), maxName),
+      'events': [event],
+    });
+    final ingestKey = runtime.config.ingestKey;
+    try {
+      final response = await _client
+          .post(
+            runtime.endpoints.reports,
+            headers:
+                (ingestKey != null && ingestKey.isNotEmpty) ? {'X-LogSpy-Key': ingestKey} : null,
+            body: body,
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        String? issueId;
+        try {
+          final parsed = jsonDecode(response.body);
+          if (parsed is Map && parsed['data'] is Map) {
+            final ids = (parsed['data'] as Map)['issueIds'];
+            if (ids is List && ids.isNotEmpty && ids.first is String) {
+              issueId = ids.first as String;
+            }
+          }
+        } catch (_) {}
+        return LogSpyIssueReportResult(
+          ok: true,
+          issueId: issueId,
+          statusCode: response.statusCode,
+        );
+      }
+      String msg = 'HTTP ${response.statusCode}';
+      try {
+        final parsed = jsonDecode(response.body);
+        if (parsed is Map &&
+            parsed['message'] is String &&
+            (parsed['message'] as String).isNotEmpty) {
+          msg = parsed['message'] as String;
+        }
+      } catch (_) {}
+      return LogSpyIssueReportResult(
+        ok: false,
+        error: msg,
+        statusCode: response.statusCode,
+      );
+    } catch (error) {
+      return LogSpyIssueReportResult(ok: false, error: '$error');
+    }
   }
 
   // ---------------------------------------------------------------------
@@ -344,8 +517,14 @@ class LogSpyReporter {
       String? retryAfter;
       try {
         // No content type of our own: a plain text post needs no preflight.
+        final ingestKey = runtime.config.ingestKey;
         final response = await _client
-            .post(runtime.endpoints.reports, body: post)
+            .post(
+              runtime.endpoints.reports,
+              headers:
+                  (ingestKey != null && ingestKey.isNotEmpty) ? {'X-LogSpy-Key': ingestKey} : null,
+              body: post,
+            )
             .timeout(const Duration(seconds: 10));
         status = response.statusCode;
         retryAfter = response.headers['retry-after'];
@@ -489,7 +668,14 @@ class LogSpyReporter {
     _io = _io.then((_) async {
       final items = [
         for (final item in _queue.skip(math.max(0, _queue.length - _maxStored)))
-          jsonEncode({'app': item.app, 'user': item.user, 'event': item.event}),
+          jsonEncode({
+            'app': item.app,
+            'user': item.user,
+            'event': {
+              for (final e in item.event.entries)
+                if (e.key != 'screenshot') e.key: e.value,
+            },
+          }),
       ];
       final max = math.min(_maxStoredBytes, store.maxBytes);
       var bytes = items.fold(200, (sum, item) => sum + utf8.encode(item).length + 1);
