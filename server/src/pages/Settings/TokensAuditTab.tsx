@@ -133,8 +133,9 @@ export const TokensAuditTab = ({ disabled }: { disabled: boolean }) => {
           <div>
             <h2 className="m-0 text-sm font-semibold">Scoped API tokens</h2>
             <p className="m-0 mt-0.5 text-xs text-muted-foreground">
-              Create least-privilege tokens for CLI, MCP agents, and CI symbol
-              uploads instead of sharing AUTH_PASSWORD.
+              Create least-privilege tokens for scripts and CI, such as symbol
+              uploads, instead of sharing AUTH_PASSWORD. The CLI and the MCP
+              server still use the password.
             </p>
           </div>
           <Button

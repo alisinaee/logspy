@@ -91,7 +91,7 @@ Changing or rolling back settings needs a panel password (`AUTH_PASSWORD`). With
 | `GET /api/v1/privacy-policy` | no | Privacy subset of the current settings. |
 | `PUT /api/v1/privacy-policy` | yes (`Authorization: Bearer <token>`) | Updates the privacy subset. Send `version`, `headers`, `keys`, `patterns`, `maxBodyBytes`. |
 
-The token is the one `POST /api/v1/auth/verify` returns. Writes answer `409 VERSION_CONFLICT` when `version` is stale, `400 INVALID_SETTINGS` (or `INVALID_POLICY`) for invalid input, `404 VERSION_NOT_FOUND` on rollback to a missing revision, and `403 PASSWORD_REQUIRED` when no password is set.
+The token is the one `POST /api/v1/auth/verify` returns. A server 1.5.1 or newer also accepts an [API token](../docs/admin-panel.md#use-a-token) made in the panel, within its scopes and role. Writes answer `409 VERSION_CONFLICT` when `version` is stale, `400 INVALID_SETTINGS` (or `INVALID_POLICY`) for invalid input, `404 VERSION_NOT_FOUND` on rollback to a missing revision, and `403 PASSWORD_REQUIRED` when no password is set.
 
 A save is refused, naming the key, when it has an unknown field or text name, or when global and project lists together are longer than a device keeps.
 

@@ -96,14 +96,16 @@ void main() {
     expect(found, isEmpty, reason: 'move these to LogSpyStrings');
   });
 
-  test('the Persian example translates every text', () {
-    final example = File('../../example/lib/looks/strings_fa.dart');
-    if (!example.existsSync()) return; // The package on its own.
-    final names = RegExp(r'^  final String (\w+);', multiLine: true)
-        .allMatches(File('lib/src/ui/strings.dart').readAsStringSync())
-        .map((m) => m[1]!);
-    final persian = example.readAsStringSync();
-    expect(names, isNotEmpty);
-    expect(names.where((n) => !persian.contains('\n  $n:')), isEmpty);
-  });
+  for (final (language, code) in [('Persian', 'fa'), ('Spanish', 'es')]) {
+    test('the $language example translates every text', () {
+      final example = File('../../example/lib/looks/strings_$code.dart');
+      if (!example.existsSync()) return; // The package on its own.
+      final names = RegExp(r'^  final String (\w+);', multiLine: true)
+          .allMatches(File('lib/src/ui/strings.dart').readAsStringSync())
+          .map((m) => m[1]!);
+      final translated = example.readAsStringSync();
+      expect(names, isNotEmpty);
+      expect(names.where((n) => !translated.contains('\n  $n:')), isEmpty);
+    });
+  }
 }

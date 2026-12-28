@@ -13,7 +13,7 @@ void main() => LogSpy.run(
 
 To change it while the app runs, call `LogSpy.setUi(const LogSpyUi(...))`. What is open updates at once. Call it after LOGSPY has started.
 
-The example app has a **Customize LOGSPY** page with the ten looks below. Each one is a small file in [`example/lib/looks/`](https://github.com/alisinaee/logspy/tree/main/example/lib/looks) that you can copy.
+The example app has a **Customize LOGSPY** page with the eleven looks below. Each one is a small file in [`example/lib/looks/`](https://github.com/alisinaee/logspy/tree/main/example/lib/looks) that you can copy.
 
 ## Colours
 
@@ -130,7 +130,7 @@ const LogSpyUi(
 
 Keep words in braces, such as `{count}`, in your text. LOGSPY fills them in. For a language that reads right to left, set `textDirection: TextDirection.rtl`. Logs, URLs and code stay left to right.
 
-[`strings_fa.dart`](https://github.com/alisinaee/logspy/blob/main/example/lib/looks/strings_fa.dart) is a complete Persian translation to copy or to use as a start.
+[`strings_fa.dart`](https://github.com/alisinaee/logspy/blob/main/example/lib/looks/strings_fa.dart) is a complete Persian translation to copy or to use as a start, and [`strings_es.dart`](https://github.com/alisinaee/logspy/blob/main/example/lib/looks/strings_es.dart) a Spanish one. The Spanish text was made with AI: corrections from native speakers are welcome.
 
 On the web, Flutter downloads letters it has no font for, so they can show as boxes for a moment. To avoid that, bundle a font and name it: `LogSpyTheme.dark().copyWith(fontFamily: 'Vazirmatn')`.
 
@@ -145,7 +145,7 @@ Scaffold(
 )
 ```
 
-## The ten examples
+## The eleven examples
 
 | Look | Shows |
 | ---- | ----- |
@@ -157,6 +157,7 @@ Scaffold(
 | Pill button | "Debug • 3 errors", with the time while recording |
 | My tabs | Another order, a tab for feature flags, two menu items |
 | Persian | Every text translated, right to left |
+| Spanish | Every text translated |
 | No button | A keyboard shortcut or two fingers |
 | Embedded viewer | `LogSpyViewer` on your own screen |
 

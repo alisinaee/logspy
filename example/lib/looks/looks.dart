@@ -13,6 +13,7 @@ import 'minimal_look.dart';
 import 'no_button_look.dart';
 import 'persian_look.dart';
 import 'pill_look.dart';
+import 'spanish_look.dart';
 import 'tabs_look.dart';
 
 /// One entry of the gallery.
@@ -65,6 +66,7 @@ final List<Look> looks = [
     Icons.translate_rounded,
     persianLook,
   ),
+  const Look('spanish', 'Spanish', 'Every text translated', Icons.translate_rounded, spanishLook),
   const Look(
     'no-button',
     'No button',

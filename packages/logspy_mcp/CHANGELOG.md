@@ -3,6 +3,7 @@
 ## 1.5.1 - 2026-12-27
 
 - Fixed: without `--allow-control`, the `list_actions` description no longer points to `run_action`, which is not there.
+- Fixed: with `--allow-control`, the instructions for the agent also name `take_screenshot` as a tool to use only when asked.
 
 ## 1.5.0 - 2026-12-27
 
