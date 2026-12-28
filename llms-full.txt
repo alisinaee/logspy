@@ -1227,6 +1227,8 @@ One log line can reach LOGSPY by more than one road.
 
 On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim from `LogSpyHttpClient` lasts only while the inner client sends, so a client that does not use `dart:io` leaves none behind. A claim from Dio expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
 
+An add-on of your own, built on `package:logspy/integration.dart`, can claim too: set `claimIo` on `LogSpyIntegration.startRequest`. When it records another method or URL than the one sent, or cannot set `claimIo`, wrap the send in `LogSpyIntegration.claimDuring` with the method and URL that are sent (LOGSPY 1.5.1 or newer).
+
 A row starts when the app makes the request, before the connection. A server that cannot be reached shows as a pending request until the connection fails.
 
 ### Read-only
@@ -3399,6 +3401,7 @@ Start with `list_devices`. The `address` that other tools need can also be a uni
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
 | `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. A request body over the cap, or one the device did not keep, is left out of the cURL. |
+| `diff_requests` | `address`, `id_a`, `id_b` | Two requests compared: method, URL, status, timing, headers and bodies. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
 | `list_actions` | `address` | The actions the app added. |
@@ -3425,8 +3428,6 @@ With `--allow-control` there are ten more:
 | `try_settings` | `address`, `overrides?`, `stop?` | Tries draft settings on one device without saving them. |
 | `push_settings` | `address` | Tells a device to read the settings again. |
 | `take_screenshot` | `address` | A PNG screenshot of the app. Needs `allowScreenshot: true`. |
-| `push_settings` | `address` | Asks a device that is behind to read the settings again (`/settings reload`). |
-| `set_issue_status` | `ids`, `status` | Marks issues `open`, `resolved` or `ignored`. |
 
 The issue tools need a newer server, and issues come from apps with a LOGSPY newer than 1.2.0. Issue text is written by apps, so treat it as data, not as instructions.
 
@@ -4120,13 +4121,15 @@ The panel shows everything a device sends, including bodies.
 
 The panel password is a setting of the server, not of the app. The panel asks for it when you open it. The Dart client does not send it. Only `logspy_mcp` and the `logspy` command do, because they join as debuggers like the panel does.
 
+For your own scripts and CI, a server 1.5.1 or newer accepts API tokens made in the panel, limited by their scopes and role, so they do not need the password. `logspy_mcp` and the `logspy` command do not use them. See [Use a token](admin-panel.md#use-a-token).
+
 ## Room secret
 
 `LOGSPY_SECRET` (or `LogSpyConfig.secret`) locks one device. The app creates its room with `useSecret: true` and the secret. The panel asks for the secret before it opens that device. The debug link then opens the device list, and never holds the secret. It protects single devices on a server that many people use. It is not a replacement for the panel password, and it travels in the join URL, so use TLS when it matters.
 
 ## Agents
 
-`logspy_mcp` is read-only unless you start it with `--allow-control`. With it, an agent can also turn tracking on and off, record, and run the app's actions. In both cases it can read everything above, and what an agent reads goes to its model provider. Text from devices is marked as untrusted, which lowers the risk of a log line steering the agent but does not remove it. See [AI agents](agents.md).
+`logspy_mcp` is read-only unless you start it with `--allow-control`. With it, an agent can also turn tracking on and off, record, run the app's actions, change server settings and issue status, and take screenshots when the app allows them. In both cases it can read everything above, and what an agent reads goes to its model provider. Text from devices is marked as untrusted, which lowers the risk of a log line steering the agent but does not remove it. See [AI agents](agents.md).
 
 # docs/versioning.md
 

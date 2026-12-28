@@ -87,6 +87,7 @@ args = ["--server", "host:port"]
 | `read_errors` | `address`, `limit?` | Console errors with stacks. |
 | `read_network` | `address`, `failed_only?`, `search?`, `limit?` | Method, status, duration, URL and request id. |
 | `get_request` | `address`, `id` | Headers and bodies (20 KB cap) plus a cURL command. |
+| `diff_requests` | `address`, `id_a`, `id_b` | Two requests compared: method, URL, status, timing, headers and bodies. |
 | `read_routes` | `address`, `limit?` | Navigation steps. |
 | `read_system` | `address` | System details and app storage. |
 | `list_recordings` | `limit?` | Uploaded recordings: fileId, title, app, note, device, time. |

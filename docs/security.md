@@ -163,10 +163,12 @@ The panel shows everything a device sends, including bodies.
 
 The panel password is a setting of the server, not of the app. The panel asks for it when you open it. The Dart client does not send it. Only `logspy_mcp` and the `logspy` command do, because they join as debuggers like the panel does.
 
+For your own scripts and CI, a server 1.5.1 or newer accepts API tokens made in the panel, limited by their scopes and role, so they do not need the password. `logspy_mcp` and the `logspy` command do not use them. See [Use a token](admin-panel.md#use-a-token).
+
 ## Room secret
 
 `LOGSPY_SECRET` (or `LogSpyConfig.secret`) locks one device. The app creates its room with `useSecret: true` and the secret. The panel asks for the secret before it opens that device. The debug link then opens the device list, and never holds the secret. It protects single devices on a server that many people use. It is not a replacement for the panel password, and it travels in the join URL, so use TLS when it matters.
 
 ## Agents
 
-`logspy_mcp` is read-only unless you start it with `--allow-control`. With it, an agent can also turn tracking on and off, record, and run the app's actions. In both cases it can read everything above, and what an agent reads goes to its model provider. Text from devices is marked as untrusted, which lowers the risk of a log line steering the agent but does not remove it. See [AI agents](agents.md).
+`logspy_mcp` is read-only unless you start it with `--allow-control`. With it, an agent can also turn tracking on and off, record, run the app's actions, change server settings and issue status, and take screenshots when the app allows them. In both cases it can read everything above, and what an agent reads goes to its model provider. Text from devices is marked as untrusted, which lowers the risk of a log line steering the agent but does not remove it. See [AI agents](agents.md).

@@ -358,6 +358,8 @@ One log line can reach LOGSPY by more than one road.
 
 On Android, iOS and desktop, `HttpOverrides` sees every `dart:io` request, including Dio's default adapter and `package:http`. Dio and `LogSpyHttpClient` register ("claim") each request as `METHOD url` before it is sent. When the `HttpClient` capture sees the same request, it skips it and uses up the claim. A claim from `LogSpyHttpClient` lasts only while the inner client sends, so a client that does not use `dart:io` leaves none behind. A claim from Dio expires after 60 seconds. Adapters that bypass `dart:io` are recorded by the interceptor alone.
 
+An add-on of your own, built on `package:logspy/integration.dart`, can claim too: set `claimIo` on `LogSpyIntegration.startRequest`. When it records another method or URL than the one sent, or cannot set `claimIo`, wrap the send in `LogSpyIntegration.claimDuring` with the method and URL that are sent (LOGSPY 1.5.1 or newer).
+
 A row starts when the app makes the request, before the connection. A server that cannot be reached shows as a pending request until the connection fails.
 
 ### Read-only
