@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1 - 2026-12-27
 
 - Fixed: on phones and desktop, a GraphQL query or mutation sent over HTTP no longer also shows as a separate `POST` row.
 

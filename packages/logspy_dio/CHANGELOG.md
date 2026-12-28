@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-27
+
+- Version bump to match the other LOGSPY packages.
+
 ## 1.5.0 - 2026-12-27
 
 - Fixed: widened `dio` constraint to `>=5.2.0 <6.0.0` ([#88](https://github.com/alisinaee/logspy/issues/88)).

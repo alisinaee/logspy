@@ -5,7 +5,8 @@ Read-only adapter for [LOGSPY](https://github.com/alisinaee/logspy).
 ## Install
 
 ```bash
-flutter pub add logspy
+flutter pub add logspy           # for LogSpyHttpClient
+flutter pub add logspy_chopper   # for LogSpyChopperInterceptor
 ```
 
 ## Use
@@ -20,4 +21,14 @@ final chopper = ChopperClient(
 );
 ```
 
-In logspy_chopper 1.5.0 the interceptor lists each request twice on phones and desktop, so use `LogSpyHttpClient` until the next version.
+From logspy_chopper 1.5.1 you can use `LogSpyChopperInterceptor` instead:
+
+```dart
+import 'package:logspy_chopper/logspy_chopper.dart';
+
+final chopper = ChopperClient(
+  interceptors: [const LogSpyChopperInterceptor()],
+);
+```
+
+Do not use both together. In 1.5.0 the interceptor lists each request twice on phones and desktop.

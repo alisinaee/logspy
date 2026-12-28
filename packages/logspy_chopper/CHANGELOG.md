@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1 - 2026-12-27
 
 - Fixed: on phones and desktop, a Chopper request no longer shows as two rows, and its row has the full URL.
 
