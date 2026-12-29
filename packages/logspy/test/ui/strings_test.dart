@@ -96,7 +96,7 @@ void main() {
     expect(found, isEmpty, reason: 'move these to LogSpyStrings');
   });
 
-  for (final (language, code) in [('Persian', 'fa'), ('Spanish', 'es')]) {
+  for (final (language, code) in [('Persian', 'fa'), ('Spanish', 'es'), ('Hindi', 'hi')]) {
     test('the $language example translates every text', () {
       final example = File('../../example/lib/looks/strings_$code.dart');
       if (!example.existsSync()) return; // The package on its own.
