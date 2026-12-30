@@ -1,0 +1,174 @@
+name: Auto-fix
+
+# Free automated fixes for public repositories:
+# - Labeling an issue `auto-fix` (by a maintainer with write/maintain/admin
+#   permission) or dispatching mode=issue runs GitHub Models via GITHUB_TOKEN
+#   (`models: read`), applies safe surgical edits, verifies affected tests,
+#   and opens a Draft PR (never pushes failing code).
+# - Dispatching mode=format-and-gen runs deterministic formatting and
+#   code generators (dart format, gofmt, gen_llms, gen_settings).
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Auto-fix mode
+        required: true
+        default: issue
+        type: choice
+        options:
+          - issue
+          - format-and-gen
+      issue_number:
+        description: Issue number to fix (required when mode=issue)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  models: read
+
+concurrency:
+  group: auto-fix-${{ github.event_name == 'issues' && github.event.issue.number || format('{0}-{1}', inputs.mode, inputs.issue_number || 'all') }}
+  cancel-in-progress: false
+
+jobs:
+  issue-autofix:
+    name: Auto-fix issue (GitHub Models)
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'auto-fix') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'issue' && inputs.issue_number != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check caller permission
+        id: perm
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          permission=$(gh api "repos/${REPO}/collaborators/${ACTOR}/permission" --jq '.permission' 2>/dev/null || echo "none")
+          echo "Actor ${ACTOR} has permission: ${permission}"
+          case "$permission" in
+            admin|maintain|write)
+              echo "allowed=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "allowed=false" >> "$GITHUB_OUTPUT"
+              echo "Skipping auto-fix: caller does not have write/maintain/admin permission."
+              ;;
+          esac
+
+      - uses: actions/checkout@v4
+        if: steps.perm.outputs.allowed == 'true'
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: steps.perm.outputs.allowed == 'true'
+        with:
+          node-version: '22'
+          cache: yarn
+          cache-dependency-path: server/yarn.lock
+
+      - uses: actions/setup-go@v5
+        if: steps.perm.outputs.allowed == 'true'
+        with:
+          go-version-file: server/backend/go.mod
+          cache-dependency-path: server/backend/go.sum
+
+      - name: Configure git identity
+        if: steps.perm.outputs.allowed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Attempt surgical fix and open Draft PR
+        if: steps.perm.outputs.allowed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event_name == 'issues' && github.event.issue.number || inputs.issue_number }}
+        run: node .github/scripts/auto-fix-issue.mjs
+
+  format-and-gen-autofix:
+    name: Auto-fix formatting and generated files
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'format-and-gen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check caller permission
+        id: perm
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          permission=$(gh api "repos/${REPO}/collaborators/${ACTOR}/permission" --jq '.permission' 2>/dev/null || echo "none")
+          echo "Actor ${ACTOR} has permission: ${permission}"
+          case "$permission" in
+            admin|maintain|write)
+              echo "allowed=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "allowed=false" >> "$GITHUB_OUTPUT"
+              echo "Skipping format-and-gen auto-fix: caller does not have write/maintain/admin permission."
+              ;;
+          esac
+
+      - uses: actions/checkout@v4
+        if: steps.perm.outputs.allowed == 'true'
+        with:
+          ref: main
+
+      - uses: subosito/flutter-action@v2
+        if: steps.perm.outputs.allowed == 'true'
+        with:
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-go@v5
+        if: steps.perm.outputs.allowed == 'true'
+        with:
+          go-version-file: server/backend/go.mod
+          cache-dependency-path: server/backend/go.sum
+
+      - name: Run formatters and generators
+        if: steps.perm.outputs.allowed == 'true'
+        run: |
+          flutter pub get
+          dart format .
+          gofmt -w server/backend
+          dart run tool/gen_llms.dart
+          dart run tool/gen_settings.dart
+
+      - name: Open or update Draft PR if changed
+        if: steps.perm.outputs.allowed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Everything is already formatted and generated files are up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="autofix/format-and-gen"
+          git checkout -B "$branch"
+          git add -A
+          git commit -m "chore: auto-format code and regenerate derived files"
+          git push --force-with-lease origin "$branch"
+          existing=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+          if [ -n "$existing" ]; then
+            echo "Updated existing PR: $existing"
+          else
+            gh pr create --draft --base main --head "$branch" \
+              --title "chore: auto-format code and regenerate derived files" \
+              --body "Automated deterministic fixes from \`.github/workflows/auto-fix.yml\` (\`dart format .\`, \`gofmt -w server/backend\`, \`tool/gen_llms.dart\`, \`tool/gen_settings.dart\`)."
+          fi
