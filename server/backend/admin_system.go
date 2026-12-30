@@ -19,7 +19,7 @@ import (
 const (
 	systemHealthRoute    = "/api/v1/system/health"
 	recordingsPruneRoute = "/api/v1/recordings/prune"
-	recordingsDir        = "data/log"
+	recordingsDir        = "log"
 )
 
 var serverStartedAt = time.Now()

@@ -170,10 +170,18 @@ const FILE_TO_SLUG: Record<string, string> = {
   'migration.md': 'migration',
 };
 
+function stripHtmlTags(text: string): string {
+  let out = text;
+  let prev: string;
+  do {
+    prev = out;
+    out = out.replace(/<[^>]+>/g, '');
+  } while (out !== prev);
+  return out.replace(/[<>]/g, '');
+}
+
 function slugifyHeading(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/<[^>]+>/g, '')
+  return stripHtmlTags(text.toLowerCase())
     .replace(/[^a-z0-9\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-');
@@ -224,7 +232,7 @@ function compileDocs() {
       renderer: {
         heading(token) {
           const text = this.parser.parseInline(token.tokens);
-          const plain = text.replace(/<[^>]+>/g, '').trim();
+          const plain = stripHtmlTags(text).trim();
           // Marked writes ' as &#39;, which would leave "39" in the id.
           let id = slugifyHeading(plain.replace(/&(amp;)?#39;/g, '')) || 'section';
           const count = seen.get(id) ?? 0;
@@ -423,7 +431,8 @@ function logspyAppPlugin(): Plugin {
       handler(_html, ctx) {
         if (!ctx.filename.endsWith('play.html')) return;
         const list = logspyApp().files.map(({ url, variant }) => [url, variant ?? '']);
-        const code = `(()=>{const c=(navigator.vendor==='Google Inc.'||navigator.userAgent.includes('Edg/'))&&'ImageDecoder' in window&&'v8BreakIterator' in Intl?'chromium':'full';for(const [u,v] of ${JSON.stringify(list)}){if(v&&v!==c)continue;const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=u;document.head.append(l)}})()`;
+        const safeList = JSON.stringify(list).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+        const code = `(()=>{const c=(navigator.vendor==='Google Inc.'||navigator.userAgent.includes('Edg/'))&&'ImageDecoder' in window&&'v8BreakIterator' in Intl?'chromium':'full';for(const [u,v] of ${safeList}){if(v&&v!==c)continue;const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=u;document.head.append(l)}})()`;
         return [{ tag: 'script', children: code, injectTo: 'head-prepend' as const }];
       },
     },

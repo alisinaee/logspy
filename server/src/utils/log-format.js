@@ -48,8 +48,8 @@ const safeFormFileName = (raw) => {
 const formFile = (name, rawFileName) => {
   const file = safeFormFileName(rawFileName);
   if (!file || String(name).includes('=')) return null;
-  return /[,"]/.test(file)
-    ? `${name}=@"${file.replace(/"/g, '\\"')}"`
+  return /[,"\x5c]/.test(file)
+    ? `${name}=@"${file.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
     : `${name}=@${file}`;
 };
 

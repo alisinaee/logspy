@@ -144,6 +144,21 @@ func (s *symbolStore) remove(project, version, platform string) error {
 	return err
 }
 
+func readSymbolFormat(path string) string {
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	var env struct {
+		Format string `json:"format"`
+	}
+	if err := json.NewDecoder(f).Decode(&env); err != nil {
+		return ""
+	}
+	return env.Format
+}
+
 func (s *symbolStore) list() ([]symbolBundleInfo, error) {
 	items := []symbolBundleInfo{}
 	_ = filepath.WalkDir(s.dir, func(path string, d os.DirEntry, err error) error {
@@ -166,6 +181,7 @@ func (s *symbolStore) list() ([]symbolBundleInfo, error) {
 			Project:    parts[0],
 			Version:    parts[1],
 			Platform:   parts[2],
+			Format:     readSymbolFormat(path),
 			Size:       info.Size(),
 			UploadedAt: info.ModTime().UnixMilli(),
 		})

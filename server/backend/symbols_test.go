@@ -32,4 +32,19 @@ func TestSymbolicateDartAndSourceMap(t *testing.T) {
 	if _, err := store.save("../evil", "1.0.0", "web", "dart-symbols", []byte(`{}`)); err == nil {
 		t.Fatal("expected path traversal rejection")
 	}
+
+	items, err := store.list()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 2 {
+		t.Fatalf("expected 2 symbol bundles, got %d", len(items))
+	}
+	formats := map[string]string{}
+	for _, it := range items {
+		formats[it.Platform] = it.Format
+	}
+	if formats["android"] != "dart-symbols" || formats["web"] != "sourcemap" {
+		t.Fatalf("expected populated formats, got %+v", formats)
+	}
 }

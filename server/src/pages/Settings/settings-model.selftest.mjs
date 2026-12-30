@@ -452,4 +452,8 @@ try {
   else globalThis.sessionStorage = origStorage;
 }
 
+// Guard against prototype pollution in setFieldValue
+setFieldValue(empty, '__proto__.logspyPolluted', true);
+assert.equal(({}).logspyPolluted, undefined);
+
 console.log('settings model: ok');

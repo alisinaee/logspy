@@ -24,6 +24,16 @@ const clean = (value) =>
     .replace(/\u001b\[[0-9;]*[a-zA-Z]/g, '')
     .trim();
 
+const stripAngleBrackets = (value) => {
+  let out = value;
+  let prev;
+  do {
+    prev = out;
+    out = out.replace(/<[^>]*>/g, '');
+  } while (out !== prev);
+  return out.replace(/[<>]/g, '');
+};
+
 const blank = (value) => {
   const text = clean(value);
   if (!text || text === 'null' || text === 'undefined') return '';
@@ -365,7 +375,7 @@ export function buildRouteTrace(entries) {
       time: entry.time,
       operation,
       kind,
-      name: label.replace(/<[^>]*>/g, ''),
+      name: stripAngleBrackets(label),
       sourceIndex: entry.index,
     });
     if (kind === 'page' && operation === 'open') page = node;

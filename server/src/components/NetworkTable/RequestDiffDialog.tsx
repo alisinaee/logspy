@@ -10,7 +10,7 @@ import { methodLabel } from './request-info';
 import { getTime } from './utils';
 
 const formatHeaders = (headers?: Array<[string, string]>) =>
-  headers && headers.length
+  headers?.length
     ? headers.map(([k, v]) => `${k}: ${v}`).join('\n')
     : '(empty)';
 

@@ -449,4 +449,17 @@ const checkWindows = (entries, nodes) => {
   );
 }
 
+// Nested angle brackets in Talker route names are stripped completely.
+{
+  const nested = buildRouteTrace([
+    {
+      index: 0,
+      time: 1000,
+      text: 'Open DialogRoute<Map<String, int>>',
+      url: '/nested',
+    },
+  ]);
+  same(nested[1]?.name, 'DialogRoute', 'nested generic stripped');
+}
+
 console.log('route-trace selftest passed');
