@@ -5,6 +5,7 @@ import {
   buildRoomCreateUrl,
   formatDeviceName,
   formatRouteMarker,
+  normalizeServerAddress,
   randomId,
 } from './protocol.ts';
 import type {
@@ -96,8 +97,8 @@ export class LogSpyClient {
   async refreshRemoteSettings(): Promise<boolean> {
     if (!this.isEnabled || typeof fetch !== 'function') return false;
     try {
-      const scheme = this.#config.ssl ? 'https' : 'http';
-      const base = this.#config.server.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+      const { api: base, secure } = normalizeServerAddress(this.#config.server, this.#config.ssl);
+      const scheme = secure ? 'https' : 'http';
       const project = encodeURIComponent(this.#config.project ?? 'default');
       const headers: Record<string, string> = {};
       if (this.#config.ingestKey) {

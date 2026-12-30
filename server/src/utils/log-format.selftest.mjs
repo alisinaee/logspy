@@ -250,4 +250,20 @@ assert(
   'text',
 );
 
+const escapedForm = buildCurlCommand({
+  url: 'https://example.test/upload',
+  method: 'POST',
+  requestHeader: [['content-type', 'multipart/form-data; boundary=--dio']],
+  requestPayload: [['file', '(file name=a"b,c.txt type=text/plain size=3)']],
+});
+assert(escapedForm.includes('--form \'file=@"a\\"b,c.txt"\''), escapedForm);
+
+const blockedBackslash = buildCurlCommand({
+  url: 'https://example.test/upload',
+  method: 'POST',
+  requestHeader: [['content-type', 'multipart/form-data; boundary=--dio']],
+  requestPayload: [['file', '(file name=a\\b"c.txt type=text/plain size=3)']],
+});
+assert(blockedBackslash.includes('# file not captured: file'), blockedBackslash);
+
 console.log('box line grouper self-test ok');

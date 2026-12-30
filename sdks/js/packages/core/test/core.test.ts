@@ -10,6 +10,7 @@ import {
   buildRoomCreateUrl,
   formatDeviceName,
   formatRouteMarker,
+  normalizeServerAddress,
   redactHeaders,
   redactJsonValue,
   redactUrl,
@@ -127,4 +128,12 @@ test('disabled LogSpyClient is a safe no-op', () => {
   client.route('push', 'page', 'home', '/');
   assert.equal(client.historyLength, 0);
   client.stop();
+});
+
+test('normalizeServerAddress strips many trailing slashes in linear time', () => {
+  const start = performance.now();
+  const res = normalizeServerAddress(`https://example.com${'/'.repeat(50000)}`);
+  const elapsed = performance.now() - start;
+  assert.deepEqual(res, { api: 'example.com', secure: true });
+  assert.ok(elapsed < 50, `expected linear time, got ${elapsed}ms`);
 });
