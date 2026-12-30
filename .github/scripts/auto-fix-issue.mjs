@@ -1,18 +1,42 @@
 #!/usr/bin/env node
-// Free GitHub Actions auto-fix script powered by GitHub Models (`models: read`).
-// Zero external dependencies (Node 22+). Never edits workflow files, never
-// pushes broken code, and opens Draft PRs for human review.
+// Free GitHub Actions auto-fix script using a free-tier LLM API
+// (`GEMINI_API_KEY` from Google AI Studio, or `AUTOFIX_API_KEY` for any
+// OpenAI-compatible free tier such as Groq/OpenRouter). GitHub Models was
+// retired on July 30, 2026. Zero external dependencies (Node 22+).
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MODELS_ENDPOINT = 'https://models.github.ai/inference/chat/completions';
-const MODEL_CHAIN = ['openai/gpt-4.1', 'openai/gpt-4o', 'openai/gpt-4o-mini'];
+const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+const DEFAULT_GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
 const MAX_FILE_BYTES = 40 * 1024;
 const MAX_FILES_IN_PROMPT = 6;
 const MAX_TOTAL_CONTEXT_BYTES = 120 * 1024;
+
+export function resolveProviderConfig(env = process.env) {
+  const overrideModel = env.AUTOFIX_MODEL?.trim();
+  const geminiKey = env.GEMINI_API_KEY?.trim();
+  if (geminiKey) {
+    return {
+      provider: 'Google Gemini (free tier)',
+      endpoint: GEMINI_ENDPOINT,
+      apiKey: geminiKey,
+      models: overrideModel ? [overrideModel] : ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+    };
+  }
+  const genericKey = env.AUTOFIX_API_KEY?.trim();
+  if (genericKey) {
+    return {
+      provider: 'OpenAI-compatible',
+      endpoint: env.AUTOFIX_BASE_URL?.trim() || DEFAULT_GROQ_ENDPOINT,
+      apiKey: genericKey,
+      models: overrideModel ? [overrideModel] : ['llama-3.3-70b-versatile'],
+    };
+  }
+  return null;
+}
 
 const FORBIDDEN_PREFIXES = ['.github/workflows/', '.github/scripts/', '.git/'];
 const FORBIDDEN_BASENAMES = new Set(['.env', '.env.local', '.env.production']);
@@ -168,14 +192,14 @@ async function postIssueComment(repo, issueNumber, token, body) {
   });
 }
 
-async function callGitHubModels(token, messages) {
+async function callLLM(config, messages) {
   let lastErr = null;
-  for (const model of MODEL_CHAIN) {
+  for (const model of config.models) {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const res = await fetch(MODELS_ENDPOINT, {
+      const res = await fetch(config.endpoint, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${config.apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -185,27 +209,30 @@ async function callGitHubModels(token, messages) {
           max_tokens: 4000,
         }),
       });
+      const rawText = await res.text();
       if (res.status === 429) {
         const retryAfter = Number(res.headers.get('retry-after')) || (2 ** attempt) * 2;
         await new Promise((r) => setTimeout(r, Math.min(retryAfter, 30) * 1000));
         continue;
       }
-      if (res.status === 404 || res.status === 400) {
-        lastErr = new Error(`${model}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-        break;
-      }
       if (!res.ok) {
-        lastErr = new Error(`${model}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+        lastErr = new Error(`${model}: HTTP ${res.status} ${rawText.slice(0, 200)}`);
         break;
       }
-      const data = await res.json();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        lastErr = new Error(`${model}: invalid JSON response (${rawText.slice(0, 120)})`);
+        break;
+      }
       const content = data?.choices?.[0]?.message?.content;
       if (content) return { model, content };
       lastErr = new Error(`${model}: empty completion`);
       break;
     }
   }
-  throw lastErr ?? new Error('All GitHub Models attempts failed');
+  throw lastErr ?? new Error(`All ${config.provider} attempts failed`);
 }
 
 function collectContextFiles(issueText, repoRoot) {
@@ -316,6 +343,11 @@ function runSelfTest() {
   const assert = (cond, msg) => {
     if (!cond) throw new Error(`Self-test failed: ${msg}`);
   };
+  assert(resolveProviderConfig({}) === null, 'unconfigured provider returns null');
+  const gem = resolveProviderConfig({ GEMINI_API_KEY: 'test-key' });
+  assert(gem && gem.endpoint.includes('generativelanguage.googleapis.com') && gem.models[0] === 'gemini-2.5-flash', 'gemini provider');
+  const custom = resolveProviderConfig({ AUTOFIX_API_KEY: 'g-key', AUTOFIX_BASE_URL: 'https://example.com/v1/chat/completions', AUTOFIX_MODEL: 'my-model' });
+  assert(custom && custom.endpoint === 'https://example.com/v1/chat/completions' && custom.models[0] === 'my-model', 'custom provider');
   assert(isSafeRepoPath('server/backend/admin_system.go', '/repo'), 'safe Go path');
   assert(!isSafeRepoPath('../etc/passwd', '/repo'), 'reject parent traversal');
   assert(!isSafeRepoPath('.github/workflows/ci.yml', '/repo'), 'reject workflow edits');
@@ -403,15 +435,26 @@ async function main() {
     },
   ];
 
+  const provider = resolveProviderConfig(process.env);
+  if (!provider) {
+    await postIssueComment(
+      repo,
+      issueNumber,
+      token,
+      '🤖 **Auto-fix not configured:** GitHub Models (`models.github.ai`) was retired on July 30, 2026. Add a free `GEMINI_API_KEY` secret (from Google AI Studio) or `AUTOFIX_API_KEY` (+ optional `AUTOFIX_BASE_URL` / `AUTOFIX_MODEL` variables for Groq/OpenRouter) in **Settings → Secrets and variables → Actions**, then re-run the `Auto-fix` workflow.',
+    );
+    return;
+  }
+
   let modelResult;
   try {
-    modelResult = await callGitHubModels(token, messages);
+    modelResult = await callLLM(provider, messages);
   } catch (err) {
     await postIssueComment(
       repo,
       issueNumber,
       token,
-      `🤖 **Auto-fix unavailable:** GitHub Models call failed (${err.message}). Re-run the \`Auto-fix\` workflow later or fix manually.`,
+      `🤖 **Auto-fix unavailable (${provider.provider}):** ${err.message}. Re-run the \`Auto-fix\` workflow later or fix manually.`,
     );
     return;
   }
@@ -474,7 +517,7 @@ async function main() {
   const prBody = [
     `Fixes #${issueNumber}`,
     '',
-    `Automated Draft PR generated via GitHub Models (\`${modelResult.model}\`) from \`.github/workflows/auto-fix.yml\`.`,
+    `Automated Draft PR generated via ${provider.provider} (\`${modelResult.model}\`) from \`.github/workflows/auto-fix.yml\`.`,
     '',
     '### Modified files',
     ...applied.modified.map((f) => `- \`${f}\``),

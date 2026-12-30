@@ -1,12 +1,15 @@
 name: Auto-fix
 
 # Free automated fixes for public repositories:
+# - GitHub Models (`models.github.ai`) was retired on July 30, 2026.
+#   To enable free AI issue-to-Draft-PR fixes, add a free `GEMINI_API_KEY`
+#   from Google AI Studio (or `AUTOFIX_API_KEY` + optional `AUTOFIX_BASE_URL` /
+#   `AUTOFIX_MODEL` for Groq/OpenRouter free tiers) in repository secrets.
 # - Labeling an issue `auto-fix` (by a maintainer with write/maintain/admin
-#   permission) or dispatching mode=issue runs GitHub Models via GITHUB_TOKEN
-#   (`models: read`), applies safe surgical edits, verifies affected tests,
-#   and opens a Draft PR (never pushes failing code).
+#   permission) or dispatching mode=issue runs safe surgical edits, verifies
+#   affected tests, and opens a Draft PR (never pushes failing code).
 # - Dispatching mode=format-and-gen runs deterministic formatting and
-#   code generators (dart format, gofmt, gen_llms, gen_settings).
+#   code generators (dart format, gofmt, gen_llms, gen_settings) with zero keys.
 on:
   issues:
     types: [labeled]
@@ -29,7 +32,6 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-  models: read
 
 concurrency:
   group: auto-fix-${{ github.event_name == 'issues' && github.event.issue.number || format('{0}-{1}', inputs.mode, inputs.issue_number || 'all') }}
@@ -37,7 +39,7 @@ concurrency:
 
 jobs:
   issue-autofix:
-    name: Auto-fix issue (GitHub Models)
+    name: Auto-fix issue (Free LLM API)
     if: >-
       (github.event_name == 'issues' && github.event.label.name == 'auto-fix') ||
       (github.event_name == 'workflow_dispatch' && inputs.mode == 'issue' && inputs.issue_number != '')
@@ -95,6 +97,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event_name == 'issues' && github.event.issue.number || inputs.issue_number }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AUTOFIX_API_KEY: ${{ secrets.AUTOFIX_API_KEY }}
+          AUTOFIX_BASE_URL: ${{ vars.AUTOFIX_BASE_URL }}
+          AUTOFIX_MODEL: ${{ vars.AUTOFIX_MODEL }}
         run: node .github/scripts/auto-fix-issue.mjs
 
   format-and-gen-autofix:
