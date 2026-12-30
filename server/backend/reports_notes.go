@@ -70,6 +70,13 @@ func (s *reportStore) addIssueNote(issueID, text string) (issueNote, error) {
 		Time: s.now().UnixMilli(),
 	}
 	err = write(writer, func(tx *sql.Tx) error {
+		var exists int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM issues WHERE id = ?`, issueID).Scan(&exists); err != nil {
+			return err
+		}
+		if exists == 0 {
+			return errIssueNotFound
+		}
 		_, err := tx.Exec(`INSERT INTO issue_notes (id, issue_id, text, time) VALUES (?, ?, ?, ?)`,
 			note.ID, issueID, note.Text, note.Time)
 		return err
@@ -101,6 +108,13 @@ func (s *reportStore) setIssueMeta(issueID string, meta issueMeta) error {
 		return err
 	}
 	return write(writer, func(tx *sql.Tx) error {
+		var exists int
+		if err := tx.QueryRow(`SELECT COUNT(*) FROM issues WHERE id = ?`, issueID).Scan(&exists); err != nil {
+			return err
+		}
+		if exists == 0 {
+			return errIssueNotFound
+		}
 		_, err := tx.Exec(`INSERT INTO issue_meta (issue_id, assignee, labels, recording_id)
 			VALUES (?, ?, ?, ?)
 			ON CONFLICT(issue_id) DO UPDATE SET
@@ -140,6 +154,9 @@ func registerIssueNotesRoutes(e *echo.Echo, reports *reportStore, auth echo.Midd
 			return settingsError(c, http.StatusBadRequest, "INVALID_REPORT", "Note must be 1 to 2000 characters")
 		}
 		note, err := reports.addIssueNote(c.Param("id"), text)
+		if errors.Is(err, errIssueNotFound) {
+			return settingsError(c, http.StatusNotFound, "ISSUE_NOT_FOUND", "The issue was not found")
+		}
 		if err != nil {
 			return settingsError(c, http.StatusServiceUnavailable, "REPORTS_UNAVAILABLE", "Could not save note")
 		}
@@ -173,6 +190,9 @@ func registerIssueNotesRoutes(e *echo.Echo, reports *reportStore, auth echo.Midd
 		}
 		meta.Labels = cleanLabels
 		if err := reports.setIssueMeta(c.Param("id"), meta); err != nil {
+			if errors.Is(err, errIssueNotFound) {
+				return settingsError(c, http.StatusNotFound, "ISSUE_NOT_FOUND", "The issue was not found")
+			}
 			return settingsError(c, http.StatusServiceUnavailable, "REPORTS_UNAVAILABLE", "Could not update issue metadata")
 		}
 		return c.JSON(http.StatusOK, common.NewSuccessResponse(meta))

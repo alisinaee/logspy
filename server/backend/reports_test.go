@@ -622,3 +622,21 @@ func TestReportsFileShrinks(t *testing.T) {
 		t.Errorf("pages %d -> %d, %d free", before, after, free)
 	}
 }
+
+func TestIssueNotesAndMetaRequireExistingIssue(t *testing.T) {
+	r := newReportsTest(t, reportsOnBody)
+	if _, err := r.store.addIssueNote("missing-issue", "hello"); err != errIssueNotFound {
+		t.Fatalf("expected errIssueNotFound for missing note issue, got %v", err)
+	}
+	if err := r.store.setIssueMeta("missing-issue", issueMeta{Assignee: "ghost"}); err != errIssueNotFound {
+		t.Fatalf("expected errIssueNotFound for missing meta issue, got %v", err)
+	}
+	r.send(batch("shop", "d1", "1", r.errorEvent("e1")), 1, 0)
+	id := r.list("").Items[0].ID
+	if _, err := r.store.addIssueNote(id, "valid note"); err != nil {
+		t.Fatalf("unexpected note error for existing issue: %v", err)
+	}
+	if err := r.store.setIssueMeta(id, issueMeta{Assignee: "alice", Labels: []string{"bug"}}); err != nil {
+		t.Fatalf("unexpected meta error for existing issue: %v", err)
+	}
+}

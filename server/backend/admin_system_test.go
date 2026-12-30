@@ -40,4 +40,7 @@ func TestPruneRecordings(t *testing.T) {
 	if _, err := os.Stat(fresh); err != nil {
 		t.Fatal("fresh file should remain")
 	}
+	if recordingsDir != "log" {
+		t.Fatalf("expected recordingsDir to be log, got %q", recordingsDir)
+	}
 }

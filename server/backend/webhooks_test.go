@@ -62,6 +62,7 @@ func TestWebhookDeliveryAndHMAC(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	t.Setenv("WEBHOOKS_ALLOW_PRIVATE", "1")
 	mgr := newWebhookManager(filepath.Join(t.TempDir(), "webhooks.json"))
 	h := webhookRecord{
 		ID:       "w1",
@@ -84,5 +85,67 @@ func TestWebhookDeliveryAndHMAC(t *testing.T) {
 	want := "sha256=" + hex.EncodeToString(mac.Sum(nil))
 	if gotSig != want {
 		t.Fatalf("signature mismatch: got %s want %s", gotSig, want)
+	}
+}
+
+func TestWebhookSSRFBlocked(t *testing.T) {
+	blocked := []string{
+		"http://127.0.0.1:6752/api/v1/system/health",
+		"http://[::1]:6752/hook",
+		"http://[::ffff:127.0.0.1]:6752/hook",
+		"http://169.254.169.254/latest/meta-data/",
+		"http://10.0.0.1/hook",
+		"http://192.168.1.10/hook",
+		"http://100.64.0.1/hook",
+		"http://localhost:8080/hook",
+		"http://service.internal/hook",
+	}
+	for _, raw := range blocked {
+		if _, err := cleanWebhookURL(raw, false); err == nil {
+			t.Errorf("expected SSRF URL to be rejected: %s", raw)
+		}
+	}
+	if _, err := cleanWebhookURL("https://hooks.example.com/notify", false); err != nil {
+		t.Fatalf("expected public webhook URL to be allowed: %v", err)
+	}
+
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	t.Setenv("WEBHOOKS_ALLOW_PRIVATE", "")
+	mgr := newWebhookManager(filepath.Join(t.TempDir(), "webhooks.json"))
+	d := mgr.deliver(webhookRecord{
+		ID:       "w-ssrf",
+		Name:     "Blocked",
+		Enabled:  true,
+		Provider: "generic",
+		URL:      srv.URL,
+		Events:   []string{"issue.new"},
+	}, webhookPayload{Event: "issue.new", Project: "shop", Test: true})
+	if d.OK || d.Status != 0 || hits != 0 {
+		t.Fatalf("expected loopback delivery to be blocked, got delivery=%+v hits=%d", d, hits)
+	}
+
+	redirSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, srv.URL, http.StatusFound)
+	}))
+	defer redirSrv.Close()
+
+	t.Setenv("WEBHOOKS_ALLOW_PRIVATE", "1")
+	mgrAllow := newWebhookManager(filepath.Join(t.TempDir(), "webhooks.json"))
+	dr := mgrAllow.deliver(webhookRecord{
+		ID:       "w-redir",
+		Name:     "Redirect",
+		Enabled:  true,
+		Provider: "generic",
+		URL:      redirSrv.URL,
+		Events:   []string{"issue.new"},
+	}, webhookPayload{Event: "issue.new", Project: "shop", Test: true})
+	if dr.OK || hits != 0 {
+		t.Fatalf("expected redirect not to be followed, got delivery=%+v hits=%d", dr, hits)
 	}
 }
