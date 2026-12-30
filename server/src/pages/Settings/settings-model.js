@@ -955,15 +955,28 @@ export function getFieldValue(settings, key) {
   return cursor;
 }
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** Returns a new cloned settings object with one dotted key updated. */
 export function setFieldValue(settings, key, value) {
   const next = cloneSettings(settings);
-  const parts = key.split('.');
+  const parts = String(key).split('.');
+  if (parts.some((p) => !p || UNSAFE_KEYS.has(p))) return next;
   let cursor = next;
   for (let i = 0; i < parts.length - 1; i++) {
+    if (
+      cursor == null ||
+      typeof cursor !== 'object' ||
+      !Object.hasOwn(cursor, parts[i])
+    ) {
+      return next;
+    }
     cursor = cursor[parts[i]];
   }
-  cursor[parts[parts.length - 1]] = value;
+  const last = parts[parts.length - 1];
+  if (cursor != null && typeof cursor === 'object') {
+    cursor[last] = value;
+  }
   return next;
 }
 

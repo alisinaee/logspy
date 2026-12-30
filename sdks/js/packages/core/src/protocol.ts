@@ -123,11 +123,17 @@ export function randomId(length = 11): string {
   return out;
 }
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return end === value.length ? value : value.slice(0, end);
+}
+
 export function normalizeServerAddress(
   server: string,
   ssl?: boolean,
 ): { api: string; secure: boolean } {
-  const trimmed = server.trim().replace(/\/+$/, '');
+  const trimmed = stripTrailingSlashes(server.trim());
   if (trimmed.startsWith('https://')) {
     return { api: trimmed.slice('https://'.length), secure: ssl ?? true };
   }

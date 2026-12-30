@@ -97,6 +97,8 @@ func TestReportFeaturesRegressionTagsReleasesMergeAndThreshold(t *testing.T) {
 	}))
 	defer srv.Close()
 	webhooks.mu.Lock()
+	webhooks.allowPrivate = true
+	webhooks.client = newWebhookHTTPClient(true)
 	webhooks.loaded = true
 	webhooks.hooks = []webhookRecord{{
 		ID: "th1", Name: "Spike", Enabled: true, Provider: "generic", URL: srv.URL,

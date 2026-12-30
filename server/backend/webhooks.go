@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -11,7 +12,9 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -167,9 +170,10 @@ type webhookJob struct {
 }
 
 type webhookManager struct {
-	path   string
-	client *http.Client
-	now    func() time.Time
+	path         string
+	client       *http.Client
+	allowPrivate bool
+	now          func() time.Time
 
 	mu         sync.Mutex
 	hooks      []webhookRecord
@@ -181,13 +185,102 @@ type webhookManager struct {
 	once  sync.Once
 }
 
+var cgnatPrefix = netip.MustParsePrefix("100.64.0.0/10")
+
+func parseBoolEnv(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "1", "true", "yes":
+		return true
+	default:
+		return false
+	}
+}
+
+func isBlockedWebhookIP(ip net.IP) bool {
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return true
+	}
+	addr = addr.Unmap()
+	return addr.IsLoopback() ||
+		addr.IsPrivate() ||
+		addr.IsLinkLocalUnicast() ||
+		addr.IsLinkLocalMulticast() ||
+		addr.IsMulticast() ||
+		addr.IsUnspecified() ||
+		cgnatPrefix.Contains(addr)
+}
+
+func validateWebhookHost(host string, allowPrivate bool) error {
+	h := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
+	if h == "" {
+		return errors.New("url host is required")
+	}
+	if allowPrivate {
+		return nil
+	}
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") ||
+		strings.HasSuffix(h, ".local") || strings.HasSuffix(h, ".internal") {
+		return errors.New("webhook URL must not target a local or internal host")
+	}
+	if ip := net.ParseIP(h); ip != nil && isBlockedWebhookIP(ip) {
+		return errors.New("webhook URL must not target a private, loopback, or link-local address")
+	}
+	return nil
+}
+
+func newWebhookHTTPClient(allowPrivate bool) *http.Client {
+	dialer := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if allowPrivate {
+			return dialer.DialContext(ctx, network, addr)
+		}
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		if err := validateWebhookHost(host, false); err != nil {
+			return nil, err
+		}
+		if ip := net.ParseIP(host); ip != nil {
+			if isBlockedWebhookIP(ip) {
+				return nil, errors.New("webhook destination IP is blocked")
+			}
+			return dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		}
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		if len(ips) == 0 {
+			return nil, errors.New("webhook host resolved to no IP addresses")
+		}
+		for _, ip := range ips {
+			if isBlockedWebhookIP(ip.IP) {
+				return nil, errors.New("webhook host resolved to a blocked IP address")
+			}
+		}
+		return dialer.DialContext(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))
+	}
+	return &http.Client{
+		Timeout:   10 * time.Second,
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return errors.New("webhook redirects are not allowed")
+		},
+	}
+}
+
 func newWebhookManager(path string) *webhookManager {
+	allowPrivate := parseBoolEnv(os.Getenv("WEBHOOKS_ALLOW_PRIVATE"))
 	return &webhookManager{
-		path:      path,
-		client:    &http.Client{Timeout: 10 * time.Second},
-		now:       time.Now,
-		cooldowns: map[string]time.Time{},
-		queue:     make(chan webhookJob, maxWebhookQueueSize),
+		path:         path,
+		client:       newWebhookHTTPClient(allowPrivate),
+		allowPrivate: allowPrivate,
+		now:          time.Now,
+		cooldowns:    map[string]time.Time{},
+		queue:        make(chan webhookJob, maxWebhookQueueSize),
 	}
 }
 
@@ -281,16 +374,20 @@ func (m *webhookManager) recordDelivery(d webhookDelivery) {
 	}
 }
 
-func cleanWebhookURL(raw string) (string, error) {
+func cleanWebhookURL(raw string, allowPrivate ...bool) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	u, err := url.Parse(trimmed)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return "", errors.New("url must be a valid http or https URL")
 	}
+	allow := len(allowPrivate) > 0 && allowPrivate[0]
+	if err := validateWebhookHost(u.Hostname(), allow); err != nil {
+		return "", err
+	}
 	return trimmed, nil
 }
 
-func normalizeWebhookInput(in webhookInput, existing *webhookRecord) (webhookRecord, error) {
+func normalizeWebhookInput(in webhookInput, existing *webhookRecord, allowPrivate ...bool) (webhookRecord, error) {
 	name := strings.TrimSpace(in.Name)
 	if name == "" || len(name) > 80 {
 		return webhookRecord{}, errors.New("name must be 1 to 80 characters")
@@ -299,7 +396,8 @@ func normalizeWebhookInput(in webhookInput, existing *webhookRecord) (webhookRec
 	if !validWebhookProviders[provider] {
 		return webhookRecord{}, errors.New("provider must be generic, slack, discord, or telegram")
 	}
-	cleanURL, err := cleanWebhookURL(in.URL)
+	allow := len(allowPrivate) > 0 && allowPrivate[0]
+	cleanURL, err := cleanWebhookURL(in.URL, allow)
 	if err != nil {
 		return webhookRecord{}, err
 	}
@@ -705,6 +803,11 @@ func (m *webhookManager) deliver(h webhookRecord, p webhookPayload) webhookDeliv
 		Project:     p.Project,
 		Time:        started.UnixMilli(),
 	}
+	if _, err := cleanWebhookURL(h.URL, m.allowPrivate); err != nil {
+		d.Error = err.Error()
+		m.recordDelivery(d)
+		return d
+	}
 	raw, err := formatWebhookBody(h, p)
 	if err != nil {
 		d.Error = err.Error()
@@ -773,7 +876,7 @@ func registerWebhooks(e *echo.Echo, cfg *config.Config, mgr *webhookManager) {
 		if err := json.Unmarshal(body, &in); err != nil {
 			return settingsError(c, http.StatusBadRequest, "INVALID_WEBHOOK", "Request is not valid JSON")
 		}
-		rec, err := normalizeWebhookInput(in, nil)
+		rec, err := normalizeWebhookInput(in, nil, mgr.allowPrivate)
 		if err != nil {
 			return settingsError(c, http.StatusBadRequest, "INVALID_WEBHOOK", err.Error())
 		}
@@ -817,7 +920,7 @@ func registerWebhooks(e *echo.Echo, cfg *config.Config, mgr *webhookManager) {
 		if idx < 0 {
 			return settingsError(c, http.StatusNotFound, "WEBHOOK_NOT_FOUND", "Webhook not found")
 		}
-		rec, err := normalizeWebhookInput(in, &mgr.hooks[idx])
+		rec, err := normalizeWebhookInput(in, &mgr.hooks[idx], mgr.allowPrivate)
 		if err != nil {
 			return settingsError(c, http.StatusBadRequest, "INVALID_WEBHOOK", err.Error())
 		}
