@@ -3,6 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## Unreleased
+
+- Documentation: the README's package table lists all fifteen LOGSPY packages.
+
 ## 1.5.1 - 2026-12-27
 
 - Added: `LogSpyIntegration.claimDuring`, so an add-on can stop the `dart:io` capture from recording a request the add-on already records.

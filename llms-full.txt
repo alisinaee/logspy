@@ -310,12 +310,20 @@ The panel's element inspector and code runner are not available: Flutter draws t
 | Package | Version | What it is |
 | ------- | ------- | ---------- |
 | [`logspy`](https://pub.dev/packages/logspy) | [![pub](https://img.shields.io/pub/v/logspy?include_prereleases)](https://pub.dev/packages/logspy) | The SDK. Console, errors, network, navigation, viewer, recordings. |
+| [`logspy_core`](https://pub.dev/packages/logspy_core) | [![pub](https://img.shields.io/pub/v/logspy_core?include_prereleases)](https://pub.dev/packages/logspy_core) | Pure-Dart client and secret scrubber, for servers, CLIs and isolates without Flutter. |
 | [`logspy_dio`](https://pub.dev/packages/logspy_dio) | [![pub](https://img.shields.io/pub/v/logspy_dio?include_prereleases)](https://pub.dev/packages/logspy_dio) | A read-only Dio interceptor. |
+| [`logspy_chopper`](https://pub.dev/packages/logspy_chopper) | [![pub](https://img.shields.io/pub/v/logspy_chopper?include_prereleases)](https://pub.dev/packages/logspy_chopper) | A read-only Chopper interceptor. |
+| [`logspy_graphql`](https://pub.dev/packages/logspy_graphql) | [![pub](https://img.shields.io/pub/v/logspy_graphql?include_prereleases)](https://pub.dev/packages/logspy_graphql) | A read-only GraphQL link. Flags GraphQL errors even on HTTP 200. |
+| [`logspy_grpc`](https://pub.dev/packages/logspy_grpc) | [![pub](https://img.shields.io/pub/v/logspy_grpc?include_prereleases)](https://pub.dev/packages/logspy_grpc) | A read-only gRPC interceptor for unary and streaming calls. |
 | [`logspy_talker`](https://pub.dev/packages/logspy_talker) | [![pub](https://img.shields.io/pub/v/logspy_talker?include_prereleases)](https://pub.dev/packages/logspy_talker) | Sends Talker logs to LOGSPY, keeps your Talker setup as is. |
+| [`logspy_logger`](https://pub.dev/packages/logspy_logger) | [![pub](https://img.shields.io/pub/v/logspy_logger?include_prereleases)](https://pub.dev/packages/logspy_logger) | Sends `package:logger` logs to LOGSPY, keeps your own output. |
+| [`logspy_logging`](https://pub.dev/packages/logspy_logging) | [![pub](https://img.shields.io/pub/v/logspy_logging?include_prereleases)](https://pub.dev/packages/logspy_logging) | Sends `package:logging` records to LOGSPY. |
+| [`logspy_bloc`](https://pub.dev/packages/logspy_bloc) | [![pub](https://img.shields.io/pub/v/logspy_bloc?include_prereleases)](https://pub.dev/packages/logspy_bloc) | A read-only `BlocObserver`: events, transitions, state changes and errors. |
+| [`logspy_riverpod`](https://pub.dev/packages/logspy_riverpod) | [![pub](https://img.shields.io/pub/v/logspy_riverpod?include_prereleases)](https://pub.dev/packages/logspy_riverpod) | A read-only Riverpod `ProviderObserver`: adds, updates, disposals and errors. |
+| [`logspy_drift`](https://pub.dev/packages/logspy_drift) | [![pub](https://img.shields.io/pub/v/logspy_drift?include_prereleases)](https://pub.dev/packages/logspy_drift) | A read-only Drift interceptor: SQL statements, timing and errors. |
+| [`logspy_hive`](https://pub.dev/packages/logspy_hive) | [![pub](https://img.shields.io/pub/v/logspy_hive?include_prereleases)](https://pub.dev/packages/logspy_hive) | Shows Hive boxes in the viewer and the panel, with secrets redacted. |
 | [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) | [![pub](https://img.shields.io/pub/v/logspy_mcp?include_prereleases)](https://pub.dev/packages/logspy_mcp) | An MCP server so AI agents can read a running app, and control it if you allow it. |
 | [`logspy_cli`](https://pub.dev/packages/logspy_cli) | [![pub](https://img.shields.io/pub/v/logspy_cli?include_prereleases)](https://pub.dev/packages/logspy_cli) | The `logspy` command for terminals, scripts and agents. |
-
-New in 1.5.0: read-only adapters for [`package:logger`](https://pub.dev/packages/logspy_logger), [`package:logging`](https://pub.dev/packages/logspy_logging), [Bloc](https://pub.dev/packages/logspy_bloc), [Riverpod](https://pub.dev/packages/logspy_riverpod), [GraphQL](https://pub.dev/packages/logspy_graphql), [gRPC](https://pub.dev/packages/logspy_grpc), [Chopper](https://pub.dev/packages/logspy_chopper), [Hive](https://pub.dev/packages/logspy_hive) and [Drift](https://pub.dev/packages/logspy_drift), and [`logspy_core`](https://pub.dev/packages/logspy_core) for Dart code without Flutter.
 
 All packages share one version number and are released together.
 
