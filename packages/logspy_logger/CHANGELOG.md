@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 - 2026-12-30
+
+- Version bump to match the other LOGSPY packages.
+
 ## 1.5.1 - 2026-12-27
 
 - Version bump to match the other LOGSPY packages.
