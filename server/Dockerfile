@@ -1,4 +1,4 @@
-FROM node:20-bookworm-slim AS client
+FROM node:22-bookworm-slim AS client
 WORKDIR /src
 
 COPY package.json yarn.lock .npmrc ./
