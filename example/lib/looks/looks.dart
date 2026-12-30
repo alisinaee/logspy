@@ -8,6 +8,7 @@ import 'app_theme_look.dart';
 import 'brand_look.dart';
 import 'default_look.dart';
 import 'embedded_look.dart';
+import 'hindi_look.dart';
 import 'light_look.dart';
 import 'minimal_look.dart';
 import 'no_button_look.dart';
@@ -67,6 +68,7 @@ final List<Look> looks = [
     persianLook,
   ),
   const Look('spanish', 'Spanish', 'Every text translated', Icons.translate_rounded, spanishLook),
+  const Look('hindi', 'Hindi', 'Every text translated', Icons.translate_rounded, hindiLook),
   const Look(
     'no-button',
     'No button',
