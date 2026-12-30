@@ -3,9 +3,10 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
-## Unreleased
+## 1.5.2 - 2026-12-30
 
 - Added: a Hindi translation of the on-device viewer (`example/lib/looks/strings_hi.dart`), linked from the customization docs.
+- Documentation: the README's package table lists all fifteen LOGSPY packages.
 
 ## 1.5.1 - 2026-12-27
 
