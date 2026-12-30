@@ -109,7 +109,8 @@ const LogSpyStrings stringsHi = LogSpyStrings(
   copiedLines: 'चुनी हुई लाइनें कॉपी हो गईं',
   tabFailed: 'यह टैब नहीं दिखाया जा सका। {error}',
   viewerOff: 'LOGSPY बंद है।',
-  consoleEmpty: 'अभी कोई कंसोल लाइन नहीं है। print, debugPrint और LogSpy.log का आउटपुट यहाँ दिखता है।',
+  consoleEmpty:
+      'अभी कोई कंसोल लाइन नहीं है। print, debugPrint और LogSpy.log का आउटपुट यहाँ दिखता है।',
   consoleNoMatch: 'कुछ मेल नहीं खाता। खोज या स्तर फ़िल्टर साफ़ करें।',
   networkEmpty: 'अभी कोई अनुरोध नहीं है। ऐप के अनुरोध यहाँ दिखते हैं।',
   networkEmptyWrapped:
@@ -126,8 +127,7 @@ const LogSpyStrings stringsHi = LogSpyStrings(
   storageOff: 'इस ऐप की LOGSPY सेटिंग में स्टोरेज पढ़ना बंद है।',
   storageFailed: 'स्टोरेज नहीं पढ़ा जा सका। {error}',
   storageReading: 'सहेजे गए मान पढ़े जा रहे हैं…',
-  storageEmpty:
-      'अभी कुछ सहेजा नहीं गया है। ऐप के SharedPreferences में रखे मान यहाँ दिखते हैं।',
+  storageEmpty: 'अभी कुछ सहेजा नहीं गया है। ऐप के SharedPreferences में रखे मान यहाँ दिखते हैं।',
   storageNoMatch: 'आपकी खोज से कुछ मेल नहीं खाता।',
   storageHeader: 'SharedPreferences',
   storageHeaderOne: 'SharedPreferences, {count} मान',
