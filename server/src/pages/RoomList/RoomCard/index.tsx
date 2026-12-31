@@ -34,12 +34,16 @@ export const RoomCard = memo(
             <code className="font-mono text-base font-semibold text-foreground">
               {simpleAddress}
             </code>
-            <span
-              aria-hidden="true"
-              className={`size-2 shrink-0 rounded-full ${
-                offline ? 'border border-muted-foreground' : 'bg-success'
-              }`}
-            />
+            <span className="relative flex size-2 shrink-0" aria-hidden="true">
+              {!offline && (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-45" />
+              )}
+              <span
+                className={`relative inline-flex size-2 rounded-full ${
+                  offline ? 'border border-muted-foreground' : 'bg-success'
+                }`}
+              />
+            </span>
             {offline ? (
               <span className="text-xs text-muted-foreground">
                 {t('devtool.offline')}

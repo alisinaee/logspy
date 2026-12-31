@@ -73,7 +73,7 @@ The server writes to `config.json` when you set a password through the environme
 
 ## Admin Panel, Lab and Privacy
 
-The panel has **Overview**, **Issues**, **Devices**, **Recordings**, **Settings** and **Lab**. See [Admin Panel](../docs/admin-panel.md).
+The panel has **Overview**, **Issues**, **Releases**, **Devices**, **Recordings**, **Settings** and **Lab** — with **Light / System / Dark** themes, a global **Project Switcher**, a **`⌘K` Command Palette**, and grouped Settings sub-navigation. See [Admin Panel](../docs/admin-panel.md).
 
 The **Settings** page (`/#/settings`) changes what connected apps capture, hide and show: extra redaction rules and body limits, capture switches, ignored URLs, tracking, the floating button, tabs, theme and texts, with project overrides, history and rollback. What an app's own code limits, the page cannot open. The **Lab** page (`/#/lab`) shows what a device would send under a draft, on 13 built-in scenarios or your own sample, and can try the draft on one connected device. Both are described in [Admin Panel](../docs/admin-panel.md) and [LOGSPY Lab](../docs/lab.md).
 
@@ -103,10 +103,14 @@ Settings and history are kept in `/app/data/settings.json` and `/app/data/settin
 
 ## Reports
 
-**Overview** and **Issues** show errors and failed requests that apps sent. Reports are off until an admin switches them on, and need apps with a LOGSPY newer than 1.2.0. See [Reports](../docs/reports.md).
+**Overview**, **Issues** and **Releases** show errors and failed requests sent by apps (or by official Sentry SDKs). Reports are off until an admin switches them on, and need apps with a LOGSPY newer than 1.2.0 (or any Sentry SDK pointed at the server). See [Reports](../docs/reports.md).
 
 - Stored in `data/reports.db` (`/app/data` in Docker), so mount that volume.
 - `REPORTS_KEEP_DAYS`: how long they are kept, 1 to 365, default 30. At most 100 events an issue, 20,000 events and 5,000 issues in all.
+- **Releases & version-aware resolution:** `GET /api/v1/reports/releases` aggregates crash volume per version, and resolving in the current version prevents late events from older builds from reopening fixed issues.
+- **Structured search, tags & issue merging:** filter with `is:regressed`, `kind:`, `os:`, `version:`, `user:`, and `tag:k:v`; merge duplicate issues via `POST /api/v1/reports/issues/merge`.
+- **Alerts & auto-screenshots:** Slack, Discord, Telegram, and HMAC-signed webhooks support `issue.threshold` spike alerts; `reports.autoScreenshot` captures screenshots on issues.
+- **Sentry SDK drop-in ingest:** `POST /api/:project/envelope/` and `POST /api/:project/store/` accept gzip/deflate payloads authenticated via `X-Sentry-Auth` / `sentry_key` when `LOGSPY_INGEST_KEY` or `LOGSPY_INGEST_KEYS` is set.
 - `POST /api/v1/reports/events` takes posts without a login, 600 a minute from one address. Keep the server private and set `AUTH_PASSWORD`; without it anyone can read and delete issues.
 
 ## Production security

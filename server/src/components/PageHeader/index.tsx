@@ -23,20 +23,22 @@ export const PageHeader = ({
 }) => (
   <header
     className={cn(
-      'shrink-0 border-b border-border/40 bg-background px-4 py-3',
+      'shrink-0 border-b border-border/60 bg-background/85 px-5 py-3.5 backdrop-blur-sm',
       className,
     )}
   >
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="min-w-0 flex-1 basis-48">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h1 className="min-w-0 text-base font-semibold break-words">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <h1 className="min-w-0 text-lg font-semibold tracking-tight break-words">
             {title}
           </h1>
           {badge}
         </div>
         {description && (
-          <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            {description}
+          </p>
         )}
       </div>
       {actions && (

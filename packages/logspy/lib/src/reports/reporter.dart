@@ -62,6 +62,11 @@ class LogSpyReporter {
   /// Most events made in an hour.
   static const int maxPerHour = 100;
 
+  /// Part of [maxPerHour] that only crashes can use (uncaught and Flutter
+  /// errors). A flood of logged errors or failed requests cannot use it up, so
+  /// the crash that comes later is still reported.
+  static const int crashReserve = 30;
+
   /// Most events waiting in memory.
   static const int maxQueue = 50;
 
@@ -140,6 +145,8 @@ class LogSpyReporter {
         },
         time: entry.time,
         route: route,
+        crash:
+            entry.source == LogSpySource.uncaughtError || entry.source == LogSpySource.flutterError,
       );
     }
     _crumb(entry.time, 'error', 'error', entry.text);
@@ -231,6 +238,7 @@ class LogSpyReporter {
     Map<String, Object?> Function() build, {
     required DateTime time,
     required String route,
+    bool crash = false,
   }) {
     final at = now();
     _windows.removeWhere((_, w) => at.difference(w.start) >= collapseWindow);
@@ -241,7 +249,7 @@ class LogSpyReporter {
       return;
     }
     _made.removeWhere((t) => at.difference(t) >= const Duration(hours: 1));
-    if (_made.length >= maxPerHour) return;
+    if (_made.length >= (crash ? maxPerHour : maxPerHour - crashReserve)) return;
     _made.add(at);
     final limit = _crumbLimit;
     final crumbs = _crumbs.toList();

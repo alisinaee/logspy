@@ -49,6 +49,21 @@ export const writeFilters = (params, patch) => {
   return next;
 };
 
+/** The query of a saved view: the filters only, never other parts of the address. */
+export const filterQuery = (params) => {
+  const f = readFilters(params);
+  return writeFilters(new URLSearchParams(), {
+    project: f.project,
+    range: f.range,
+    status: f.status,
+    kind: f.kind,
+    q: f.q,
+    version: f.version,
+    os: f.os,
+    sort: f.sort,
+  }).toString();
+};
+
 export const hasNarrowing = (f) =>
   !!(f.project || f.kind || f.q.trim() || f.version || f.os);
 

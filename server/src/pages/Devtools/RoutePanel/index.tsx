@@ -5,14 +5,19 @@ import { useSocketMessageStore } from '@/store/socket-message';
 import { useDevtoolsTabsStore } from '@/store/devtools-tabs';
 import { PanelEmpty } from '@/components/panel';
 import useSearch from '@/utils/useSearch';
+import { useThrottledValue } from '@/utils/useThrottledValue';
 import { routesFromConsole } from '@/utils/device-session';
 import { useTrackingOffEmpty } from '../device-context';
 import { RouteNode, RouteView } from './RouteView';
 
 const RoutePanel = () => {
-  const [consoleMsg, networkMsg] = useSocketMessageStore(
+  const [liveConsole, liveNetwork] = useSocketMessageStore(
     useShallow((state) => [state.consoleMsg, state.networkMsg]),
   );
+  // The map is rebuilt from every console line. Under a log flood that is
+  // many times a second, so follow the stream at a calmer pace.
+  const consoleMsg = useThrottledValue(liveConsole, 750);
+  const networkMsg = useThrottledValue(liveNetwork, 750);
   const tabsController = useDevtoolsTabsStore(
     useShallow((state) => ({
       tabs: state.tabs,

@@ -9,6 +9,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 const Overview = React.lazy(() => import('@/pages/Overview'));
 const Issues = React.lazy(() => import('@/pages/Issues'));
 const IssueDetail = React.lazy(() => import('@/pages/Issues/Detail'));
+const Releases = React.lazy(() => import('@/pages/Releases'));
 const Devtools = React.lazy(() => import('@/pages/Devtools'));
 const RoomList = React.lazy(() => import('@/pages/RoomList'));
 const Recordings = React.lazy(() => import('@/pages/Recordings'));
@@ -54,6 +55,14 @@ const routes: RouteObject[] = [
         element: (
           <ProtectedRoute>
             <IssueDetail />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'releases',
+        element: (
+          <ProtectedRoute>
+            <Releases />
           </ProtectedRoute>
         ),
       },

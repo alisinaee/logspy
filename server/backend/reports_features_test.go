@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -112,5 +113,35 @@ func TestReportFeaturesRegressionTagsReleasesMergeAndThreshold(t *testing.T) {
 	}
 	if got := hitCount.Load(); got != 1 {
 		t.Fatalf("expected 1 threshold webhook delivery, got %d", got)
+	}
+}
+
+func TestMergeIssuesRefusesOtherProjects(t *testing.T) {
+	store, _ := newReportFeaturesDeps(t)
+	now := time.Now().Truncate(time.Hour)
+	store.now = func() time.Time { return now }
+	mk := func(id, project, msg string) storedEvent {
+		return storedEvent{
+			reportEvent: reportEvent{
+				ID: id, Time: now.UnixMilli(), Count: 1, Kind: "error", Source: "flutter",
+				Type: "StateError", Message: msg, Stack: "#0 a (package:" + project + "/a.dart:1:1)",
+			},
+			Project: project, App: reportApp{Version: "1.0.0"}, Device: reportDevice{ID: id, OS: "iOS"},
+		}
+	}
+	_, _, ids, err := store.addWithAlertsAndIDs([]storedEvent{mk("e1", "shop", "one"), mk("e2", "other", "two")})
+	if err != nil || len(ids) != 2 {
+		t.Fatalf("add failed: %v ids=%v", err, ids)
+	}
+	if _, err := store.mergeIssues(ids[0], []string{ids[1]}); !errors.Is(err, errMergeAcrossProjects) {
+		t.Fatalf("expected errMergeAcrossProjects, got %v", err)
+	}
+	// Both issues survive, each in its own project.
+	for _, project := range []string{"shop", "other"} {
+		f, _ := reportFilterFrom(map[string][]string{"project": {project}, "status": {"all"}, "range": {"24h"}}, now)
+		list, err := store.list(f)
+		if err != nil || list.Total != 1 {
+			t.Fatalf("%s: expected 1 issue, got %+v err=%v", project, list, err)
+		}
 	}
 }

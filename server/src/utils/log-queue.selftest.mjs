@@ -125,4 +125,33 @@ const odd = more.filter((item) => item.time % 2);
 reading = readingWindow(odd, more, reading.anchor, false, 3);
 assert(reading.unseen === 2, `filtered new lines: ${reading.unseen}`);
 
+// A device that never stops logging cannot grow the page without end.
+const capped = createLogIndex('...', { maxLines: 100, maxRequests: 50 });
+let capKept = [];
+for (let n = 1; n <= 1000; n++) {
+  capKept = capped.addConsole(capKept, [line(n)]);
+  assert(capKept.length <= 110, `lines kept: ${capKept.length} at ${n}`);
+}
+assert(capKept.length >= 100, `kept too few: ${capKept.length}`);
+assert(capKept[capKept.length - 1].time === 1000, 'newest line kept');
+assert(capKept[0].time >= 890, `oldest kept: ${capKept[0].time}`);
+// What was dropped does not come back when the device sends its history again.
+const before = capKept;
+capKept = capped.addConsole(capKept, [line(5), line(6), line(700)]);
+assert(capKept === before, 'a dropped line came back');
+// A line that was dropped can be told apart from one that was kept.
+capKept = capped.addConsole(capKept, [line(1001)]);
+assert(capKept[capKept.length - 1].time === 1001, 'new line after trimming');
+
+let requests = [];
+for (let n = 1; n <= 500; n++) {
+  requests = capped.mergeNetwork(requests, [{ id: `r${n}`, startTime: n, status: 200 }]);
+  assert(requests.length <= 56, `requests kept: ${requests.length} at ${n}`);
+}
+assert(requests[requests.length - 1].id === 'r500', 'newest request kept');
+// An update of a kept request still lands on it after the list was trimmed.
+requests = capped.mergeNetwork(requests, [{ id: 'r499', startTime: 499, status: 500 }]);
+assert(requests.find((row) => row.id === 'r499').status === 500, 'update after trim');
+assert(requests.filter((row) => row.id === 'r499').length === 1, 'no copy of the update');
+
 console.log('log-queue self-test ok');
