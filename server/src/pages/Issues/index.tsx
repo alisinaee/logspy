@@ -59,6 +59,7 @@ import {
   PAGE_SIZE,
   readFilters,
   STATUSES,
+  filterQuery,
   writeFilters,
 } from './issues-model';
 import {
@@ -463,7 +464,7 @@ const Issues = () => {
     const next: SavedView = {
       id: `v-${Date.now()}`,
       label: label.trim().slice(0, 32),
-      search: params.toString(),
+      search: filterQuery(params),
     };
     const updated = [...customViews, next];
     setCustomViews(updated);
