@@ -119,7 +119,7 @@ Built-in view pills (**Regressed**, **Errors**, **Failed requests**) and **Save 
 On the device:
 
 - The same error again within 10 seconds usually becomes one event with a higher count.
-- At most 100 events an hour, and 50 waiting in memory.
+- At most 100 events an hour, and 50 waiting in memory. 30 of the 100 are kept for crashes (uncaught and Flutter errors), so a flood of logged errors or failed requests cannot hide a later crash.
 - What could not be sent is kept on the device, up to 20 events and 200 KB, and sent at the next start or reconnect.
 
 Reports are stored in `data/reports.db` (`/app/data` in Docker), so keep that volume. If the server cannot use the file, the report requests answer `503 REPORTS_UNAVAILABLE` and the rest of the server keeps working.

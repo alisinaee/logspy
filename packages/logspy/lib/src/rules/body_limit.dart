@@ -153,6 +153,11 @@ bool _isDelimiter(int c) =>
     c == 0x5d ||
     c == 0x22;
 
+/// The longest unbroken run that [dropLastRun] takes for half a secret. A token
+/// is shorter, even a JWT. A longer run is data, for example a long string
+/// field or base64, and dropping it would empty the preview.
+const int maxTokenRun = 4096;
+
 /// [text], which was cut off, without what comes after its last delimiter, so
 /// that half a secret never stays.
 String dropLastRun(String text) {
@@ -160,6 +165,7 @@ String dropLastRun(String text) {
   while (end > 0 && !_isDelimiter(text.codeUnitAt(end - 1))) {
     end--;
   }
+  if (text.length - end > maxTokenRun) return text;
   return text.substring(0, end);
 }
 
