@@ -3,6 +3,11 @@
 All LOGSPY packages share one version. Breaking changes are listed in
 [MIGRATION.md](https://github.com/alisinaee/logspy/blob/main/MIGRATION.md).
 
+## 1.5.3 - 2026-12-31
+
+- Fixed: 30 of the 100 hourly reports are kept for crashes, so a burst of logged errors cannot hide a later crash.
+- Fixed: a cut request or response body keeps a long unbroken string instead of showing almost nothing.
+
 ## 1.5.2 - 2026-12-30
 
 - Added: a Hindi translation of the on-device viewer (`example/lib/looks/strings_hi.dart`), linked from the customization docs.

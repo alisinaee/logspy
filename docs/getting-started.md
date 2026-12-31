@@ -37,7 +37,7 @@ Or edit `pubspec.yaml` by hand:
 
 ```yaml
 dependencies:
-  logspy: ^1.5.2
+  logspy: ^1.5.3
 ```
 
 ## 3. Let setup fix the platform files
