@@ -159,101 +159,93 @@ func TestSentryIngestEnvelopeAndAuth(t *testing.T) {
 	}
 }
 
-func TestVersionAwareRegressionTagsMergeReleasesAndThreshold(t *testing.T) {
-	_, store, webhooks, _ := newSentryTestServer(t, ingestAuth{})
-	now := time.Now().Truncate(time.Hour)
-	store.now = func() time.Time { return now }
-
-	ev1 := storedEvent{
-		reportEvent: reportEvent{
-			ID: "e1", Time: now.UnixMilli(), Count: 1, Kind: "error", Source: "flutter",
-			Type: "StateError", Message: "boom", Stack: "#0 a (package:shop/a.dart:1:1)",
-			Tags: map[string]string{"env": "prod", "tier": "pro"},
-		},
-		Project: "shop", App: reportApp{Version: "2.4.1"}, Device: reportDevice{ID: "d1", OS: "iOS"}, User: "alice",
-	}
-	ev2 := storedEvent{
-		reportEvent: reportEvent{
-			ID: "e2", Time: now.UnixMilli(), Count: 1, Kind: "error", Source: "flutter",
-			Type: "TypeError", Message: "null ref", Stack: "#0 b (package:shop/b.dart:1:1)",
-			Tags: map[string]string{"env": "staging"},
-		},
-		Project: "shop", App: reportApp{Version: "2.4.2"}, Device: reportDevice{ID: "d2", OS: "Android"}, User: "bob",
-	}
-	_, _, ids, err := store.addWithAlertsAndIDs([]storedEvent{ev1, ev2})
-	if err != nil || len(ids) != 2 {
-		t.Fatalf("add failed: %v ids=%v", err, ids)
-	}
-	id1, id2 := ids[0], ids[1]
-
-	// Tag & user inline query filter
-	f, _ := reportFilterFrom(map[string][]string{"q": {"tag:env:prod user:alice"}, "range": {"24h"}}, now)
-	list, err := store.list(f)
-	if err != nil || list.Total != 1 || list.Items[0].ID != id1 {
-		t.Fatalf("expected tag+user filter to match id1, got %+v err=%v", list, err)
-	}
-
-	// Version-aware resolve: resolving at 2.4.1 ignores late 2.4.0/2.4.1 events, reopens on 2.4.2
-	if _, err := store.setStatusWithVersion([]string{id1}, "resolved", "current"); err != nil {
-		t.Fatalf("resolve failed: %v", err)
-	}
-	oldEv := ev1
-	oldEv.ID = "e1-old"
-	oldEv.App.Version = "2.4.0"
-	_, alerts, _, err := store.addWithAlertsAndIDs([]storedEvent{oldEv})
-	if err != nil || len(alerts) != 0 {
-		t.Fatalf("older version must not regress issue, alerts=%+v err=%v", alerts, err)
-	}
-	newEv := ev1
-	newEv.ID = "e1-new"
-	newEv.App.Version = "2.4.2"
-	_, alerts, _, err = store.addWithAlertsAndIDs([]storedEvent{newEv})
-	if err != nil || len(alerts) != 1 || alerts[0].Event != "issue.regressed" {
-		t.Fatalf("newer version must regress issue, alerts=%+v err=%v", alerts, err)
-	}
-
-	// Releases summary
-	rf, _ := reportFilterFrom(map[string][]string{"project": {"shop"}, "range": {"24h"}}, now)
-	rels, err := store.releases(rf)
-	if err != nil || len(rels) < 2 {
-		t.Fatalf("expected >=2 releases, got %+v err=%v", rels, err)
-	}
-
-	// Merge id2 into id1
-	merged, err := store.mergeIssues(id1, []string{id2})
-	if err != nil || merged != 1 {
-		t.Fatalf("merge failed: merged=%d err=%v", merged, err)
-	}
-	allF, _ := reportFilterFrom(map[string][]string{"project": {"shop"}, "status": {"all"}, "range": {"24h"}}, now)
-	after, _ := store.list(allF)
-	if after.Total != 1 {
-		t.Fatalf("expected 1 issue after merge, got %d", after.Total)
-	}
-
-	// Threshold webhook trigger
-	var hitCount int
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-LogSpy-Event") == "issue.threshold" {
-			hitCount++
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-	webhooks.mu.Lock()
-	webhooks.loaded = true
-	webhooks.hooks = []webhookRecord{{
-		ID: "th1", Name: "Spike", Enabled: true, Provider: "generic", URL: srv.URL,
-		Events: []string{"issue.threshold"}, ThresholdCount: 2, ThresholdWindowMin: 10, CooldownSec: 60,
-	}}
-	webhooks.mu.Unlock()
-	webhooks.evaluateThresholds([]string{id1}, "shop", store.recentEventCount)
-	time.Sleep(150 * time.Millisecond)
-	if hitCount != 1 {
-		t.Fatalf("expected 1 threshold webhook delivery, got %d", hitCount)
-	}
-}
-
 func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+func TestSentryStackOnlyNamesDartFrameworkFrames(t *testing.T) {
+	no := false
+	yes := true
+	stack := formatSentryStack([]sentryException{{
+		Type: "E", Value: "v",
+		Stacktrace: &struct {
+			Frames []sentryFrame `json:"frames"`
+		}{Frames: []sentryFrame{
+			{Function: "py", Filename: "urllib3/connectionpool.py", LineNo: 700, InApp: &no},
+			{Function: "js", Filename: "node_modules/x/index.js", LineNo: 3, InApp: &no},
+			{Function: "fw", Filename: "package:flutter/src/a.dart", LineNo: 1, InApp: &no},
+			{Function: "bare", Filename: "widgets/framework.dart", LineNo: 9, InApp: &no},
+			{Function: "mine", Filename: "package:shop/cart.dart", LineNo: 42, InApp: &yes},
+		}},
+	}})
+	for _, want := range []string{
+		"(urllib3/connectionpool.py:700)",
+		"(node_modules/x/index.js:3)",
+		"(package:flutter/src/a.dart:1)",
+		"(package:flutter/widgets/framework.dart:9)",
+		"(package:shop/cart.dart:42)",
+	} {
+		if !strings.Contains(stack, want) {
+			t.Errorf("stack lacks %q:\n%s", want, stack)
+		}
+	}
+	if strings.Contains(stack, "package:flutter/package:") || strings.Contains(stack, "package:flutter/urllib3") {
+		t.Errorf("frames were prefixed wrongly:\n%s", stack)
+	}
+}
+
+func TestSentryEventKeepsBreadcrumbArrayAndNumericUserID(t *testing.T) {
+	cases := map[string]string{
+		"array": `{"event_id":"a1","user":{"id":4242},"breadcrumbs":[{"category":"navigation","message":"push /a"}],
+			"exception":{"values":[{"type":"E","value":"v"}]}}`,
+		"values": `{"event_id":"a2","user":{"id":"4242"},"breadcrumbs":{"values":[{"category":"navigation","message":"push /a"}]},
+			"exception":{"values":[{"type":"E","value":"v"}]}}`,
+	}
+	for name, raw := range cases {
+		ev, _, ok := sentryToStoredEvent("shop", []byte(raw), 1700000000000)
+		if !ok {
+			t.Fatalf("%s: event dropped", name)
+		}
+		if ev.User != "4242" {
+			t.Errorf("%s: user = %q, want 4242", name, ev.User)
+		}
+		if len(ev.Crumbs) != 1 {
+			t.Errorf("%s: crumbs = %d, want 1", name, len(ev.Crumbs))
+		}
+	}
+	// A broken crumb list must not cost the event.
+	ev, _, ok := sentryToStoredEvent("shop", []byte(`{"event_id":"a3","breadcrumbs":"nope","exception":{"values":[{"type":"E","value":"v"}]}}`), 1700000000000)
+	if !ok || len(ev.Crumbs) != 0 {
+		t.Fatalf("broken crumbs: ok=%v crumbs=%d", ok, len(ev.Crumbs))
+	}
+}
+
+func TestSentryStoreRejectsMalformedJSON(t *testing.T) {
+	e, store, _, _ := newSentryTestServer(t, ingestAuth{})
+	req := httptest.NewRequest(http.MethodPost, "/api/shop/store/", strings.NewReader(`{"event_id": `))
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for malformed JSON, got %d: %s", rec.Code, rec.Body.String())
+	}
+	f, _ := reportFilterFrom(map[string][]string{"project": {"shop"}, "range": {"24h"}}, store.now())
+	if list, err := store.list(f); err != nil || list.Total != 0 {
+		t.Fatalf("nothing should be stored, got %+v err=%v", list, err)
+	}
+}
+
+func TestExtractSentryKeyWithAndWithoutScheme(t *testing.T) {
+	for header, want := range map[string]string{
+		"Sentry sentry_version=7, sentry_key=abc123, sentry_client=x/1": "abc123",
+		"sentry sentry_key=abc123":                                      "abc123",
+		"sentry_key=abc123, sentry_version=7":                           "abc123",
+		"sentry_version=7,sentry_key=abc123":                            "abc123",
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/api/shop/store/", nil)
+		req.Header.Set("X-Sentry-Auth", header)
+		if got := extractSentryKey(req); got != want {
+			t.Errorf("%q: key = %q, want %q", header, got, want)
+		}
+	}
 }

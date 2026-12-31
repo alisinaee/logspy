@@ -40,7 +40,7 @@ type sentryEventPayload struct {
 		Version string `json:"version"`
 	} `json:"sdk"`
 	User *struct {
-		ID       string `json:"id"`
+		ID       any    `json:"id"`
 		Email    string `json:"email"`
 		Username string `json:"username"`
 	} `json:"user"`
@@ -48,8 +48,8 @@ type sentryEventPayload struct {
 		URL    string `json:"url"`
 		Method string `json:"method"`
 	} `json:"request"`
-	Tags      any `json:"tags"`
-	Contexts  struct {
+	Tags     any `json:"tags"`
+	Contexts struct {
 		App *struct {
 			AppName  string `json:"app_name"`
 			AppBuild any    `json:"app_build"`
@@ -67,9 +67,34 @@ type sentryEventPayload struct {
 	Exception *struct {
 		Values []sentryException `json:"values"`
 	} `json:"exception"`
-	Breadcrumbs struct {
+	Breadcrumbs sentryBreadcrumbs `json:"breadcrumbs"`
+}
+
+// sentryBreadcrumbs takes both shapes SDKs send: {"values": [...]} and a bare
+// array. A bad crumb list never costs the event.
+type sentryBreadcrumbs struct {
+	Values []sentryBreadcrumb
+}
+
+func (b *sentryBreadcrumbs) UnmarshalJSON(data []byte) error {
+	b.Values = nil
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || data[0] == 'n' {
+		return nil
+	}
+	if data[0] == '[' {
+		if err := json.Unmarshal(data, &b.Values); err != nil {
+			b.Values = nil
+		}
+		return nil
+	}
+	var wrapped struct {
 		Values []sentryBreadcrumb `json:"values"`
-	} `json:"breadcrumbs"`
+	}
+	if err := json.Unmarshal(data, &wrapped); err == nil {
+		b.Values = wrapped.Values
+	}
+	return nil
 }
 
 type sentryException struct {
@@ -99,12 +124,23 @@ type sentryBreadcrumb struct {
 	Data      map[string]any  `json:"data"`
 }
 
+// sentryIDString turns a string or numeric ID into text. SDKs send both.
+func sentryIDString(v any) string {
+	switch id := v.(type) {
+	case string:
+		return strings.TrimSpace(id)
+	case float64:
+		return strconv.FormatFloat(id, 'f', -1, 64)
+	}
+	return ""
+}
+
 func extractSentryKey(r *http.Request) string {
 	if auth := r.Header.Get("X-Sentry-Auth"); auth != "" {
 		// Format: "Sentry sentry_version=7, sentry_key=abc123, ..."
 		trimmed := strings.TrimSpace(auth)
-		if idx := strings.IndexByte(trimmed, ' '); idx >= 0 {
-			trimmed = trimmed[idx+1:]
+		if len(trimmed) >= 7 && strings.EqualFold(trimmed[:7], "sentry ") {
+			trimmed = trimmed[7:]
 		}
 		for _, part := range strings.Split(trimmed, ",") {
 			k, v, ok := strings.Cut(strings.TrimSpace(part), "=")
@@ -234,6 +270,12 @@ func parseSentryTags(raw any) map[string]string {
 	return out
 }
 
+// isBareDartFile reports a .dart path with no scheme, such as
+// "widgets/framework.dart".
+func isBareDartFile(file string) bool {
+	return strings.HasSuffix(file, ".dart") && !strings.Contains(file, ":")
+}
+
 func formatSentryStack(values []sentryException) string {
 	if len(values) == 0 {
 		return ""
@@ -263,7 +305,10 @@ func formatSentryStack(values []sentryException) string {
 					loc = fmt.Sprintf("%s:%d", file, f.LineNo)
 				}
 			}
-			if f.InApp != nil && !*f.InApp && !strings.HasPrefix(loc, "dart:") {
+			// Dart frames that Sentry marks as not the app's own are the
+			// framework's. Name them so grouping skips them. Other SDKs' frames
+			// stay as sent.
+			if f.InApp != nil && !*f.InApp && isBareDartFile(file) {
 				loc = "package:flutter/" + strings.TrimPrefix(loc, "/")
 			}
 			if b.Len() > 0 {
@@ -406,7 +451,7 @@ func sentryToStoredEvent(project string, raw []byte, nowMs int64) (storedEvent, 
 
 	user := ""
 	if ev.User != nil {
-		user = strings.TrimSpace(ev.User.ID)
+		user = sentryIDString(ev.User.ID)
 		if user == "" {
 			user = strings.TrimSpace(ev.User.Email)
 		}
@@ -574,8 +619,11 @@ func registerSentryIngest(
 				return settingsError(c, http.StatusBadRequest, "INVALID_REPORT", "Malformed Sentry envelope")
 			}
 		} else {
-			if len(bytes.TrimSpace(body)) > 0 {
-				rawEvents = []json.RawMessage{json.RawMessage(bytes.TrimSpace(body))}
+			if trimmed := bytes.TrimSpace(body); len(trimmed) > 0 {
+				if !json.Valid(trimmed) {
+					return settingsError(c, http.StatusBadRequest, "INVALID_REPORT", "Malformed Sentry event")
+				}
+				rawEvents = []json.RawMessage{json.RawMessage(trimmed)}
 			}
 		}
 
