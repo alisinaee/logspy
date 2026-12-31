@@ -12,7 +12,7 @@ COPY . .
 ARG VITE_BRAND_NAME
 RUN if [ -n "$VITE_BRAND_NAME" ]; then export VITE_BRAND_NAME; else unset VITE_BRAND_NAME; fi && yarn build:client
 
-FROM golang:1.23 AS backend
+FROM golang:1.26-alpine AS backend
 WORKDIR /app
 
 COPY backend/go.mod backend/go.sum ./
