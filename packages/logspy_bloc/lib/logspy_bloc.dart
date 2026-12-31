@@ -15,7 +15,7 @@ import 'package:logspy/integration.dart';
 /// when LOGSPY is off.
 class LogSpyBlocObserver extends BlocObserver {
   /// Creates a [LogSpyBlocObserver].
-  const LogSpyBlocObserver({
+  LogSpyBlocObserver({
     this.inner,
     this.logEvents = true,
     this.logTransitions = true,

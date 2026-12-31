@@ -9,7 +9,7 @@ class CounterCubit extends Cubit<int> {
 }
 
 Future<void> main() => LogSpy.run(() async {
-      Bloc.observer = const LogSpyBlocObserver();
+      Bloc.observer = LogSpyBlocObserver();
       final cubit = CounterCubit()..increment();
       await cubit.close();
     });

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `example/example.dart`.
+
 ## 1.5.3 - 2026-12-31
 
 - Version bump to match the other LOGSPY packages.

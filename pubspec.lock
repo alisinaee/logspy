@@ -85,10 +85,10 @@ packages:
     dependency: transitive
     description:
       name: chopper
-      sha256: a660fbdde054a9cae640dfa5b3fda4a566540f5780c68579a5f93cc2dac41e13
+      sha256: f98d0a035dd081b391edd19227d6fc18cb71d86301428d421b8ee0466b591370
       url: "https://pub.dev"
     source: hosted
-    version: "8.7.2"
+    version: "9.0.0"
   cli_config:
     dependency: transitive
     description:
@@ -739,10 +739,10 @@ packages:
     dependency: transitive
     description:
       name: qs_dart
-      sha256: "64722ca2c00df3fcbede090501ba1c3b576d703f8daf7f545c46038a0332ec24"
+      sha256: cead45411880693b8c30881688ce332694f13e38022460f8259c44035dfe9936
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.1"
+    version: "3.0.0"
   record_use:
     dependency: transitive
     description:

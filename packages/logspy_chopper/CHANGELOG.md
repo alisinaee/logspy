@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added `example/example.dart`.
+- Widened `chopper` dependency constraint to `>=8.0.0 <10.0.0` for `chopper 9.0.0` compatibility.
+
 ## 1.5.3 - 2026-12-31
 
 - Version bump to match the other LOGSPY packages.
