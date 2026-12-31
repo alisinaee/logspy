@@ -107,4 +107,9 @@ assert.equal(
   'Shop 2.4.1 (87)',
 );
 assert.equal(m.appText({ build: '87' }), '(87)');
+{
+  const q = m.filterQuery(new URLSearchParams('project=app&q=boom&secret=abc&token=t&offset=50'));
+  assert.ok(q.includes('project=app') && q.includes('q=boom'), q);
+  assert.ok(!q.includes('secret') && !q.includes('token') && !q.includes('offset'), q);
+}
 console.log('issues-model ok');

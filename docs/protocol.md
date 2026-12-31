@@ -247,7 +247,18 @@ While `reports.errors` or `reports.requests` is on for its project, a device pos
 
 - `v`, `project` and `events` are required. `user` is optional.
 - `kind` is `error` (with `type` or `message`, and `stack` when known) or `request` (status 0 for no answer, or 500 and above).
+- Events may also include `tags` (up to 20 string key/value pairs) and `screenshot` (`data:image/png|jpeg|webp;base64,...`, max 1 MB).
 - The same event `id` sent twice counts once.
+
+### Sentry wire protocol
+
+The server also implements a clean-room subset of Sentry's HTTP ingestion protocol so official Sentry SDKs work out of the box:
+
+- `POST /api/:project/envelope/` — NDJSON envelope (`event` items ingested; `session`, `client_report`, `transaction`, `attachment`, `check_in` acknowledged without error).
+- `POST /api/:project/store/` — single JSON event payload.
+- Supports `Content-Encoding: gzip` and `deflate`.
+- When `LOGSPY_INGEST_KEY` / `LOGSPY_INGEST_KEYS` is enabled, the key is checked against `X-Sentry-Auth` (`sentry_key=...`), `?sentry_key=`, or HTTP Basic username.
+- Returns `200 {"id": "<event_id>"}`.
 - At most 256 KB and 20 events. Longer texts are cut, not refused.
 - The answer is `{"success": true, "data": {"accepted": n, "dropped": n}}`. After `403 REPORTS_OFF` drop what waits and do not send again until the settings change. After `429`, a `5xx` or no network, wait longer each time.
 

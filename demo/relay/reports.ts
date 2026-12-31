@@ -68,6 +68,7 @@ interface ReportEvent {
   route: string;
   request?: ReportRequest;
   crumbs: Crumb[];
+  tags?: Record<string, string>;
 }
 
 interface StoredEvent extends ReportEvent {
@@ -100,6 +101,7 @@ interface StoredIssue {
   firstSeen: number;
   lastSeen: number;
   lastVersion: string;
+  resolvedVersion?: string;
   sample?: boolean;
   hits: Hit[];
   events: StoredEvent[];
@@ -112,7 +114,7 @@ interface ReportStore {
   seen: string[];
 }
 
-export const REPORTS_KEY = 'logspy-relay-reports:v1';
+export const REPORTS_KEY = 'logspy-relay-reports:v2';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const KEEP_MS = 30 * DAY;
@@ -263,6 +265,16 @@ function readEvent(raw: unknown, now: number): ReportEvent | null {
       level: cut(c.level, 200),
       text: cut(c.text, 500),
     })),
+    ...(isObj(raw.tags)
+      ? {
+          tags: Object.fromEntries(
+            Object.entries(raw.tags)
+              .slice(0, 20)
+              .filter(([k, v]) => k.trim() && typeof v === 'string' && v.trim())
+              .map(([k, v]) => [cut(k.trim(), 64), cut(String(v).trim(), 200)]),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -494,9 +506,177 @@ function issueView(issue: StoredIssue, from: number, to: number) {
     count: total(hits),
     devices: devicesOf(hits),
     lastVersion: issue.lastVersion,
+    ...(issue.resolvedVersion ? { resolvedVersion: issue.resolvedVersion } : {}),
     spark,
     ...(issue.sample ? { sample: true } : {}),
   };
+}
+
+function tokenizeQuery(raw: string): string[] {
+  const tokens: string[] = [];
+  let cur = '';
+  let inQuote = false;
+  for (const ch of raw) {
+    if (ch === '"') {
+      inQuote = !inQuote;
+      continue;
+    }
+    if (!inQuote && /\s/.test(ch)) {
+      if (cur) {
+        tokens.push(cur);
+        cur = '';
+      }
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur) tokens.push(cur);
+  return tokens;
+}
+
+function parseListFilters(url: URL) {
+  const param = (name: string) => url.searchParams.get(name) ?? '';
+  let status = param('status') || 'open';
+  let kind = param('kind');
+  let project = param('project');
+  let version = param('version');
+  let os = param('os');
+  let user = param('user');
+  let tag = param('tag');
+  let regressed = param('regressed') === 'true' || param('regressed') === '1';
+  const free: string[] = [];
+  for (const tok of tokenizeQuery((param('q') ?? '').trim())) {
+    const idx = tok.indexOf(':');
+    if (idx <= 0 || idx === tok.length - 1) {
+      free.push(tok);
+      continue;
+    }
+    const k = tok.slice(0, idx).toLowerCase();
+    const v = tok.slice(idx + 1);
+    if (k === 'user') {
+      if (!user) user = v;
+    } else if (k === 'tag') {
+      if (!tag) tag = v;
+    } else if (k === 'os') {
+      if (!os) os = v;
+    } else if (k === 'version' || k === 'release') {
+      if (!version) version = v;
+    } else if (k === 'project') {
+      if (!project) project = v;
+    } else if (k === 'kind' && (v === 'error' || v === 'request')) {
+      if (!kind) kind = v;
+    } else if (k === 'is') {
+      const lv = v.toLowerCase();
+      if (lv === 'regressed') regressed = true;
+      else if (lv === 'open' || lv === 'resolved' || lv === 'ignored') status = lv;
+      else free.push(tok);
+    } else free.push(tok);
+  }
+  return {
+    status,
+    kind,
+    project,
+    version,
+    os,
+    user,
+    tag,
+    regressed,
+    q: free.join(' ').toLowerCase(),
+    sort: param('sort') || 'last',
+    offset: Math.max(0, Math.floor(Number(param('offset')) || 0)),
+    limit: Math.min(200, Math.max(1, Math.floor(Number(param('limit')) || 50))),
+  };
+}
+
+function issueTags(issue: StoredIssue): Record<string, { name: string; count: number }[]> {
+  const map = new Map<string, Map<string, number>>();
+  for (const ev of issue.events) {
+    if (!ev.tags) continue;
+    for (const [k, v] of Object.entries(ev.tags)) {
+      let values = map.get(k);
+      if (!values) {
+        values = new Map<string, number>();
+        map.set(k, values);
+      }
+      values.set(v, (values.get(v) ?? 0) + ev.count);
+    }
+  }
+  const out: Record<string, { name: string; count: number }[]> = {};
+  for (const [k, values] of map) {
+    out[k] = Array.from(values, ([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+  }
+  return out;
+}
+
+function releases(store: ReportStore, url: URL, now: number): ReportResult {
+  const { range, from, to } = span(url, now);
+  const project = url.searchParams.get('project') ?? '';
+  const issues = store.issues.filter((i) => !project || i.project === project);
+  const step = (to - from) / 14 || HOUR;
+  const byVersion = new Map<
+    string,
+    {
+      version: string;
+      events: number;
+      devices: Set<string>;
+      issues: Set<string>;
+      openIssues: Set<string>;
+      newIssues: Set<string>;
+      regressedIssues: Set<string>;
+      firstSeen: number;
+      lastSeen: number;
+      spark: number[];
+    }
+  >();
+  for (const issue of issues) {
+    const firstVer = issue.hits[0]?.v ?? '';
+    for (const h of between(issue.hits, from, to)) {
+      if (!h.v) continue;
+      let entry = byVersion.get(h.v);
+      if (!entry) {
+        entry = {
+          version: h.v,
+          events: 0,
+          devices: new Set(),
+          issues: new Set(),
+          openIssues: new Set(),
+          newIssues: new Set(),
+          regressedIssues: new Set(),
+          firstSeen: h.t,
+          lastSeen: h.t,
+          spark: new Array<number>(14).fill(0),
+        };
+        byVersion.set(h.v, entry);
+      }
+      entry.events += h.n;
+      if (h.d) entry.devices.add(h.d);
+      entry.issues.add(issue.id);
+      if (issue.status === 'open') entry.openIssues.add(issue.id);
+      if (firstVer === h.v) entry.newIssues.add(issue.id);
+      if (issue.regressed) entry.regressedIssues.add(issue.id);
+      entry.firstSeen = Math.min(entry.firstSeen, h.t);
+      entry.lastSeen = Math.max(entry.lastSeen, h.t);
+      const slot = Math.min(13, Math.max(0, Math.floor((h.t - from) / step)));
+      entry.spark[slot] += h.n;
+    }
+  }
+  const listOut = Array.from(byVersion.values())
+    .map((e) => ({
+      version: e.version,
+      events: e.events,
+      devices: e.devices.size,
+      issues: e.issues.size,
+      openIssues: e.openIssues.size,
+      newIssues: e.newIssues.size,
+      regressedIssues: e.regressedIssues.size,
+      firstSeen: e.firstSeen,
+      lastSeen: e.lastSeen,
+      spark: e.spark,
+    }))
+    .sort((a, b) => b.lastSeen - a.lastSeen || b.events - a.events);
+  return ok({ range, project, releases: listOut });
 }
 
 function summary(store: ReportStore, url: URL, flags: ReportFlags, now: number): ReportResult {
@@ -548,32 +728,31 @@ function summary(store: ReportStore, url: URL, flags: ReportFlags, now: number):
 
 function list(store: ReportStore, url: URL, now: number): ReportResult {
   const { from, to } = span(new URL(`?range=${url.searchParams.get('range') ?? '30d'}`, url), now);
-  const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-  const param = (name: string) => url.searchParams.get(name) ?? '';
-  const status = param('status') || 'open';
-  const sort = param('sort') || 'last';
-  const offset = Math.max(0, Math.floor(Number(param('offset')) || 0));
-  const limit = Math.min(200, Math.max(1, Math.floor(Number(param('limit')) || 50)));
+  const f = parseListFilters(url);
+  const [tagKey, tagVal = ''] = f.tag ? f.tag.split(':') : ['', ''];
   const matching = store.issues
     .filter((i) => {
       const hits = between(i.hits, from, to);
       return (
         hits.length > 0 &&
-        (!param('project') || i.project === param('project')) &&
-        (!param('kind') || i.kind === param('kind')) &&
-        (!param('version') || hits.some((h) => h.v === param('version'))) &&
-        (!param('os') || hits.some((h) => h.os.toLowerCase() === param('os').toLowerCase())) &&
-        (!q || `${i.title}\n${i.culprit}\n${i.message}`.toLowerCase().includes(q))
+        (!f.project || i.project === f.project) &&
+        (!f.kind || i.kind === f.kind) &&
+        (!f.version || hits.some((h) => h.v === f.version)) &&
+        (!f.os || hits.some((h) => h.os.toLowerCase() === f.os.toLowerCase())) &&
+        (!f.regressed || i.regressed) &&
+        (!f.user || i.events.some((e) => e.user === f.user)) &&
+        (!tagKey || i.events.some((e) => e.tags && tagKey in e.tags && (!tagVal || e.tags[tagKey] === tagVal))) &&
+        (!f.q || `${i.title}\n${i.culprit}\n${i.message}`.toLowerCase().includes(f.q))
       );
     })
     .map((i) => issueView(i, from, to));
   const of = (s: Status) => matching.filter((i) => i.status === s).length;
-  const key = sort === 'first' ? 'firstSeen' : sort === 'count' ? 'count' : sort === 'devices' ? 'devices' : 'lastSeen';
-  const items = matching.filter((i) => status === 'all' || i.status === status).sort((a, b) => b[key] - a[key]);
+  const key = f.sort === 'first' ? 'firstSeen' : f.sort === 'count' ? 'count' : f.sort === 'devices' ? 'devices' : 'lastSeen';
+  const items = matching.filter((i) => f.status === 'all' || i.status === f.status).sort((a, b) => b[key] - a[key]);
   return ok({
     total: items.length,
     counts: { open: of('open'), resolved: of('resolved'), ignored: of('ignored') },
-    items: items.slice(offset, offset + limit),
+    items: items.slice(f.offset, f.offset + f.limit),
   });
 }
 
@@ -582,12 +761,14 @@ function detail(issue: StoredIssue, url: URL, now: number): ReportResult {
   const hits = between(issue.hits, from, to);
   const series = Array.from({ length: buckets }, (_, i) => ({ t: from + i * bucketMs, count: 0 }));
   for (const h of hits) series[Math.min(buckets - 1, Math.floor((h.t - from) / bucketMs))].count += h.n;
+  const tags = issueTags(issue);
   return ok({
     issue: issueView(issue, from, to),
     series,
     versions: tally(hits, (h) => h.v),
     systems: tally(hits, (h) => h.os),
     deviceNames: tally(hits, (h) => h.dn),
+    ...(Object.keys(tags).length ? { tags } : {}),
     events: issue.events.slice(0, 50).map((e) => ({
       id: e.id,
       time: e.time,
@@ -617,7 +798,36 @@ export async function handleReports(
 
   const store = await load(now);
   if (method === 'GET' && endpoint === '/reports/summary') return summary(store, url, flags, now);
+  if (method === 'GET' && endpoint === '/reports/releases') return releases(store, url, now);
   if (method === 'GET' && endpoint === '/reports/issues') return list(store, url, now);
+
+  if (method === 'POST' && endpoint === '/reports/issues/merge') {
+    let body: unknown;
+    try {
+      body = JSON.parse(await readBody());
+    } catch {
+      body = null;
+    }
+    const primaryId = isObj(body) && typeof body.primaryId === 'string' ? body.primaryId : '';
+    const mergeIds = isObj(body) && Array.isArray(body.mergeIds) ? body.mergeIds.filter((x): x is string => typeof x === 'string') : [];
+    const primary = store.issues.find((i) => i.id === primaryId);
+    if (!primary) return notFound();
+    const targets = store.issues.filter((i) => i.id !== primaryId && mergeIds.includes(i.id));
+    for (const other of targets) {
+      primary.hits.push(...other.hits);
+      primary.events.push(...other.events);
+      primary.firstSeen = Math.min(primary.firstSeen, other.firstSeen);
+      if (other.lastSeen > primary.lastSeen) {
+        primary.lastSeen = other.lastSeen;
+        primary.lastVersion = other.lastVersion;
+      }
+    }
+    primary.hits.sort((a, b) => a.t - b.t);
+    primary.events.sort((a, b) => b.time - a.time);
+    store.issues = store.issues.filter((i) => !targets.includes(i));
+    save(store);
+    return ok({ primaryId, merged: targets.length });
+  }
 
   const one = endpoint.match(/^\/reports\/issues\/([^/]+)(?:\/events\/([^/]+))?$/);
   if (method === 'GET' && one) {
@@ -638,6 +848,7 @@ export async function handleReports(
     }
     const ids = isObj(body) && Array.isArray(body.ids) ? body.ids : null;
     const status = isObj(body) ? body.status : null;
+    const resolvedVersion = isObj(body) && typeof body.resolvedVersion === 'string' ? body.resolvedVersion : '';
     if (!ids || !ids.length || ids.length > 200 || (changesStatus && !['open', 'resolved', 'ignored'].includes(status as string))) {
       return fail(400, 'error', 'ids (1 to 200) and, for a status change, a valid status are required');
     }
@@ -647,6 +858,11 @@ export async function handleReports(
       for (const issue of picked) {
         issue.status = status as Status;
         issue.regressed = false;
+        if (status === 'resolved' && resolvedVersion) {
+          issue.resolvedVersion = resolvedVersion === 'current' ? issue.lastVersion : resolvedVersion;
+        } else {
+          delete issue.resolvedVersion;
+        }
       }
     } else {
       store.issues = store.issues.filter((i) => !picked.includes(i));
@@ -858,7 +1074,12 @@ export async function sampleIssues(now: number): Promise<StoredIssue[]> {
         app: { name: 'Shop', version: hit.v, build: hit.v === NEW ? '87' : '80' },
         device: hit.device,
         user: `demo-${1000 + Math.floor(random() * 90)}`,
-        sdk: { name: 'logspy-flutter', version: '1.2.0' },
+        sdk: { name: 'logspy-flutter', version: '1.4.0' },
+        tags: {
+          env: 'production',
+          feature: s.route.split('/').filter(Boolean)[0] || 'home',
+          tier: random() < 0.35 ? 'pro' : 'standard',
+        },
       }));
     const g = grouping(events[0]);
     issues.push({

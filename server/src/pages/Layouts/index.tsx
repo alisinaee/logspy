@@ -1,7 +1,9 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { useTitle } from 'ahooks';
 import { LoadingFallback } from '@/components/LoadingFallback';
+import { CommandPalette } from '@/components/CommandPalette';
+import { ProjectProvider } from '@/utils/project-context';
 import { BRAND_NAME } from '@/utils/brand';
 import { BottomBar, Sidebar, TopBar, useNavCounts } from './nav';
 
@@ -13,16 +15,18 @@ const Page = () => (
 
 const Shell = () => {
   const counts = useNavCounts();
+  const [paletteOpen, setPaletteOpen] = useState(false);
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
-      <Sidebar counts={counts} />
+      <Sidebar counts={counts} onOpenSearch={() => setPaletteOpen(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        <TopBar onOpenSearch={() => setPaletteOpen(true)} />
         <main className="flex min-h-0 flex-1 flex-col">
           <Page />
         </main>
         <BottomBar counts={counts} />
       </div>
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 };
@@ -41,5 +45,9 @@ export const Layouts = () => {
       </div>
     );
   }
-  return <Shell />;
+  return (
+    <ProjectProvider>
+      <Shell />
+    </ProjectProvider>
+  );
 };

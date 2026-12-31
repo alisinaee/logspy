@@ -6,6 +6,14 @@
 
 /** The newest lines the console shows, and the most kept for a reload. */
 export const SHOWN_LINES = 2000;
+
+/**
+ * The most lines and requests the panel keeps in memory for one device. Past
+ * this the oldest go. A device that logs a thousand lines a second would
+ * otherwise grow the page until it dies, and copy the whole list on each batch.
+ */
+export const MAX_STORED_LINES = 20000;
+export const MAX_STORED_REQUESTS = 2000;
 export const BATCH_MS = 100;
 
 /**
@@ -54,18 +62,43 @@ const streamMessage = (row) => ({
  * kept beside them. Both functions return the list they were given when nothing
  * changed, and a new one otherwise.
  */
-export function createLogIndex(placeholder) {
+export function createLogIndex(
+  placeholder,
+  { maxLines = MAX_STORED_LINES, maxRequests = MAX_STORED_REQUESTS } = {},
+) {
   const ids = new Set();
   const places = new Map();
   // A device sends its history again after a reload. Lines older than the
   // cached ones, which are only the newest, belong in front of them.
   let floor = 0;
   let head = 0;
+  // Lines older than this were dropped for room. They stay dropped when the
+  // device sends its history again.
+  let dropped = 0;
 
   const resetConsole = () => {
     ids.clear();
     floor = 0;
     head = 0;
+    dropped = 0;
+  };
+  // Trims in steps of a tenth, so that a full list is not copied for each batch.
+  const room = (max) => Math.floor(max / 10);
+  const trimConsole = (list) => {
+    if (list.length <= maxLines + room(maxLines)) return list;
+    const cut = list.length - maxLines;
+    for (let i = 0; i < cut; i++) {
+      if (list[i].id) ids.delete(list[i].id);
+    }
+    dropped = Math.max(dropped, list[cut - 1].time || 0);
+    head = Math.max(0, head - cut);
+    return list.slice(cut);
+  };
+  const trimNetwork = (list) => {
+    if (list.length <= maxRequests + room(maxRequests)) return list;
+    const next = list.slice(list.length - maxRequests);
+    place(next);
+    return next;
   };
   const resetNetwork = () => places.clear();
   const place = (list) => {
@@ -86,16 +119,19 @@ export function createLogIndex(placeholder) {
       const older = [];
       const newer = [];
       incoming.forEach((item) => {
+        if (item.time < dropped) return;
         if (item.id) {
           if (ids.has(item.id)) return;
           ids.add(item.id);
         }
         (item.time < floor ? older : newer).push(item);
       });
-      if (!older.length) return newer.length ? list.concat(newer) : list;
+      if (!older.length) {
+        return newer.length ? trimConsole(list.concat(newer)) : list;
+      }
       const next = list.slice(0, head).concat(older, list.slice(head), newer);
       head += older.length;
-      return next;
+      return trimConsole(next);
     },
     mergeNetwork(list, incoming) {
       if (!incoming.length) return list;
@@ -132,7 +168,7 @@ export function createLogIndex(placeholder) {
         next.sort((a, b) => a.startTime - b.startTime);
         place(next);
       }
-      return next;
+      return trimNetwork(next);
     },
   };
 }

@@ -70,7 +70,9 @@ func setupServer(e *echo.Echo, cfg *config.Config, rooms *room.RemoteRpcRoomMana
 
 	registerSettingsWithIngest(e, cfg, store, ingest)
 	registerPrivacyPolicyWithStore(e, cfg, store)
-	registerReportsWithDeps(e, cfg, store, newReportStore(reportsFile, reportKeepDays()), ingest, trust, webhooks, symbols)
+	reports := newReportStore(reportsFile, reportKeepDays())
+	registerReportsWithDeps(e, cfg, store, reports, ingest, trust, webhooks, symbols)
+	registerSentryIngest(e, store, reports, ingest, trust, webhooks, symbols)
 	registerWebhooks(e, cfg, webhooks)
 	registerSymbols(e, cfg, symbols)
 	registerRBAC(e, cfg, rbac)

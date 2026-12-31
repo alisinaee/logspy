@@ -73,9 +73,14 @@ export const StackedBars = ({
   const at = active === null ? 0 : ((active + 0.5) / data.length) * 100;
 
   return (
-    <section aria-label={title} className="min-w-0">
+    <section
+      aria-label={title}
+      className="min-w-0 rounded-xl border border-border/70 bg-card p-4"
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 className="mr-auto text-sm font-semibold">{title}</h2>
+        <h2 className="mr-auto text-[13px] font-semibold tracking-tight">
+          {title}
+        </h2>
         <ul className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
           {(series.length > 1 ? series : []).map((s) => (
             <li key={s.key} className="flex items-center gap-1.5">
@@ -188,8 +193,8 @@ export const StackedBars = ({
                       .map((s, index, shown) => (
                         <span
                           key={s.key}
-                          className={`w-full max-w-6 ${
-                            index === shown.length - 1 ? 'rounded-t-[4px]' : ''
+                          className={`w-full max-w-3.5 transition-opacity ${
+                            index === shown.length - 1 ? 'rounded-t-[3px]' : ''
                           }`}
                           style={{
                             height: `${(d[s.key] / scale.max) * 100}%`,
@@ -204,7 +209,7 @@ export const StackedBars = ({
               {point && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-0 z-10 rounded-lg bg-popover px-2.5 py-1.5 text-xs whitespace-nowrap shadow-md ring-1 ring-foreground/10"
+                  className="pointer-events-none absolute top-0 z-10 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg"
                   style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}
                 >
                   <div className="text-muted-foreground">

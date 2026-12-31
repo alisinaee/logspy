@@ -4,6 +4,7 @@ export type WebhookProvider = 'generic' | 'slack' | 'discord' | 'telegram';
 export type WebhookEvent =
   | 'issue.new'
   | 'issue.regressed'
+  | 'issue.threshold'
   | 'recording.uploaded';
 
 export interface WebhookConfig {
@@ -17,6 +18,8 @@ export interface WebhookConfig {
   events: WebhookEvent[];
   projects: string[];
   cooldownSec: number;
+  thresholdCount?: number;
+  thresholdWindowMin?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -32,6 +35,8 @@ export interface WebhookInput {
   events: WebhookEvent[];
   projects: string[];
   cooldownSec: number;
+  thresholdCount?: number;
+  thresholdWindowMin?: number;
 }
 
 export interface WebhookDelivery {

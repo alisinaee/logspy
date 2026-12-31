@@ -15,6 +15,7 @@ import {
   type FlowNodeItem,
   type FlowReplaySlice,
 } from '@/utils/flow-map.js';
+import { cullEdges, cullItems, visibleWorldRect } from '@/utils/flow-cull';
 import { FlowMinimap } from './FlowMinimap';
 import { FlowNodeCard } from './FlowNodeCard';
 
@@ -75,6 +76,20 @@ export const FlowCanvas = ({
   const didAutoFitRef = useRef(false);
 
   const normalizedQuery = query.trim().toLowerCase();
+
+  // Draw only what is on screen. A long session has thousands of screens.
+  const visibleRect = useMemo(
+    () => visibleWorldRect(pan, zoom, viewport),
+    [pan, zoom, viewport],
+  );
+  const visibleItems = useMemo(
+    () => cullItems(model.items, visibleRect),
+    [model.items, visibleRect],
+  );
+  const visibleEdges = useMemo(
+    () => cullEdges(model.edges, visibleRect),
+    [model.edges, visibleRect],
+  );
 
   const matchesFilter = useCallback(
     (item: FlowNodeItem) => {
@@ -536,7 +551,7 @@ export const FlowCanvas = ({
                   <path d="M0,0 L8,4 L0,8 Z" fill="var(--warning)" />
                 </marker>
               </defs>
-              {model.edges.map((edge) => {
+              {visibleEdges.map((edge) => {
                 const toVisited = replaySlice.visitedNodeIds.has(edge.toId);
                 if (isReplaying && !ghostFuture && !toVisited) return null;
                 const opacity = toVisited ? 1 : 0.25;
@@ -634,7 +649,7 @@ export const FlowCanvas = ({
               })}
             </svg>
 
-            {model.items.map((item) => {
+            {visibleItems.map((item) => {
               const visited = replaySlice.visitedNodeIds.has(item.node.id);
               if (isReplaying && !ghostFuture && !visited) return null;
               const isActiveReplay =

@@ -10,9 +10,21 @@ import {
   FlaskConical,
   LayoutDashboard,
   LucideIcon,
+  Monitor,
+  Moon,
+  Search,
   Settings,
   Smartphone,
+  Sun,
+  Tag,
 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Sheet,
   SheetContent,
@@ -22,6 +34,8 @@ import {
 import { cn } from '@/lib/utils';
 import { getReportSummary } from '@/apis/reports';
 import { useAuth } from '@/utils/AuthContext';
+import { useProject } from '@/utils/project-context';
+import { ThemeMode, useTheme } from '@/utils/theme-context';
 import { getDocsBaseUrl } from '@/pages/Settings/FieldDocLink';
 import { Logo } from './Logo';
 import { hasClient, useRooms } from './useRooms';
@@ -51,6 +65,7 @@ export const useNavItems = () => {
     monitor: [
       item('overview', 'Overview', '/overview', LayoutDashboard),
       item('issues', 'Issues', '/issues', CircleAlert),
+      item('releases', 'Releases', '/releases', Tag),
       item('devices', 'Devices', '/room-list', Smartphone),
       item('recordings', 'Recordings', '/recordings', Film),
     ],
@@ -64,10 +79,12 @@ export const useNavItems = () => {
 /** Open issues and connected devices; nothing is shown until they are known. */
 export const useNavCounts = () => {
   const { isAuthenticated } = useAuth();
+  const { project } = useProject();
   const { data: summary } = useRequest(
-    () => getReportSummary({ range: '24h' }),
+    () => getReportSummary({ project, range: '24h' }),
     {
       ready: isAuthenticated,
+      refreshDeps: [project],
       pollingInterval: 10000,
       pollingWhenHidden: false,
     },
@@ -84,17 +101,17 @@ const isActive = (pathname: string, to: string) =>
 
 const Count = ({ value }: { value?: number }) =>
   value ? (
-    <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
+    <span className="rounded-full bg-foreground/[0.06] px-1.5 py-px text-[11px] font-medium text-muted-foreground tabular-nums">
       {value > 999 ? '999+' : value}
     </span>
   ) : null;
 
 const rowClass = (active: boolean) =>
   cn(
-    'flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:min-h-8',
+    'flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 lg:min-h-8',
     active
-      ? 'bg-muted text-foreground'
-      : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+      ? 'bg-foreground/[0.07] font-medium text-foreground shadow-[inset_2px_0_0_0_var(--primary)]'
+      : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground',
   );
 
 const NavRow = ({
@@ -115,10 +132,77 @@ const NavRow = ({
       aria-current={active ? 'page' : undefined}
       className={rowClass(active)}
     >
-      <item.icon aria-hidden="true" className="size-4 shrink-0" />
+      <item.icon
+        aria-hidden="true"
+        className={cn('size-4 shrink-0', active && 'text-primary-text')}
+      />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       <Count value={count} />
     </Link>
+  );
+};
+
+const THEME_OPTIONS: Array<{
+  value: ThemeMode;
+  label: string;
+  icon: LucideIcon;
+}> = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'system', label: 'System', icon: Monitor },
+  { value: 'dark', label: 'Dark', icon: Moon },
+];
+
+const ThemeSwitcher = () => {
+  const { mode, setMode } = useTheme();
+  return (
+    <div
+      role="group"
+      aria-label="Theme"
+      className="grid grid-cols-3 gap-0.5 rounded-lg border border-sidebar-border bg-background/60 p-0.5"
+    >
+      {THEME_OPTIONS.map((opt) => {
+        const active = mode === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            aria-label={`${opt.label} theme`}
+            title={`${opt.label} theme`}
+            aria-pressed={active}
+            onClick={() => setMode(opt.value)}
+            className={cn(
+              'flex h-7 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors',
+              active
+                ? 'bg-foreground/[0.08] text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <opt.icon className="size-3.5" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only lg:sr-only">
+              {opt.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+const ThemeToggleButton = () => {
+  const { resolved, toggle } = useTheme();
+  return (
+    <button
+      type="button"
+      aria-label={`Switch to ${resolved === 'dark' ? 'light' : 'dark'} theme`}
+      onClick={toggle}
+      className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+    >
+      {resolved === 'dark' ? (
+        <Sun className="size-4" />
+      ) : (
+        <Moon className="size-4" />
+      )}
+    </button>
   );
 };
 
@@ -137,16 +221,52 @@ const DocsRow = () => {
   );
 };
 
+const ProjectSwitcher = () => {
+  const { t } = useTranslation();
+  const { projects, project, setProject } = useProject();
+  if (projects.length === 0 && !project) return null;
+  const allLabel = String(t('reports.filter.all-projects', 'All projects'));
+  const options = [
+    { value: '__all__', label: allLabel },
+    ...projects.map((name) => ({ value: name, label: name })),
+  ];
+  return (
+    <Select
+      items={options}
+      value={project || '__all__'}
+      onValueChange={(val) =>
+        setProject(!val || val === '__all__' ? '' : String(val))
+      }
+    >
+      <SelectTrigger
+        aria-label={String(t('reports.filter.project', 'Project'))}
+        className="h-8 w-full border-sidebar-border bg-background/60 px-2.5 text-xs"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false}>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value} className="text-xs">
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+};
+
 export const Sidebar = ({
   counts,
+  onOpenSearch,
 }: {
   counts: Record<string, number | undefined>;
+  onOpenSearch: () => void;
 }) => {
   const { t } = useTranslation();
   const { monitor, configure } = useNavItems();
   const group = (title: string, items: NavItem[]) => (
     <div>
-      <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+      <div className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/65">
         {title}
       </div>
       <ul className="flex flex-col gap-0.5">
@@ -159,25 +279,53 @@ export const Sidebar = ({
     </div>
   );
   return (
-    <div className="hidden w-[220px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border/40 bg-sidebar px-3 pb-3 lg:flex">
-      <Logo />
+    <div className="hidden w-[228px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-sidebar-border bg-sidebar px-3 pb-3 lg:flex">
+      <div className="flex flex-col gap-2">
+        <Logo />
+        <button
+          type="button"
+          onClick={onOpenSearch}
+          className="flex h-8 w-full items-center gap-2 rounded-md border border-sidebar-border bg-background/50 px-2.5 text-xs text-muted-foreground transition-colors hover:border-border hover:bg-sidebar-accent hover:text-foreground"
+        >
+          <Search className="size-3.5 shrink-0" />
+          <span className="flex-1 text-left">Search…</span>
+          <kbd className="rounded border border-border/80 bg-muted/60 px-1 py-px text-[10px] font-medium text-muted-foreground">
+            ⌘K
+          </kbd>
+        </button>
+        <ProjectSwitcher />
+      </div>
       <nav
         aria-label={String(t('nav.label', 'Main'))}
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-5"
       >
         {group(String(t('nav.monitor', 'Monitor')), monitor)}
         {group(String(t('nav.configure', 'Configure')), configure)}
       </nav>
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col gap-2 border-t border-sidebar-border/80 pt-2.5">
+        <ThemeSwitcher />
         <DocsRow />
       </div>
     </div>
   );
 };
 
-export const TopBar = () => (
-  <div className="flex h-11 shrink-0 items-center border-b border-border/40 bg-sidebar pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden">
+export const TopBar = ({ onOpenSearch }: { onOpenSearch?: () => void }) => (
+  <div className="flex h-11 shrink-0 items-center justify-between border-b border-sidebar-border bg-sidebar pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden">
     <Logo />
+    <div className="flex items-center gap-1">
+      <ThemeToggleButton />
+      {onOpenSearch && (
+        <button
+          type="button"
+          aria-label="Search"
+          onClick={onOpenSearch}
+          className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+        >
+          <Search className="size-4" />
+        </button>
+      )}
+    </div>
   </div>
 );
 
@@ -190,7 +338,11 @@ export const BottomBar = ({
   const { pathname } = useLocation();
   const { monitor, configure } = useNavItems();
   const [open, setOpen] = useState(false);
-  const inMore = configure.some((i) => isActive(pathname, i.to));
+  const primary = monitor.filter((i) => i.key !== 'releases');
+  const releases = monitor.find((i) => i.key === 'releases');
+  const inMore =
+    configure.some((i) => isActive(pathname, i.to)) ||
+    (releases ? isActive(pathname, releases.to) : false);
   const more = String(t('nav.more', 'More'));
   const tabClass = (active: boolean) =>
     cn(
@@ -200,10 +352,10 @@ export const BottomBar = ({
   return (
     <nav
       aria-label={String(t('nav.label', 'Main'))}
-      className="shrink-0 border-t border-border/40 bg-sidebar pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="shrink-0 border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="grid grid-cols-5">
-        {monitor.map((item) => {
+        {primary.map((item) => {
           const active = isActive(pathname, item.to);
           const count = counts[item.key];
           return (
@@ -248,11 +400,21 @@ export const BottomBar = ({
             <SheetTitle>{more}</SheetTitle>
           </SheetHeader>
           <ul className="flex flex-col gap-1 px-2 pb-4">
+            {releases && (
+              <li>
+                <NavRow item={releases} onClick={() => setOpen(false)} />
+              </li>
+            )}
             {configure.map((item) => (
               <li key={item.key}>
                 <NavRow item={item} onClick={() => setOpen(false)} />
               </li>
             ))}
+            <li>
+              <div className="px-2 py-2">
+                <ThemeSwitcher />
+              </div>
+            </li>
             <li>
               <DocsRow />
             </li>
