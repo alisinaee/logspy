@@ -1,5 +1,6 @@
 import { useEventListener, useRequest } from 'ahooks';
 import { useEffect, useRef, useState } from 'react';
+import { loadSavedViews, storeSavedViews, type SavedView } from './saved-views';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, Bookmark, GitMerge, ListFilter, X } from 'lucide-react';
@@ -343,30 +344,11 @@ const isTyping = (target: EventTarget | null) =>
     'input, textarea, select, [contenteditable], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="tablist"]',
   );
 
-const SAVED_VIEWS_KEY = 'logspy.savedIssueViews';
-
-interface SavedView {
-  id: string;
-  label: string;
-  search: string;
-}
-
 const DEFAULT_VIEWS: SavedView[] = [
   { id: 'regressed', label: 'Regressed', search: 'q=is%3Aregressed' },
   { id: 'errors', label: 'Errors', search: 'kind=error' },
   { id: 'requests', label: 'Failed requests', search: 'kind=request' },
 ];
-
-const loadCustomViews = (): SavedView[] => {
-  try {
-    const raw = window.localStorage.getItem(SAVED_VIEWS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
 
 const Issues = () => {
   const { t } = useTranslation();
@@ -422,7 +404,7 @@ const Issues = () => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmMerge, setConfirmMerge] = useState(false);
   const [mergePrimaryId, setMergePrimaryId] = useState('');
-  const [customViews, setCustomViews] = useState<SavedView[]>(loadCustomViews);
+  const [customViews, setCustomViews] = useState<SavedView[]>(loadSavedViews);
   const [announcement, setAnnouncement] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -468,21 +450,13 @@ const Issues = () => {
     };
     const updated = [...customViews, next];
     setCustomViews(updated);
-    try {
-      window.localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore storage errors.
-    }
+    storeSavedViews(updated);
     message.success(`Saved view "${next.label}"`);
   };
   const deleteCustomView = (id: string) => {
     const updated = customViews.filter((v) => v.id !== id);
     setCustomViews(updated);
-    try {
-      window.localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore storage errors.
-    }
+    storeSavedViews(updated);
   };
   const runMerge = async () => {
     if (picked.length < 2 || busy) return;

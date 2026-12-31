@@ -1,4 +1,4 @@
-// logspy-lab-engine sources fnv1a64:623fabde267ff649
+// logspy-lab-engine sources fnv1a64:05f009f880f1bc61
 // GENERATED CODE. DO NOT EDIT BY HAND. Run: dart run tool/gen_settings.dart
 /* eslint-disable */
 const self = globalThis;
@@ -2852,12 +2852,13 @@ if(s>=240)r=4
 else if(s>=224)r=3
 else{o=s>=192?2:1
 r=o}return p+r>q?B.f.ab(a,0,p):a},
-jb(a){var s,r=a.length
-for(;;){if(r>0){s=a.charCodeAt(r-1)
+jb(a){var s,r=a.length,q=r
+for(;;){if(q>0){s=a.charCodeAt(q-1)
 if(s!==32)s=s>=9&&s<=13||s===44||s===59||s===38||s===123||s===125||s===91||s===93||s===34
 else s=!0
 s=!s}else s=!1
-if(!s)break;--r}return B.a.q(a,0,r)},
+if(!s)break;--q}if(r-q>4096)return a
+return B.a.q(a,0,q)},
 mw(a,b){var s,r,q=$.hB(),p=new A.cP(b,new A.dr(q))
 q=new A.f6()
 s=A.kx(null)
