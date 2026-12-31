@@ -4,6 +4,9 @@
 // Run with a LOGSPY server on your network:
 //   flutter run --dart-define=LOGSPY_ENABLED=true --dart-define=LOGSPY_SERVER=192.168.1.20:6752
 //
+// Optional: point Sentry Flutter directly at LOGSPY (drop-in DSN mode):
+//   --dart-define=SENTRY_DSN=http://logspy@192.168.1.20:6752/shop
+//
 // Without the flags LOGSPY stays off and the app runs as normal.
 // ignore: deprecated_member_use
 import 'package:flutter/foundation.dart';

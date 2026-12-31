@@ -102,9 +102,17 @@ Colours, light or dark, texts and languages, the button, extra tabs and menu ite
 
 ## See what broke
 
-### Issues
+### Issues & Releases
 
-Switch reports on and the server keeps errors and failed requests, grouped into issues with their stack, versions, devices and the steps before. Off by default. It needs a newer server and a LOGSPY newer than 1.2.0 in the app. [Reports](reports.md)
+Switch reports on and the server keeps errors and failed requests, grouped into issues with their **In-App / Full** stack trace inspector, custom tags, versions, devices, auto-screenshots, and vertical breadcrumb timeline. Search with structured tokens (`is:regressed`, `os:iOS`, `version:2.4.1`, `user:42`, `tag:env:prod`), save custom views, merge duplicate issues, and resolve in the current version so old builds don't reopen fixed bugs. The **Releases** page tracks crash volume and new issues per version. [Reports](reports.md)
+
+### Spike alerts & Sentry SDK drop-in
+
+Send Slack, Discord, Telegram, or HMAC-signed webhook alerts on new issues, regressions, uploaded recordings, and event spike thresholds (`issue.threshold`). Any app using an official Sentry SDK can also point its DSN directly at your LOGSPY server (`/api/:project/envelope/` and `/api/:project/store/`). [Sentry DSN setup](integrations.md#using-logspy-as-a-drop-in-sentry-dsn)
+
+### Light & Dark panel with `⌘K`
+
+A modern minimal admin panel with **Light**, **System**, and **Dark** themes, a global Project Switcher, a `⌘K` Command Palette, grouped Settings sub-navigation, and Grid/List device views. [Admin Panel](admin-panel.md)
 
 ## Change settings from the server
 

@@ -47,6 +47,7 @@ import { SURFACE } from './SettingRow';
 const EVENT_OPTIONS: Array<{ value: WebhookEvent; label: string }> = [
   { value: 'issue.new', label: 'New issue' },
   { value: 'issue.regressed', label: 'Issue came back' },
+  { value: 'issue.threshold', label: 'Event spike threshold' },
   { value: 'recording.uploaded', label: 'Recording uploaded' },
 ];
 
@@ -68,6 +69,8 @@ interface FormState {
   events: WebhookEvent[];
   projectsText: string;
   cooldownSec: string;
+  thresholdCount: string;
+  thresholdWindowMin: string;
 }
 
 const emptyForm = (): FormState => ({
@@ -81,6 +84,8 @@ const emptyForm = (): FormState => ({
   events: ['issue.new', 'issue.regressed'],
   projectsText: '',
   cooldownSec: '60',
+  thresholdCount: '10',
+  thresholdWindowMin: '5',
 });
 
 const fromWebhook = (hook: WebhookConfig): FormState => ({
@@ -94,6 +99,8 @@ const fromWebhook = (hook: WebhookConfig): FormState => ({
   events: [...hook.events],
   projectsText: hook.projects.join(', '),
   cooldownSec: String(hook.cooldownSec),
+  thresholdCount: String(hook.thresholdCount || 10),
+  thresholdWindowMin: String(hook.thresholdWindowMin || 5),
 });
 
 export const WebhooksTab = ({ disabled }: { disabled: boolean }) => {
@@ -167,6 +174,18 @@ export const WebhooksTab = ({ disabled }: { disabled: boolean }) => {
         .map((s) => s.trim())
         .filter(Boolean),
       cooldownSec: Math.max(0, Number.parseInt(form.cooldownSec, 10) || 0),
+      ...(form.events.includes('issue.threshold')
+        ? {
+            thresholdCount: Math.max(
+              1,
+              Number.parseInt(form.thresholdCount, 10) || 10,
+            ),
+            thresholdWindowMin: Math.max(
+              1,
+              Number.parseInt(form.thresholdWindowMin, 10) || 5,
+            ),
+          }
+        : {}),
     };
     setSaving(true);
     try {
@@ -197,6 +216,8 @@ export const WebhooksTab = ({ disabled }: { disabled: boolean }) => {
         events: hook.events,
         projects: hook.projects,
         cooldownSec: hook.cooldownSec,
+        thresholdCount: hook.thresholdCount,
+        thresholdWindowMin: hook.thresholdWindowMin,
       });
       await load();
     } catch (e: any) {
@@ -283,7 +304,14 @@ export const WebhooksTab = ({ disabled }: { disabled: boolean }) => {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {hook.events.join(', ')}
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span>{hook.events.join(', ')}</span>
+                        {hook.events.includes('issue.threshold') && (
+                          <Badge variant="secondary" className="text-[10px] tabular-nums">
+                            ≥{hook.thresholdCount || 10} / {hook.thresholdWindowMin || 5}m
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {hook.projects.length ? hook.projects.join(', ') : 'All'}
@@ -479,6 +507,35 @@ export const WebhooksTab = ({ disabled }: { disabled: boolean }) => {
                 })}
               </div>
             </div>
+
+            {form.events.includes('issue.threshold') && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  Threshold events
+                  <Input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    value={form.thresholdCount}
+                    onChange={(e) =>
+                      setForm({ ...form, thresholdCount: e.target.value })
+                    }
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  Window (minutes)
+                  <Input
+                    type="number"
+                    min={1}
+                    max={1440}
+                    value={form.thresholdWindowMin}
+                    onChange={(e) =>
+                      setForm({ ...form, thresholdWindowMin: e.target.value })
+                    }
+                  />
+                </label>
+              </div>
+            )}
 
             <Input
               placeholder="Projects (comma-separated, blank = all)"

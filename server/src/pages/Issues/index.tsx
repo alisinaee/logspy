@@ -2,7 +2,7 @@ import { useEventListener, useRequest } from 'ahooks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ListFilter } from 'lucide-react';
+import { ArrowDown, Bookmark, GitMerge, ListFilter, X } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { SearchField, useIsDesktop } from '@/components/panel';
@@ -41,10 +41,17 @@ import {
   IssueQuery,
   IssueSort,
   IssueStatus,
+  mergeIssues,
   ReportRange,
   setIssueStatus,
 } from '@/apis/reports';
+import { useProject } from '@/utils/project-context';
 import { message } from '@/utils/message';
+import {
+  appendToken,
+  parseSearchQuery,
+  SEARCH_SUGGESTIONS,
+} from './search-query';
 import {
   CLEARED,
   hasNarrowing,
@@ -335,21 +342,63 @@ const isTyping = (target: EventTarget | null) =>
     'input, textarea, select, [contenteditable], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="tablist"]',
   );
 
+const SAVED_VIEWS_KEY = 'logspy.savedIssueViews';
+
+interface SavedView {
+  id: string;
+  label: string;
+  search: string;
+}
+
+const DEFAULT_VIEWS: SavedView[] = [
+  { id: 'regressed', label: 'Regressed', search: 'q=is%3Aregressed' },
+  { id: 'errors', label: 'Errors', search: 'kind=error' },
+  { id: 'requests', label: 'Failed requests', search: 'kind=request' },
+];
+
+const loadCustomViews = (): SavedView[] => {
+  try {
+    const raw = window.localStorage.getItem(SAVED_VIEWS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 const Issues = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
   const [params, setParams] = useSearchParams();
+  const { project: globalProject, setProject: setGlobalProject } = useProject();
   const filters = readFilters(params);
+  const effectiveProject = params.has('project')
+    ? filters.project
+    : globalProject;
+  const parsedQ = parseSearchQuery(filters.q) as {
+    status?: IssueStatus;
+    kind?: IssueKind;
+    version?: string;
+    os?: string;
+    user?: string;
+    tag?: string;
+    regressed?: boolean;
+    text: string;
+  };
   const range = filters.range as ReportRange;
-  const status = filters.status as IssueStatus;
+  const status = (parsedQ.status || filters.status) as IssueStatus;
   const query: IssueQuery = {
-    project: filters.project,
+    project: effectiveProject,
     status,
-    kind: filters.kind as IssueKind,
+    kind: (parsedQ.kind || filters.kind) as IssueKind,
     q: filters.q.trim(),
-    version: filters.version,
-    os: filters.os,
+    version: parsedQ.version || filters.version,
+    os: parsedQ.os || filters.os,
+    user: parsedQ.user,
+    tag: parsedQ.tag,
+    regressed: parsedQ.regressed,
     range,
     sort: filters.sort as IssueSort,
     offset: filters.offset,
@@ -362,14 +411,17 @@ const Issues = () => {
     { ...POLL, debounceWait: 150, refreshDeps: [queryKey] },
   );
   const { data: facets } = useRequest(
-    () => getReportSummary({ project: filters.project, range }),
-    { refreshDeps: [filters.project, range] },
+    () => getReportSummary({ project: effectiveProject, range }),
+    { refreshDeps: [effectiveProject, range] },
   );
   const data = list.data?.key === queryKey ? list.data : undefined;
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmMerge, setConfirmMerge] = useState(false);
+  const [mergePrimaryId, setMergePrimaryId] = useState('');
+  const [customViews, setCustomViews] = useState<SavedView[]>(loadCustomViews);
   const [announcement, setAnnouncement] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -401,8 +453,54 @@ const Issues = () => {
 
   const picked = items.filter((i) => selected.has(i.id)).map((i) => i.id);
 
-  const set = (patch: Record<string, string | number>) =>
+  const set = (patch: Record<string, string | number>) => {
+    if ('project' in patch) setGlobalProject(String(patch.project || ''));
     setParams(writeFilters(params, patch), { replace: true });
+  };
+  const saveCurrentView = () => {
+    const label = window.prompt('Name this view (e.g. iOS Prod Crashes)');
+    if (!label?.trim()) return;
+    const next: SavedView = {
+      id: `v-${Date.now()}`,
+      label: label.trim().slice(0, 32),
+      search: params.toString(),
+    };
+    const updated = [...customViews, next];
+    setCustomViews(updated);
+    try {
+      window.localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage errors.
+    }
+    message.success(`Saved view "${next.label}"`);
+  };
+  const deleteCustomView = (id: string) => {
+    const updated = customViews.filter((v) => v.id !== id);
+    setCustomViews(updated);
+    try {
+      window.localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage errors.
+    }
+  };
+  const runMerge = async () => {
+    if (picked.length < 2 || busy) return;
+    const primary = mergePrimaryId || picked[0];
+    const mergeIds = picked.filter((id) => id !== primary);
+    setBusy(true);
+    try {
+      const res = await mergeIssues(primary, mergeIds);
+      message.success(`Merged ${res.merged} issue(s)`);
+      setSelected(new Set());
+      setConfirmMerge(false);
+      release();
+      await list.refreshAsync();
+    } catch (e: any) {
+      message.error(e?.message || 'Could not merge issues');
+    } finally {
+      setBusy(false);
+    }
+  };
   const search = params.toString() ? `?${params.toString()}` : '';
   const linkTo = (issue: Issue) => `/issues/${issue.id}${search}`;
 
@@ -717,35 +815,104 @@ const Issues = () => {
       <PageHeader
         title={t('nav.issues', 'Issues')}
         actions={
-          <RangeSwitch value={range} onChange={(v) => set({ range: v })} />
+          <>
+            {narrowed && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={saveCurrentView}
+              >
+                <Bookmark className="size-3.5" />
+                Save view
+              </Button>
+            )}
+            <RangeSwitch value={range} onChange={(v) => set({ range: v })} />
+          </>
         }
       >
-        <div
-          role="group"
-          aria-label={String(t('reports.list.status', 'Status'))}
-          className="mb-2 flex gap-1 overflow-x-auto"
-        >
-          {(STATUSES as IssueStatus[]).map((s) => (
-            <Button
-              key={s}
-              variant={status === s ? 'secondary' : 'ghost'}
-              className={`h-11 md:h-8 ${
-                status === s ? '' : 'text-muted-foreground'
-              }`}
-              aria-pressed={status === s}
-              onClick={() => set({ status: s })}
-            >
-              {statusLabels[s]}
-              <span className="text-xs tabular-nums">{counts?.[s]}</span>
-            </Button>
-          ))}
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={String(t('reports.list.status', 'Status'))}
+            className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5"
+          >
+            {(STATUSES as IssueStatus[]).map((s) => (
+              <Button
+                key={s}
+                variant="ghost"
+                className={`h-8 gap-1.5 rounded-md px-2.5 text-xs ${
+                  status === s
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+                aria-pressed={status === s}
+                onClick={() => set({ status: s })}
+              >
+                {statusLabels[s]}
+                <span className="text-[11px] opacity-75 tabular-nums">
+                  {counts?.[s] ?? ''}
+                </span>
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {DEFAULT_VIEWS.map((view) => {
+              const active = params.toString() === view.search;
+              return (
+                <button
+                  key={view.id}
+                  type="button"
+                  onClick={() =>
+                    setParams(new URLSearchParams(view.search), {
+                      replace: true,
+                    })
+                  }
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    active
+                      ? 'border-primary/50 bg-primary/15 text-primary-text'
+                      : 'border-border/70 bg-card/50 text-muted-foreground hover:border-border hover:text-foreground'
+                  }`}
+                >
+                  {view.label}
+                </button>
+              );
+            })}
+            {customViews.map((view) => (
+              <span
+                key={view.id}
+                className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card/50 py-0.5 pr-1 pl-2.5 text-[11px] font-medium text-foreground"
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setParams(new URLSearchParams(view.search), {
+                      replace: true,
+                    })
+                  }
+                  className="hover:underline"
+                >
+                  {view.label}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remove saved view ${view.label}`}
+                  onClick={() => deleteCustomView(view.id)}
+                  className="rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-2.5" />
+                </button>
+              </span>
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SearchField
-            className="min-w-40 basis-40 md:min-w-48 md:basis-48"
+            className="min-w-48 flex-1 basis-64 font-mono text-xs"
             value={filters.q}
             onChange={(q) => set({ q })}
             label={String(t('reports.filter.search', 'Search issues'))}
+            placeholder="Search or filter: is:regressed os:iOS version:2.4.1 user:42 tag:env:prod"
           />
           {isDesktop ? (
             selects()
@@ -768,6 +935,20 @@ const Issues = () => {
             </Button>
           )}
         </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-muted-foreground/70">Tokens:</span>
+          {SEARCH_SUGGESTIONS.map((s) => (
+            <button
+              key={s.token}
+              type="button"
+              onClick={() => set({ q: appendToken(filters.q, s.token) })}
+              className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground"
+              title={s.label}
+            >
+              {s.token}
+            </button>
+          ))}
+        </div>
       </PageHeader>
 
       {picked.length > 0 && (
@@ -782,6 +963,20 @@ const Issues = () => {
           {bulk('resolved', String(t('reports.action.resolve', 'Resolve')))}
           {bulk('ignored', String(t('reports.action.ignore', 'Ignore')))}
           {bulk('open', String(t('reports.action.reopen', 'Reopen')))}
+          {picked.length >= 2 && (
+            <Button
+              variant="outline"
+              className="h-11 md:h-8"
+              disabled={busy}
+              onClick={() => {
+                setMergePrimaryId(picked[0]);
+                setConfirmMerge(true);
+              }}
+            >
+              <GitMerge />
+              Merge
+            </Button>
+          )}
           <Button
             variant="destructive"
             className="h-11 md:h-8"
@@ -860,6 +1055,67 @@ const Issues = () => {
           </SheetFooter>
         </SheetContent>
       </Sheet>
+
+      <Dialog
+        open={confirmMerge}
+        onOpenChange={(open) => !busy && setConfirmMerge(open)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Merge {picked.length} issues</DialogTitle>
+            <DialogDescription>
+              All events, stats, tags, screenshots, and notes will move into the
+              primary issue.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
+            {items
+              .filter((i) => picked.includes(i.id))
+              .map((issue) => (
+                <label
+                  key={issue.id}
+                  className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border/60 bg-background/60 p-2.5 text-xs hover:border-border"
+                >
+                  <input
+                    type="radio"
+                    name="merge-primary"
+                    checked={(mergePrimaryId || picked[0]) === issue.id}
+                    onChange={() => setMergePrimaryId(issue.id)}
+                    className="mt-0.5 accent-primary"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-foreground">
+                      {issue.title}
+                    </div>
+                    <div className="text-muted-foreground tabular-nums">
+                      {issue.count} events · {issue.devices} devices
+                    </div>
+                  </div>
+                </label>
+              ))}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="touch"
+              className="md:h-9 md:text-sm"
+              disabled={busy}
+              onClick={() => setConfirmMerge(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="touch"
+              className="md:h-9 md:text-sm"
+              disabled={busy}
+              onClick={() => void runMerge()}
+            >
+              <GitMerge />
+              Merge into selected
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={confirmDelete}

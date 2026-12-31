@@ -21,14 +21,22 @@ Overview, Issues and reports need a newer server than 1.2.0, and reports need an
 
 | Page | Address | What it is for |
 | --- | --- | --- |
-| **Overview** | `/#/overview` | The start page. Events, new issues, affected devices and live devices over 24 hours, 7 days or 30 days, a chart, the issues that need attention, app versions and systems. |
-| **Issues** | `/#/issues` | Stored errors and failed requests, grouped. Resolve, ignore or delete them. See [Reports](reports.md). |
-| **Devices** | `/#/room-list` | Connected devices. Open one to watch its console, network and screens live, switch tracking on or record. See [Track, record and act](remote-control.md). |
-| **Recordings** | `/#/recordings` | Saved sessions. See [Recordings](recordings.md). |
-| **Settings** | `/#/settings` | What apps capture, hide, report and show. |
+| **Overview** | `/#/overview` | The start page. KPI cards with delta pills, stacked chart, needs attention issues, clickable app versions and systems, and live devices over 24 hours, 7 days or 30 days. |
+| **Issues** | `/#/issues` | Stored errors and failed requests, grouped. Structured token search, saved views, bulk merge/resolve/ignore, In-App/Full stack inspector, vertical breadcrumbs, screenshots, tags, and sidebar triage metadata. See [Reports](reports.md). |
+| **Releases** | `/#/releases` | Crash volume, device reach, new issues, regressed issues, and trend sparklines grouped by app version. |
+| **Devices** | `/#/room-list` | Connected devices with Grid and compact List views. Open one to watch its console, network and screens live, switch tracking on or record. See [Track, record and act](remote-control.md). |
+| **Recordings** | `/#/recordings` | Saved sessions with quiet row actions for replay, download, and deletion. See [Recordings](recordings.md). |
+| **Settings** | `/#/settings` | Grouped left sub-sidebar for what apps capture, hide, report and show, plus webhooks, tokens, audit log, and server health. |
 | **Lab** | `/#/lab` | What a device would send under draft settings. See [LOGSPY Lab](lab.md). |
 
-On a wide screen the pages are in a sidebar. On a phone, Overview, Issues, Devices and Recordings are in a bottom bar, and **More** holds Settings, Lab and Docs.
+On a wide screen the pages are in a sidebar. On a phone, Overview, Issues, Devices and Recordings are in a bottom bar, and **More** holds Releases, Settings, Lab and Docs.
+
+## Themes, navigation & shortcuts
+
+- **Light / System / Dark theme:** switch from the 3-segment control in the sidebar footer, the mobile top bar/sheet, or the `⌘K` Command Palette. Defaults to `System` and persists in `localStorage` (`logspy.theme`) with zero flash on reload.
+- **Global project switcher:** pick a project once in the sidebar to scope Overview, Issues, Releases, and nav badges together.
+- **Command Palette (`⌘K` / `Ctrl+K`):** jump to any page, project, theme, or Settings section, or trigger a quick issue search.
+- **Devices Grid / List view:** toggle between cards and a compact table on desktop; preference persists in `localStorage`.
 
 ## What to do first
 
@@ -82,14 +90,14 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 
 | Section | Settings |
 | --- | --- |
-| **Reports** | `reports.*`: store errors, store failed requests, steps before an error. See [Reports](reports.md). |
+| **Reports** | `reports.*`: store errors, store failed requests, auto-screenshot on issue (`reports.autoScreenshot`), steps before an error, plus the **Sentry SDK drop-in DSN** copy card. See [Reports](reports.md). |
 | **Privacy** | `privacy.*`: extra header and field names, patterns, body limits, limits per URL. |
 | **Capture** | `capture.*`: print, debugPrint, errors, network, `dart:io`, routes, storage, ignored URLs. |
 | **Tracking** | `tracking.*`: mode, keep the last run, remote control, time zone, the label in the device list. |
 | **Floating button & UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
-| **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
+| **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, **event spike threshold alerts** (`issue.threshold`), and uploaded recordings. |
 | **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Scripts can [use a token](#use-a-token) with a server 1.5.1 or newer. `LOGSPY_USERS` only sets a flag. |
 | **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
 | **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |

@@ -10,11 +10,11 @@ import { useTranslation } from 'react-i18next';
 import copy from 'copy-to-clipboard';
 import {
   ArrowLeft,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
   Ellipsis,
-  ExternalLink,
   Trash2,
 } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
@@ -53,7 +53,7 @@ import { useRooms, hasClient } from '../Layouts/useRooms';
 import { DebugButton } from '../RoomList/DebugButton';
 import { appText, deviceText, readFilters, toMarkdown } from './issues-model';
 import { EventView } from './EventView';
-import { IssueNotesCard } from './IssueNotesCard';
+import { IssueNotesCard, IssueTriageCard } from './IssueNotesCard';
 import { IssueScreenshotsCard } from './IssueScreenshotsCard';
 import { IssueLabels, POLL, RetryButton, Stale, State, When } from './shared';
 
@@ -82,60 +82,85 @@ const Side = ({
   data,
   event,
   room,
+  onTagSelect,
 }: {
   data: IssueDetail;
   event: ReportEvent | null;
   room?: I.SpyRoom;
+  onTagSelect?: (key: string, value: string) => void;
 }) => {
   const { t } = useTranslation();
   const { issue } = data;
   return (
-    <aside className="flex min-w-0 flex-col gap-6">
-      <dl className="text-sm tabular-nums">
-        <Fact label={String(t('reports.figure.events', 'Events'))}>
-          {issue.count}
-        </Fact>
-        <Fact label={String(t('reports.devices', 'Devices'))}>
-          {issue.devices}
-        </Fact>
-        <Fact label={String(t('reports.first-seen', 'First seen'))}>
-          <When time={issue.firstSeen} />
-        </Fact>
-        <Fact label={String(t('reports.last-seen', 'Last seen'))}>
-          <When time={issue.lastSeen} />
-        </Fact>
-        {data.firstVersion && (
-          <Fact label={String(t('reports.first-version', 'First version'))}>
-            {data.firstVersion}
+    <aside className="flex min-w-0 flex-col gap-4">
+      <div className="rounded-xl border border-border/70 bg-card p-3.5">
+        <dl className="text-xs tabular-nums">
+          <Fact label={String(t('reports.figure.events', 'Events'))}>
+            {issue.count}
           </Fact>
-        )}
-        <Fact label={String(t('reports.last-version', 'Last version'))}>
-          {issue.lastVersion || '–'}
-        </Fact>
-      </dl>
+          <Fact label={String(t('reports.devices', 'Devices'))}>
+            {issue.devices}
+          </Fact>
+          <Fact label={String(t('reports.first-seen', 'First seen'))}>
+            <When time={issue.firstSeen} />
+          </Fact>
+          <Fact label={String(t('reports.last-seen', 'Last seen'))}>
+            <When time={issue.lastSeen} />
+          </Fact>
+          {data.firstVersion && (
+            <Fact label={String(t('reports.first-version', 'First version'))}>
+              {data.firstVersion}
+            </Fact>
+          )}
+          <Fact label={String(t('reports.last-version', 'Last version'))}>
+            {issue.lastVersion || '–'}
+          </Fact>
+          {issue.resolvedVersion && (
+            <Fact label="Resolved in">
+              <span className="font-mono">{issue.resolvedVersion}</span>
+            </Fact>
+          )}
+        </dl>
+      </div>
+      <IssueTriageCard issueId={issue.id} />
       {room && (
-        <div className="hidden xl:block">
+        <div className="hidden rounded-xl border border-border/70 bg-card p-3.5 xl:block">
           <LiveDevice room={room} />
         </div>
       )}
       <BarList
+        card
         title={String(t('reports.versions', 'App versions'))}
         items={data.versions}
       />
       <BarList
+        card
         title={String(t('reports.systems', 'Systems'))}
         items={data.systems}
       />
       <BarList
+        card
         title={String(t('reports.detail.device-names', 'Device names'))}
         items={data.deviceNames}
       />
+      {data.tags &&
+        Object.entries(data.tags).map(([tagKey, items]) => (
+          <BarList
+            key={tagKey}
+            card
+            title={`Tag: ${tagKey}`}
+            items={items}
+            onSelect={
+              onTagSelect ? (val) => onTagSelect(tagKey, val) : undefined
+            }
+          />
+        ))}
       {event && (
-        <section>
-          <h2 className="mb-1 text-sm font-semibold">
+        <section className="rounded-xl border border-border/70 bg-card p-3.5">
+          <h2 className="mb-1.5 text-[13px] font-semibold tracking-tight">
             {t('reports.detail.this-event', 'This event')}
           </h2>
-          <dl className="text-sm">
+          <dl className="text-xs">
             <Fact label={String(t('reports.detail.time', 'Time'))}>
               {formatAbsolute(event.time)}
             </Fact>
@@ -270,10 +295,14 @@ const Detail = () => {
   const { event } = shown;
   const index = events.findIndex((e) => e.id === shown.wanted);
 
-  const changeStatus = async (status: IssueStatus, done: string) => {
+  const changeStatus = async (
+    status: IssueStatus,
+    done: string,
+    resolvedVersion?: string,
+  ) => {
     setBusy(true);
     try {
-      await setIssueStatus([id], status);
+      await setIssueStatus([id], status, resolvedVersion);
       await issueRequest.refreshAsync();
       setAnnouncement(done);
       message.success(done);
@@ -379,12 +408,49 @@ const Detail = () => {
                   String(t('reports.action.reopen', 'Reopen')),
                   String(t('reports.detail.reopened', 'Issue reopened')),
                 )}
-              {issue.status === 'open' &&
-                action(
-                  'resolved',
-                  String(t('reports.action.resolve', 'Resolve')),
-                  String(t('reports.detail.resolved', 'Issue resolved')),
-                )}
+              {issue.status === 'open' && (
+                <div className="inline-flex items-center">
+                  <Button
+                    className="h-11 rounded-r-none md:h-8"
+                    disabled={busy}
+                    onClick={() =>
+                      changeStatus(
+                        'resolved',
+                        String(t('reports.detail.resolved', 'Issue resolved')),
+                      )
+                    }
+                  >
+                    {t('reports.action.resolve', 'Resolve')}
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          className="h-11 rounded-l-none border-l border-primary-foreground/20 px-1.5 md:h-8"
+                          disabled={busy}
+                          aria-label="Resolve options"
+                        />
+                      }
+                    >
+                      <ChevronDown className="size-3.5" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto">
+                      <DropdownMenuItem
+                        className="min-h-10 md:min-h-8"
+                        onClick={() =>
+                          changeStatus(
+                            'resolved',
+                            `Resolved in ${issue.lastVersion || 'current version'}`,
+                            'current',
+                          )
+                        }
+                      >
+                        Resolve in {issue.lastVersion || 'current version'}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              )}
               {issue.status === 'open' &&
                 action(
                   'ignored',
@@ -405,23 +471,6 @@ const Detail = () => {
                 <Copy />
                 {t('common.copy', 'Copy')}
               </Button>
-              <Button
-                variant="outline"
-                className="h-11 md:h-8"
-                nativeButton={false}
-                render={
-                  <a
-                    href={`https://github.com/alisinaee/logspy/issues/new?title=${encodeURIComponent(
-                      issue.title,
-                    )}&body=${encodeURIComponent(toMarkdown(issue, event))}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  />
-                }
-              >
-                <ExternalLink />
-                Open in GitHub
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -432,6 +481,18 @@ const Detail = () => {
                   <Ellipsis />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-auto">
+                  <DropdownMenuItem
+                    className="min-h-11 md:min-h-8"
+                    onClick={() => {
+                      const md = `# ${issue.title}\n\n${toMarkdown(issue, event)}`;
+                      if (copy(md, { format: 'text/plain' })) {
+                        message.success('Copied as GitHub issue Markdown');
+                      }
+                    }}
+                  >
+                    <Copy />
+                    Copy as GitHub issue
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
                     className="min-h-11 md:min-h-8"
@@ -466,7 +527,10 @@ const Detail = () => {
                   {
                     key: 'count',
                     label: String(t('reports.figure.events', 'Events')),
-                    color: issue.kind === 'error' ? '#8b5cf6' : '#0891b2',
+                    color:
+                      issue.kind === 'error'
+                        ? 'var(--chart-1)'
+                        : 'var(--chart-2)',
                   },
                 ]}
               />
@@ -504,7 +568,16 @@ const Detail = () => {
             />
             <IssueNotesCard issueId={issue.id} />
           </div>
-          <Side data={data} event={event} room={room} />
+          <Side
+            data={data}
+            event={event}
+            room={room}
+            onTagSelect={(k, v) =>
+              navigate(
+                `/issues?q=${encodeURIComponent(`tag:${k}:${v}`)}&range=${range}`,
+              )
+            }
+          />
         </div>
       </div>
 

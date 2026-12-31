@@ -67,6 +67,22 @@ const off = { global: { errors: null, requests: null, breadcrumbs: null }, proje
 assert.equal((await call('POST', '/reports/events', report('e3'), off)).status, 403);
 assert.equal((await call('POST', '/reports/events', { v: 1 })).status, 400);
 
+// Releases, tags, structured search, version-aware resolve, and merge.
+const rels = await get('/reports/releases?range=30d');
+assert.ok(rels.releases.length >= 2);
+assert.equal(rels.releases.every((r) => r.spark.length === 14 && r.events > 0), true);
+const tagged = await get('/reports/issues?q=tag:feature:cart&range=30d');
+assert.ok(tagged.items.length >= 1);
+// Tag filter works even when both ?q=tag:... and ?tag=... are sent together (as Issues page does).
+const taggedBoth = await get('/reports/issues?q=tag:feature:cart&tag=feature:cart&range=30d');
+assert.ok(taggedBoth.items.length >= 1);
+const regressed = await get('/reports/issues?q=is:regressed&range=30d');
+assert.ok(regressed.items.every((i) => i.regressed));
+const withTags = await get(`/reports/issues/${tagged.items[0].id}`);
+assert.ok(withTags.tags?.env?.length >= 1);
+const mergeTargets = (await get('/reports/issues?status=all&range=30d')).items.filter((i) => i.sample);
+assert.equal((await call('POST', '/reports/issues/merge', { primaryId: mergeTargets[0].id, mergeIds: [mergeTargets[1].id] })).body.data.merged, 1);
+
 // A deleted sample stays deleted.
 const first = (await get('/reports/issues?status=all')).items.find((i) => i.sample);
 assert.equal((await call('DELETE', '/reports/issues', { ids: [first.id] })).body.data.deleted, 1);

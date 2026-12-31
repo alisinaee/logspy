@@ -255,6 +255,22 @@ void main() => LogSpy.run(
 
 The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
 
+
+### Using LOGSPY as a drop-in Sentry DSN
+
+Any app using an official Sentry SDK (Flutter, JS, Go, Python, etc.) can send error events straight to your LOGSPY server without changing SDK code. Enable **Store errors** in **Settings → Reports**, copy the DSN shown there, and pass it to your SDK:
+
+```dart
+await SentryFlutter.init(
+  (options) => options.dsn = 'http://logspy@192.168.1.20:6752/shop',
+  appRunner: () => runApp(const MyApp()),
+);
+```
+
+- Endpoints supported: `POST /api/:project/envelope/` and `POST /api/:project/store/` (plain, `gzip`, or `deflate`).
+- When `LOGSPY_INGEST_KEY` or `LOGSPY_INGEST_KEYS` is configured on the server, put that key in the DSN userinfo (validated via `X-Sentry-Auth`, `?sentry_key=`, or HTTP Basic auth).
+- Stack traces are reversed into newest-first frames, chained exceptions are preserved, and `release`, `environment`, `level`, `tags`, `user`, and `breadcrumbs` map directly into LOGSPY issues.
+
 ## Crashlytics
 
 Crashlytics often replaces `FlutterError.onError` without calling the old handler:

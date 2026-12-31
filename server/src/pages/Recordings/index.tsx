@@ -92,9 +92,10 @@ const RowActions = ({
   return (
     <div className="flex items-center gap-1">
       <Button
+        variant="secondary"
         size={compact ? 'icon-touch' : 'touch'}
         className={
-          compact ? iconClass : 'flex-1 md:h-8 md:flex-none md:text-sm'
+          compact ? iconClass : 'flex-1 md:h-8 md:flex-none md:text-xs'
         }
         aria-label={
           compact ? t('recordings.open', { defaultValue: 'Open' })! : undefined
@@ -106,9 +107,9 @@ const RowActions = ({
         {!compact && t('recordings.open', { defaultValue: 'Open' })}
       </Button>
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon-touch"
-        className={iconClass}
+        className={`${iconClass} text-muted-foreground hover:text-foreground`}
         aria-label={t('recordings.download', { defaultValue: 'Download' })!}
         disabled={actions.busyId === rec.fileId}
         onClick={() => actions.download(rec)}
@@ -116,9 +117,9 @@ const RowActions = ({
         <Download />
       </Button>
       <Button
-        variant="destructive"
+        variant="ghost"
         size="icon-touch"
-        className={iconClass}
+        className={`${iconClass} text-muted-foreground hover:bg-destructive/10 hover:text-destructive`}
         aria-label={t('recordings.delete', { defaultValue: 'Delete' })!}
         onClick={() => actions.onDelete(rec)}
       >

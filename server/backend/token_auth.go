@@ -33,6 +33,10 @@ var tokenRouteScopes = map[string]string{
 	"POST /api/v1/jsonLog/upload":  needPublic,
 	"POST /api/v1/log/upload":      needPublic,
 	"POST /api/v1/reports/events":  needPublic,
+	"POST /api/:project/envelope": needPublic, // Sentry SDK ingest, keyed by the DSN key
+	"POST /api/:project/envelope/": needPublic, // Sentry SDK ingest, keyed by the DSN key
+	"POST /api/:project/store": needPublic, // Sentry SDK ingest, keyed by the DSN key
+	"POST /api/:project/store/": needPublic, // Sentry SDK ingest, keyed by the DSN key
 	"GET /api/v1/privacy-policy":   needPublic,
 	"GET /*":                       needPublic,
 

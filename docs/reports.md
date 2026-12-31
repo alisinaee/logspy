@@ -33,6 +33,7 @@ logspy settings set --project shop reports.requests=false   # one project differ
 | --- | --- | --- |
 | `reports.errors` | Store errors. | Off |
 | `reports.requests` | Store failed requests: no answer, or status 500 and above. | Off |
+| `reports.autoScreenshot` | Auto-capture and attach a screenshot when an issue fires. | Off |
 | `reports.breadcrumbs` | How many steps before the error go along, 0 to 50. | 20 |
 
 A project's value replaces the global one. See the [settings reference](settings-reference.md#reports).
@@ -79,7 +80,29 @@ A device that was offline can deliver an old error later. That also opens a reso
 
 **Delete** removes an issue and its events. If the same problem happens again, it appears as a new issue.
 
-In the panel, move in the list with the arrow keys or `j` and `k`, open with Enter and resolve with `e`. An issue's page shows the stack, the request, what happened before and older events. **Copy** puts the issue on the clipboard as Markdown. When the device is still connected, **Debug** opens it.
+In the panel, move in the list with the arrow keys or `j` and `k`, open with Enter and resolve with `e`. An issue's page shows tag pills, a structured **In-App / Full** stack trace inspector, the request, a vertical breadcrumb rail, screenshots, older events, activity notes, and a sidebar **Triage** card (assignee, labels, linked recording). Use **Resolve in `<version>`** from the Resolve dropdown so late reports from older builds do not reopen fixed issues. **Copy** puts the issue on the clipboard as Markdown (and the overflow menu has **Copy as GitHub issue**). When the device is still connected, **Debug** opens it or captures a live screenshot.
+
+### Structured search & saved views
+
+Filter issues with Sentry-style tokens directly in the search bar (or click the token chips):
+
+| Token | Meaning |
+| --- | --- |
+| `is:open`, `is:resolved`, `is:ignored`, `is:regressed` | Filter by status or regressed issues |
+| `kind:error`, `kind:request` | Errors only or failed requests only |
+| `os:iOS` | Filter by operating system |
+| `version:2.4.1` (alias `release:`) | Filter by app version |
+| `user:demo-1042` | Filter by identified user |
+| `tag:env:prod` | Filter by custom event tag (`key` or `key:value`) |
+
+Built-in view pills (**Regressed**, **Errors**, **Failed requests**) and **Save view** let you bookmark custom filter combinations in `localStorage`.
+
+### Releases, tags, merging & spike alerts
+
+- **Releases (`/#/releases`):** see events, affected devices, new issues, regressed issues, and a trend sparkline per app version, with one-click drill-down into Issues.
+- **Custom tags:** events accept an optional `tags` map (up to 20 key/value pairs); click any tag value bar in an issue's sidebar to filter issues with that tag.
+- **Issue merging:** select two or more issues in the list and press **Merge** to combine their events, stats, devices, tags, screenshots, and notes into a primary issue.
+- **Spike threshold webhooks:** configure an `issue.threshold` rule in **Settings → Webhooks & alerts** (e.g. `≥ 10 events in 5 minutes`) with cooldown deduplication.
 
 ## Limits and how long reports are kept
 
@@ -150,20 +173,22 @@ Apps send reports without a login:
 
 | Request | Purpose |
 | --- | --- |
-| `POST /api/v1/reports/events` | Stores events. Answers `{"accepted": n, "dropped": n}` in `data`. The shape is in the [protocol](protocol.md#reports). |
+| `POST /api/v1/reports/events` | Stores events (including optional `tags` and `screenshot`). Answers `{"accepted": n, "dropped": n, "issueIds": [...]}` in `data`. The shape is in the [protocol](protocol.md#reports). |
+| `POST /api/:project/envelope/` | Sentry SDK drop-in Envelope endpoint (supports `gzip`/`deflate`, `X-Sentry-Auth` / `sentry_key`). |
+| `POST /api/:project/store/` | Sentry SDK drop-in Store endpoint (single JSON event). |
 
 The panel's requests need a login when the server has a password:
 
 | Request | Purpose |
 | --- | --- |
 | `GET /api/v1/reports/summary` | Figures, chart, top issues, versions and systems. Takes `range` and `project`. |
-| `GET /api/v1/reports/issues` | The list. Takes `project`, `status`, `kind`, `q`, `version`, `os`, `range`, `sort` (`last`, `first`, `count`, `devices`), `offset` and `limit` (50, at most 200). |
-| `GET /api/v1/reports/issues/:id` | One issue with its counts, newest 50 stored events and latest event. Takes `range`. |
+| `GET /api/v1/reports/releases` | Release health per app version with 14-point sparklines. Takes `range` and `project`. |
+| `GET /api/v1/reports/issues` | The list. Takes `project`, `status`, `kind`, `q` (supports inline tokens), `version`, `os`, `user`, `tag`, `regressed`, `range`, `sort` (`last`, `first`, `count`, `devices`), `offset` and `limit` (50, at most 200). |
+| `GET /api/v1/reports/issues/:id` | One issue with its counts, `tags` breakdown, newest 50 stored events and latest event. Takes `range`. |
 | `GET /api/v1/reports/issues/:id/events/:eventId` | One stored event. |
-| `POST /api/v1/reports/issues/status` | `{"ids": [...], "status": "resolved"}`, at most 200 ids. |
+| `POST /api/v1/reports/issues/status` | `{"ids": [...], "status": "resolved", "resolvedVersion": "current"}`, at most 200 ids. `resolvedVersion` is optional. |
+| `POST /api/v1/reports/issues/merge` | `{"primaryId": "...", "mergeIds": ["..."]}` (1 to 50 issues merged into `primaryId`). |
 | `DELETE /api/v1/reports/issues` | `{"ids": [...]}`, at most 200 ids. |
-| `POST /api/v1/reports/issues/merge` | `{"primaryId": "...", "mergeIds": [...]}` merges issues into one. |
-| `GET /api/v1/reports/releases` | Figures per app release. Takes `range` and `project`. |
 | `GET`, `POST /api/v1/reports/issues/:id/notes`, `DELETE .../notes/:noteId` | Notes on an issue. |
 | `PUT /api/v1/reports/issues/:id/meta` | `assignee`, `labels` and `recordingId` of an issue. |
 | `GET`, `POST /api/v1/reports/issues/:id/screenshots`, `DELETE .../screenshots/:shotId` | Screenshots of an issue. |
@@ -182,4 +207,13 @@ Answers have the form `{"success": true, "data": ...}`. Times are in millisecond
 
 ## Compared with Sentry
 
-Reports are a small error list, not a replacement for Sentry. There are no performance traces, and everything lives on one server. You can run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).
+LOGSPY includes core day-to-day Sentry workflows inside a single self-hosted binary + SQLite database:
+
+- **Error & failed-request grouping**, breadcrumbs, stack symbolication (`POST /api/v1/symbols`), custom event tags (`tag:key:value`), and **issue merging** (`POST /api/v1/reports/issues/merge`).
+- **Releases** (`/#/releases`, `GET /api/v1/reports/releases`) and **version-aware resolution** ("Resolve in current version" keeps late events from older builds from reopening fixed issues).
+- **Structured search & saved views** (`is:regressed`, `kind:error`, `os:iOS`, `version:2.4.1`, `user:42`, `tag:env:prod`).
+- **Alerts & webhooks** (Slack, Discord, Telegram, HMAC-signed HTTPS) for new issues, regressions, uploaded recordings, and **event spike threshold rules** (`issue.threshold`).
+- **Screenshots** (auto-capture on issue, mobile manual report, panel upload, and live device capture).
+- **Sentry SDK drop-in compatibility:** apps using official Sentry SDKs can point their DSN at `http://<key>@<host>/<project>` (`/api/:project/envelope/` and `/api/:project/store/`).
+
+Features intentionally skipped to stay lightweight: Kafka/ClickHouse-scale distributed storage, continuous CPU profiling, and full DOM session replay at enterprise scale. You can still run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).

@@ -978,14 +978,14 @@ const Settings = () => {
             </Alert>
           )}
 
-          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5">
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6">
             <Input
               type="search"
               aria-label={searchLabel}
               placeholder={searchLabel}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-11 w-full lg:col-start-2 lg:row-start-1"
+              className="h-11 w-full bg-card/60 lg:col-start-2 lg:row-start-1 lg:h-9"
             />
             <nav
               aria-label={String(
@@ -993,28 +993,50 @@ const Settings = () => {
                   defaultValue: 'Settings sections',
                 }),
               )}
-              className="min-w-0 lg:sticky lg:top-4 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+              className="min-w-0 lg:sticky lg:top-4 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-border/50 lg:pr-4"
             >
               <ScrollRow>
-                <ul className="m-0 flex w-max list-none gap-1 p-0 lg:w-full lg:flex-col">
-                  {SECTIONS.map((section) => {
-                    const active = !found && section.id === activeTab;
-                    return (
-                      <li key={section.id}>
-                        <Button
-                          type="button"
-                          variant={active ? 'secondary' : 'ghost'}
-                          size="touch"
-                          aria-current={active ? 'page' : undefined}
-                          className="w-full justify-start px-3 text-sm"
-                          onClick={() => setTab(section.id)}
-                        >
-                          {sectionLabel(section)}
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="flex w-max gap-1 lg:w-full lg:flex-col lg:gap-4">
+                  {[
+                    { heading: 'Monitoring', ids: ['reports', 'webhooks'] },
+                    {
+                      heading: 'App Runtime',
+                      ids: ['privacy', 'capture', 'tracking', 'ui', 'theme'],
+                    },
+                    { heading: 'Administration', ids: ['access', 'devices'] },
+                  ].map((group) => (
+                    <div key={group.heading} className="flex lg:flex-col">
+                      <div className="hidden px-2.5 pb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/65 lg:block">
+                        {group.heading}
+                      </div>
+                      <ul className="m-0 flex list-none gap-1 p-0 lg:flex-col lg:gap-0.5">
+                        {group.ids
+                          .map((id) => SECTIONS.find((s) => s.id === id))
+                          .filter(Boolean)
+                          .map((section) => {
+                            const sec = section!;
+                            const active = !found && sec.id === activeTab;
+                            return (
+                              <li key={sec.id}>
+                                <button
+                                  type="button"
+                                  aria-current={active ? 'page' : undefined}
+                                  onClick={() => setTab(sec.id)}
+                                  className={`flex min-h-10 w-full items-center whitespace-nowrap rounded-md px-2.5 text-left text-[13px] transition-colors lg:min-h-8 ${
+                                    active
+                                      ? 'bg-foreground/[0.07] font-medium text-foreground shadow-[inset_2px_0_0_0_var(--primary)]'
+                                      : 'text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground'
+                                  }`}
+                                >
+                                  {sectionLabel(sec)}
+                                </button>
+                              </li>
+                            );
+                          })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </ScrollRow>
             </nav>
 
