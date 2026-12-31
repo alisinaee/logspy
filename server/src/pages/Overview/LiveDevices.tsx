@@ -24,7 +24,7 @@ export const LiveDevices = ({
       return (
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           {t('reports.overview.live-failed', 'Could not load devices')}
-          <Button variant="outline" size="lg" onClick={onRetry}>
+          <Button variant="outline" size="sm" onClick={onRetry}>
             {t('common.retry', 'Retry')}
           </Button>
         </div>
@@ -33,27 +33,36 @@ export const LiveDevices = ({
     if (!rooms) return <Skeleton className="h-11 w-full" />;
     if (rooms.length === 0) {
       return (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t('reports.overview.no-live', 'No device is connected right now.')}
         </p>
       );
     }
     return (
-      <ul className="divide-y divide-border/40">
+      <ul className="divide-y divide-border/50">
         {rooms.slice(0, SHOWN).map((room) => {
           const { os } = parseUserAgent(room.name);
           return (
-            <li key={room.address} className="flex items-center gap-3 py-2">
+            <li
+              key={room.address}
+              className="flex items-center gap-3 py-2.5 first:pt-1 last:pb-1"
+            >
+              <span className="relative flex size-2 shrink-0">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-50" />
+                <span className="relative inline-flex size-2 rounded-full bg-success" />
+              </span>
               <img src={os.logo} alt="" className="size-4 shrink-0" />
               <div className="min-w-0 flex-1">
-                <div dir="auto" className="truncate text-sm">
+                <div dir="auto" className="truncate text-[13px] font-medium">
                   {String(room.tags?.title || room.address.slice(0, 4))}
                 </div>
                 <div className="truncate text-xs text-muted-foreground">
-                  <code>{room.address.slice(0, 4)}</code> · {os.name}
+                  <code className="font-mono">{room.address.slice(0, 4)}</code>
+                  {' · '}
+                  {os.name}
                 </div>
               </div>
-              <div className="w-28 shrink-0">
+              <div className="w-24 shrink-0">
                 <DebugButton room={room} />
               </div>
             </li>
@@ -64,12 +73,15 @@ export const LiveDevices = ({
   };
 
   return (
-    <section aria-label={title}>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
+    <section
+      aria-label={title}
+      className="rounded-xl border border-border/70 bg-card p-4"
+    >
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-[13px] font-semibold tracking-tight">{title}</h2>
         <Link
           to="/room-list"
-          className="flex min-h-11 items-center text-sm text-primary-text hover:underline md:min-h-8"
+          className="text-xs font-medium text-primary-text hover:underline"
         >
           {t('reports.overview.all-devices', 'All devices')}
         </Link>

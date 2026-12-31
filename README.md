@@ -214,7 +214,7 @@ final client = LogSpyHttpClient(http.Client());
 LogSpyTalker.attach(talker);
 ```
 
-**Sentry**. Put `LogSpy.run` outermost and Sentry inside. On the web, also [pass uncaught errors on with `onError`](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#sentry):
+**Sentry**. Run both side by side, or point any official Sentry SDK DSN at your LOGSPY server (`http://<key>@<host>:6752/<project>`). Put `LogSpy.run` outermost and Sentry inside. On the web, also [pass uncaught errors on with `onError`](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#sentry):
 
 ```dart
 void main() => LogSpy.run(() async {
@@ -283,6 +283,7 @@ It adds the [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) tools and three 
 | On-device viewer | ✓ | ✓ | ✓ | – | – |
 | No MITM SSL certificate setup | ✓ | ✓ | ✓ | – | ✓ |
 | Multi-device fleet & bug recordings | ✓ | – | – | – | – |
+| Error tracking, releases & Sentry DSN drop-in | ✓ | – | – | – | – |
 | Console, HTTP, routes & storage in one place | ✓ | HTTP only | Logs / HTTP | HTTP only | Separate tabs |
 | AI agent MCP server & CLI | ✓ | – | – | – | – |
 

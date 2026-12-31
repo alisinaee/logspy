@@ -13,10 +13,21 @@ import {
   AlertTriangle,
   CircleAlert,
   Inbox,
+  LayoutGrid,
+  List,
   ListFilter,
   Search,
   X,
 } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { DebugButton } from './DebugButton';
 import { RoomCard } from './RoomCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -145,6 +156,23 @@ const RoomList = () => {
   const [draft, setDraft] = useState<Filters>(EMPTY_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [stateFilter, setStateFilter] = useState<StateFilter>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    try {
+      return window.localStorage.getItem('logspy.devicesView') === 'list'
+        ? 'list'
+        : 'grid';
+    } catch {
+      return 'grid';
+    }
+  });
+  const setView = (mode: 'grid' | 'list') => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem('logspy.devicesView', mode);
+    } catch {
+      // Ignore storage errors.
+    }
+  };
 
   const showLoadingRef = useRef(false);
   const {
@@ -343,8 +371,81 @@ const RoomList = () => {
         </div>
       );
     }
+    if (viewMode === 'list' && isDesktop) {
+      return (
+        <div className="p-4">
+          <div className="overflow-hidden rounded-xl border border-border/70 bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border/60 hover:bg-transparent">
+                  <TableHead>Device</TableHead>
+                  <TableHead>Project</TableHead>
+                  <TableHead>OS</TableHead>
+                  <TableHead>Platform</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-28 text-right">Inspect</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {list.map((room) => {
+                  const { os, browser } = parseUserAgent(room.name);
+                  const device = parseDeviceTags(room.tags);
+                  const offline =
+                    !!device &&
+                    !room.connections.some((c) => c.userId === 'Client');
+                  return (
+                    <TableRow
+                      key={room.address}
+                      className="border-border/50 hover:bg-muted/40"
+                    >
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <code className="font-mono text-xs font-semibold">
+                            {room.address.slice(0, 4)}
+                          </code>
+                          {room.tags.title && (
+                            <span className="max-w-48 truncate text-xs text-muted-foreground">
+                              {String(room.tags.title)}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {decodeURI(room.group || '')}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <span className="inline-flex items-center gap-1.5">
+                          <img src={os.logo} alt="" className="size-3.5" />
+                          {`${os.name} ${os.version}`.trim()}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {`${browser.name} ${browser.version}`.trim()}
+                      </TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          <span
+                            className={`size-2 rounded-full ${
+                              offline ? 'border border-muted-foreground' : 'bg-success'
+                            }`}
+                          />
+                          {offline ? 'Offline' : 'Live'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DebugButton room={room} />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      );
+    }
     return (
-      <div className="grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {list.map((room) => (
           <RoomCard key={room.address} room={room} handlers={handlers} />
         ))}
@@ -401,6 +502,40 @@ const RoomList = () => {
                 className="h-11 pl-9 text-base md:h-9 md:text-sm"
               />
             </div>
+            {isDesktop && (
+              <div className="inline-flex rounded-lg bg-muted p-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Grid view"
+                  aria-pressed={viewMode === 'grid'}
+                  className={
+                    viewMode === 'grid'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground'
+                  }
+                  onClick={() => setView('grid')}
+                >
+                  <LayoutGrid className="size-3.5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="List view"
+                  aria-pressed={viewMode === 'list'}
+                  className={
+                    viewMode === 'list'
+                      ? 'bg-background text-foreground shadow-sm'
+                      : 'text-muted-foreground'
+                  }
+                  onClick={() => setView('list')}
+                >
+                  <List className="size-3.5" />
+                </Button>
+              </div>
+            )}
             <Button
               variant="outline"
               size="touch"

@@ -36,6 +36,12 @@ var tokenRouteScopes = map[string]string{
 	"GET /api/v1/privacy-policy":   needPublic,
 	"GET /*":                       needPublic,
 
+	// Sentry SDK ingest. The DSN key is the check, not a login.
+	"POST /api/:project/envelope":  needPublic,
+	"POST /api/:project/envelope/": needPublic,
+	"POST /api/:project/store":     needPublic,
+	"POST /api/:project/store/":    needPublic,
+
 	"GET /api/v1/auth/status":                            needRead,
 	"GET /api/v1/auth/whoami":                            needRead,
 	"GET /api/v1/room/list":                              needRead,

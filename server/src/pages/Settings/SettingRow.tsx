@@ -37,6 +37,7 @@ export const RowContext = createContext<RowState>({
 const PANEL_DEFAULTS: Record<string, string> = {
   'reports.errors': 'off',
   'reports.requests': 'off',
+  'reports.autoScreenshot': 'off',
   'reports.breadcrumbs': '20',
 };
 

@@ -216,7 +216,7 @@ final client = LogSpyHttpClient(http.Client());
 LogSpyTalker.attach(talker);
 ```
 
-**Sentry**. Put `LogSpy.run` outermost and Sentry inside. On the web, also [pass uncaught errors on with `onError`](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#sentry):
+**Sentry**. Run both side by side, or point any official Sentry SDK DSN at your LOGSPY server (`http://<key>@<host>:6752/<project>`). Put `LogSpy.run` outermost and Sentry inside. On the web, also [pass uncaught errors on with `onError`](https://github.com/alisinaee/logspy/blob/main/docs/integrations.md#sentry):
 
 ```dart
 void main() => LogSpy.run(() async {
@@ -285,6 +285,7 @@ It adds the [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) tools and three 
 | On-device viewer | ✓ | ✓ | ✓ | – | – |
 | No MITM SSL certificate setup | ✓ | ✓ | ✓ | – | ✓ |
 | Multi-device fleet & bug recordings | ✓ | – | – | – | – |
+| Error tracking, releases & Sentry DSN drop-in | ✓ | – | – | – | – |
 | Console, HTTP, routes & storage in one place | ✓ | HTTP only | Logs / HTTP | HTTP only | Separate tabs |
 | AI agent MCP server & CLI | ✓ | – | – | – | – |
 
@@ -543,9 +544,17 @@ Colours, light or dark, texts and languages, the button, extra tabs and menu ite
 
 ## See what broke
 
-### Issues
+### Issues & Releases
 
-Switch reports on and the server keeps errors and failed requests, grouped into issues with their stack, versions, devices and the steps before. Off by default. It needs a newer server and a LOGSPY newer than 1.2.0 in the app. [Reports](reports.md)
+Switch reports on and the server keeps errors and failed requests, grouped into issues with their **In-App / Full** stack trace inspector, custom tags, versions, devices, auto-screenshots, and vertical breadcrumb timeline. Search with structured tokens (`is:regressed`, `os:iOS`, `version:2.4.1`, `user:42`, `tag:env:prod`), save custom views, merge duplicate issues, and resolve in the current version so old builds don't reopen fixed bugs. The **Releases** page tracks crash volume and new issues per version. [Reports](reports.md)
+
+### Spike alerts & Sentry SDK drop-in
+
+Send Slack, Discord, Telegram, or HMAC-signed webhook alerts on new issues, regressions, uploaded recordings, and event spike thresholds (`issue.threshold`). Any app using an official Sentry SDK can also point its DSN directly at your LOGSPY server (`/api/:project/envelope/` and `/api/:project/store/`). [Sentry DSN setup](integrations.md#using-logspy-as-a-drop-in-sentry-dsn)
+
+### Light & Dark panel with `⌘K`
+
+A modern minimal admin panel with **Light**, **System**, and **Dark** themes, a global Project Switcher, a `⌘K` Command Palette, grouped Settings sub-navigation, and Grid/List device views. [Admin Panel](admin-panel.md)
 
 ## Change settings from the server
 
@@ -1131,6 +1140,22 @@ void main() => LogSpy.run(
 `onError` works like the second argument of `runZonedGuarded`, with LOGSPY on or off.
 
 The server's own [reports](reports.md) can run beside Sentry: errors reach both. Reports give a short issue list on your own server, with no performance traces. An app that should send nothing to LOGSPY's list sets `allowReports: false`.
+
+
+### Using LOGSPY as a drop-in Sentry DSN
+
+Any app using an official Sentry SDK (Flutter, JS, Go, Python, etc.) can send error events straight to your LOGSPY server without changing SDK code. Enable **Store errors** in **Settings → Reports**, copy the DSN shown there, and pass it to your SDK:
+
+```dart
+await SentryFlutter.init(
+  (options) => options.dsn = 'http://logspy@192.168.1.20:6752/shop',
+  appRunner: () => runApp(const MyApp()),
+);
+```
+
+- Endpoints supported: `POST /api/:project/envelope/` and `POST /api/:project/store/` (plain, `gzip`, or `deflate`).
+- When `LOGSPY_INGEST_KEY` or `LOGSPY_INGEST_KEYS` is configured on the server, put that key in the DSN userinfo (validated via `X-Sentry-Auth`, `?sentry_key=`, or HTTP Basic auth).
+- Stack traces are reversed into newest-first frames, chained exceptions are preserved, and `release`, `environment`, `level`, `tags`, `user`, and `breadcrumbs` map directly into LOGSPY issues.
 
 ## Crashlytics
 
@@ -1885,14 +1910,22 @@ Overview, Issues and reports need a newer server than 1.2.0, and reports need an
 
 | Page | Address | What it is for |
 | --- | --- | --- |
-| **Overview** | `/#/overview` | The start page. Events, new issues, affected devices and live devices over 24 hours, 7 days or 30 days, a chart, the issues that need attention, app versions and systems. |
-| **Issues** | `/#/issues` | Stored errors and failed requests, grouped. Resolve, ignore or delete them. See [Reports](reports.md). |
-| **Devices** | `/#/room-list` | Connected devices. Open one to watch its console, network and screens live, switch tracking on or record. See [Track, record and act](remote-control.md). |
-| **Recordings** | `/#/recordings` | Saved sessions. See [Recordings](recordings.md). |
-| **Settings** | `/#/settings` | What apps capture, hide, report and show. |
+| **Overview** | `/#/overview` | The start page. KPI cards with delta pills, stacked chart, needs attention issues, clickable app versions and systems, and live devices over 24 hours, 7 days or 30 days. |
+| **Issues** | `/#/issues` | Stored errors and failed requests, grouped. Structured token search, saved views, bulk merge/resolve/ignore, In-App/Full stack inspector, vertical breadcrumbs, screenshots, tags, and sidebar triage metadata. See [Reports](reports.md). |
+| **Releases** | `/#/releases` | Crash volume, device reach, new issues, regressed issues, and trend sparklines grouped by app version. |
+| **Devices** | `/#/room-list` | Connected devices with Grid and compact List views. Open one to watch its console, network and screens live, switch tracking on or record. See [Track, record and act](remote-control.md). |
+| **Recordings** | `/#/recordings` | Saved sessions with quiet row actions for replay, download, and deletion. See [Recordings](recordings.md). |
+| **Settings** | `/#/settings` | Grouped left sub-sidebar for what apps capture, hide, report and show, plus webhooks, tokens, audit log, and server health. |
 | **Lab** | `/#/lab` | What a device would send under draft settings. See [LOGSPY Lab](lab.md). |
 
-On a wide screen the pages are in a sidebar. On a phone, Overview, Issues, Devices and Recordings are in a bottom bar, and **More** holds Settings, Lab and Docs.
+On a wide screen the pages are in a sidebar. On a phone, Overview, Issues, Devices and Recordings are in a bottom bar, and **More** holds Releases, Settings, Lab and Docs.
+
+## Themes, navigation & shortcuts
+
+- **Light / System / Dark theme:** switch from the 3-segment control in the sidebar footer, the mobile top bar/sheet, or the `⌘K` Command Palette. Defaults to `System` and persists in `localStorage` (`logspy.theme`) with zero flash on reload.
+- **Global project switcher:** pick a project once in the sidebar to scope Overview, Issues, Releases, and nav badges together.
+- **Command Palette (`⌘K` / `Ctrl+K`):** jump to any page, project, theme, or Settings section, or trigger a quick issue search.
+- **Devices Grid / List view:** toggle between cards and a compact table on desktop; preference persists in `localStorage`.
 
 ## What to do first
 
@@ -1946,14 +1979,14 @@ The app keeps its built-in privacy rules: the default secret names and [text pat
 
 | Section | Settings |
 | --- | --- |
-| **Reports** | `reports.*`: store errors, store failed requests, steps before an error. See [Reports](reports.md). |
+| **Reports** | `reports.*`: store errors, store failed requests, auto-screenshot on issue (`reports.autoScreenshot`), steps before an error, plus the **Sentry SDK drop-in DSN** copy card. See [Reports](reports.md). |
 | **Privacy** | `privacy.*`: extra header and field names, patterns, body limits, limits per URL. |
 | **Capture** | `capture.*`: print, debugPrint, errors, network, `dart:io`, routes, storage, ignored URLs. |
 | **Tracking** | `tracking.*`: mode, keep the last run, remote control, time zone, the label in the device list. |
 | **Floating button & UI** | `ui.*`: floating button, title, two-finger hold, tabs, hidden sheet items. |
 | **Theme & texts** | `theme.*` and `strings.*`: colours, corners, fonts, text direction and every text of the on-device UI. |
 | **Devices & history** | Import and export as JSON, a copy of the CLI command, which devices have the current version, and the history. |
-| **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, and uploaded recordings. |
+| **Webhooks & alerts** | Outgoing notifications to Slack, Discord, Telegram, or generic HTTPS endpoints (with optional HMAC-SHA256 signing) for new issues, regressed issues, **event spike threshold alerts** (`issue.threshold`), and uploaded recordings. |
 | **Tokens & audit** | Scoped API tokens (`read`, `control`, `symbols`, `admin`) with RBAC roles (`admin`, `developer`, `viewer`) and recent audit log. Scripts can [use a token](#use-a-token) with a server 1.5.1 or newer. `LOGSPY_USERS` only sets a flag. |
 | **Server & storage** | Disk usage for `reports.db` and recordings, uptime, active rooms, and recording retention pruning (`RECORDINGS_KEEP_DAYS`, `RECORDINGS_MAX_MB`). |
 | **Stack symbolication** | Upload source maps and Dart symbol lookup maps via `/api/v1/symbols` or `logspy symbols upload` to symbolicate incoming error stacks before issue grouping. |
@@ -2240,6 +2273,7 @@ logspy settings set --project shop reports.requests=false   # one project differ
 | --- | --- | --- |
 | `reports.errors` | Store errors. | Off |
 | `reports.requests` | Store failed requests: no answer, or status 500 and above. | Off |
+| `reports.autoScreenshot` | Auto-capture and attach a screenshot when an issue fires. | Off |
 | `reports.breadcrumbs` | How many steps before the error go along, 0 to 50. | 20 |
 
 A project's value replaces the global one. See the [settings reference](settings-reference.md#reports).
@@ -2286,7 +2320,29 @@ A device that was offline can deliver an old error later. That also opens a reso
 
 **Delete** removes an issue and its events. If the same problem happens again, it appears as a new issue.
 
-In the panel, move in the list with the arrow keys or `j` and `k`, open with Enter and resolve with `e`. An issue's page shows the stack, the request, what happened before and older events. **Copy** puts the issue on the clipboard as Markdown. When the device is still connected, **Debug** opens it.
+In the panel, move in the list with the arrow keys or `j` and `k`, open with Enter and resolve with `e`. An issue's page shows tag pills, a structured **In-App / Full** stack trace inspector, the request, a vertical breadcrumb rail, screenshots, older events, activity notes, and a sidebar **Triage** card (assignee, labels, linked recording). Use **Resolve in `<version>`** from the Resolve dropdown so late reports from older builds do not reopen fixed issues. **Copy** puts the issue on the clipboard as Markdown (and the overflow menu has **Copy as GitHub issue**). When the device is still connected, **Debug** opens it or captures a live screenshot.
+
+### Structured search & saved views
+
+Filter issues with Sentry-style tokens directly in the search bar (or click the token chips):
+
+| Token | Meaning |
+| --- | --- |
+| `is:open`, `is:resolved`, `is:ignored`, `is:regressed` | Filter by status or regressed issues |
+| `kind:error`, `kind:request` | Errors only or failed requests only |
+| `os:iOS` | Filter by operating system |
+| `version:2.4.1` (alias `release:`) | Filter by app version |
+| `user:demo-1042` | Filter by identified user |
+| `tag:env:prod` | Filter by custom event tag (`key` or `key:value`) |
+
+Built-in view pills (**Regressed**, **Errors**, **Failed requests**) and **Save view** let you bookmark custom filter combinations in `localStorage`.
+
+### Releases, tags, merging & spike alerts
+
+- **Releases (`/#/releases`):** see events, affected devices, new issues, regressed issues, and a trend sparkline per app version, with one-click drill-down into Issues.
+- **Custom tags:** events accept an optional `tags` map (up to 20 key/value pairs); click any tag value bar in an issue's sidebar to filter issues with that tag.
+- **Issue merging:** select two or more issues in the list and press **Merge** to combine their events, stats, devices, tags, screenshots, and notes into a primary issue.
+- **Spike threshold webhooks:** configure an `issue.threshold` rule in **Settings → Webhooks & alerts** (e.g. `≥ 10 events in 5 minutes`) with cooldown deduplication.
 
 ## Limits and how long reports are kept
 
@@ -2303,7 +2359,7 @@ In the panel, move in the list with the arrow keys or `j` and `k`, open with Ent
 On the device:
 
 - The same error again within 10 seconds usually becomes one event with a higher count.
-- At most 100 events an hour, and 50 waiting in memory.
+- At most 100 events an hour, and 50 waiting in memory. 30 of the 100 are kept for crashes (uncaught and Flutter errors), so a flood of logged errors or failed requests cannot hide a later crash.
 - What could not be sent is kept on the device, up to 20 events and 200 KB, and sent at the next start or reconnect.
 
 Reports are stored in `data/reports.db` (`/app/data` in Docker), so keep that volume. If the server cannot use the file, the report requests answer `503 REPORTS_UNAVAILABLE` and the rest of the server keeps working.
@@ -2357,20 +2413,22 @@ Apps send reports without a login:
 
 | Request | Purpose |
 | --- | --- |
-| `POST /api/v1/reports/events` | Stores events. Answers `{"accepted": n, "dropped": n}` in `data`. The shape is in the [protocol](protocol.md#reports). |
+| `POST /api/v1/reports/events` | Stores events (including optional `tags` and `screenshot`). Answers `{"accepted": n, "dropped": n, "issueIds": [...]}` in `data`. The shape is in the [protocol](protocol.md#reports). |
+| `POST /api/:project/envelope/` | Sentry SDK drop-in Envelope endpoint (supports `gzip`/`deflate`, `X-Sentry-Auth` / `sentry_key`). |
+| `POST /api/:project/store/` | Sentry SDK drop-in Store endpoint (single JSON event). |
 
 The panel's requests need a login when the server has a password:
 
 | Request | Purpose |
 | --- | --- |
 | `GET /api/v1/reports/summary` | Figures, chart, top issues, versions and systems. Takes `range` and `project`. |
-| `GET /api/v1/reports/issues` | The list. Takes `project`, `status`, `kind`, `q`, `version`, `os`, `range`, `sort` (`last`, `first`, `count`, `devices`), `offset` and `limit` (50, at most 200). |
-| `GET /api/v1/reports/issues/:id` | One issue with its counts, newest 50 stored events and latest event. Takes `range`. |
+| `GET /api/v1/reports/releases` | Release health per app version with 14-point sparklines. Takes `range` and `project`. |
+| `GET /api/v1/reports/issues` | The list. Takes `project`, `status`, `kind`, `q` (supports inline tokens), `version`, `os`, `user`, `tag`, `regressed`, `range`, `sort` (`last`, `first`, `count`, `devices`), `offset` and `limit` (50, at most 200). |
+| `GET /api/v1/reports/issues/:id` | One issue with its counts, `tags` breakdown, newest 50 stored events and latest event. Takes `range`. |
 | `GET /api/v1/reports/issues/:id/events/:eventId` | One stored event. |
-| `POST /api/v1/reports/issues/status` | `{"ids": [...], "status": "resolved"}`, at most 200 ids. |
+| `POST /api/v1/reports/issues/status` | `{"ids": [...], "status": "resolved", "resolvedVersion": "current"}`, at most 200 ids. `resolvedVersion` is optional. |
+| `POST /api/v1/reports/issues/merge` | `{"primaryId": "...", "mergeIds": ["..."]}` (1 to 50 issues merged into `primaryId`). |
 | `DELETE /api/v1/reports/issues` | `{"ids": [...]}`, at most 200 ids. |
-| `POST /api/v1/reports/issues/merge` | `{"primaryId": "...", "mergeIds": [...]}` merges issues into one. |
-| `GET /api/v1/reports/releases` | Figures per app release. Takes `range` and `project`. |
 | `GET`, `POST /api/v1/reports/issues/:id/notes`, `DELETE .../notes/:noteId` | Notes on an issue. |
 | `PUT /api/v1/reports/issues/:id/meta` | `assignee`, `labels` and `recordingId` of an issue. |
 | `GET`, `POST /api/v1/reports/issues/:id/screenshots`, `DELETE .../screenshots/:shotId` | Screenshots of an issue. |
@@ -2389,7 +2447,16 @@ Answers have the form `{"success": true, "data": ...}`. Times are in millisecond
 
 ## Compared with Sentry
 
-Reports are a small error list, not a replacement for Sentry. There are no performance traces, and everything lives on one server. You can run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).
+LOGSPY includes core day-to-day Sentry workflows inside a single self-hosted binary + SQLite database:
+
+- **Error & failed-request grouping**, breadcrumbs, stack symbolication (`POST /api/v1/symbols`), custom event tags (`tag:key:value`), and **issue merging** (`POST /api/v1/reports/issues/merge`).
+- **Releases** (`/#/releases`, `GET /api/v1/reports/releases`) and **version-aware resolution** ("Resolve in current version" keeps late events from older builds from reopening fixed issues).
+- **Structured search & saved views** (`is:regressed`, `kind:error`, `os:iOS`, `version:2.4.1`, `user:42`, `tag:env:prod`).
+- **Alerts & webhooks** (Slack, Discord, Telegram, HMAC-signed HTTPS) for new issues, regressions, uploaded recordings, and **event spike threshold rules** (`issue.threshold`).
+- **Screenshots** (auto-capture on issue, mobile manual report, panel upload, and live device capture).
+- **Sentry SDK drop-in compatibility:** apps using official Sentry SDKs can point their DSN at `http://<key>@<host>/<project>` (`/api/:project/envelope/` and `/api/:project/store/`).
+
+Features intentionally skipped to stay lightweight: Kafka/ClickHouse-scale distributed storage, continuous CPU profiling, and full DOM session replay at enterprise scale. You can still run both side by side: LOGSPY keeps calling the handlers that were there before, as in [Integrations](integrations.md#sentry).
 
 # docs/lab.md
 
@@ -3716,7 +3783,18 @@ While `reports.errors` or `reports.requests` is on for its project, a device pos
 
 - `v`, `project` and `events` are required. `user` is optional.
 - `kind` is `error` (with `type` or `message`, and `stack` when known) or `request` (status 0 for no answer, or 500 and above).
+- Events may also include `tags` (up to 20 string key/value pairs) and `screenshot` (`data:image/png|jpeg|webp;base64,...`, max 1 MB).
 - The same event `id` sent twice counts once.
+
+### Sentry wire protocol
+
+The server also implements a clean-room subset of Sentry's HTTP ingestion protocol so official Sentry SDKs work out of the box:
+
+- `POST /api/:project/envelope/` — NDJSON envelope (`event` items ingested; `session`, `client_report`, `transaction`, `attachment`, `check_in` acknowledged without error).
+- `POST /api/:project/store/` — single JSON event payload.
+- Supports `Content-Encoding: gzip` and `deflate`.
+- When `LOGSPY_INGEST_KEY` / `LOGSPY_INGEST_KEYS` is enabled, the key is checked against `X-Sentry-Auth` (`sentry_key=...`), `?sentry_key=`, or HTTP Basic username.
+- Returns `200 {"id": "<event_id>"}`.
 - At most 256 KB and 20 events. Longer texts are cut, not refused.
 - The answer is `{"success": true, "data": {"accepted": n, "dropped": n}}`. After `403 REPORTS_OFF` drop what waits and do not send again until the settings change. After `429`, a `5xx` or no network, wait longer each time.
 

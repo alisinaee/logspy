@@ -277,6 +277,9 @@ func (s *reportStore) recentEventCount(issueID string, windowMin int) (int, repo
 	return total, issue, nil
 }
 
+// errMergeAcrossProjects stops a merge that would move events between projects.
+var errMergeAcrossProjects = errors.New("issues belong to different projects")
+
 func (s *reportStore) mergeIssues(primaryID string, mergeIDs []string) (int, error) {
 	writer, _, err := s.open()
 	if err != nil {
@@ -297,9 +300,9 @@ func (s *reportStore) mergeIssues(primaryID string, mergeIDs []string) (int, err
 	merged := 0
 	err = write(writer, func(tx *sql.Tx) error {
 		var pFirst, pLast int64
-		var pFirstVer, pLastVer string
-		if err := tx.QueryRow(`SELECT first_seen, last_seen, first_version, last_version FROM issues WHERE id = ?`,
-			primaryID).Scan(&pFirst, &pLast, &pFirstVer, &pLastVer); err != nil {
+		var pFirstVer, pLastVer, pProject string
+		if err := tx.QueryRow(`SELECT first_seen, last_seen, first_version, last_version, project FROM issues WHERE id = ?`,
+			primaryID).Scan(&pFirst, &pLast, &pFirstVer, &pLastVer, &pProject); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return errIssueNotFound
 			}
@@ -307,14 +310,17 @@ func (s *reportStore) mergeIssues(primaryID string, mergeIDs []string) (int, err
 		}
 		for _, id := range unique {
 			var mFirst, mLast int64
-			var mFirstVer, mLastVer string
-			err := tx.QueryRow(`SELECT first_seen, last_seen, first_version, last_version FROM issues WHERE id = ?`,
-				id).Scan(&mFirst, &mLast, &mFirstVer, &mLastVer)
+			var mFirstVer, mLastVer, mProject string
+			err := tx.QueryRow(`SELECT first_seen, last_seen, first_version, last_version, project FROM issues WHERE id = ?`,
+				id).Scan(&mFirst, &mLast, &mFirstVer, &mLastVer, &mProject)
 			if errors.Is(err, sql.ErrNoRows) {
 				continue
 			}
 			if err != nil {
 				return err
+			}
+			if mProject != pProject {
+				return errMergeAcrossProjects
 			}
 			if mFirst < pFirst {
 				pFirst = mFirst
@@ -471,6 +477,9 @@ func registerReportFeatureRoutes(e *echo.Echo, reports *reportStore, auth echo.M
 		merged, err := reports.mergeIssues(in.PrimaryID, in.MergeIDs)
 		if errors.Is(err, errIssueNotFound) {
 			return settingsError(c, http.StatusNotFound, "ISSUE_NOT_FOUND", "Primary issue not found")
+		}
+		if errors.Is(err, errMergeAcrossProjects) {
+			return settingsError(c, http.StatusBadRequest, "INVALID_REPORT", "Issues belong to different projects")
 		}
 		if err != nil {
 			return settingsError(c, http.StatusServiceUnavailable, "REPORTS_UNAVAILABLE", "Could not merge issues")

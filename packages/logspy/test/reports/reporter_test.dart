@@ -268,13 +268,27 @@ void main() {
     expect(server.events.last['count'], 2);
   });
 
-  test_('at most 100 events an hour', (async) {
+  test_('at most 100 events an hour, 30 of them kept for crashes', (async) {
     final server = Server(async);
     for (var i = 0; i < 130; i++) {
       server.error('error $i');
       server.wait(3);
     }
+    // Logged errors stop at 70.
+    expect(server.events, hasLength(70));
+    // The crash that comes after the flood is still reported, up to the 100.
+    for (var i = 0; i < 40; i++) {
+      server.runtime.emitLog(
+        level: LogSpyLevel.error,
+        parts: [StateError('crash $i')],
+        source: LogSpySource.uncaughtError,
+        stackTrace: '#0 crash$i (package:app/a.dart:1:1)',
+      );
+      server.async.flushMicrotasks();
+      server.wait(3);
+    }
     expect(server.events, hasLength(100));
+    expect(server.events.last['message'], contains('crash 29'));
     server.wait(3600);
     server.error('later');
     server.wait();

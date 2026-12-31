@@ -8,8 +8,8 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -56,57 +56,102 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* LOGSPY uses one dark theme. */
+/* Light theme (default). */
 :root {
+  color-scheme: light;
+  --background: #f8f9fb;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #6d28d9;
+  --primary-foreground: #ffffff;
+  --primary-hover: #5b21b6;
+  --primary-text: #6d28d9;
+  --secondary: #f1f3f7;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f3f7;
+  --muted-foreground: #525d73;
+  --accent: #eef1f6;
+  --accent-foreground: #0f172a;
+  --destructive: #e11d48;
+  --success: #059669;
+  --warning: #d97706;
+  --info: #0284c7;
+  --border: #e2e6ef;
+  --input: #d5dbe7;
+  --ring: #7c3aed;
+  --chart-1: #7c3aed;
+  --chart-2: #0891b2;
+  --chart-3: #059669;
+  --chart-4: #d97706;
+  --chart-5: #e11d48;
+  --radius: 0.5rem;
+  --sidebar: #f3f5f9;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #6d28d9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9edf5;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-border: #e2e6ef;
+  --sidebar-ring: #7c3aed;
+  --font-mono-stack: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, 'Liberation Mono', monospace;
+}
+
+/* Dark theme. */
+.dark {
   color-scheme: dark;
-  --background: #0b0d12;
-  --foreground: #e7e9ee;
-  --card: #12151c;
-  --card-foreground: #e7e9ee;
-  --popover: #181c25;
-  --popover-foreground: #e7e9ee;
+  --background: #090a0f;
+  --foreground: #eceef4;
+  --card: #10121a;
+  --card-foreground: #eceef4;
+  --popover: #151822;
+  --popover-foreground: #eceef4;
   /* White text needs 4.5:1 on both violets. */
   --primary: #7c3aed;
   --primary-foreground: #ffffff;
   --primary-hover: #6d28d9;
   --primary-text: #a78bfa;
-  --secondary: #1f2430;
-  --secondary-foreground: #e7e9ee;
-  --muted: #1f2430;
-  --muted-foreground: #9aa3b2;
-  --accent: #1f2430;
-  --accent-foreground: #e7e9ee;
-  --destructive: #f87171;
-  --success: #22c55e;
+  --secondary: #181b25;
+  --secondary-foreground: #eceef4;
+  --muted: #161923;
+  --muted-foreground: #8b93a7;
+  --accent: #1a1e2a;
+  --accent-foreground: #eceef4;
+  --destructive: #f43f5e;
+  --success: #10b981;
   --warning: #f59e0b;
   --info: #38bdf8;
-  --border: #5c6b86;
-  --input: #5c6b86;
-  --ring: #a78bfa;
+  --border: #232735;
+  --input: #272c3c;
+  --ring: #8b5cf6;
   --chart-1: #8b5cf6;
-  --chart-2: #38bdf8;
-  --chart-3: #22c55e;
+  --chart-2: #06b6d4;
+  --chart-3: #10b981;
   --chart-4: #f59e0b;
-  --chart-5: #f87171;
-  --radius: 0.5rem;
-  --sidebar: #12151c;
-  --sidebar-foreground: #e7e9ee;
+  --chart-5: #f43f5e;
+  --sidebar: #0c0e14;
+  --sidebar-foreground: #eceef4;
   --sidebar-primary: #7c3aed;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1f2430;
-  --sidebar-accent-foreground: #e7e9ee;
-  --sidebar-border: #5c6b86;
-  --sidebar-ring: #a78bfa;
-  --font-mono-stack: ui-monospace, SFMono-Regular, Menlo, Consolas,
-    'Liberation Mono', monospace;
+  --sidebar-accent: #171a24;
+  --sidebar-accent-foreground: #eceef4;
+  --sidebar-border: #1b1f2b;
+  --sidebar-ring: #8b5cf6;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
   }
   body {
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   html {
     @apply font-sans;

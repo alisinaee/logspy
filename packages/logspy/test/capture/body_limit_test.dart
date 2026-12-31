@@ -77,6 +77,23 @@ void main() {
     expect(wholeUtf8(utf8.encode('é').sublist(0, 1)), isEmpty);
   });
 
+  test('a cut inside one very long string keeps the start of it', () {
+    final runtime = _runtime(const LogSpyCapture(maxBodyBytes: 20000, bodyPreviewBytes: 8000));
+    final body = '{"items":[{"id":0,"name":"item-0","blob":"${'x' * 30000}"}]}';
+    final call = runtime.network.start(method: 'POST', url: _url, source: 'x', body: body)!;
+    final kept = call.entry.requestBody!;
+    expect(kept.length, greaterThan(7000), reason: 'was ${kept.length}');
+    expect(kept, startsWith('{"items":[{"id":0,"name":"item-0","blob":"xxxx'));
+    // A short half token at the cut still goes.
+    final jwt = runtime.network.start(
+      method: 'POST',
+      url: _url,
+      source: 'x',
+      body: '{"note":"hello ${'a' * 20000} eyJhbGciOiJGQUtFIn0.eyJzdWIiOiJmYWtlIn0.sig"}',
+    )!;
+    expect(jwt.entry.requestBody, isNot(contains('eyJ')));
+  });
+
   test('a limit of its own for a URL, and 0 keeps no body', () async {
     final runtime = _runtime(const LogSpyCapture(urlLimits: {'/secret': 0, '/one': 8}));
     final client = LogSpyHttpClient(MockClient((_) async => http.Response('abc def ghi', 200)));
