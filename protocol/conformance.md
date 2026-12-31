@@ -7,7 +7,7 @@ Every official or community LOGSPY SDK **must** satisfy this checklist before pu
 - [ ] Never throw into the host application; swallow transport, serialization, and hook failures safely.
 - [ ] Room name follows `{os}/{osVersion} {sdk}/{version}`:
   - `os`: `android` | `ios` | `ipados` | `macos` | `windows` | `linux` | `web`
-  - `sdk`: `logspy` | `logspy-js` | `logspy-rn` | `logspy-swift` | `logspy-android`
+  - `sdk`: `logspy` | `logspy-js` | `logspy-rn` | `logspy-swift` | `logspy-android` | `logspy-python` | `logspy-go` | `logspy-dotnet`
 - [ ] `client-info` message sends the matching `sdk` identifier, `isDevTools: false`, `ua: deviceName`, and active `plugins[]`.
 
 ## 2. Connection Lifecycle
@@ -27,7 +27,7 @@ Every official or community LOGSPY SDK **must** satisfy this checklist before pu
 - [ ] `console`: `{ logType: "debug"|"log"|"info"|"warn"|"error", logs: Atom[], time: epochMs, url: route }`.
 - [ ] `network`: `RequestItem` updates keyed by the same `id` across `readyState` `1`, `2`, `4`. Headers are `[name, value]` tuples.
 - [ ] `websocket`: `requestType: "websocket"` with `status` (`200`, `400`, or close code), `response: { type: "send"|"receive", data, timestamp } | null`, and `lastEventId` starting at `1`.
-- [ ] `storage`: `AppStorage` for native SDKs (`logspy`, `logspy-swift`, `logspy-android`, `logspy-rn`); browser storage (`localStorage`, `sessionStorage`, `cookie`, `indexedDB`) for `logspy-js`.
+- [ ] `storage`: `AppStorage` for native SDKs (`logspy`, `logspy-swift`, `logspy-android`, `logspy-rn`, `logspy-python`, `logspy-go`, `logspy-dotnet`); browser storage (`localStorage`, `sessionStorage`, `cookie`, `indexedDB`) for `logspy-js`.
 - [ ] `system`: `{ system: { ua, platform, details }, features: {} }`.
 - [ ] Route marker: `console` message with `logType: "debug"` and one string atom joined by `U+001F`: `[ROUTE]\x1f<op>\x1f<kind>\x1f<name>\x1f<address>\x1f\x1f<timeMs>`.
 - [ ] Atoms encode `null`, `boolean`, `number` (`NaN`/`Infinity` as strings), `bigint`, `string`, `error`, and expandable `atom` (`__atomId`, preview). Keep last `5,000` expandable values and return up to `500` children on `atom-detail`.
