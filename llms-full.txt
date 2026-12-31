@@ -334,6 +334,10 @@ All packages share one version number and are released together.
 
 The [Glama listing](https://glama.ai/mcp/servers/alisinaee/logspy) of [`logspy_mcp`](https://pub.dev/packages/logspy_mcp) shows the server's tools and its quality score.
 
+## Works well with flutter_atlas
+
+LOGSPY shows what your running app does. [flutter_atlas](https://pub.dev/packages/flutter_atlas) maps the code behind it: which screens, state classes and widgets lead to a request, with file and line. Both have an MCP server.
+
 ## Your data and security
 
 <p align="center">
