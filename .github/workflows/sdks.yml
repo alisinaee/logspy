@@ -77,7 +77,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: sdks/go/go.mod
+          # `stable`, not go.mod's 1.21: old Go test binaries lack LC_UUID and abort on new macOS.
+          go-version: stable
           cache-dependency-path: sdks/go/go.sum
       - name: Vet and test
         working-directory: sdks/go
