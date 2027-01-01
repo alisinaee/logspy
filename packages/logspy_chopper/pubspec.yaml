@@ -29,7 +29,7 @@ environment:
   flutter: '>=3.27.0'
 
 dependencies:
-  chopper: '>=8.0.0 <9.0.0'
+  chopper: '>=8.0.0 <10.0.0'
   flutter:
     sdk: flutter
   logspy: ^1.5.3

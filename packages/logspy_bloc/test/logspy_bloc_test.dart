@@ -38,13 +38,13 @@ Future<void> _pump() => Future<void>.delayed(Duration.zero);
 
 void main() {
   tearDown(() {
-    Bloc.observer = const _NoopObserver();
+    Bloc.observer = _NoopObserver();
     LogSpyRuntime.reset();
   });
 
   test('logs Cubit lifecycle, change and error', () async {
     final runtime = _on();
-    Bloc.observer = const LogSpyBlocObserver();
+    Bloc.observer = LogSpyBlocObserver();
 
     final cubit = _TestCubit()..inc();
     cubit.boom();
@@ -78,5 +78,5 @@ void main() {
 }
 
 class _NoopObserver extends BlocObserver {
-  const _NoopObserver();
+  _NoopObserver();
 }

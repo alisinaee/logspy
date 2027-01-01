@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added `example/example.dart`.
+- Widened `grpc` dependency constraint to `>=3.2.0 <6.0.0` for `grpc 5.x` compatibility.
+
 ## 1.5.3 - 2026-12-31
 
 - Version bump to match the other LOGSPY packages.
