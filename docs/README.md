@@ -24,6 +24,11 @@ These pages go deeper than the [main README](../README.md). Start with Getting s
 - [Security and privacy](security.md): what leaves the device and how to keep it contained.
 - [Versioning and releases](versioning.md): beta, rc, stable, the shared version and how a release is made.
 
+## Articles and posts
+
+- [Article: "It crashed on my phone"](https://dev.to/alisinaee/it-crashed-on-my-phone-debugging-a-flutter-app-you-cant-plug-in-2c9): debugging a Flutter app you can't plug in, with LOGSPY.
+- [LinkedIn post about LOGSPY](https://www.linkedin.com/posts/alisinaee_flutter-dart-opensource-activity-7544655782588362752-N85c): a short introduction with pictures, in Persian and English.
+
 See also [MIGRATION.md](../MIGRATION.md) for breaking changes between versions.
 
 ## Author
