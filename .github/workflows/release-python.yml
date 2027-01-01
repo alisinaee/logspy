@@ -1,0 +1,57 @@
+name: Release Python SDK
+
+# Push a tag like `python-v0.1.0` to verify and publish `logspy` to PyPI.
+# Set the `PYPI_TOKEN` repository secret to enable publishing.
+# independently of Flutter/Dart releases (`v*`).
+
+on:
+  push:
+    tags:
+      - 'python-v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Verify version and tests
+        working-directory: sdks/python
+        run: |
+          dart run ../../tool/version.dart check
+          ver=$(python -c "import re;print(re.search(r'\"([^\"]+)\"', open('src/logspy/version.py').read()).group(1))")
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            test "python-v${ver}" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match python-v${ver}"; exit 1; }
+          fi
+          python -m pip install -e '.[test,requests,httpx,urllib3]' build twine
+          python -m pytest -q
+          python -m build
+          python -m twine check dist/*
+
+      - name: Check PyPI token
+        id: check
+        env:
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: |
+          if [ -z "$PYPI_TOKEN" ]; then
+            echo "::notice::PYPI_TOKEN is not configured. Add PYPI_TOKEN to enable publishing logspy to PyPI."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to PyPI
+        if: steps.check.outputs.skip == 'false'
+        working-directory: sdks/python
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        run: python -m twine upload dist/*

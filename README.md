@@ -357,7 +357,7 @@ logspy/
 │   ├── logspy_mcp/      MCP server for agents
 │   └── ...              adapters for Bloc, Riverpod, GraphQL and more, and logspy_core
 ├── server/              the server (Go) and its web panel (React)
-├── sdks/                JavaScript, Swift and Android SDKs, versioned on their own
+├── sdks/                JavaScript, Swift, Android, Python, Go and .NET SDKs, versioned on their own
 ├── protocol/            the wire protocol contract for every SDK
 ├── example/             a Flutter app for six platforms
 ├── demo/                the website and the in-browser live demo
