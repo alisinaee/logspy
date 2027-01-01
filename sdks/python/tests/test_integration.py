@@ -211,6 +211,7 @@ def test_reconnect_backoff_and_room_kept(server):
     c.start()
     try:
         server.wait(lambda m: m["type"] == "updateRoomInfo")
+        server.conns[-1].shutdown(socket.SHUT_RDWR)  # wakes the blocked reader on Linux too
         server.conns[-1].close()
         end = time.time() + 5
         while server.conn_count < 2 and time.time() < end:
