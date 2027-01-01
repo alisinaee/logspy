@@ -379,6 +379,8 @@ logspy/
 | [Admin panel](https://github.com/alisinaee/logspy/blob/main/docs/admin-panel.md) and [Lab](https://github.com/alisinaee/logspy/blob/main/docs/lab.md) | Change what apps capture without a new build, and test it first. |
 | [Protocol](https://github.com/alisinaee/logspy/blob/main/docs/protocol.md) | What goes over the wire. |
 | [Versioning](https://github.com/alisinaee/logspy/blob/main/docs/versioning.md) | Semantic versioning. No breaking changes before `2.0.0`. |
+| [Article: "It crashed on my phone"](https://dev.to/alisinaee/it-crashed-on-my-phone-debugging-a-flutter-app-you-cant-plug-in-2c9) | Debugging a Flutter app you can't plug in, with LOGSPY. |
+| [LinkedIn post about LOGSPY](https://www.linkedin.com/posts/alisinaee_flutter-dart-opensource-activity-7544655782588362752-N85c) | A short introduction with pictures, in Persian and English. |
 
 ## Questions and ideas
 
