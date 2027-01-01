@@ -6,6 +6,9 @@
 //   dart run tool/version.dart set-sdk js 0.1.0
 //   dart run tool/version.dart set-sdk swift 0.1.0
 //   dart run tool/version.dart set-sdk android 0.1.0
+//   dart run tool/version.dart set-sdk python 0.1.0
+//   dart run tool/version.dart set-sdk go 0.1.0
+//   dart run tool/version.dart set-sdk dotnet 0.1.0
 //
 // `check` fails when Dart package versions drift apart, or when files inside
 // an SDK (e.g. `sdks/js`) disagree or lack a valid semver.
@@ -70,6 +73,17 @@ const swiftVersionPattern = r'public let logspySwiftVersion = "([^"]+)"';
 const androidGradleProperties = 'sdks/android/gradle.properties';
 const androidVersionPattern = r'^VERSION_NAME=([^\r\n]+)';
 
+const pythonVersionFile = 'sdks/python/src/logspy/version.py';
+const pythonVersionPattern = r'LOGSPY_PY_VERSION = "([^"]+)"';
+
+const goVersionFile = 'sdks/go/version.go';
+const goVersionPattern = r'const Version = "([^"]+)"';
+
+const dotnetVersionFile = 'sdks/dotnet/src/LogSpy/Version.cs';
+const dotnetVersionPattern = r'public const string Value = "([^"]+)";';
+const dotnetCsproj = 'sdks/dotnet/src/LogSpy/LogSpy.csproj';
+const dotnetCsprojPattern = r'<Version>([^<]+)</Version>';
+
 final _semver = RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?(\+[0-9A-Za-z.]+)?$');
 
 void main(List<String> args) {
@@ -90,7 +104,7 @@ void main(List<String> args) {
 
 Never _usage() {
   stderr.writeln(
-    'Usage: dart run tool/version.dart check | set <version> | set-sdk <js|swift|android> <version>',
+    'Usage: dart run tool/version.dart check | set <version> | set-sdk <js|swift|android|python|go|dotnet> <version>',
   );
   exit(64);
 }
@@ -197,6 +211,28 @@ bool _check() {
     }
   }
 
+  // Python, Go and .NET SDKs: independent valid semver.
+  for (final (name, path, pattern) in [
+    ('python', pythonVersionFile, pythonVersionPattern),
+    ('go', goVersionFile, goVersionPattern),
+    ('dotnet', dotnetVersionFile, dotnetVersionPattern),
+  ]) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final v = RegExp(pattern).firstMatch(file.readAsStringSync())?.group(1);
+    if (v == null || !_semver.hasMatch(v)) {
+      problems.add('$path has invalid version $v');
+    } else {
+      if (name == 'dotnet' && File(dotnetCsproj).existsSync()) {
+        final c = RegExp(dotnetCsprojPattern)
+            .firstMatch(File(dotnetCsproj).readAsStringSync())
+            ?.group(1);
+        if (c != v) problems.add('$dotnetCsproj is $c, expected $v');
+      }
+      sdkSummaries.add('$name=$v');
+    }
+  }
+
   if (problems.isEmpty) {
     final extra = sdkSummaries.isEmpty ? '' : ' (SDKs: ${sdkSummaries.join(', ')})';
     stdout.writeln('All Dart packages are on $expected.$extra');
@@ -292,8 +328,34 @@ void _setSdk(String sdk, String version) {
         ),
       );
       stdout.writeln('Set Android SDK to $version.');
+    case 'python':
+      _rewrite(pythonVersionFile, pythonVersionPattern,
+          'LOGSPY_PY_VERSION = "$version"');
+      stdout.writeln('Set Python SDK to $version.');
+    case 'go':
+      _rewrite(goVersionFile, goVersionPattern, 'const Version = "$version"');
+      stdout.writeln('Set Go SDK to $version.');
+    case 'dotnet':
+      _rewrite(dotnetVersionFile, dotnetVersionPattern,
+          'public const string Value = "$version";');
+      _rewrite(
+          dotnetCsproj, dotnetCsprojPattern, '<Version>$version</Version>');
+      stdout.writeln('Set .NET SDK to $version.');
     default:
-      stderr.writeln('Unknown SDK "$sdk". Expected js, swift, or android.');
+      stderr.writeln(
+        'Unknown SDK "$sdk". Expected js, swift, android, python, go, or dotnet.',
+      );
       exit(64);
   }
+}
+
+void _rewrite(String path, String pattern, String replacement) {
+  final file = File(path);
+  if (!file.existsSync()) {
+    stderr.writeln('Missing $path');
+    exit(1);
+  }
+  file.writeAsStringSync(
+    file.readAsStringSync().replaceFirst(RegExp(pattern), replacement),
+  );
 }

@@ -1,0 +1,54 @@
+name: Release .NET SDK
+
+# Push a tag like `dotnet-v0.1.0` to verify and publish `LogSpy` to NuGet.
+# Set the `NUGET_API_KEY` repository secret to enable publishing.
+# independently of Flutter/Dart releases (`v*`).
+
+on:
+  push:
+    tags:
+      - 'dotnet-v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Verify version and tests
+        working-directory: sdks/dotnet
+        run: |
+          dart run ../../tool/version.dart check
+          ver=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' src/LogSpy/LogSpy.csproj | head -1)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            test "dotnet-v${ver}" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match dotnet-v${ver}"; exit 1; }
+          fi
+          dotnet test -c Release
+          dotnet pack src/LogSpy -c Release -o out
+
+      - name: Check NuGet key
+        id: check
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::notice::NUGET_API_KEY is not configured. Add NUGET_API_KEY to enable publishing LogSpy to NuGet."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to NuGet
+        if: steps.check.outputs.skip == 'false'
+        working-directory: sdks/dotnet
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push out/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logspy"
+dynamic = ["version"]
+description = "LOGSPY remote logger SDK for Python (Wire Protocol v1)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Ali Sinaee" }]
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["logging", "remote", "debugging", "logspy"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+requests = ["requests"]
+httpx = ["httpx"]
+urllib3 = ["urllib3"]
+test = ["pytest"]
+
+[tool.setuptools.dynamic]
+version = { attr = "logspy.version.LOGSPY_PY_VERSION" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+logspy = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

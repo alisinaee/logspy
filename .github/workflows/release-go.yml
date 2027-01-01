@@ -1,0 +1,43 @@
+name: Release Go SDK
+
+# The Go module proxy serves a module straight from a git tag, so a tag is the
+# release. Push a tag like `sdks/go/v0.1.0` (the module lives in a subfolder,
+# so the tag carries the folder prefix). This workflow verifies the version and
+# tests, then asks proxy.golang.org to fetch the tag so it is listed right away.
+
+on:
+  push:
+    tags:
+      - 'sdks/go/v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sdks/go/go.mod
+          cache-dependency-path: sdks/go/go.sum
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Verify version and tests
+        working-directory: sdks/go
+        run: |
+          dart run ../../tool/version.dart check
+          ver=$(sed -n 's/^const Version = "\(.*\)"/\1/p' version.go)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            test "sdks/go/v${ver}" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match sdks/go/v${ver}"; exit 1; }
+          fi
+          go vet ./...
+          go test -race -count=1 ./...
+
+      - name: Warm the Go module proxy
+        if: github.ref_type == 'tag'
+        run: |
+          ver="${GITHUB_REF_NAME#sdks/go/}"
+          curl -fsS "https://proxy.golang.org/github.com/alisinaee/logspy/sdks/go/@v/${ver}.info" || echo "::notice::The proxy will pick the tag up on first use."
